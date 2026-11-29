@@ -79,29 +79,30 @@ function EmvSmartChip({
 }) {
   return (
     <svg
-      viewBox="0 0 32 24"
-      className={`${className} shrink-0 rounded-[3px] overflow-hidden shadow-xs`}
+      viewBox="0 0 36 26"
+      className={`${className} shrink-0 overflow-hidden shadow-xs`}
       style={style}
       xmlns="http://www.w3.org/2000/svg"
     >
-      {/* Outer Gold Base */}
-      <rect width="32" height="24" rx="3" fill="#D97706" />
-      <rect x="0.5" y="0.5" width="31" height="23" rx="2.5" fill="#F59E0B" stroke="#FDE68A" strokeWidth="1" />
-      <rect x="2" y="2" width="28" height="20" rx="2" fill="#FBBF24" />
-
-      {/* Center Island Contact Pad */}
-      <rect x="9" y="5" width="14" height="14" rx="2" fill="#F59E0B" stroke="#92400E" strokeWidth="1" />
-
-      {/* Circuit Isolation Lines (Real SIM Chip Traces) */}
-      <line x1="0" y1="12" x2="9" y2="12" stroke="#92400E" strokeWidth="1.2" />
-      <line x1="23" y1="12" x2="32" y2="12" stroke="#92400E" strokeWidth="1.2" />
-
-      <line x1="16" y1="2" x2="16" y2="5" stroke="#92400E" strokeWidth="1.2" />
-      <line x1="16" y1="19" x2="16" y2="22" stroke="#92400E" strokeWidth="1.2" />
-
-      <line x1="9" y1="9" x2="23" y2="9" stroke="#92400E" strokeWidth="0.8" />
-      <line x1="9" y1="15" x2="23" y2="15" stroke="#92400E" strokeWidth="0.8" />
-      <line x1="16" y1="5" x2="16" y2="19" stroke="#92400E" strokeWidth="0.8" />
+      <defs>
+        <linearGradient id="hiproChipGold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FEF08A" />
+          <stop offset="45%" stopColor="#F59E0B" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+        <linearGradient id="hiproChipCenter" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FDE047" />
+          <stop offset="100%" stopColor="#CA8A04" />
+        </linearGradient>
+      </defs>
+      <rect x="0.5" y="0.5" width="35" height="25" rx="4" fill="url(#hiproChipGold)" stroke="#FEF9C3" strokeWidth="0.9" />
+      <rect x="11" y="5" width="14" height="16" rx="2.5" fill="url(#hiproChipCenter)" stroke="#92400E" strokeWidth="0.9" />
+      <line x1="0.5" y1="9" x2="11" y2="9" stroke="#92400E" strokeWidth="0.9" />
+      <line x1="0.5" y1="17" x2="11" y2="17" stroke="#92400E" strokeWidth="0.9" />
+      <line x1="25" y1="9" x2="35.5" y2="9" stroke="#92400E" strokeWidth="0.9" />
+      <line x1="25" y1="17" x2="35.5" y2="17" stroke="#92400E" strokeWidth="0.9" />
+      <line x1="18" y1="0.5" x2="18" y2="5" stroke="#92400E" strokeWidth="0.9" />
+      <line x1="18" y1="21" x2="18" y2="25.5" stroke="#92400E" strokeWidth="0.9" />
     </svg>
   );
 }
@@ -128,20 +129,42 @@ function ContactlessNfc({
   );
 }
 
+function CardPinSvg({ style }: { style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 24 24" style={style} className="shrink-0" fill="#D9232A" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z" />
+    </svg>
+  );
+}
+
+function CardShieldSvg({ style }: { style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="0 0 24 24" style={style} className="shrink-0" fill="none" stroke="#FFFFFF" strokeWidth="2.2" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(255,255,255,0.16)" />
+      <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CardGlobeSvg({ style, stroke = "#FFFFFF" }: { style?: React.CSSProperties; stroke?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" style={style} className="shrink-0" fill="none" stroke={stroke} strokeWidth="2" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="12" cy="12" r="9.5" />
+      <ellipse cx="12" cy="12" rx="4.2" ry="9.5" />
+      <line x1="2.5" y1="12" x2="21.5" y2="12" />
+    </svg>
+  );
+}
+
 // =========================================================================
-// UNIFIED FRONT CARD COMPONENT (Used on Screen, Both-Sides & Print)
+// UNIFIED FRONT CARD COMPONENT (Used on Screen, Both-Sides & Ctrl+P Print)
 // =========================================================================
 function UnifiedCardFront({
   companyName,
   contactName,
   trackingId,
   category,
-  city,
-  state,
   locationDisplay,
-  currentTier,
-  issueDate,
-  validThru,
   qrUrl,
   officialWebsite,
   passportPhotoUrl,
@@ -157,41 +180,44 @@ function UnifiedCardFront({
         aspectRatio: "85.6 / 53.98",
       }}
     >
-      {/* Top Header Banner — Exact match to reference image */}
+      {/* Top Header Banner — Exact match to ChatGPT mockup */}
       <div
-        className="bg-[#0F2C59] flex items-center justify-between text-white shrink-0 relative z-10 border-b border-[#D9232A]"
+        className="flex items-center justify-between text-white shrink-0 relative z-10 border-b border-[#D9232A]"
         style={{
-          height: "13.2cqw",
+          background: "linear-gradient(135deg, #0A234E 0%, #0F2C59 70%, #081C3E 100%)",
+          height: "14.8cqw",
           padding: "0 2.5cqw",
-          borderBottomWidth: "0.45cqw",
+          borderBottomWidth: "0.55cqw",
         }}
       >
-        <div className="flex items-center min-w-0" style={{ gap: "1.5cqw" }}>
-          {/* Official HiPRO Logo in crisp white pill */}
+        <div className="flex items-center min-w-0" style={{ gap: "1.8cqw" }}>
+          {/* Square Rounded White HiPRO Logo Badge */}
           <div
-            className="rounded-md bg-white border border-slate-200 flex items-center justify-center shadow-xs shrink-0"
+            className="bg-white border border-slate-200 flex items-center justify-center shadow-xs shrink-0"
             style={{
-              height: "8.8cqw",
-              padding: "0.7cqw 1.2cqw",
+              width: "10.2cqw",
+              height: "10.2cqw",
+              borderRadius: "1.6cqw",
+              padding: "1cqw",
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/hipro-logo.jpg"
               alt="HiPRO Official Logo"
-              className="h-full w-auto object-contain"
+              className="w-full h-full object-contain"
             />
           </div>
           <div className="min-w-0">
             <div
-              className="font-black tracking-wider leading-none whitespace-nowrap"
-              style={{ fontSize: "3.2cqw" }}
+              className="font-black tracking-wide leading-none whitespace-nowrap"
+              style={{ fontSize: "3.55cqw" }}
             >
-              HINDUSTAN <span className="text-[#D9232A]">PROJECTS</span>
+              HINDUSTAN<span className="text-[#D9232A]">PROJECTS</span>
             </div>
             <p
-              className="tracking-wide text-sky-200 uppercase font-semibold leading-none whitespace-nowrap"
-              style={{ fontSize: "1.4cqw", marginTop: "0.35cqw" }}
+              className="tracking-wider text-sky-100 uppercase font-semibold leading-none whitespace-nowrap"
+              style={{ fontSize: "1.42cqw", marginTop: "0.55cqw" }}
             >
               EPC &amp; INFRASTRUCTURE • VERIFIED CREDENTIAL
             </p>
@@ -199,43 +225,38 @@ function UnifiedCardFront({
         </div>
 
         {/* Gold Smart Chip & Contactless NFC */}
-        <div className="flex items-center shrink-0" style={{ gap: "1.2cqw" }}>
-          <ContactlessNfc className="shrink-0 text-amber-300" style={{ width: "3cqw", height: "3cqw" }} />
-          <EmvSmartChip className="shrink-0" style={{ width: "8.4cqw", height: "6cqw" }} />
+        <div className="flex items-center shrink-0" style={{ gap: "1.3cqw" }}>
+          <ContactlessNfc className="shrink-0 text-amber-400" style={{ width: "3.4cqw", height: "3.4cqw" }} />
+          <EmvSmartChip
+            className="shrink-0"
+            style={{ width: "9.8cqw", height: "7.1cqw", borderRadius: "1.1cqw" }}
+          />
         </div>
       </div>
 
-      {/* Main Body: 3-Zone Layout Matching Reference Mockup */}
+      {/* Main Body: 3-Zone Layout with subtle diagonal guilloche sheen */}
       <div
-        className="flex-1 flex items-stretch justify-between relative z-10 bg-white overflow-hidden"
-        style={{ padding: "1.5cqw 2.2cqw", gap: "1.8cqw" }}
+        className="flex-1 flex items-stretch justify-between relative z-10 overflow-hidden"
+        style={{
+          padding: "1.5cqw 2.4cqw",
+          gap: "1.8cqw",
+          background:
+            "linear-gradient(122deg, #ffffff 0%, #ffffff 30%, #f1f5f9 42%, #ffffff 52%, #eff6ff 66%, #ffffff 78%, #f8fafc 100%)",
+        }}
       >
-        {/* Subtle Watermark in background */}
-        <div
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center select-none opacity-[0.025]"
-          style={{ width: "24cqw", height: "24cqw" }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/hipro-logo.jpg"
-            alt="Watermark"
-            className="w-full h-auto object-contain mix-blend-multiply"
-          />
-        </div>
-
         {/* ======================================================== */}
-        {/* 1. LEFT COLUMN: Passport Photo + Holder Signature Box    */}
+        {/* 1. LEFT COLUMN: Passport Photo + Verified Holder Box     */}
         {/* ======================================================== */}
         <div
-          className="shrink-0 flex flex-col justify-between z-10"
-          style={{ width: "22cqw" }}
+          className="shrink-0 flex flex-col justify-start z-10"
+          style={{ width: "21.8cqw" }}
         >
-          {/* Passport Photo Frame (Standard 3:4 portrait) */}
+          {/* Passport Photo Frame (3:4 vertical portrait) */}
           <div
-            className="w-full aspect-[3/4] bg-slate-100 overflow-hidden shadow-sm relative"
+            className="w-full aspect-[3/4] bg-slate-100 overflow-hidden shadow-xs relative"
             style={{
               borderRadius: "1.2cqw",
-              border: "0.4cqw solid #0F2C59",
+              border: "0.48cqw solid #0A234E",
             }}
           >
             {passportPhotoUrl ? (
@@ -258,26 +279,26 @@ function UnifiedCardFront({
             )}
           </div>
 
-          {/* Verified Holder Signature Strip (Matches image) */}
+          {/* Verified Holder Signature Box */}
           <div
-            className="w-full bg-[#F0F4F8] text-center shadow-2xs flex flex-col justify-center"
+            className="w-full bg-[#EEF4FB] text-center shadow-2xs flex flex-col justify-center"
             style={{
               marginTop: "0.6cqw",
               height: "6.4cqw",
               borderRadius: "0.9cqw",
               border: "0.18cqw solid #CBD5E1",
-              padding: "0.25cqw 0.6cqw",
+              padding: "0.2cqw 0.6cqw",
             }}
           >
             <span
-              className="block font-serif italic font-bold text-[#0F2C59] leading-tight truncate"
-              style={{ fontSize: "2.35cqw" }}
+              className="block font-serif italic font-bold text-[#0A234E] leading-tight truncate"
+              style={{ fontSize: "2.45cqw" }}
             >
               {contactName}
             </span>
             <span
-              className="block font-mono text-slate-500 uppercase font-black tracking-wider leading-none whitespace-nowrap"
-              style={{ fontSize: "1.1cqw", marginTop: "0.25cqw" }}
+              className="block font-mono text-slate-600 uppercase font-black tracking-wider leading-none whitespace-nowrap"
+              style={{ fontSize: "1.05cqw", marginTop: "0.25cqw" }}
             >
               VERIFIED HOLDER
             </span>
@@ -289,26 +310,26 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         <div
           className="flex-1 min-w-0 flex flex-col justify-between z-10 text-left"
-          style={{ padding: "0 0.6cqw" }}
+          style={{ padding: "0 0.4cqw" }}
         >
           {/* Row 1: Empanelment No Pill */}
           <div
-            className="bg-[#0F2C59] text-white flex items-center justify-between shadow-2xs border border-[#0B2545] whitespace-nowrap"
+            className="bg-[#0A234E] text-white flex items-center justify-between shadow-2xs border border-[#071A3C] whitespace-nowrap"
             style={{
               height: "6.2cqw",
-              borderRadius: "1.4cqw",
+              borderRadius: "1.5cqw",
               padding: "0 1.8cqw",
             }}
           >
             <span
-              className="text-sky-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0"
-              style={{ fontSize: "1.55cqw" }}
+              className="text-slate-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0"
+              style={{ fontSize: "1.48cqw" }}
             >
               EMP NO:
             </span>
             <span
-              className="font-mono font-black text-amber-300 tracking-wider whitespace-nowrap shrink-0"
-              style={{ fontSize: "2.75cqw" }}
+              className="font-mono font-black text-[#FACC15] tracking-wider whitespace-nowrap shrink-0"
+              style={{ fontSize: "2.85cqw" }}
             >
               {trackingId}
             </span>
@@ -317,14 +338,14 @@ function UnifiedCardFront({
           {/* Row 2: Firm / Company Name */}
           <div className="min-w-0">
             <span
-              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.35cqw" }}
+              className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.28cqw" }}
             >
               FIRM / COMPANY NAME
             </span>
             <h3
-              className="font-black text-[#0F2C59] leading-tight truncate"
-              style={{ fontSize: "2.95cqw", marginTop: "0.25cqw" }}
+              className="font-black text-[#0A234E] leading-tight truncate"
+              style={{ fontSize: "2.95cqw", marginTop: "0.22cqw" }}
             >
               {companyName}
             </h3>
@@ -333,67 +354,69 @@ function UnifiedCardFront({
           {/* Row 3: Authorized Person */}
           <div className="min-w-0">
             <span
-              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.35cqw" }}
+              className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.28cqw" }}
             >
               AUTHORIZED PERSON / धारक
             </span>
             <p
-              className="font-bold text-slate-900 leading-tight truncate"
-              style={{ fontSize: "2.55cqw", marginTop: "0.25cqw" }}
+              className="font-extrabold text-[#0A234E] leading-tight truncate"
+              style={{ fontSize: "2.6cqw", marginTop: "0.22cqw" }}
             >
               {contactName}
             </p>
           </div>
 
-          {/* Row 4: Trade Category (ONLY Category, no class code) */}
+          {/* Row 4: Trade Category (Only Category, no class code) */}
           <div className="min-w-0">
             <span
-              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.35cqw" }}
+              className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.28cqw" }}
             >
               TRADE CATEGORY
             </span>
             <p
-              className="font-extrabold text-[#D9232A] leading-tight truncate"
-              style={{ fontSize: "2.55cqw", marginTop: "0.25cqw" }}
+              className="font-black text-[#D9232A] leading-tight truncate"
+              style={{ fontSize: "2.55cqw", marginTop: "0.22cqw" }}
             >
               {category}
             </p>
           </div>
 
-          {/* Row 5: Location (Only City & Pin code) */}
+          {/* Row 5: Location (City & Pin code with vector red pin) */}
           <div className="min-w-0">
             <span
-              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.35cqw" }}
+              className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.28cqw" }}
             >
-              LOCATION
+              REGISTERED LOCATION
             </span>
             <p
-              className="font-bold text-slate-800 leading-tight truncate"
-              style={{ fontSize: "2.2cqw", marginTop: "0.25cqw" }}
+              className="font-bold text-slate-900 leading-tight truncate flex items-center"
+              style={{ fontSize: "2.15cqw", marginTop: "0.22cqw", gap: "0.55cqw" }}
             >
-              📍 {locationDisplay}
+              <CardPinSvg style={{ width: "2.1cqw", height: "2.1cqw" }} />
+              <span className="truncate">{locationDisplay}</span>
             </p>
           </div>
         </div>
 
         {/* ======================================================== */}
-        {/* 3. RIGHT COLUMN: Hologram Seal + Live QR Code            */}
+        {/* 3. RIGHT COLUMN: Thick Rainbow Seal + Navy-Framed QR     */}
         {/* ======================================================== */}
         <div
           className="shrink-0 flex flex-col items-center justify-between z-10"
-          style={{ width: "16.2cqw" }}
+          style={{ width: "16.8cqw" }}
         >
-          {/* Circular Hologram Seal (Bold reference size) */}
+          {/* Circular Rainbow Hologram Security Seal */}
           <div
             className="rounded-full shadow-xs shrink-0 flex items-center justify-center relative"
             style={{
-              width: "12.5cqw",
-              height: "12.5cqw",
-              padding: "0.35cqw",
-              background: "linear-gradient(135deg, #F59E0B 0%, #D9232A 50%, #0F2C59 100%)",
+              width: "13.4cqw",
+              height: "13.4cqw",
+              padding: "1.15cqw",
+              background:
+                "conic-gradient(from 40deg, #FACC15, #EF4444, #9333EA, #1D4ED8, #06B6D4, #22C55E, #FACC15)",
             }}
           >
             <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-0.5 leading-none text-center shadow-inner">
@@ -401,30 +424,40 @@ function UnifiedCardFront({
               <img
                 src="/hipro-logo.jpg"
                 alt="HiPRO Seal"
-                style={{ width: "6.5cqw", height: "auto", maxHeight: "5.2cqw" }}
+                style={{ width: "6.4cqw", height: "auto", maxHeight: "4.6cqw" }}
                 className="object-contain"
               />
               <span
                 className="font-black text-[#D9232A] tracking-wider uppercase font-sans"
-                style={{ fontSize: "1.1cqw", marginTop: "0.25cqw", lineHeight: 1 }}
+                style={{ fontSize: "1.12cqw", marginTop: "0.25cqw", lineHeight: 1 }}
               >
                 VERIFIED
               </span>
             </div>
           </div>
 
-          {/* Verification QR Code (Bold reference size) */}
+          {/* Navy-Framed Verification QR Code */}
           <div className="flex flex-col items-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={qrUrl}
-              alt="Verification QR"
-              className="rounded bg-white p-0.5 shadow-2xs border border-slate-300"
-              style={{ width: "12.8cqw", height: "12.8cqw" }}
-            />
+            <div
+              className="bg-white shadow-2xs overflow-hidden flex items-center justify-center"
+              style={{
+                width: "13.6cqw",
+                height: "13.6cqw",
+                border: "0.45cqw solid #0A234E",
+                borderRadius: "1.3cqw",
+                padding: "0.45cqw",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={qrUrl}
+                alt="Verification QR"
+                className="w-full h-full object-contain"
+              />
+            </div>
             <span
-              className="font-mono text-slate-700 font-extrabold uppercase tracking-wider whitespace-nowrap"
-              style={{ fontSize: "1.15cqw", marginTop: "0.35cqw" }}
+              className="font-mono text-[#0A234E] font-extrabold uppercase tracking-wider whitespace-nowrap"
+              style={{ fontSize: "1.18cqw", marginTop: "0.35cqw" }}
             >
               SCAN TO VERIFY
             </span>
@@ -432,33 +465,34 @@ function UnifiedCardFront({
         </div>
       </div>
 
-      {/* Bottom Footer Bar — Matches image exactly, strictly 1 line */}
+      {/* Bottom Footer Bar — Exact ChatGPT match with Vector Shield & Globe */}
       <div
-        className="bg-[#0F2C59] border-t border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10 font-mono whitespace-nowrap overflow-hidden"
+        className="bg-[#0A234E] border-t border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10 font-mono whitespace-nowrap overflow-hidden"
         style={{
-          height: "6.2cqw",
+          height: "6.4cqw",
           padding: "0 2.5cqw",
-          borderTopWidth: "0.4cqw",
-          fontSize: "1.5cqw",
+          borderTopWidth: "0.38cqw",
+          fontSize: "1.42cqw",
         }}
       >
         <div
-          className="flex items-center text-slate-200 font-medium whitespace-nowrap shrink-0"
-          style={{ gap: "0.8cqw" }}
+          className="flex items-center text-white font-semibold whitespace-nowrap shrink-0"
+          style={{ gap: "0.85cqw" }}
         >
-          <span className="text-sky-300">🛡️</span>
-          <span>ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS</span>
+          <CardShieldSvg style={{ width: "2.3cqw", height: "2.3cqw" }} />
+          <span>ISO 7810 ID-1 CR-80 • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS</span>
         </div>
         <div
           className="flex items-center whitespace-nowrap shrink-0"
           style={{ gap: "1cqw" }}
         >
-          <span className="text-slate-500">|</span>
+          <span className="text-slate-400">|</span>
           <span
-            className="font-bold text-amber-300 flex items-center"
-            style={{ gap: "0.5cqw" }}
+            className="font-bold text-white flex items-center"
+            style={{ gap: "0.55cqw" }}
           >
-            <span>🌐</span> {officialWebsite}
+            <CardGlobeSvg style={{ width: "2.1cqw", height: "2.1cqw" }} stroke="#FDE047" />
+            <span className="text-[#FDE047]">{officialWebsite}</span>
           </span>
         </div>
       </div>
@@ -502,45 +536,52 @@ function UnifiedCardBack({
     >
       {/* Top Navy Trim with Red Accent */}
       <div
-        className="bg-[#0F2C59] w-full shrink-0 border-b border-[#D9232A]"
-        style={{ height: "2.1cqw", borderBottomWidth: "0.45cqw" }}
+        className="bg-[#0A234E] w-full shrink-0 border-b border-[#D9232A]"
+        style={{ height: "2.3cqw", borderBottomWidth: "0.48cqw" }}
       />
 
       {/* HiCo Magnetic Stripe */}
       <div
         className="bg-[#1E293B] w-full shrink-0 flex items-center relative"
-        style={{ height: "8cqw", padding: "0 2.8cqw" }}
+        style={{ height: "8.2cqw", padding: "0 2.8cqw" }}
       >
         <div
-          className="w-full bg-slate-700/60 rounded-xs"
-          style={{ height: "1.8cqw" }}
+          className="w-full bg-slate-600/60 rounded-xs"
+          style={{ height: "1.9cqw" }}
         />
       </div>
 
       {/* Cardholder Notice & Contact Meta */}
       <div
-        className="flex items-center justify-between border-b border-slate-100 whitespace-nowrap overflow-hidden text-slate-600"
-        style={{ padding: "0.9cqw 2.8cqw", fontSize: "1.48cqw" }}
+        className="flex items-center justify-between border-b border-slate-200 whitespace-nowrap overflow-hidden text-slate-700 bg-white"
+        style={{ padding: "0.85cqw 2.8cqw", fontSize: "1.45cqw" }}
       >
-        <span className="truncate font-medium">Official property of Hindustan Projects. Verify online via QR.</span>
+        <span className="truncate font-semibold">Official property of Hindustan Projects. Verify online via QR.</span>
         {vendorMeta && (
-          <span className="font-mono font-bold text-[#0F2C59] shrink-0 ml-2">
+          <span className="font-mono font-bold text-[#0A234E] shrink-0 ml-2">
             {vendorMeta}
           </span>
         )}
       </div>
 
       {/* Signature, Terms, and Validity */}
-      <div className="my-auto" style={{ padding: "0.6cqw 2.8cqw" }}>
-        {/* Signature Strip & Verified ID Badge */}
+      <div
+        className="my-auto flex-1 flex flex-col justify-evenly"
+        style={{
+          padding: "0.8cqw 2.8cqw",
+          background:
+            "linear-gradient(122deg, #ffffff 0%, #ffffff 35%, #f1f5f9 48%, #ffffff 60%, #eff6ff 76%, #ffffff 100%)",
+        }}
+      >
+        {/* Signature Strip & Verified Vendor ID Badge */}
         <div className="flex items-center" style={{ gap: "2cqw" }}>
           <div
-            className="flex-1 bg-slate-100 rounded border border-slate-300 flex items-center justify-between shadow-inner"
-            style={{ height: "8.2cqw", padding: "0 2.2cqw" }}
+            className="flex-1 bg-[#EEF4FB] rounded-md border border-slate-300 flex items-center justify-between shadow-inner"
+            style={{ height: "8.4cqw", padding: "0 2.2cqw" }}
           >
             <span
-              className="font-serif italic font-bold text-[#0F2C59]"
-              style={{ fontSize: "3.0cqw" }}
+              className="font-serif italic font-bold text-[#0A234E]"
+              style={{ fontSize: "3.1cqw" }}
             >
               Hindustan Projects
             </span>
@@ -552,18 +593,18 @@ function UnifiedCardBack({
             </span>
           </div>
           <div
-            className="rounded bg-[#0F2C59] text-white border border-[#D9232A] flex flex-col items-center justify-center shrink-0 shadow-2xs"
-            style={{ height: "8.2cqw", padding: "0 2.2cqw" }}
+            className="rounded-md bg-[#0A234E] text-white border border-[#D9232A] flex flex-col items-center justify-center shrink-0 shadow-xs"
+            style={{ height: "8.4cqw", padding: "0 2.2cqw", borderWidth: "0.28cqw" }}
           >
             <span
               className="text-sky-200 font-mono font-bold tracking-wider leading-none"
-              style={{ fontSize: "1.28cqw" }}
+              style={{ fontSize: "1.22cqw" }}
             >
-              VERIFIED ID
+              VERIFIED VENDOR ID
             </span>
             <span
-              className="font-mono font-black text-amber-300 tracking-wider leading-none"
-              style={{ fontSize: "2.35cqw", marginTop: "0.35cqw" }}
+              className="font-mono font-black text-[#FACC15] tracking-wider leading-none"
+              style={{ fontSize: "2.4cqw", marginTop: "0.4cqw" }}
             >
               {trackingId}
             </span>
@@ -572,8 +613,8 @@ function UnifiedCardBack({
 
         {/* Official Terms of Empanelment */}
         <div
-          className="text-slate-700 font-medium leading-tight"
-          style={{ fontSize: "1.46cqw", marginTop: "1.0cqw", display: "flex", flexDirection: "column", gap: "0.35cqw" }}
+          className="text-slate-800 font-medium leading-snug"
+          style={{ fontSize: "1.46cqw", display: "flex", flexDirection: "column", gap: "0.35cqw" }}
         >
           <p>• Valid for Hindustan Projects commercial bidding, civil execution &amp; site entry.</p>
           <p>• Non-transferable. Misuse or unauthorized duplication will lead to immediate de-listing.</p>
@@ -582,24 +623,23 @@ function UnifiedCardBack({
 
         {/* Official Empanelment Validity & Active Status Strip */}
         <div
-          className="bg-amber-50/90 rounded border border-amber-300 flex items-center justify-between font-mono shrink-0"
+          className="bg-[#FEF9C3]/85 rounded-md border border-amber-400 flex items-center justify-between font-mono shrink-0 shadow-2xs"
           style={{
-            marginTop: "1.0cqw",
             padding: "0.85cqw 2.2cqw",
             fontSize: "1.52cqw",
           }}
         >
-          <div className="flex items-center text-slate-800" style={{ gap: "0.8cqw" }}>
-            <span className="font-bold text-[#0F2C59]">ISSUED:</span>
+          <div className="flex items-center text-slate-900" style={{ gap: "0.8cqw" }}>
+            <span className="font-black text-[#0A234E]">ISSUED:</span>
             <span className="font-bold text-slate-900">{issueDate}</span>
           </div>
-          <div className="w-[1px] bg-amber-300" style={{ height: "2.4cqw" }} />
-          <div className="flex items-center text-slate-800" style={{ gap: "0.8cqw" }}>
-            <span className="font-bold text-[#D9232A]">VALID THRU:</span>
+          <div className="w-[1px] bg-amber-400" style={{ height: "2.4cqw" }} />
+          <div className="flex items-center text-slate-900" style={{ gap: "0.8cqw" }}>
+            <span className="font-black text-[#D9232A]">VALID THRU:</span>
             <span className="font-black text-[#D9232A]">{validThru}</span>
           </div>
-          <div className="w-[1px] bg-amber-300" style={{ height: "2.4cqw" }} />
-          <div className="flex items-center text-emerald-700 font-extrabold" style={{ gap: "0.5cqw" }}>
+          <div className="w-[1px] bg-amber-400" style={{ height: "2.4cqw" }} />
+          <div className="flex items-center text-emerald-700 font-black" style={{ gap: "0.5cqw" }}>
             <span>✔</span> ACTIVE
           </div>
         </div>
@@ -612,12 +652,12 @@ function UnifiedCardBack({
       >
         {/* Left: Barcode */}
         <div
-          className="bg-white rounded flex flex-col items-center border border-slate-300 shrink-0"
-          style={{ width: "35cqw", padding: "0.6cqw 1.2cqw" }}
+          className="bg-white rounded-md flex flex-col items-center border border-slate-300 shrink-0 shadow-2xs"
+          style={{ width: "35cqw", padding: "0.65cqw 1.2cqw" }}
         >
           <div
             className="w-full flex items-center justify-between overflow-hidden"
-            style={{ height: "4.0cqw" }}
+            style={{ height: "4.1cqw" }}
           >
             {Array.from({ length: 32 }).map((_, idx) => (
               <span
@@ -631,14 +671,14 @@ function UnifiedCardBack({
             ))}
           </div>
           <span
-            className="font-mono font-bold text-black tracking-widest leading-none"
+            className="font-mono font-extrabold text-black tracking-widest leading-none"
             style={{ fontSize: "1.5cqw", marginTop: "0.4cqw" }}
           >
             *{trackingId}*
           </span>
           <span
-            className="text-slate-600 font-mono font-semibold leading-none"
-            style={{ fontSize: "1.1cqw", marginTop: "0.15cqw" }}
+            className="text-slate-600 font-mono font-bold leading-none"
+            style={{ fontSize: "1.08cqw", marginTop: "0.18cqw" }}
           >
             ISO 7810 ID-1 CR-80
           </span>
@@ -646,21 +686,30 @@ function UnifiedCardBack({
 
         {/* Right: Company Coordinates */}
         <div
-          className="flex-1 text-right text-slate-700 min-w-0"
-          style={{ fontSize: "1.35cqw", display: "flex", flexDirection: "column", gap: "0.25cqw" }}
+          className="flex-1 text-right text-slate-800 min-w-0"
+          style={{ fontSize: "1.34cqw", display: "flex", flexDirection: "column", gap: "0.28cqw" }}
         >
-          <p className="font-black text-[#0F2C59] leading-tight" style={{ fontSize: "2.0cqw" }}>
-            HINDUSTAN PROJECTS
+          <p className="font-black text-[#0A234E] leading-tight" style={{ fontSize: "2.05cqw" }}>
+            HINDUSTAN <span className="text-[#D9232A]">PROJECTS</span>
           </p>
-          <p className="leading-tight line-clamp-2">📍 {officialAddress}</p>
-          <p className="font-mono font-bold text-[#D9232A] leading-tight" style={{ fontSize: "1.42cqw" }}>🌐 {officialWebsite}</p>
-          <p className="leading-tight truncate">📞 {officialHelpline} • ✉️ {officialEmail}</p>
+          <p className="leading-tight line-clamp-2 flex items-start justify-end" style={{ gap: "0.4cqw" }}>
+            <CardPinSvg style={{ width: "1.5cqw", height: "1.5cqw", marginTop: "0.1cqw" }} />
+            <span>{officialAddress}</span>
+          </p>
+          <p
+            className="font-mono font-bold text-[#D9232A] leading-tight flex items-center justify-end"
+            style={{ fontSize: "1.42cqw", gap: "0.4cqw" }}
+          >
+            <CardGlobeSvg style={{ width: "1.5cqw", height: "1.5cqw" }} stroke="#0A234E" />
+            <span>{officialWebsite}</span>
+          </p>
+          <p className="leading-tight truncate font-medium">Tel: {officialHelpline} • Email: {officialEmail}</p>
         </div>
       </div>
 
       {/* Dual Color Edge Ribbon */}
-      <div className="flex w-full shrink-0" style={{ height: "1.6cqw" }}>
-        <div className="bg-[#0F2C59] flex-1" />
+      <div className="flex w-full shrink-0" style={{ height: "1.7cqw" }}>
+        <div className="bg-[#0A234E] flex-1" />
         <div className="bg-[#D9232A] w-1/3" />
       </div>
     </div>
@@ -836,10 +885,10 @@ function buildStandalonePrintHtml(
     }
     /* FRONT */
     .front-header {
-      height: 11.3mm;
-      background: #0F2C59;
-      border-bottom: 0.45mm solid #D9232A;
-      padding: 0 2.1mm;
+      height: 12.6mm;
+      background: linear-gradient(135deg, #0A234E 0%, #0F2C59 70%, #081C3E 100%);
+      border-bottom: 0.48mm solid #D9232A;
+      padding: 0 2.15mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -849,13 +898,14 @@ function buildStandalonePrintHtml(
     .front-brand {
       display: flex;
       align-items: center;
-      gap: 1.3mm;
+      gap: 1.55mm;
       min-width: 0;
     }
     .front-logo-pill {
-      height: 7.5mm;
-      padding: 0.6mm 1.05mm;
-      border-radius: 1.1mm;
+      width: 8.7mm;
+      height: 8.7mm;
+      padding: 0.85mm;
+      border-radius: 1.35mm;
       background: #ffffff;
       border: 0.15mm solid #e2e8f0;
       display: flex;
@@ -864,24 +914,24 @@ function buildStandalonePrintHtml(
       flex-shrink: 0;
     }
     .front-logo-pill img {
+      width: 100%;
       height: 100%;
-      width: auto;
       object-fit: contain;
     }
     .front-title {
-      font-size: 2.75mm;
+      font-size: 3.04mm;
       font-weight: 900;
-      letter-spacing: 0.22mm;
+      letter-spacing: 0.18mm;
       line-height: 1;
       white-space: nowrap;
     }
     .front-title span { color: #D9232A; }
     .front-sub {
-      font-size: 1.2mm;
-      color: #bae6fd;
+      font-size: 1.22mm;
+      color: #e0f2fe;
       font-weight: 700;
       letter-spacing: 0.12mm;
-      margin-top: 0.35mm;
+      margin-top: 0.48mm;
       line-height: 1;
       white-space: nowrap;
       text-transform: uppercase;
@@ -889,52 +939,34 @@ function buildStandalonePrintHtml(
     .front-chip-wrap {
       display: flex;
       align-items: center;
-      gap: 1.05mm;
+      gap: 1.1mm;
       flex-shrink: 0;
     }
     .front-body {
       flex: 1;
       min-height: 0;
-      padding: 1.3mm 1.9mm;
+      padding: 1.3mm 2.05mm;
       display: flex;
       align-items: stretch;
       justify-content: space-between;
       gap: 1.5mm;
-      background: #ffffff;
+      background: linear-gradient(122deg, #ffffff 0%, #ffffff 30%, #f1f5f9 42%, #ffffff 52%, #eff6ff 66%, #ffffff 78%, #f8fafc 100%);
       position: relative;
     }
-    .watermark {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 20.5mm;
-      height: 20.5mm;
-      opacity: 0.025;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .watermark img {
-      width: 100%;
-      height: auto;
-      object-fit: contain;
-    }
     .left-col {
-      width: 18.8mm;
+      width: 18.6mm;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       flex-shrink: 0;
       position: relative;
       z-index: 2;
     }
     .photo-box {
-      width: 18.8mm;
-      height: 25.07mm;
-      border-radius: 1.1mm;
-      border: 0.36mm solid #0F2C59;
+      width: 18.6mm;
+      height: 24.8mm;
+      border-radius: 1.05mm;
+      border: 0.42mm solid #0A234E;
       overflow: hidden;
       background: #f1f5f9;
     }
@@ -966,7 +998,7 @@ function buildStandalonePrintHtml(
       margin-top: 0.5mm;
       border-radius: 0.8mm;
       border: 0.18mm solid #cbd5e1;
-      background: #f0f4f8;
+      background: #EEF4FB;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -980,8 +1012,8 @@ function buildStandalonePrintHtml(
       font-family: Georgia, serif;
       font-style: italic;
       font-weight: 700;
-      font-size: 2.02mm;
-      color: #0F2C59;
+      font-size: 2.1mm;
+      color: #0A234E;
       line-height: 1.1;
       white-space: nowrap;
       overflow: hidden;
@@ -990,9 +1022,9 @@ function buildStandalonePrintHtml(
     .sign-label {
       display: block;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.94mm;
+      font-size: 0.9mm;
       font-weight: 900;
-      color: #64748b;
+      color: #475569;
       letter-spacing: 0.1mm;
       margin-top: 0.2mm;
       line-height: 1;
@@ -1005,15 +1037,15 @@ function buildStandalonePrintHtml(
       flex-direction: column;
       justify-content: space-between;
       text-align: left;
-      padding: 0 0.55mm;
+      padding: 0 0.35mm;
       position: relative;
       z-index: 2;
     }
     .emp-pill {
       height: 5.3mm;
-      background: #0F2C59;
-      border: 0.2mm solid #0B2545;
-      border-radius: 1.2mm;
+      background: #0A234E;
+      border: 0.2mm solid #071A3C;
+      border-radius: 1.28mm;
       padding: 0 1.55mm;
       display: flex;
       align-items: center;
@@ -1022,24 +1054,24 @@ function buildStandalonePrintHtml(
     }
     .emp-label {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.33mm;
+      font-size: 1.28mm;
       font-weight: 700;
-      color: #bae6fd;
+      color: #e2e8f0;
       letter-spacing: 0.14mm;
       text-transform: uppercase;
     }
     .emp-id {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 2.35mm;
+      font-size: 2.44mm;
       font-weight: 900;
-      color: #fcd34d;
+      color: #FACC15;
       letter-spacing: 0.16mm;
     }
     .field-lbl {
       display: block;
-      font-size: 1.15mm;
+      font-size: 1.1mm;
       font-weight: 700;
-      color: #94a3b8;
+      color: #475569;
       letter-spacing: 0.12mm;
       text-transform: uppercase;
       line-height: 1;
@@ -1047,45 +1079,48 @@ function buildStandalonePrintHtml(
     .field-firm {
       font-size: 2.52mm;
       font-weight: 900;
-      color: #0F2C59;
+      color: #0A234E;
       line-height: 1.15;
-      margin-top: 0.22mm;
+      margin-top: 0.2mm;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .field-person {
-      font-size: 2.18mm;
-      font-weight: 700;
-      color: #0f172a;
+      font-size: 2.22mm;
+      font-weight: 800;
+      color: #0A234E;
       line-height: 1.15;
-      margin-top: 0.22mm;
+      margin-top: 0.2mm;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .field-cat {
       font-size: 2.18mm;
-      font-weight: 800;
+      font-weight: 900;
       color: #D9232A;
       line-height: 1.15;
-      margin-top: 0.22mm;
+      margin-top: 0.2mm;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .field-loc {
-      font-size: 1.88mm;
+      font-size: 1.84mm;
       font-weight: 700;
-      color: #1e293b;
+      color: #0f172a;
       line-height: 1.15;
-      margin-top: 0.22mm;
+      margin-top: 0.2mm;
+      display: flex;
+      align-items: center;
+      gap: 0.45mm;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .right-col {
-      width: 13.9mm;
+      width: 14.4mm;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1095,11 +1130,11 @@ function buildStandalonePrintHtml(
       z-index: 2;
     }
     .seal-ring {
-      width: 10.7mm;
-      height: 10.7mm;
+      width: 11.5mm;
+      height: 11.5mm;
       border-radius: 50%;
-      padding: 0.3mm;
-      background: linear-gradient(135deg, #F59E0B 0%, #D9232A 50%, #0F2C59 100%);
+      padding: 0.98mm;
+      background: conic-gradient(from 40deg, #FACC15, #EF4444, #9333EA, #1D4ED8, #06B6D4, #22C55E, #FACC15);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1116,17 +1151,17 @@ function buildStandalonePrintHtml(
       text-align: center;
     }
     .seal-inner img {
-      width: 5.6mm;
+      width: 5.5mm;
       height: auto;
-      max-height: 4.5mm;
+      max-height: 4.0mm;
       object-fit: contain;
     }
     .seal-txt {
-      font-size: 0.94mm;
+      font-size: 0.96mm;
       font-weight: 900;
       color: #D9232A;
       letter-spacing: 0.12mm;
-      margin-top: 0.22mm;
+      margin-top: 0.2mm;
       line-height: 1;
     }
     .qr-wrap {
@@ -1134,47 +1169,56 @@ function buildStandalonePrintHtml(
       flex-direction: column;
       align-items: center;
     }
-    .qr-img {
-      width: 11.0mm;
-      height: 11.0mm;
-      border-radius: 0.9mm;
+    .qr-frame {
+      width: 11.6mm;
+      height: 11.6mm;
+      border-radius: 1.1mm;
       background: #ffffff;
-      padding: 0.4mm;
-      border: 0.22mm solid #cbd5e1;
+      padding: 0.38mm;
+      border: 0.38mm solid #0A234E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       display: block;
     }
     .qr-txt {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.98mm;
+      font-size: 1.0mm;
       font-weight: 800;
-      color: #334155;
+      color: #0A234E;
       letter-spacing: 0.08mm;
       margin-top: 0.3mm;
       white-space: nowrap;
     }
     .front-footer {
-      height: 5.3mm;
-      background: #0F2C59;
-      border-top: 0.38mm solid #D9232A;
-      padding: 0 2.1mm;
+      height: 5.5mm;
+      background: #0A234E;
+      border-top: 0.35mm solid #D9232A;
+      padding: 0 2.15mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
       color: #ffffff;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.28mm;
+      font-size: 1.22mm;
+      font-weight: 600;
       white-space: nowrap;
       flex-shrink: 0;
     }
     /* BACK */
     .back-top-trim {
-      height: 1.8mm;
-      background: #0F2C59;
-      border-bottom: 0.4mm solid #D9232A;
+      height: 1.95mm;
+      background: #0A234E;
+      border-bottom: 0.42mm solid #D9232A;
       flex-shrink: 0;
     }
     .mag-stripe {
-      height: 6.85mm;
+      height: 7.0mm;
       background: #1E293B;
       padding: 0 2.4mm;
       display: flex;
@@ -1183,31 +1227,37 @@ function buildStandalonePrintHtml(
     }
     .mag-inner {
       width: 100%;
-      height: 1.5mm;
-      background: rgba(51, 65, 85, 0.65);
+      height: 1.6mm;
+      background: rgba(100, 116, 139, 0.55);
     }
     .back-notice {
-      padding: 0.78mm 2.4mm;
-      border-bottom: 0.18mm solid #f1f5f9;
+      padding: 0.72mm 2.4mm;
+      border-bottom: 0.18mm solid #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 1.26mm;
-      font-weight: 500;
-      color: #475569;
+      font-size: 1.24mm;
+      font-weight: 600;
+      color: #334155;
+      background: #ffffff;
       white-space: nowrap;
       overflow: hidden;
     }
     .back-notice-meta {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-weight: 700;
-      color: #0F2C59;
+      color: #0A234E;
       margin-left: 1.5mm;
       flex-shrink: 0;
     }
     .back-mid {
-      padding: 0.55mm 2.4mm;
+      padding: 0.65mm 2.4mm;
       margin: auto 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      background: linear-gradient(122deg, #ffffff 0%, #ffffff 35%, #f1f5f9 48%, #ffffff 60%, #eff6ff 76%, #ffffff 100%);
     }
     .back-sig-row {
       display: flex;
@@ -1216,8 +1266,8 @@ function buildStandalonePrintHtml(
     }
     .back-sig-box {
       flex: 1;
-      height: 7.0mm;
-      background: #f1f5f9;
+      height: 7.2mm;
+      background: #EEF4FB;
       border-radius: 0.9mm;
       border: 0.22mm solid #cbd5e1;
       padding: 0 1.85mm;
@@ -1229,8 +1279,8 @@ function buildStandalonePrintHtml(
       font-family: Georgia, serif;
       font-style: italic;
       font-weight: 700;
-      font-size: 2.57mm;
-      color: #0F2C59;
+      font-size: 2.65mm;
+      color: #0A234E;
     }
     .back-sig-lbl {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1240,11 +1290,11 @@ function buildStandalonePrintHtml(
       text-transform: uppercase;
     }
     .back-ver-box {
-      height: 7.0mm;
+      height: 7.2mm;
       padding: 0 1.85mm;
       border-radius: 0.9mm;
-      background: #0F2C59;
-      border: 0.22mm solid #D9232A;
+      background: #0A234E;
+      border: 0.25mm solid #D9232A;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1253,42 +1303,40 @@ function buildStandalonePrintHtml(
     }
     .back-ver-lbl {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 1.1mm;
+      font-size: 1.05mm;
       color: #bae6fd;
       font-weight: 700;
       line-height: 1;
     }
     .back-ver-id {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 2.0mm;
-      color: #fcd34d;
+      font-size: 2.05mm;
+      color: #FACC15;
       font-weight: 900;
       line-height: 1;
-      margin-top: 0.3mm;
+      margin-top: 0.32mm;
     }
     .back-terms {
-      margin-top: 0.85mm;
       font-size: 1.25mm;
       font-weight: 500;
-      color: #334155;
-      line-height: 1.28;
+      color: #1e293b;
+      line-height: 1.3;
       text-align: left;
       display: flex;
       flex-direction: column;
       gap: 0.3mm;
     }
     .back-validity {
-      margin-top: 0.85mm;
       padding: 0.72mm 1.9mm;
-      background: #fffbeb;
-      border: 0.24mm solid #fcd34d;
-      border-radius: 0.8mm;
+      background: #FEF9C3;
+      border: 0.24mm solid #f59e0b;
+      border-radius: 0.85mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 1.3mm;
-      color: #1e293b;
+      color: #0f172a;
     }
     .back-bottom {
       padding: 0.85mm 2.4mm;
@@ -1302,10 +1350,10 @@ function buildStandalonePrintHtml(
     }
     .barcode-box {
       width: 30.0mm;
-      padding: 0.5mm 1.0mm;
+      padding: 0.52mm 1.0mm;
       background: #ffffff;
       border: 0.22mm solid #cbd5e1;
-      border-radius: 0.8mm;
+      border-radius: 0.85mm;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1313,7 +1361,7 @@ function buildStandalonePrintHtml(
     }
     .barcode-bars {
       width: 100%;
-      height: 3.4mm;
+      height: 3.5mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1330,8 +1378,8 @@ function buildStandalonePrintHtml(
     }
     .barcode-iso {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.94mm;
-      font-weight: 600;
+      font-size: 0.92mm;
+      font-weight: 700;
       color: #475569;
       line-height: 1;
       margin-top: 0.15mm;
@@ -1340,25 +1388,26 @@ function buildStandalonePrintHtml(
       flex: 1;
       min-width: 0;
       text-align: right;
-      font-size: 1.16mm;
-      color: #334155;
+      font-size: 1.15mm;
+      color: #1e293b;
       display: flex;
       flex-direction: column;
-      gap: 0.22mm;
+      gap: 0.24mm;
       line-height: 1.2;
     }
     .back-hq-title {
-      font-size: 1.71mm;
+      font-size: 1.75mm;
       font-weight: 900;
-      color: #0F2C59;
+      color: #0A234E;
     }
+    .back-hq-title span { color: #D9232A; }
     .back-hq-line {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .back-ribbon {
-      height: 1.4mm;
+      height: 1.45mm;
       display: flex;
       width: 100%;
       flex-shrink: 0;
@@ -1403,34 +1452,41 @@ function buildStandalonePrintHtml(
                 <img src="${escapeHtml(logoUrl)}" alt="HiPRO Official Logo" />
               </div>
               <div>
-                <div class="front-title">HINDUSTAN <span>PROJECTS</span></div>
+                <div class="front-title">HINDUSTAN<span>PROJECTS</span></div>
                 <div class="front-sub">EPC &amp; INFRASTRUCTURE • VERIFIED CREDENTIAL</div>
               </div>
             </div>
             <div class="front-chip-wrap">
-              <svg viewBox="0 0 16 16" style="width:2.55mm;height:2.55mm;color:#fcd34d;" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <svg viewBox="0 0 16 16" style="width:2.9mm;height:2.9mm;color:#FACC15;" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M4 11.5C5.5 10 5.5 6 4 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M7 13.5C9.5 11 9.5 5 7 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                 <path d="M10 15C13.5 12 13.5 4 10 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
               </svg>
-              <svg viewBox="0 0 32 24" style="width:7.2mm;height:5.1mm;border-radius:0.6mm;" xmlns="http://www.w3.org/2000/svg">
-                <rect width="32" height="24" rx="3" fill="#D97706" />
-                <rect x="0.5" y="0.5" width="31" height="23" rx="2.5" fill="#F59E0B" stroke="#FDE68A" stroke-width="1" />
-                <rect x="2" y="2" width="28" height="20" rx="2" fill="#FBBF24" />
-                <rect x="9" y="5" width="14" height="14" rx="2" fill="#F59E0B" stroke="#92400E" stroke-width="1" />
-                <line x1="0" y1="12" x2="9" y2="12" stroke="#92400E" stroke-width="1.2" />
-                <line x1="23" y1="12" x2="32" y2="12" stroke="#92400E" stroke-width="1.2" />
-                <line x1="16" y1="2" x2="16" y2="5" stroke="#92400E" stroke-width="1.2" />
-                <line x1="16" y1="19" x2="16" y2="22" stroke="#92400E" stroke-width="1.2" />
-                <line x1="9" y1="9" x2="23" y2="9" stroke="#92400E" stroke-width="0.8" />
-                <line x1="9" y1="15" x2="23" y2="15" stroke="#92400E" stroke-width="0.8" />
-                <line x1="16" y1="5" x2="16" y2="19" stroke="#92400E" stroke-width="0.8" />
+              <svg viewBox="0 0 36 26" style="width:8.4mm;height:6.1mm;border-radius:0.9mm;" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="pChipGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FEF08A" />
+                    <stop offset="45%" stop-color="#F59E0B" />
+                    <stop offset="100%" stop-color="#D97706" />
+                  </linearGradient>
+                  <linearGradient id="pChipCenter" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FDE047" />
+                    <stop offset="100%" stop-color="#CA8A04" />
+                  </linearGradient>
+                </defs>
+                <rect x="0.5" y="0.5" width="35" height="25" rx="4" fill="url(#pChipGold)" stroke="#FEF9C3" stroke-width="0.9" />
+                <rect x="11" y="5" width="14" height="16" rx="2.5" fill="url(#pChipCenter)" stroke="#92400E" stroke-width="0.9" />
+                <line x1="0.5" y1="9" x2="11" y2="9" stroke="#92400E" stroke-width="0.9" />
+                <line x1="0.5" y1="17" x2="11" y2="17" stroke="#92400E" stroke-width="0.9" />
+                <line x1="25" y1="9" x2="35.5" y2="9" stroke="#92400E" stroke-width="0.9" />
+                <line x1="25" y1="17" x2="35.5" y2="17" stroke="#92400E" stroke-width="0.9" />
+                <line x1="18" y1="0.5" x2="18" y2="5" stroke="#92400E" stroke-width="0.9" />
+                <line x1="18" y1="21" x2="18" y2="25.5" stroke="#92400E" stroke-width="0.9" />
               </svg>
             </div>
           </div>
 
           <div class="front-body">
-            <div class="watermark"><img src="${escapeHtml(logoUrl)}" alt="" /></div>
             <div class="left-col">
               <div class="photo-box">${photoHtml}</div>
               <div class="sign-strip">
@@ -1457,8 +1513,11 @@ function buildStandalonePrintHtml(
                 <div class="field-cat">${escapeHtml(props.category)}</div>
               </div>
               <div>
-                <span class="field-lbl">LOCATION</span>
-                <div class="field-loc">📍 ${escapeHtml(props.locationDisplay)}</div>
+                <span class="field-lbl">REGISTERED LOCATION</span>
+                <div class="field-loc">
+                  <svg viewBox="0 0 24 24" style="width:1.8mm;height:1.8mm;flex-shrink:0;" fill="#D9232A" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg>
+                  <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(props.locationDisplay)}</span>
+                </div>
               </div>
             </div>
 
@@ -1470,15 +1529,24 @@ function buildStandalonePrintHtml(
                 </div>
               </div>
               <div class="qr-wrap">
-                <img src="${escapeHtml(props.qrUrl)}" alt="Verification QR" class="qr-img" />
+                <div class="qr-frame">
+                  <img src="${escapeHtml(props.qrUrl)}" alt="Verification QR" class="qr-img" />
+                </div>
                 <span class="qr-txt">SCAN TO VERIFY</span>
               </div>
             </div>
           </div>
 
           <div class="front-footer">
-            <span>🛡️ ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS</span>
-            <span style="color:#fcd34d;font-weight:700;"><span style="color:#64748b;margin-right:0.8mm;">|</span>🌐 ${escapeHtml(props.officialWebsite)}</span>
+            <span style="display:flex;align-items:center;gap:0.75mm;">
+              <svg viewBox="0 0 24 24" style="width:1.95mm;height:1.95mm;flex-shrink:0;" fill="none" stroke="#FFFFFF" stroke-width="2.2" xmlns="http://www.w3.org/2000/svg"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(255,255,255,0.16)"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>ISO 7810 ID-1 CR-80 • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS</span>
+            </span>
+            <span style="display:flex;align-items:center;gap:0.6mm;color:#FDE047;font-weight:700;">
+              <span style="color:#64748b;margin-right:0.35mm;">|</span>
+              <svg viewBox="0 0 24 24" style="width:1.8mm;height:1.8mm;flex-shrink:0;" fill="none" stroke="#FDE047" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><line x1="2.5" y1="12" x2="21.5" y2="12"/></svg>
+              <span>${escapeHtml(props.officialWebsite)}</span>
+            </span>
           </div>
         </div>
       </div>
@@ -1506,7 +1574,7 @@ function buildStandalonePrintHtml(
                 <span class="back-sig-lbl">Authorized Signatory</span>
               </div>
               <div class="back-ver-box">
-                <span class="back-ver-lbl">VERIFIED ID</span>
+                <span class="back-ver-lbl">VERIFIED VENDOR ID</span>
                 <span class="back-ver-id">${escapeHtml(props.trackingId)}</span>
               </div>
             </div>
@@ -1516,11 +1584,11 @@ function buildStandalonePrintHtml(
               <div>• Scan front QR or visit ${escapeHtml(props.officialWebsite)} for real-time status verification.</div>
             </div>
             <div class="back-validity">
-              <div><strong style="color:#0F2C59;">ISSUED:</strong> <span>${escapeHtml(props.issueDate)}</span></div>
-              <div style="width:0.25mm;height:2mm;background:#fcd34d;"></div>
+              <div><strong style="color:#0A234E;">ISSUED:</strong> <span>${escapeHtml(props.issueDate)}</span></div>
+              <div style="width:0.25mm;height:2mm;background:#f59e0b;"></div>
               <div><strong style="color:#D9232A;">VALID THRU:</strong> <strong style="color:#D9232A;">${escapeHtml(props.validThru)}</strong></div>
-              <div style="width:0.25mm;height:2mm;background:#fcd34d;"></div>
-              <div style="color:#047857;font-weight:800;">✔ ACTIVE</div>
+              <div style="width:0.25mm;height:2mm;background:#f59e0b;"></div>
+              <div style="color:#047857;font-weight:900;">✔ ACTIVE</div>
             </div>
           </div>
           <div class="back-bottom">
@@ -1530,14 +1598,20 @@ function buildStandalonePrintHtml(
               <div class="barcode-iso">ISO 7810 ID-1 CR-80</div>
             </div>
             <div class="back-hq">
-              <div class="back-hq-title">HINDUSTAN PROJECTS</div>
-              <div style="line-height:1.15;">📍 ${escapeHtml(props.officialAddress)}</div>
-              <div class="back-hq-line" style="font-family:monospace;font-weight:700;color:#D9232A;">🌐 ${escapeHtml(props.officialWebsite)}</div>
-              <div class="back-hq-line">📞 ${escapeHtml(props.officialHelpline)} • ✉️ ${escapeHtml(props.officialEmail)}</div>
+              <div class="back-hq-title">HINDUSTAN <span>PROJECTS</span></div>
+              <div style="line-height:1.15;display:flex;align-items:flex-start;justify-content:flex-end;gap:0.35mm;">
+                <svg viewBox="0 0 24 24" style="width:1.3mm;height:1.3mm;flex-shrink:0;margin-top:0.1mm;" fill="#D9232A" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg>
+                <span>${escapeHtml(props.officialAddress)}</span>
+              </div>
+              <div class="back-hq-line" style="font-family:monospace;font-weight:700;color:#D9232A;display:flex;align-items:center;justify-content:flex-end;gap:0.35mm;">
+                <svg viewBox="0 0 24 24" style="width:1.3mm;height:1.3mm;flex-shrink:0;" fill="none" stroke="#0A234E" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><line x1="2.5" y1="12" x2="21.5" y2="12"/></svg>
+                <span>${escapeHtml(props.officialWebsite)}</span>
+              </div>
+              <div class="back-hq-line">Tel: ${escapeHtml(props.officialHelpline)} • Email: ${escapeHtml(props.officialEmail)}</div>
             </div>
           </div>
           <div class="back-ribbon">
-            <div style="flex:1;background:#0F2C59;"></div>
+            <div style="flex:1;background:#0A234E;"></div>
             <div style="width:33.33%;background:#D9232A;"></div>
           </div>
         </div>
@@ -2084,7 +2158,7 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "#94A3B8";
         ctx.font = "700 13px -apple-system, sans-serif";
         ctx.letterSpacing = "1px";
-        ctx.fillText("LOCATION", cX, r5Y);
+        ctx.fillText("REGISTERED LOCATION", cX, r5Y);
 
         ctx.fillStyle = "#1E293B";
         ctx.font = "700 21px -apple-system, monospace";
@@ -2137,12 +2211,12 @@ export default function SmartCardPreviewModal({
           ctx.beginPath();
           ctx.roundRect(qrX, qrY, qrSize, qrSize, 10);
           ctx.fill();
-          ctx.strokeStyle = "#CBD5E1";
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = "#0A234E";
+          ctx.lineWidth = 3;
           ctx.stroke();
           ctx.drawImage(qrImg, qrX + 8, qrY + 8, qrSize - 16, qrSize - 16);
 
-          ctx.fillStyle = "#334155";
+          ctx.fillStyle = "#0A234E";
           ctx.font = "900 12.5px -apple-system, monospace";
           ctx.letterSpacing = "1.5px";
           ctx.textAlign = "center";
@@ -2279,7 +2353,7 @@ export default function SmartCardPreviewModal({
         ctx.font = "800 12.5px -apple-system, monospace";
         ctx.letterSpacing = "1.5px";
         ctx.textAlign = "center";
-        ctx.fillText("VERIFIED ID", verX + verW / 2, sigY + 30);
+        ctx.fillText("VERIFIED VENDOR ID", verX + verW / 2, sigY + 30);
 
         ctx.fillStyle = "#FDE68A";
         ctx.font = "900 22px -apple-system, monospace";
