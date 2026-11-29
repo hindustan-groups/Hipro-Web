@@ -30,62 +30,63 @@ router.get("/dashboard", async (req: Request, res: Response) => {
   try {
     const { account, application } = (req as any).vendorSession;
 
-    let activeTendersCount = 0;
-    let bidsCount = 0;
-    let activePassesCount = 0;
-    let recentBids: any[] = [];
-    let recentGatePasses: any[] = [];
+    const categoryClause = application.categoryId
+      ? { OR: [{ categoryId: application.categoryId }, { category: application.category }] }
+      : { category: application.category };
+    const now = new Date();
 
-    try {
-      // Active tenders in vendor's category
-      const categoryClause = application.categoryId
-        ? { OR: [{ categoryId: application.categoryId }, { category: application.category }] }
-        : { category: application.category };
+    const [
+      activeTendersCount,
+      bidsCount,
+      activePassesCount,
+      recentBids,
+      recentGatePasses,
+      recentActivity,
+      gatePassEnabled,
+    ] = await Promise.all([
+      prisma.empanelmentTender
+        .count({ where: { status: "ACTIVE", dueDate: { gt: now }, ...categoryClause } })
+        .catch(() => 0),
+      prisma.vendorBid.count({ where: { vendorId: application.id } }).catch(() => 0),
+      prisma.siteGatePass
+        .count({ where: { vendorId: application.id, validTill: { gt: now } } })
+        .catch(() => 0),
+      prisma.vendorBid
+        .findMany({
+          where: { vendorId: application.id },
+          orderBy: { submittedAt: "desc" },
+          take: 5,
+          include: { tender: true },
+        })
+        .catch(() => []),
+      prisma.siteGatePass
+        .findMany({
+          where: { vendorId: application.id },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+        })
+        .catch(() => []),
+      getVendorActivityLogs(application.id).catch(() => []),
+      isGatePassEnabled().catch(() => false),
+    ]);
 
-      activeTendersCount = await prisma.empanelmentTender.count({
-        where: {
-          status: "ACTIVE",
-          dueDate: { gt: new Date() },
-          ...categoryClause,
-        },
-      });
-
-      bidsCount = await prisma.vendorBid.count({
-        where: { vendorId: application.id },
-      });
-
-      const now = new Date();
-      activePassesCount = await prisma.siteGatePass.count({
-        where: {
-          vendorId: application.id,
-          validTill: { gt: now },
-        },
-      });
-
-      recentBids = await prisma.vendorBid.findMany({
-        where: { vendorId: application.id },
-        orderBy: { submittedAt: "desc" },
-        take: 5,
-        include: { tender: true },
-      }).catch(() => []);
-
-      recentGatePasses = await prisma.siteGatePass.findMany({
-        where: { vendorId: application.id },
-        orderBy: { createdAt: "desc" },
-        take: 5,
-      }).catch(() => []);
-    } catch (_e) {
-      // Graceful fallback for local preview
-    }
-
-    const recentActivity = await getVendorActivityLogs(application.id).catch(() => []);
-    const gatePassEnabled = await isGatePassEnabled();
+    // Omit heavy base64 KYC document blobs from /dashboard payload for fast mobile loading
+    const {
+      aadharFrontUrl: _af,
+      aadharBackUrl: _ab,
+      panCardUrl: _pan,
+      gstCertificateUrl: _gst,
+      bankChequeUrl: _bc,
+      msmeDocUrl: _msme,
+      workExperienceDocUrl: _we,
+      ...lightApplication
+    } = application;
 
     return res.json({
       success: true,
       data: {
         gatePassEnabled,
-        application,
+        application: lightApplication,
         account,
         companyName: application.companyName,
         contactName: application.contactName,

@@ -12,7 +12,7 @@ import {
   Loader2,
   RefreshCw,
 } from "lucide-react";
-import { useVendorPortal, vendorFetch } from "../context";
+import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "../context";
 import { DEFAULT_EMPANELMENT_CONTENT } from "@/lib/empanelmentContent";
 
 function formatWhatsappDigits(raw: string): string {
@@ -35,8 +35,8 @@ interface SupportTicket {
 
 export default function VendorSupportPage() {
   const { vendor, t } = useVendorPortal();
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tickets, setTickets] = useState<SupportTicket[]>(() => getPortalCache<SupportTicket[]>("tickets") || []);
+  const [loading, setLoading] = useState(() => !getPortalCache("tickets"));
 
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("Document Query");
@@ -49,13 +49,14 @@ export default function VendorSupportPage() {
   const [supportWhatsapp, setSupportWhatsapp] = useState(DEFAULT_EMPANELMENT_CONTENT.supportWhatsapp);
 
   const loadTickets = async () => {
-    setLoading(true);
+    if (!getPortalCache("tickets")) setLoading(true);
     try {
       const res = await vendorFetch("/api/vendor/portal/tickets", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.tickets)) {
           setTickets(json.tickets);
+          setPortalCache("tickets", json.tickets);
         }
       }
     } catch (_e) {

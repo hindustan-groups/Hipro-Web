@@ -19,14 +19,14 @@ import {
   ChevronRight,
   Sparkles,
 } from "lucide-react";
-import { useVendorPortal, vendorFetch } from "./context";
+import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "./context";
 import SmartCardPreviewModal from "@/components/admin/empanelment/SmartCardPreviewModal";
 import VendorPwaInstallBanner from "@/components/empanelment/VendorPwaInstallBanner";
 
 export default function VendorDashboardPage() {
   const { vendor, t } = useVendorPortal();
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [dashboardData, setDashboardData] = useState<any>(() => getPortalCache("dashboard"));
+  const [loading, setLoading] = useState(() => !getPortalCache("dashboard"));
   const [error, setError] = useState("");
   const [smartCardOpen, setSmartCardOpen] = useState(false);
 
@@ -42,9 +42,12 @@ export default function VendorDashboardPage() {
         const json = await res.json();
         if (json.success && json.data) {
           setDashboardData(json.data);
+          setPortalCache("dashboard", json.data);
         }
       } catch (err: any) {
-        setError(err.message || "Failed to load dashboard metrics");
+        if (!getPortalCache("dashboard")) {
+          setError(err.message || "Failed to load dashboard metrics");
+        }
       } finally {
         setLoading(false);
       }

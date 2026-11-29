@@ -14,7 +14,7 @@ import {
   Loader2,
   User,
 } from "lucide-react";
-import { useVendorPortal, vendorFetch } from "../context";
+import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "../context";
 
 async function compressPhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -54,34 +54,36 @@ async function compressPhoto(file: File): Promise<string> {
 
 export default function VendorProfilePage() {
   const { vendor, refreshVendor, t } = useVendorPortal();
-  const [loading, setLoading] = useState(true);
+  const cachedProfile = getPortalCache<any>("profile");
+  const [loading, setLoading] = useState(() => !cachedProfile);
   const [saving, setSaving] = useState(false);
   const [savingPhoto, setSavingPhoto] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
-    contactName: "",
-    phone: "",
-    address: "",
-    city: "",
-    state: "",
-    pincode: "",
-    passportPhotoUrl: "",
-    bankAccountNo: "",
-    bankIfsc: "",
-    bankName: "",
-    bankBranch: "",
-  });
+  const [formData, setFormData] = useState(() => ({
+    contactName: cachedProfile?.contactName || "",
+    phone: cachedProfile?.phone || "",
+    address: cachedProfile?.address || "",
+    city: cachedProfile?.city || cachedProfile?.district || "",
+    state: cachedProfile?.state || "",
+    pincode: cachedProfile?.pincode || "",
+    passportPhotoUrl: cachedProfile?.passportPhotoUrl || "",
+    bankAccountNo: cachedProfile?.accountNumber || cachedProfile?.bankAccountNo || "",
+    bankIfsc: cachedProfile?.ifscCode || cachedProfile?.bankIfsc || "",
+    bankName: cachedProfile?.bankName || "",
+    bankBranch: cachedProfile?.bankBranch || "",
+  }));
 
   useEffect(() => {
     async function fetchProfile() {
       try {
-        setLoading(true);
+        if (!getPortalCache("profile")) setLoading(true);
         const res = await vendorFetch("/api/vendor/portal/profile", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           const app = data.application || data.data?.application || {};
+          setPortalCache("profile", app);
           setFormData({
             contactName: app.contactName || "",
             phone: app.phone || "",
@@ -97,7 +99,9 @@ export default function VendorProfilePage() {
           });
         }
       } catch (_err) {
-        setError(t("Failed to load profile details.", "प्रोफ़ाइल लोड करने में समस्या आई।"));
+        if (!getPortalCache("profile")) {
+          setError(t("Failed to load profile details.", "प्रोफ़ाइल लोड करने में समस्या आई।"));
+        }
       } finally {
         setLoading(false);
       }

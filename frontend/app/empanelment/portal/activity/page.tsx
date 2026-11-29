@@ -14,12 +14,12 @@ import {
   AlertCircle,
   TrendingUp,
 } from "lucide-react";
-import { useVendorPortal, vendorFetch } from "../context";
+import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "../context";
 
 export default function VendorActivityPage() {
   const { t } = useVendorPortal();
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [logs, setLogs] = useState<any[]>(() => getPortalCache<any[]>("activity") || []);
+  const [loading, setLoading] = useState(() => !getPortalCache("activity"));
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -32,9 +32,12 @@ export default function VendorActivityPage() {
           const json = await res.json();
           const activityList = json.data || json.logs || [];
           setLogs(activityList);
+          setPortalCache("activity", activityList);
         }
       } catch (err: any) {
-        setError(err.message || "Failed to load audit logs");
+        if (!getPortalCache("activity")) {
+          setError(err.message || "Failed to load audit logs");
+        }
       } finally {
         setLoading(false);
       }

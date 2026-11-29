@@ -10,7 +10,7 @@ import {
   X,
   Trash2,
 } from "lucide-react";
-import { useVendorPortal, vendorFetch } from "../context";
+import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "../context";
 
 async function compressFileToDataUrl(file: File): Promise<string> {
   if (file.type === "application/pdf") {
@@ -67,8 +67,8 @@ interface DocItem {
 
 export default function DocumentVaultPage() {
   const { vendor, refreshVendor, t } = useVendorPortal();
-  const [docData, setDocData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [docData, setDocData] = useState<any>(() => getPortalCache("documents"));
+  const [loading, setLoading] = useState(() => !getPortalCache("documents"));
 
   // Preview Modal State
   const [previewDoc, setPreviewDoc] = useState<{ name: string; url: string } | null>(null);
@@ -83,7 +83,7 @@ export default function DocumentVaultPage() {
   const [submitError, setSubmitError] = useState("");
 
   const fetchDocs = async () => {
-    setLoading(true);
+    if (!getPortalCache("documents")) setLoading(true);
     try {
       const res = await vendorFetch("/api/vendor/portal/documents", {
         cache: "no-store",
@@ -92,6 +92,7 @@ export default function DocumentVaultPage() {
         const json = await res.json();
         if (json.success && json.data) {
           setDocData(json.data);
+          setPortalCache("documents", json.data);
         }
       }
     } catch (_err) {
