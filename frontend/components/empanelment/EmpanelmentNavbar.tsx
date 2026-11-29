@@ -45,6 +45,7 @@ export default function EmpanelmentNavbar() {
 
   const navLinks = [
     { href: "/empanelment", label: "Home" },
+    { href: "/empanelment/tenders", label: "Active Tenders" },
     { href: "/empanelment/guidelines", label: "Guidelines" },
     { href: "/empanelment/track", label: "Track Application" },
     ...(content.gatePassEnabled ? [{ href: "/empanelment/gate-pass", label: "Gate Pass" }] : []),

@@ -563,6 +563,7 @@ export default function VendorDashboardPage() {
             category: app.category || "General",
             phone: app.phone,
             city: app.city,
+            state: app.state,
             passportPhotoUrl: app.passportPhotoUrl,
             approvedAt: app.approvedAt || app.createdAt,
           }}

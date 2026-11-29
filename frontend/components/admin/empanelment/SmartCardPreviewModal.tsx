@@ -155,7 +155,7 @@ function UnifiedCardFront({
           </p>
 
           <p className="text-[7.5px] sm:text-[8.5px] font-medium text-slate-500 mt-0.5 leading-snug">
-            📍 {city}, {state} • Approved Trade Partner
+            📍 {[city, state].filter(Boolean).join(", ") || "India"} • Approved Trade Partner
           </p>
 
           {/* Website line */}
@@ -164,17 +164,24 @@ function UnifiedCardFront({
           </p>
         </div>
 
-        {/* Vendor Passport Photo on PVC Card */}
-        {passportPhotoUrl && (
-          <div className="w-14 h-16 sm:w-16 sm:h-20 rounded-xl border-2 border-[#0F2C59] bg-slate-100 overflow-hidden shadow-sm shrink-0 relative z-10">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+        {/* Vendor Passport Photo (DP) on PVC Card */}
+        <div className="w-14 h-[70px] sm:w-[68px] sm:h-[84px] rounded-lg border-2 border-[#0F2C59] ring-1 ring-slate-200 bg-slate-100 overflow-hidden shadow-sm shrink-0 relative z-10 flex items-center justify-center">
+          {passportPhotoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={passportPhotoUrl}
               alt={contactName}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top"
             />
-          </div>
-        )}
+          ) : (
+            <div className="text-center px-1">
+              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-300 mx-auto mb-0.5" />
+              <span className="block text-[6px] sm:text-[7px] font-bold text-slate-500 uppercase tracking-wider">
+                PHOTO
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Bottom Security & Verification Bar */}
@@ -334,6 +341,27 @@ export default function SmartCardPreviewModal({
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState("");
+  const [cmsMeta, setCmsMeta] = useState({
+    phone: "+91 98765 43210",
+    email: "procurement@hindustanprojects.in",
+    address: "Opp. Mukherji Park, Above Bhagwati Coffee House, Bhopal Ganj, Bhilwara - 311001, Rajasthan, India",
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch("/api/empanelment/content", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.success && json.content) {
+          setCmsMeta((prev) => ({
+            phone: json.content.phone || prev.phone,
+            email: json.content.email || prev.email,
+            address: json.content.address || prev.address,
+          }));
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   // Close modal on Escape key
   useEffect(() => {
@@ -357,19 +385,19 @@ export default function SmartCardPreviewModal({
 
   if (!isOpen || !vendor) return null;
 
-  const trackingId = vendor.trackingId || "HP-EMP-108201";
-  const companyName = vendor.companyName || "Marwar Infra & Builders Pvt Ltd";
-  const contactName = vendor.contactName || "Rajendra Choudhary";
-  const category = vendor.category || "Civil Construction";
-  const city = vendor.city || "Bhilwara";
-  const state = vendor.state || "Rajasthan";
+  const trackingId = vendor.trackingId || "PENDING";
+  const companyName = vendor.companyName || vendor.contactName || "Registered Partner";
+  const contactName = vendor.contactName || "Authorized Signatory";
+  const category = vendor.category || "General Trade";
+  const city = vendor.city || "";
+  const state = vendor.state || "";
 
   // Official Company Meta
   const officialWebsite = "www.hindustanprojects.in";
-  const officialPortal = "empanelment.hindustanprojects.in";
-  const officialAddress = "Opp. Mukherji Park, Above Bhagwati Coffee House, Bhopal Ganj, Bhilwara - 311001, Rajasthan, India";
-  const officialHelpline = "+91 75970 00601";
-  const officialEmail = "procurement@hindustanprojects.in";
+  const officialPortal = "hindustanprojects.in/empanelment";
+  const officialAddress = cmsMeta.address;
+  const officialHelpline = cmsMeta.phone;
+  const officialEmail = cmsMeta.email;
 
   const tierKey = (vendor.tier || "TIER_C").toUpperCase();
   const tierConfig: Record<
@@ -436,15 +464,23 @@ export default function SmartCardPreviewModal({
 
   const currentTier = tierConfig[tierKey] || tierConfig.TIER_C;
 
-  const issueDate = vendor.approvedAt
-    ? new Date(vendor.approvedAt).toLocaleDateString("en-IN", { month: "short", year: "numeric" }).toUpperCase()
-    : new Date().toLocaleDateString("en-IN", { month: "short", year: "numeric" }).toUpperCase();
+  const baseIssueDate = vendor.approvedAt
+    ? new Date(vendor.approvedAt)
+    : vendor.createdAt
+    ? new Date(vendor.createdAt)
+    : new Date();
+  const issueDate = baseIssueDate
+    .toLocaleDateString("en-IN", { month: "short", year: "numeric" })
+    .toUpperCase();
 
-  const expiryYear = new Date().getFullYear() + 2;
-  const validThru = `OCT ${expiryYear}`;
+  const expiryDateObj = new Date(baseIssueDate);
+  expiryDateObj.setFullYear(expiryDateObj.getFullYear() + 2);
+  const validThru = expiryDateObj
+    .toLocaleDateString("en-IN", { month: "short", year: "numeric" })
+    .toUpperCase();
 
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
-    `https://hindustanprojects.in/empanelment/verify-partner?id=${encodeURIComponent(trackingId)}`
+    `https://www.hindustanprojects.in/empanelment/verify/${encodeURIComponent(trackingId)}`
   )}`;
 
   const cardProps: CardRenderProps = {
@@ -490,10 +526,11 @@ export default function SmartCardPreviewModal({
       const cardWidth = 1012; // 85.6mm at 300 DPI
       const cardHeight = 638; // 54mm at 300 DPI
 
-      // Preload HiPRO logo and QR code
-      const [logoImg, qrImg] = await Promise.all([
+      // Preload HiPRO logo, QR code, and Vendor Passport Photo
+      const [logoImg, qrImg, photoImg] = await Promise.all([
         loadImg("/hipro-logo.jpg").catch(() => null),
         loadImg(qrUrl).catch(() => null),
+        vendor.passportPhotoUrl ? loadImg(vendor.passportPhotoUrl).catch(() => null) : Promise.resolve(null),
       ]);
 
       // Draw FRONT side matching the exact HTML card
@@ -630,25 +667,58 @@ export default function SmartCardPreviewModal({
 
         // Company Name
         ctx.fillStyle = "#0F2C59";
-        ctx.font = "900 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        ctx.font = "900 32px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
         ctx.letterSpacing = "0.5px";
-        const displayComp = companyName.length > 28 ? companyName.substring(0, 26) + "..." : companyName;
+        const displayComp = companyName.length > 23 ? companyName.substring(0, 21) + "..." : companyName;
         ctx.fillText(displayComp, dx + 44, dy + 240);
 
         // Authorized Contact & Category
         ctx.fillStyle = "#D9232A";
-        ctx.font = "700 20px -apple-system, sans-serif";
-        ctx.fillText(`${contactName} • ${category}`, dx + 44, dy + 278);
+        ctx.font = "700 19px -apple-system, sans-serif";
+        const subLine = `${contactName} • ${category}`;
+        ctx.fillText(subLine.length > 36 ? subLine.substring(0, 34) + "..." : subLine, dx + 44, dy + 278);
 
         // Location & Accreditation
         ctx.fillStyle = "#475569";
         ctx.font = "600 16px -apple-system, sans-serif";
-        ctx.fillText(`📍 ${city}, ${state} • Approved Trade Partner`, dx + 44, dy + 312);
+        const locLabel = [city, state].filter(Boolean).join(", ") || "India";
+        ctx.fillText(`📍 ${locLabel} • Approved Trade Partner`, dx + 44, dy + 312);
 
         // Website line on front
         ctx.fillStyle = "#0F2C59";
         ctx.font = "700 14px -apple-system, monospace";
         ctx.fillText(`🌐 ${officialWebsite}`, dx + 44, dy + 342);
+
+        // Passport Photo (DP) on Right Side
+        const pW = 144;
+        const pH = 180;
+        const pX = dx + cardWidth - 44 - pW;
+        const pY = dy + 162;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pX, pY, pW, pH, 14);
+        ctx.fillStyle = "#F1F5F9";
+        ctx.fill();
+        ctx.clip();
+        if (photoImg) {
+          const scale = Math.max(pW / photoImg.width, pH / photoImg.height);
+          const drawW = photoImg.width * scale;
+          const drawH = photoImg.height * scale;
+          const offsetX = pX + (pW - drawW) / 2;
+          const offsetY = pY; // top-aligned crop for passport face
+          ctx.drawImage(photoImg, offsetX, offsetY, drawW, drawH);
+        } else {
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 16px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("PHOTO", pX + pW / 2, pY + pH / 2 + 6);
+        }
+        ctx.restore();
+        ctx.strokeStyle = "#0F2C59";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(pX, pY, pW, pH, 14);
+        ctx.stroke();
 
         // Divider
         ctx.strokeStyle = "#E2E8F0";
@@ -965,11 +1035,36 @@ export default function SmartCardPreviewModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 landscape;
+            margin: 12mm;
+          }
+          body * {
+            visibility: hidden !important;
+          }
+          .hipro-smartcard-print-root,
+          .hipro-smartcard-print-root * {
+            visibility: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          .hipro-smartcard-print-root {
+            position: fixed !important;
+            inset: 0 !important;
+            display: block !important;
+            background: #ffffff !important;
+            padding: 16px !important;
+            z-index: 99999 !important;
+          }
+        }
+      `}</style>
       {/* ============================================================ */}
       {/* PRINTABLE SHEET (Shown ONLY during @media print)            */}
       {/* Exact ISO 7810 ID-1 standard dimensions (85.60 × 53.98 mm)   */}
       {/* ============================================================ */}
-      <div className="hidden print:block fixed inset-0 bg-white p-8 text-black z-100">
+      <div className="hidden print:block hipro-smartcard-print-root fixed inset-0 bg-white p-8 text-black z-100">
         <div className="max-w-[190mm] mx-auto text-center space-y-4">
           <div className="border-b-2 border-[#0F2C59] pb-3 flex items-center justify-between">
             <div className="flex items-center gap-3 text-left">
