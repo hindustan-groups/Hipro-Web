@@ -63,6 +63,53 @@ interface CardRenderProps {
 }
 
 // =========================================================================
+// VECTOR SMART SIM CHIP & NFC CONTACTLESS SYMBOL (Prints Sharp on All Devices)
+// =========================================================================
+function EmvSmartChip({ className = "w-7 h-5 sm:w-8 sm:h-5.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 24"
+      className={`${className} shrink-0 rounded-[3px] overflow-hidden shadow-xs`}
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Outer Gold Base */}
+      <rect width="32" height="24" rx="3" fill="#D97706" />
+      <rect x="0.5" y="0.5" width="31" height="23" rx="2.5" fill="#F59E0B" stroke="#FDE68A" strokeWidth="1" />
+      <rect x="2" y="2" width="28" height="20" rx="2" fill="#FBBF24" />
+
+      {/* Center Island Contact Pad */}
+      <rect x="9" y="5" width="14" height="14" rx="2" fill="#F59E0B" stroke="#92400E" strokeWidth="1" />
+
+      {/* Circuit Isolation Lines (Real SIM Chip Traces) */}
+      <line x1="0" y1="12" x2="9" y2="12" stroke="#92400E" strokeWidth="1.2" />
+      <line x1="23" y1="12" x2="32" y2="12" stroke="#92400E" strokeWidth="1.2" />
+
+      <line x1="16" y1="2" x2="16" y2="5" stroke="#92400E" strokeWidth="1.2" />
+      <line x1="16" y1="19" x2="16" y2="22" stroke="#92400E" strokeWidth="1.2" />
+
+      <line x1="9" y1="9" x2="23" y2="9" stroke="#92400E" strokeWidth="0.8" />
+      <line x1="9" y1="15" x2="23" y2="15" stroke="#92400E" strokeWidth="0.8" />
+      <line x1="16" y1="5" x2="16" y2="19" stroke="#92400E" strokeWidth="0.8" />
+    </svg>
+  );
+}
+
+function ContactlessNfc({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={`${className} shrink-0 text-amber-400`}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M4 11.5C5.5 10 5.5 6 4 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M7 13.5C9.5 11 9.5 5 7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M10 15C13.5 12 13.5 4 10 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// =========================================================================
 // UNIFIED FRONT CARD COMPONENT (Used on Screen, Both-Sides & Print)
 // =========================================================================
 function UnifiedCardFront({
@@ -110,16 +157,9 @@ function UnifiedCardFront({
         </div>
 
         {/* Gold Smart Chip & Contactless NFC */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="text-amber-400 font-mono text-[7px] sm:text-[8px] tracking-tighter rotate-90 opacity-90 leading-none">
-            )))
-          </div>
-          <div className="w-6 h-4.5 sm:w-7.5 sm:h-5.5 rounded bg-gradient-to-tr from-amber-300 via-amber-400 to-amber-200 border border-amber-100 shadow-xs flex items-center justify-center relative overflow-hidden shrink-0">
-            <div className="w-full h-[1px] bg-amber-800/40 absolute top-1 sm:top-1.5" />
-            <div className="w-full h-[1px] bg-amber-800/40 absolute bottom-1 sm:bottom-1.5" />
-            <div className="h-full w-[1px] bg-amber-800/40 absolute left-1.5 sm:left-2" />
-            <div className="h-full w-[1px] bg-amber-800/40 absolute right-1.5 sm:right-2" />
-          </div>
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <ContactlessNfc className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300" />
+          <EmvSmartChip className="w-6 h-4.5 sm:w-7.5 sm:h-5.5" />
         </div>
       </div>
 
@@ -1221,8 +1261,17 @@ export default function SmartCardPreviewModal({
       <style jsx global>{`
         @media print {
           @page {
-            size: A4 landscape;
-            margin: 12mm;
+            size: auto;
+            margin: 6mm 8mm;
+          }
+          html,
+          body {
+            width: 100% !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+            overflow: hidden !important;
           }
           body * {
             visibility: hidden !important;
@@ -1234,30 +1283,44 @@ export default function SmartCardPreviewModal({
             print-color-adjust: exact !important;
           }
           .hipro-smartcard-print-root {
-            position: fixed !important;
-            inset: 0 !important;
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: 182mm !important;
+            margin: 0 auto !important;
+            padding: 2mm 0 !important;
             display: block !important;
             background: #ffffff !important;
-            padding: 16px !important;
-            z-index: 99999 !important;
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            max-height: 260mm !important;
+            overflow: hidden !important;
+          }
+          .print-exact-front,
+          .print-exact-back {
+            box-shadow: none !important;
           }
         }
       `}</style>
       {/* ============================================================ */}
       {/* PRINTABLE SHEET (Shown ONLY during @media print)            */}
       {/* Exact ISO 7810 ID-1 standard dimensions (85.60 × 53.98 mm)   */}
+      {/* Fits STRICTLY on 1 Single Page (Zero spillover)              */}
       {/* ============================================================ */}
-      <div className="hidden print:block hipro-smartcard-print-root fixed inset-0 bg-white p-8 text-black z-100">
-        <div className="max-w-[190mm] mx-auto text-center space-y-4">
-          <div className="border-b-2 border-[#0F2C59] pb-3 flex items-center justify-between">
-            <div className="flex items-center gap-3 text-left">
+      <div className="hidden print:block hipro-smartcard-print-root bg-white text-black">
+        <div className="max-w-[182mm] mx-auto text-center space-y-2.5">
+          <div className="border-b-2 border-[#0F2C59] pb-2 flex items-center justify-between">
+            <div className="flex items-center gap-2.5 text-left">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hipro-logo.jpg" alt="HiPRO Logo" className="h-10 w-auto object-contain bg-white rounded p-0.5" />
+              <img src="/hipro-logo.jpg" alt="HiPRO Logo" className="h-8 w-auto object-contain bg-white rounded p-0.5" />
               <div>
-                <h1 className="text-xl font-black uppercase tracking-wider text-[#0F2C59]">
+                <h1 className="text-base font-black uppercase tracking-wider text-[#0F2C59] leading-tight">
                   HINDUSTAN <span className="text-[#D9232A]">PROJECTS</span>
                 </h1>
-                <p className="text-xs text-slate-600 font-mono">
+                <p className="text-[9px] text-slate-600 font-mono leading-tight">
                   OFFICIAL EMPANELLED CONTRACTOR PVC SMART CARD (ISO 7810 ID-1)
                 </p>
               </div>
@@ -1267,25 +1330,25 @@ export default function SmartCardPreviewModal({
             </div>
           </div>
 
-          {/* Exact 85.6mm × 53.98mm Print Cards */}
-          <div className="flex flex-row items-center justify-center gap-8 pt-4">
+          {/* Exact 85.6mm × 53.98mm Print Cards Side-by-Side (174.4mm total width) */}
+          <div className="flex flex-row items-center justify-center gap-3 pt-0.5">
             {/* Front Card Print */}
-            <div className="w-[85.6mm] h-[53.98mm] shrink-0 border-2 border-dashed border-[#0F2C59] rounded-2xl relative shadow-sm">
+            <div className="w-[85.6mm] h-[53.98mm] shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative">
               <UnifiedCardFront {...cardProps} isPrint />
             </div>
 
             {/* Back Card Print */}
-            <div className="w-[85.6mm] h-[53.98mm] shrink-0 border-2 border-dashed border-[#0F2C59] rounded-2xl relative shadow-sm">
+            <div className="w-[85.6mm] h-[53.98mm] shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative">
               <UnifiedCardBack {...cardProps} isPrint />
             </div>
           </div>
 
-          <div className="pt-6 space-y-1">
-            <p className="text-[11px] font-bold text-slate-800 font-mono">
-              ★ PRINTING INSTRUCTIONS: PRINT AT 100% SCALE (NO SCALING / ACTUAL SIZE).
+          <div className="pt-1.5 space-y-0.5">
+            <p className="text-[9.5px] font-bold text-slate-800 font-mono">
+              ★ PRINTING INSTRUCTIONS: PRINT AT 100% SCALE (ACTUAL SIZE / NO FIT-TO-PAGE).
             </p>
-            <p className="text-[9.5px] text-slate-500">
-              Dimensions: 85.60 mm × 53.98 mm (CR-80). Cut along the outer dashed lines for exact thermal card tray or pouch lamination fit.
+            <p className="text-[8px] text-slate-500">
+              Dimensions: 85.60 mm × 53.98 mm (CR-80). Cut along outer dashed lines for exact thermal card tray or pouch lamination fit.
             </p>
           </div>
         </div>
