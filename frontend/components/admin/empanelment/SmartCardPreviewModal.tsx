@@ -88,10 +88,10 @@ function UnifiedCardFront({
       style={{ aspectRatio: "85.6 / 53.98" }}
     >
       {/* Top Header Banner — Exact match to reference image */}
-      <div className="bg-[#0F2C59] px-3 py-1.5 sm:px-4 sm:py-2 border-b-[3px] border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10">
-        <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="bg-[#0F2C59] px-2.5 py-1.5 sm:px-3 sm:py-2 border-b-[2.5px] border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           {/* Official HiPRO Logo in crisp white pill */}
-          <div className="h-6 sm:h-7 px-2 py-0.5 rounded-lg bg-white border border-slate-200 flex items-center justify-center shadow-xs shrink-0">
+          <div className="h-5 sm:h-6 px-1.5 py-0.5 rounded-md bg-white border border-slate-200 flex items-center justify-center shadow-xs shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/hipro-logo.jpg"
@@ -99,32 +99,32 @@ function UnifiedCardFront({
               className="h-full w-auto object-contain"
             />
           </div>
-          <div>
-            <div className="text-[11px] sm:text-[13px] font-black tracking-wider leading-none">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[11.5px] font-black tracking-wider leading-none whitespace-nowrap">
               HINDUSTAN <span className="text-[#D9232A]">PROJECTS</span>
             </div>
-            <p className="text-[5.5px] sm:text-[6.5px] tracking-wide text-sky-200 uppercase font-semibold mt-0.5 leading-none">
+            <p className="text-[5px] sm:text-[5.5px] tracking-wide text-sky-200 uppercase font-semibold mt-0.5 leading-none whitespace-nowrap">
               EPC &amp; INFRASTRUCTURE • VERIFIED CREDENTIAL
             </p>
           </div>
         </div>
 
         {/* Gold Smart Chip & Contactless NFC */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <div className="text-amber-400 font-mono text-[7px] sm:text-[8px] tracking-tighter rotate-90 opacity-90 leading-none">
             )))
           </div>
-          <div className="w-7 h-5 sm:w-8 sm:h-6 rounded bg-gradient-to-tr from-amber-300 via-amber-400 to-amber-200 border border-amber-100 shadow-xs flex items-center justify-center relative overflow-hidden">
-            <div className="w-full h-[1px] bg-amber-800/40 absolute top-1.5" />
-            <div className="w-full h-[1px] bg-amber-800/40 absolute bottom-1.5" />
-            <div className="h-full w-[1px] bg-amber-800/40 absolute left-2" />
-            <div className="h-full w-[1px] bg-amber-800/40 absolute right-2" />
+          <div className="w-6 h-4.5 sm:w-7.5 sm:h-5.5 rounded bg-gradient-to-tr from-amber-300 via-amber-400 to-amber-200 border border-amber-100 shadow-xs flex items-center justify-center relative overflow-hidden shrink-0">
+            <div className="w-full h-[1px] bg-amber-800/40 absolute top-1 sm:top-1.5" />
+            <div className="w-full h-[1px] bg-amber-800/40 absolute bottom-1 sm:bottom-1.5" />
+            <div className="h-full w-[1px] bg-amber-800/40 absolute left-1.5 sm:left-2" />
+            <div className="h-full w-[1px] bg-amber-800/40 absolute right-1.5 sm:right-2" />
           </div>
         </div>
       </div>
 
       {/* Main Body: 3-Zone Layout Matching Reference Mockup */}
-      <div className="px-3 py-2 sm:px-4 sm:py-2.5 flex-1 flex items-stretch justify-between gap-2.5 sm:gap-3.5 relative z-10 bg-white overflow-hidden">
+      <div className="px-2.5 py-1.5 sm:px-3 sm:py-2 flex-1 flex items-stretch justify-between gap-2 sm:gap-2.5 relative z-10 bg-white overflow-hidden">
         {/* Subtle Watermark in background */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 pointer-events-none flex items-center justify-center select-none opacity-[0.03]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -138,7 +138,7 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         {/* 1. LEFT COLUMN: Passport Photo + Holder Signature Box    */}
         {/* ======================================================== */}
-        <div className="w-[78px] sm:w-[94px] shrink-0 flex flex-col justify-between py-0.5 z-10">
+        <div className="w-[72px] sm:w-[84px] shrink-0 flex flex-col justify-between py-0.5 z-10">
           {/* Passport Photo Frame (Standard 3:4 portrait) */}
           <div className="w-full aspect-[3/4] rounded-lg border-2 border-[#0F2C59] bg-slate-100 overflow-hidden shadow-sm relative">
             {passportPhotoUrl ? (
@@ -150,11 +150,11 @@ function UnifiedCardFront({
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 gap-0.5">
-                <svg viewBox="0 0 48 56" className="w-9 h-9 sm:w-11 sm:h-11 text-slate-400" fill="currentColor">
+                <svg viewBox="0 0 48 56" className="w-8 h-8 sm:w-10 sm:h-10 text-slate-400" fill="currentColor">
                   <circle cx="24" cy="16" r="11" />
                   <path d="M0 56c0-13.255 10.745-24 24-24s24 10.745 24 24" />
                 </svg>
-                <span className="text-[5.5px] sm:text-[6.5px] font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-[5px] sm:text-[6px] font-bold text-slate-400 uppercase tracking-wider">
                   PHOTO
                 </span>
               </div>
@@ -162,66 +162,66 @@ function UnifiedCardFront({
           </div>
 
           {/* Verified Holder Signature Strip (Matches image) */}
-          <div className="w-full mt-1.5 bg-[#F0F4F8] rounded-md border border-slate-300 py-1 px-1 text-center shadow-2xs">
-            <span className="block font-serif italic text-[8.5px] sm:text-[10px] font-bold text-[#0F2C59] leading-tight truncate">
+          <div className="w-full mt-1 bg-[#F0F4F8] rounded border border-slate-300 py-0.5 px-1 text-center shadow-2xs">
+            <span className="block font-serif italic text-[8px] sm:text-[9.5px] font-bold text-[#0F2C59] leading-tight truncate">
               {contactName}
             </span>
-            <span className="block text-[5px] sm:text-[5.5px] font-mono text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5">
+            <span className="block text-[4.5px] sm:text-[5px] font-mono text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5 whitespace-nowrap">
               VERIFIED HOLDER
             </span>
           </div>
         </div>
 
         {/* ======================================================== */}
-        {/* 2. CENTER COLUMN: Credential Details (Matches image)     */}
+        {/* 2. CENTER COLUMN: Credential Details (5 Rows)            */}
         {/* ======================================================== */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 z-10 text-left px-1 sm:px-1.5">
+        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 z-10 text-left px-1 sm:px-1.5 overflow-hidden">
           {/* Row 1: Empanelment No Pill */}
-          <div className="bg-[#0F2C59] text-white px-2.5 py-1 rounded-md sm:rounded-lg flex items-center justify-between gap-1 shadow-2xs border border-[#0B2545]">
-            <span className="text-[6px] sm:text-[7px] text-sky-200 font-mono font-bold tracking-widest uppercase">
+          <div className="bg-[#0F2C59] text-white px-2 py-0.5 sm:px-2.5 sm:py-1 rounded sm:rounded-md flex items-center justify-between gap-1 shadow-2xs border border-[#0B2545] whitespace-nowrap overflow-hidden">
+            <span className="text-[5px] sm:text-[6px] text-sky-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0">
               EMPANELMENT NO:
             </span>
-            <span className="text-[10.5px] sm:text-[13px] font-mono font-black text-amber-300 tracking-wider">
+            <span className="text-[8.5px] sm:text-[10.5px] font-mono font-black text-amber-300 tracking-wide whitespace-nowrap shrink-0">
               {trackingId}
             </span>
           </div>
 
           {/* Row 2: Firm / Company Name */}
-          <div className="mt-0.5">
-            <span className="text-[5px] sm:text-[6px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          <div className="mt-0.5 min-w-0">
+            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               FIRM / COMPANY NAME
             </span>
-            <h3 className="text-[10.5px] sm:text-[13.5px] font-black text-[#0F2C59] leading-tight truncate mt-0.5">
+            <h3 className="text-[9.5px] sm:text-[11.5px] font-black text-[#0F2C59] leading-tight truncate mt-0.5">
               {companyName}
             </h3>
           </div>
 
           {/* Row 3: Authorized Person */}
-          <div className="mt-0.5">
-            <span className="text-[5px] sm:text-[6px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          <div className="mt-0.5 min-w-0">
+            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               AUTHORIZED PERSON / धारक
             </span>
-            <p className="text-[9.5px] sm:text-[11.5px] font-bold text-slate-900 leading-tight truncate mt-0.5">
+            <p className="text-[8.5px] sm:text-[10px] font-bold text-slate-900 leading-tight truncate mt-0.5">
               {contactName}
             </p>
           </div>
 
           {/* Row 4: Trade Category & Tier */}
-          <div className="mt-0.5">
-            <span className="text-[5px] sm:text-[6px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          <div className="mt-0.5 min-w-0">
+            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               TRADE CATEGORY &amp; TIER
             </span>
-            <p className="text-[9px] sm:text-[11px] font-extrabold text-[#D9232A] leading-tight truncate mt-0.5">
+            <p className="text-[8px] sm:text-[9.5px] font-extrabold text-[#D9232A] leading-tight truncate mt-0.5">
               {category} <span className="text-slate-400 font-normal">•</span> [{currentTier.code}]
             </p>
           </div>
 
           {/* Row 5: Validity & Registered Location */}
-          <div className="mt-0.5">
-            <span className="text-[5px] sm:text-[6px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          <div className="mt-0.5 min-w-0">
+            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               VALIDITY &amp; REGISTERED LOCATION
             </span>
-            <p className="text-[7px] sm:text-[8.5px] font-bold text-slate-800 leading-tight truncate mt-0.5">
+            <p className="text-[6.5px] sm:text-[7.5px] font-bold text-slate-800 leading-tight truncate mt-0.5">
               VALID: <span className="font-mono">{issueDate} — {validThru}</span> • 📍 {[city, state].filter(Boolean).join(", ") || "India"}
             </p>
           </div>
@@ -230,40 +230,40 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         {/* 3. RIGHT COLUMN: Hologram Seal + Live QR Code            */}
         {/* ======================================================== */}
-        <div className="w-[66px] sm:w-[78px] shrink-0 flex flex-col items-center justify-between py-0.5 z-10">
+        <div className="w-[60px] sm:w-[72px] shrink-0 flex flex-col items-center justify-between py-0.5 z-10">
           {/* Circular Hologram Seal (Matches image) */}
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-tr from-amber-500 via-[#D9232A] to-[#0F2C59] p-0.5 shadow-xs shrink-0">
-            <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-1 leading-none text-center">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-amber-500 via-[#D9232A] to-[#0F2C59] p-[1.5px] shadow-xs shrink-0">
+            <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-0.5 leading-none text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-6 sm:w-7 h-auto object-contain" />
-              <span className="text-[4px] sm:text-[4.5px] font-black text-[#D9232A] tracking-wider uppercase mt-0.5">
+              <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-5 sm:w-6 h-auto object-contain" />
+              <span className="text-[3.5px] sm:text-[4px] font-black text-[#D9232A] tracking-wider uppercase mt-0.5">
                 VERIFIED
               </span>
             </div>
           </div>
 
           {/* Verification QR Code (Matches image) */}
-          <div className="flex flex-col items-center mt-1">
+          <div className="flex flex-col items-center mt-0.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrUrl}
               alt="Verification QR"
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-md bg-white p-0.5 shadow-2xs border border-slate-300"
+              className="w-11 h-11 sm:w-13 sm:h-13 rounded bg-white p-0.5 shadow-2xs border border-slate-300"
             />
-            <span className="text-[5px] sm:text-[6px] font-mono text-slate-600 font-extrabold uppercase tracking-wider mt-0.5">
+            <span className="text-[4.5px] sm:text-[5.5px] font-mono text-slate-600 font-extrabold uppercase tracking-wider mt-0.5 whitespace-nowrap">
               SCAN TO VERIFY
             </span>
           </div>
         </div>
       </div>
 
-      {/* Bottom Footer Bar — Matches image exactly */}
-      <div className="bg-[#0F2C59] px-3.5 py-1.5 sm:px-4 sm:py-2 border-t-[2px] border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10 text-[6px] sm:text-[7.5px] font-mono">
-        <div className="flex items-center gap-1.5 text-slate-200 font-medium">
+      {/* Bottom Footer Bar — Matches image exactly, strictly 1 line */}
+      <div className="bg-[#0F2C59] px-2.5 py-1 sm:px-3 sm:py-1.5 border-t-[2px] border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10 text-[5px] sm:text-[6.5px] font-mono whitespace-nowrap overflow-hidden">
+        <div className="flex items-center gap-1 text-slate-200 font-medium whitespace-nowrap shrink-0">
           <span className="text-sky-300">🛡️</span>
-          <span>ISO 7810 ID-1 CR-80 COMPLIANT • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS</span>
+          <span>ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 whitespace-nowrap shrink-0">
           <span className="text-slate-500">|</span>
           <span className="font-bold text-amber-300 flex items-center gap-1">
             <span>🌐</span> {officialWebsite}
@@ -303,76 +303,81 @@ function UnifiedCardBack({
       }`}
       style={{ aspectRatio: "85.6 / 53.98" }}
     >
-      {/* Top Navy Trim */}
-      <div className="bg-[#0F2C59] h-2.5 w-full shrink-0 border-b border-[#D9232A]" />
+      {/* Top Navy Trim with Red Accent */}
+      <div className="bg-[#0F2C59] h-2 w-full shrink-0 border-b-[2px] border-[#D9232A]" />
 
       {/* HiCo Magnetic Stripe */}
-      <div className="h-7 sm:h-8 bg-[#1E293B] w-full shrink-0 flex items-center px-4">
-        <div className="h-1.5 sm:h-2 w-full bg-slate-700/50 rounded-xs" />
+      <div className="h-6 sm:h-7 bg-[#1E293B] w-full shrink-0 flex items-center px-4 relative">
+        <div className="h-1.5 w-full bg-slate-700/60 rounded-xs" />
       </div>
 
-      <div className="px-3.5 sm:px-4 pt-1 flex items-center justify-between gap-2">
-        <p className="text-[6.5px] sm:text-[7px] text-slate-500 leading-tight">
-          Official property of Hindustan Projects. Verify online via QR or Vendor ID.
-        </p>
+      {/* Cardholder Notice & Contact Meta */}
+      <div className="px-3 py-0.5 flex items-center justify-between gap-1.5 text-[5px] sm:text-[6px] text-slate-500 border-b border-slate-100 whitespace-nowrap overflow-hidden">
+        <span className="truncate">Official property of Hindustan Projects. Verify online via QR.</span>
         {vendorMeta && (
-          <p className="text-[6px] sm:text-[6.8px] font-mono font-bold text-[#0F2C59] shrink-0">
+          <span className="font-mono font-bold text-[#0F2C59] shrink-0">
             {vendorMeta}
-          </p>
+          </span>
         )}
       </div>
 
-      {/* Signature Strip & Officer Seal */}
-      <div className="px-3.5 sm:px-4 my-auto py-0.5">
+      {/* Authorized Signature Strip & Verified ID Badge */}
+      <div className="px-3 my-auto py-0.5">
         <div className="flex items-center gap-2">
-          <div className="flex-1 bg-slate-100 rounded-md h-6 sm:h-7 px-2.5 sm:px-3 flex items-center justify-between border border-slate-300 shadow-inner">
-            <span className="font-serif italic text-[10px] sm:text-[11px] font-bold text-[#0F2C59]">
+          <div className="flex-1 bg-slate-100 rounded border border-slate-300 h-6 sm:h-7 px-2 flex items-center justify-between shadow-inner">
+            <span className="font-serif italic text-[9px] sm:text-[10.5px] font-bold text-[#0F2C59]">
               Hindustan Projects
             </span>
-            <span className="text-[6px] sm:text-[6.5px] font-mono text-slate-500 uppercase font-bold">
+            <span className="text-[4.5px] sm:text-[5.5px] font-mono text-slate-500 uppercase font-bold">
               Authorized Signatory
             </span>
           </div>
-          <div className="px-2 py-0.5 sm:py-1 rounded bg-[#0F2C59] text-white text-[6.5px] sm:text-[7px] font-mono font-bold border border-[#D9232A]">
-            VERIFIED
+          <div className="px-2 py-1 rounded bg-[#0F2C59] text-white border border-[#D9232A] flex flex-col items-center justify-center shrink-0 shadow-2xs">
+            <span className="text-[4.5px] sm:text-[5px] text-sky-200 font-mono font-bold tracking-wider leading-none">
+              VERIFIED ID
+            </span>
+            <span className="text-[7.5px] sm:text-[8.5px] font-mono font-black text-amber-300 tracking-wider leading-none mt-0.5">
+              {trackingId}
+            </span>
           </div>
         </div>
 
-        {/* Official Terms */}
-        <div className="mt-1 sm:mt-1.5 text-[6px] sm:text-[6.8px] text-slate-600 space-y-0.5 leading-relaxed">
-          <p>• Valid for Hindustan Projects commercial tender bidding, vendor verification &amp; site entry.</p>
-          <p>• Non-transferable. Misuse or duplication will lead to immediate de-listing &amp; legal action.</p>
+        {/* Official Terms of Empanelment */}
+        <div className="mt-1 text-[5px] sm:text-[6px] text-slate-600 space-y-0.5 leading-tight">
+          <p>• Valid for Hindustan Projects commercial bidding, civil execution &amp; site entry.</p>
+          <p>• Non-transferable. Misuse or unauthorized duplication will lead to immediate de-listing.</p>
+          <p>• Scan front QR or visit {officialWebsite} for real-time status verification.</p>
         </div>
       </div>
 
       {/* Official HQ Address, Website & Barcode Section */}
-      <div className="px-3.5 sm:px-4 py-1.5 sm:py-2 border-t border-slate-200 bg-slate-50 flex items-end justify-between shrink-0">
-        <div className="space-y-0.5">
-          <div className="bg-white rounded px-2 py-0.5 w-32 sm:w-40 flex flex-col items-center border border-slate-300">
-            <div className="h-3 sm:h-4 w-full flex items-center justify-between overflow-hidden">
-              {Array.from({ length: 36 }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className="h-full bg-black"
-                  style={{
-                    width: idx % 3 === 0 ? "2.5px" : idx % 5 === 0 ? "3.5px" : "1.2px",
-                    marginRight: "1px",
-                  }}
-                />
-              ))}
-            </div>
-            <span className="text-[5.5px] sm:text-[6.5px] font-mono font-bold text-black tracking-widest mt-0.5 leading-none">
-              *{trackingId}*
-            </span>
+      <div className="px-3 py-1 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0 gap-2">
+        {/* Left: Barcode */}
+        <div className="bg-white rounded px-1.5 py-0.5 w-26 sm:w-32 flex flex-col items-center border border-slate-300 shrink-0">
+          <div className="h-3 w-full flex items-center justify-between overflow-hidden">
+            {Array.from({ length: 32 }).map((_, idx) => (
+              <span
+                key={idx}
+                className="h-full bg-black"
+                style={{
+                  width: idx % 3 === 0 ? "2px" : idx % 5 === 0 ? "3px" : "1px",
+                  marginRight: "1px",
+                }}
+              />
+            ))}
           </div>
-          <p className="text-[5.5px] sm:text-[6px] text-slate-500 font-mono leading-none">
-            ISO 7810 ID-1 CR-80 COMPLIANT • 85.6 × 53.98 MM
-          </p>
+          <span className="text-[5px] sm:text-[5.5px] font-mono font-bold text-black tracking-widest mt-0.5 leading-none">
+            *{trackingId}*
+          </span>
+          <span className="text-[4px] sm:text-[4.5px] text-slate-500 font-mono leading-none">
+            ISO 7810 ID-1 CR-80
+          </span>
         </div>
 
-        <div className="text-right text-[6px] sm:text-[6.5px] text-slate-600 space-y-0.5 max-w-[210px] sm:max-w-[240px]">
-          <p className="font-black text-[#0F2C59] text-[7px] sm:text-[7.5px] leading-tight">HINDUSTAN PROJECTS</p>
-          <p className="line-clamp-1 leading-tight">📍 {officialAddress}</p>
+        {/* Right: Company Coordinates */}
+        <div className="text-right text-[4.5px] sm:text-[5.5px] text-slate-600 space-y-0.5 min-w-0 max-w-[200px] sm:max-w-[230px]">
+          <p className="font-black text-[#0F2C59] text-[6.5px] sm:text-[7.5px] leading-tight">HINDUSTAN PROJECTS</p>
+          <p className="truncate leading-tight">📍 {officialAddress}</p>
           <p className="font-mono font-bold text-[#D9232A] leading-tight">🌐 {officialWebsite}</p>
           <p className="leading-tight">📞 {officialHelpline} • ✉️ {officialEmail}</p>
         </div>
@@ -922,7 +927,7 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "#CBD5E1";
         ctx.font = "600 12.5px -apple-system, monospace";
         ctx.letterSpacing = "0.8px";
-        ctx.fillText("🛡️ ISO 7810 ID-1 CR-80 COMPLIANT • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS", dx + 38, footY + 31);
+        ctx.fillText("🛡️ ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS", dx + 38, footY + 31);
 
         ctx.fillStyle = "#FDE68A";
         ctx.font = "800 13.5px -apple-system, monospace";
@@ -945,25 +950,25 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(dx, dy, cardWidth, cardHeight);
 
-        // Top Brand Navy Trim
+        // Top Brand Navy Trim with Red Accent
         ctx.fillStyle = "#0F2C59";
-        ctx.fillRect(dx, dy, cardWidth, 24);
+        ctx.fillRect(dx, dy, cardWidth, 22);
         ctx.fillStyle = "#D9232A";
-        ctx.fillRect(dx, dy + 24, cardWidth, 4);
+        ctx.fillRect(dx, dy + 22, cardWidth, 4);
 
         // HiCo Magnetic Stripe
         ctx.fillStyle = "#1E293B";
-        ctx.fillRect(dx, dy + 36, cardWidth, 80);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
-        ctx.fillRect(dx, dy + 66, cardWidth, 16);
+        ctx.fillRect(dx, dy + 32, cardWidth, 76);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+        ctx.fillRect(dx, dy + 62, cardWidth, 16);
 
-        // Notice & Vendor Contact Metadata
+        // Notice & Vendor Contact Metadata Strip
         ctx.fillStyle = "#64748B";
         ctx.font = "600 12px -apple-system, sans-serif";
         ctx.fillText(
-          "Official property of Hindustan Projects. Verify online via QR or Vendor ID.",
+          "Official property of Hindustan Projects. Verify online via QR.",
           dx + 44,
-          dy + 144
+          dy + 136
         );
 
         const vendorMetaCanvas = [
@@ -975,43 +980,59 @@ export default function SmartCardPreviewModal({
           .join(" • ");
         if (vendorMetaCanvas) {
           ctx.fillStyle = "#0F2C59";
-          ctx.font = "700 12px -apple-system, monospace";
+          ctx.font = "700 12.5px -apple-system, monospace";
           ctx.textAlign = "right";
-          ctx.fillText(vendorMetaCanvas, dx + cardWidth - 44, dy + 144);
+          ctx.fillText(vendorMetaCanvas, dx + cardWidth - 44, dy + 136);
           ctx.textAlign = "left";
         }
 
-        // Signature Panel
-        ctx.fillStyle = "#F1F5F9";
+        // Thin Separator Line
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(dx + 44, dy + 162, 540, 68, 8);
+        ctx.moveTo(dx + 44, dy + 148);
+        ctx.lineTo(dx + cardWidth - 44, dy + 148);
+        ctx.stroke();
+
+        // Signature Panel (Left) & Verified ID Box (Right)
+        const sigW = 600;
+        const sigH = 70;
+        const sigY = dy + 162;
+
+        ctx.fillStyle = "#F8FAFC";
+        ctx.beginPath();
+        ctx.roundRect(dx + 44, sigY, sigW, sigH, 8);
         ctx.fill();
         ctx.strokeStyle = "#CBD5E1";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
 
         // Signature textured lines
         ctx.strokeStyle = "#E2E8F0";
-        for (let i = 172; i < 222; i += 8) {
+        for (let i = 172; i < 222; i += 9) {
           ctx.beginPath();
           ctx.moveTo(dx + 54, dy + i);
-          ctx.lineTo(dx + 574, dy + i);
+          ctx.lineTo(dx + 44 + sigW - 10, dy + i);
           ctx.stroke();
         }
 
         // Official Authorized Signature
         ctx.fillStyle = "#0F2C59";
-        ctx.font = "italic bold 24px Georgia, serif";
-        ctx.fillText("Hindustan Projects", dx + 74, dy + 206);
+        ctx.font = "italic bold 23px Georgia, serif";
+        ctx.fillText("Hindustan Projects", dx + 64, sigY + 36);
 
         ctx.fillStyle = "#64748B";
-        ctx.font = "700 10px -apple-system, sans-serif";
-        ctx.fillText("AUTHORIZED SIGNATORY • VENDOR EMPANELMENT DESK", dx + 44, dy + 246);
+        ctx.font = "700 10.5px -apple-system, monospace";
+        ctx.letterSpacing = "1px";
+        ctx.fillText("AUTHORIZED SIGNATORY", dx + 64, sigY + 56);
+        ctx.letterSpacing = "0px";
 
-        // Verified ID Box (Right of signature)
+        // Verified Partner Box (Right of signature)
+        const verX = dx + 44 + sigW + 20;
+        const verW = cardWidth - 44 - verX;
         ctx.fillStyle = "#0F2C59";
         ctx.beginPath();
-        ctx.roundRect(dx + 610, dy + 162, cardWidth - 654, 68, 8);
+        ctx.roundRect(verX, sigY, verW, sigH, 8);
         ctx.fill();
         ctx.strokeStyle = "#D9232A";
         ctx.lineWidth = 1.5;
@@ -1019,72 +1040,96 @@ export default function SmartCardPreviewModal({
 
         ctx.fillStyle = "#93C5FD";
         ctx.font = "800 11px -apple-system, monospace";
-        ctx.fillText("VERIFIED VENDOR ID", dx + 626, dy + 190);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "900 16px -apple-system, monospace";
-        ctx.fillText(trackingId, dx + 626, dy + 216);
+        ctx.letterSpacing = "1.5px";
+        ctx.textAlign = "center";
+        ctx.fillText("VERIFIED ID", verX + verW / 2, sigY + 28);
 
-        // Terms of Empanelment
+        ctx.fillStyle = "#FDE68A";
+        ctx.font = "900 18px -apple-system, monospace";
+        ctx.letterSpacing = "1px";
+        ctx.fillText(trackingId, verX + verW / 2, sigY + 54);
+        ctx.textAlign = "left";
+        ctx.letterSpacing = "0px";
+
+        // Terms of Empanelment (Matching UnifiedCardBack)
+        const termsY = sigY + sigH + 24;
         ctx.fillStyle = "#0F2C59";
         ctx.font = "900 13px -apple-system, sans-serif";
-        ctx.fillText("TERMS & CONDITIONS OF VENDOR EMPANELMENT:", dx + 44, dy + 278);
+        ctx.fillText("TERMS & CONDITIONS OF VENDOR EMPANELMENT:", dx + 44, termsY);
 
         ctx.fillStyle = "#334155";
-        ctx.font = "500 12px -apple-system, sans-serif";
+        ctx.font = "600 12px -apple-system, sans-serif";
         const terms = [
-          "1. This card certifies registered vendor status for Hindustan Projects commercial bidding & civil execution.",
-          "2. Non-transferable. Misuse or unauthorized duplication will lead to immediate de-listing & legal action.",
-          `3. Valid for 24 months from issuance (${issueDate} to ${validThru}).`,
-          `4. For verification or support, visit ${officialPortal}.`,
+          "• Valid for Hindustan Projects commercial bidding, civil execution & site entry.",
+          "• Non-transferable. Misuse or unauthorized duplication will lead to immediate de-listing.",
+          `• Scan front QR or visit ${officialWebsite} for real-time status verification.`,
         ];
         terms.forEach((t, i) => {
-          ctx.fillText(t, dx + 44, dy + 302 + i * 19);
+          ctx.fillText(t, dx + 44, termsY + 22 + i * 20);
         });
 
-        // Corporate Footer
-        ctx.fillStyle = "#E2E8F0";
-        ctx.fillRect(dx + 44, dy + 392, cardWidth - 88, 1);
+        // Bottom Section Separator
+        ctx.strokeStyle = "#E2E8F0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(dx + 44, dy + 394);
+        ctx.lineTo(dx + cardWidth - 44, dy + 394);
+        ctx.stroke();
 
-        ctx.fillStyle = "#0F2C59";
-        ctx.font = "900 14px -apple-system, sans-serif";
-        ctx.fillText("HINDUSTAN PROJECTS VENDOR & PROCUREMENT DESK", dx + 44, dy + 418);
-
-        // Address & Official Coordinates
-        ctx.fillStyle = "#334155";
-        ctx.font = "600 12.5px -apple-system, sans-serif";
-        const addrLine = officialAddress.length > 78 ? officialAddress.substring(0, 75) + "..." : officialAddress;
-        ctx.fillText(`📍 Office: ${addrLine}`, dx + 44, dy + 442);
-        ctx.fillText(`🌐 Website: ${officialWebsite}   •   Portal: ${officialPortal}`, dx + 44, dy + 464);
-        ctx.fillText(`📞 Helpline: ${officialHelpline}   •   ✉️ Email: ${officialEmail}`, dx + 44, dy + 486);
-
-        // Barcode Graphic
+        // Barcode Graphic (Left)
         const barX = dx + 44;
-        const barY = dy + 512;
+        const barY = dy + 412;
+        const barW = 380;
+        const barH = 148;
         ctx.fillStyle = "#FFFFFF";
         ctx.beginPath();
-        ctx.roundRect(barX, barY, 480, 60, 6);
+        ctx.roundRect(barX, barY, barW, barH, 8);
         ctx.fill();
         ctx.strokeStyle = "#CBD5E1";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.5;
         ctx.stroke();
 
         ctx.fillStyle = "#000000";
         let currX = barX + 16;
-        for (let b = 0; b < 64; b++) {
+        for (let b = 0; b < 48; b++) {
           const w = b % 4 === 0 || b % 7 === 0 ? 5 : b % 3 === 0 ? 3 : 2;
-          ctx.fillRect(currX, barY + 6, w, 34);
-          currX += w + (b % 2 === 0 ? 3 : 4);
-          if (currX > barX + 460) break;
+          ctx.fillRect(currX, barY + 14, w, 62);
+          currX += w + (b % 2 === 0 ? 4 : 5);
+          if (currX > barX + barW - 20) break;
         }
 
-        ctx.font = "bold 11px -apple-system, monospace";
+        ctx.font = "bold 15px -apple-system, monospace";
+        ctx.letterSpacing = "1.5px";
         ctx.textAlign = "center";
-        ctx.fillText(`*${trackingId}*`, barX + 240, barY + 52);
-        ctx.textAlign = "left";
+        ctx.fillText(`*${trackingId}*`, barX + barW / 2, barY + 104);
 
-        ctx.fillStyle = "#0F2C59";
+        ctx.fillStyle = "#64748B";
         ctx.font = "700 11px -apple-system, monospace";
-        ctx.fillText("ISO 7810 ID-1 CR-80 COMPLIANT • 85.60 × 53.98 MM", dx + 540, barY + 52);
+        ctx.letterSpacing = "0.8px";
+        ctx.fillText("ISO 7810 ID-1 CR-80 COMPLIANT", barX + barW / 2, barY + 128);
+        ctx.textAlign = "left";
+        ctx.letterSpacing = "0px";
+
+        // Corporate HQ Coordinates (Right)
+        const infoX = dx + 460;
+        const infoY = dy + 424;
+        ctx.fillStyle = "#0F2C59";
+        ctx.font = "900 18px -apple-system, sans-serif";
+        ctx.fillText("HINDUSTAN PROJECTS", infoX, infoY);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "600 12.5px -apple-system, sans-serif";
+        const addrLine = officialAddress.length > 58 ? officialAddress.substring(0, 55) + "..." : officialAddress;
+        ctx.fillText(`📍 Office: ${addrLine}`, infoX, infoY + 28);
+
+        ctx.fillStyle = "#D9232A";
+        ctx.font = "700 13px -apple-system, monospace";
+        ctx.fillText(`🌐 ${officialWebsite}`, infoX, infoY + 54);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "600 12px -apple-system, sans-serif";
+        ctx.fillText(`📞 Helpline: ${officialHelpline}`, infoX, infoY + 80);
+        ctx.fillText(`✉️ Email: ${officialEmail}`, infoX, infoY + 104);
 
         // Bottom Edge Band
         ctx.fillStyle = "#0F2C59";
