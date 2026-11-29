@@ -1,19 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Building2,
-  Mail,
   Phone,
   Landmark,
-  ShieldCheck,
   Save,
   CheckCircle2,
   AlertCircle,
-  FileText,
-  MapPin,
   Lock,
   Camera,
+  Loader2,
+  User,
 } from "lucide-react";
 import { useVendorPortal, vendorFetch } from "../context";
 
@@ -57,6 +56,7 @@ export default function VendorProfilePage() {
   const { vendor, refreshVendor, t } = useVendorPortal();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
@@ -78,7 +78,7 @@ export default function VendorProfilePage() {
     async function fetchProfile() {
       try {
         setLoading(true);
-        const res = await vendorFetch("/api/vendor/portal/profile");
+        const res = await vendorFetch("/api/vendor/portal/profile", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           const app = data.application || data.data?.application || {};
@@ -96,14 +96,40 @@ export default function VendorProfilePage() {
             bankBranch: app.bankBranch || "",
           });
         }
-      } catch (err: any) {
-        setError("Failed to load profile details.");
+      } catch (_err) {
+        setError(t("Failed to load profile details.", "प्रोफ़ाइल लोड करने में समस्या आई।"));
       } finally {
         setLoading(false);
       }
     }
     fetchProfile();
   }, []);
+
+  const handlePhotoChange = async (file: File) => {
+    setSavingPhoto(true);
+    setError("");
+    setSuccess("");
+    try {
+      const dataUrl = await compressPhoto(file);
+      setFormData((prev) => ({ ...prev, passportPhotoUrl: dataUrl }));
+
+      const res = await vendorFetch("/api/vendor/portal/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passportPhotoUrl: dataUrl }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || t("Failed to save photo.", "फोटो सेव नहीं हो सकी।"));
+      }
+      setSuccess(t("Passport photo saved! It will appear on your PVC Smart Card.", "पासपोर्ट फोटो सेव हो गई! अब यह आपके PVC स्मार्ट कार्ड पर दिखेगी।"));
+      await refreshVendor();
+    } catch (err: any) {
+      setError(err.message || t("Invalid photo file.", "फोटो अपलोड नहीं हो सकी।"));
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,303 +140,353 @@ export default function VendorProfilePage() {
     try {
       const res = await vendorFetch("/api/vendor/portal/profile", {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
 
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to update profile.");
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || t("Failed to update profile.", "प्रोफ़ाइल अपडेट नहीं हो सकी।"));
       }
 
-      setSuccess("Profile information updated successfully.");
+      setSuccess(t("Profile details saved successfully.", "प्रोफ़ाइल जानकारी सफलतापूर्वक सेव हो गई।"));
       await refreshVendor();
     } catch (err: any) {
-      setError(err.message || "Failed to save profile changes.");
+      setError(err.message || t("An error occurred while saving.", "सेव करते समय समस्या आई।"));
     } finally {
       setSaving(false);
     }
   };
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[360px]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-3 border-red-200 border-t-[#dc2626] rounded-full animate-spin" />
+          <p className="text-xs font-bold text-slate-500">
+            {t("Loading your profile...", "प्रोफ़ाइल लोड हो रही है...")}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const app = vendor?.application;
+  const entityType = (app as any)?.entityType;
+  const vendorTypeLabel =
+    entityType === "INDIVIDUAL_WORKER"
+      ? t("Individual / Worker", "व्यक्तिगत कारीगर / मिस्त्री")
+      : entityType === "RUN_SMALL_TEAM"
+      ? t("Contractor with Team", "ठेकेदार (टीम के साथ)")
+      : entityType === "OWN_BUSINESS"
+      ? t("Business / Firm", "व्यवसाय / कंपनी")
+      : t("Vendor", "वेंडर");
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">{t("Enterprise Profile", "कंपनी एवं वेंडर प्रोफ़ाइल")}</h1>
-        <p className="text-sm text-slate-500 mt-1">
+      <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-xs">
+        <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
+          {t("My Profile", "मेरी प्रोफ़ाइल")}
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 mt-1">
           {t(
-            "Review verified registration details and keep your photo, contact, and bank info updated.",
-            "अपनी पंजीकृत जानकारी देखें और पासपोर्ट फोटो, पता व बैंक विवरण अपडेट रखें।"
+            "Check your registration info and keep your photo, address, and bank details updated.",
+            "अपनी पंजीकरण जानकारी देखें और पासपोर्ट फोटो, पता व बैंक विवरण अपडेट रखें।"
           )}
         </p>
       </div>
 
       {success && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-3 text-emerald-800 text-sm">
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center gap-3 text-emerald-900 text-xs sm:text-sm font-semibold">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
           <span>{success}</span>
         </div>
       )}
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-rose-800 text-sm">
-          <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 flex items-center gap-3 text-red-800 text-xs sm:text-sm font-semibold">
+          <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Passport-Size Photo for Smart PVC ID Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* 1. Passport-Size Photo (Auto-saves immediately) */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-16 h-20 rounded-xl border-2 border-slate-300 bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
               {formData.passportPhotoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={formData.passportPhotoUrl}
                   alt="Passport Photo"
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <Camera className="w-6 h-6 text-slate-400" />
+                <User className="w-7 h-7 text-slate-400" />
               )}
             </div>
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  {t("Passport-Size Photo (For PVC Smart Card)", "पासपोर्ट साइज फोटो (PVC स्मार्ट कार्ड के लिए)")}
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-black text-slate-950">
+                  {t("Passport-Size Photo", "पासपोर्ट साइज फोटो")}
                 </h2>
-                {!formData.passportPhotoUrl && (
+                {!formData.passportPhotoUrl ? (
                   <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
                     {t("Required for ID Card", "ID कार्ड के लिए जरूरी")}
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                    {t("Uploaded", "अपलोड है")}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-500">
                 {t(
-                  "Upload a clear front-facing photo. This photo will appear on your official Hindustan Projects PVC ID Card.",
-                  "सीधे चेहरे की साफ फोटो अपलोड करें। यह फोटो आपके आधिकारिक हिंदुस्तान प्रोजेक्ट्स PVC ID कार्ड पर छपेगी।"
+                  "Upload a clear front-facing photo. It is used on your HiPRO PVC Smart Card.",
+                  "सीधे चेहरे की साफ फोटो अपलोड करें। यह आपके HiPRO PVC स्मार्ट कार्ड पर छपेगी।"
                 )}
               </p>
             </div>
           </div>
 
           <label className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors">
-            <Camera className="w-4 h-4" />
+            {savingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
             <span>
-              {formData.passportPhotoUrl
+              {savingPhoto
+                ? t("Saving Photo...", "सेव हो रहा है...")
+                : formData.passportPhotoUrl
                 ? t("Change Photo", "फोटो बदलें")
                 : t("Upload Photo", "फोटो अपलोड करें")}
             </span>
             <input
               type="file"
               accept="image/*"
+              disabled={savingPhoto}
               className="hidden"
-              onChange={async (e) => {
+              onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (!file) return;
-                try {
-                  const dataUrl = await compressPhoto(file);
-                  setFormData((prev) => ({ ...prev, passportPhotoUrl: dataUrl }));
-                } catch (_err) {
-                  setError("Invalid photo file.");
-                }
+                if (file) handlePhotoChange(file);
               }}
             />
           </label>
         </div>
 
-        {/* Verified Statutory Details (Read-only) */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        {/* 2. Registration Summary (Read-only, Simple Language) */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#ea580c]" />
-              <h2 className="text-base font-bold text-slate-900">Verified Statutory Enterprise Details</h2>
+              <Building2 className="w-5 h-5 text-[#dc2626]" />
+              <h2 className="text-sm sm:text-base font-black text-slate-950">
+                {t("Registration Details", "पंजीकरण विवरण")}
+              </h2>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <Lock className="w-3.5 h-3.5" />
-              Locked by Empanelment Directorate
-            </span>
+            <Link
+              href="/empanelment/portal/support"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 hover:text-slate-900"
+            >
+              <Lock className="w-3 h-3" />
+              <span>{t("Need correction? Contact Support", "बदलाव के लिए सपोर्ट से संपर्क करें")}</span>
+            </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-              <p className="text-xs text-slate-500 font-medium">Enterprise Legal Name</p>
-              <p className="text-sm font-semibold text-slate-900 mt-1">{app?.companyName || "—"}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+              <p className="text-[11px] text-slate-500 font-semibold">{t("Name / Firm Name", "नाम / फर्म का नाम")}</p>
+              <p className="text-sm font-bold text-slate-950 mt-1">{app?.companyName || "—"}</p>
             </div>
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-              <p className="text-xs text-slate-500 font-medium">Tracking Dossier ID</p>
-              <p className="text-sm font-mono font-semibold text-slate-900 mt-1">{app?.trackingId || "—"}</p>
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+              <p className="text-[11px] text-slate-500 font-semibold">{t("Vendor ID", "वेंडर ID")}</p>
+              <p className="text-sm font-mono font-bold text-slate-950 mt-1">{app?.trackingId || "—"}</p>
             </div>
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-              <p className="text-xs text-slate-500 font-medium">Primary Work Classification</p>
-              <p className="text-sm font-semibold text-[#ea580c] mt-1">
-                {app?.category || (app as any)?.primaryRole || "General Contractor"}
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+              <p className="text-[11px] text-slate-500 font-semibold">{t("Work Category", "काम की श्रेणी")}</p>
+              <p className="text-sm font-bold text-[#dc2626] mt-1">
+                {app?.category || (app as any)?.primaryRole || t("General", "सामान्य")}
               </p>
             </div>
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-              <p className="text-xs text-slate-500 font-medium">Vendor Type &amp; Experience</p>
-              <p className="text-sm font-semibold text-slate-900 mt-1">
-                {(app as any)?.entityType === "INDIVIDUAL_WORKER"
-                  ? "Individual / Only Worker"
-                  : (app as any)?.entityType === "RUN_SMALL_TEAM"
-                  ? "Contractor with Team"
-                  : (app as any)?.entityType === "OWN_BUSINESS"
-                  ? "Business / Firm"
-                  : (app as any)?.entityType || "Vendor"}
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+              <p className="text-[11px] text-slate-500 font-semibold">{t("Vendor Type", "वेंडर प्रकार")}</p>
+              <p className="text-sm font-bold text-slate-950 mt-1">
+                {vendorTypeLabel}
                 {(app as any)?.experienceYears ? ` • ${(app as any).experienceYears}` : ""}
               </p>
             </div>
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-              <p className="text-xs text-slate-500 font-medium">Empanelment Status / Tier</p>
-              <p className="text-sm font-semibold text-slate-900 mt-1">{app?.tier || "CLASS B"} • {app?.status || "SUBMITTED"}</p>
-            </div>
-            <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
-              <p className="text-xs text-slate-500 font-medium">Project Scale &amp; Mobile</p>
-              <p className="text-sm font-semibold text-slate-900 mt-1">
-                {(app as any)?.projectScale || "Standard"} • {app?.phone || vendor?.email || "—"}
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+              <p className="text-[11px] text-slate-500 font-semibold">{t("Account Status", "खाता स्थिति")}</p>
+              <p className="text-sm font-bold text-slate-950 mt-1">
+                {app?.status || "SUBMITTED"} • {app?.tier?.replace("_", " ") || "CLASS C"}
               </p>
+            </div>
+            <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
+              <p className="text-[11px] text-slate-500 font-semibold">{t("Registered Mobile", "पंजीकृत मोबाइल")}</p>
+              <p className="text-sm font-mono font-bold text-slate-950 mt-1">{app?.phone || "—"}</p>
             </div>
           </div>
         </div>
 
-        {/* Authorized Contact Information */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+        {/* 3. Contact & Address (Editable) */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Mail className="w-5 h-5 text-[#ea580c]" />
-            <h2 className="text-base font-bold text-slate-900">Authorized Representative & Contact Information</h2>
+            <Phone className="w-5 h-5 text-[#dc2626]" />
+            <h2 className="text-sm sm:text-base font-black text-slate-950">
+              {t("Contact & Address", "संपर्क और पता")}
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Authorized Person Name *
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("Contact Person Name", "संपर्क व्यक्ति का नाम")} *
               </label>
               <input
                 type="text"
                 required
                 value={formData.contactName}
                 onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Primary Phone Number *
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("Phone Number", "मोबाइल नंबर")} *
               </label>
               <input
                 type="tel"
                 required
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Operating Address
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("Full Address", "पूरा पता")}
               </label>
               <input
                 type="text"
+                placeholder={t("House/Shop No., Street, Area", "मकान/दुकान नंबर, मोहल्ला, क्षेत्र")}
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">City</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("City / District", "शहर / जिला")}
+              </label>
               <input
                 type="text"
                 value={formData.city}
                 onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">State / PIN Code</label>
-              <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {t("State", "राज्य")}
+                </label>
                 <input
                   type="text"
-                  placeholder="State"
+                  placeholder={t("State", "राज्य")}
                   value={formData.state}
                   onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
                 />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {t("PIN Code", "पिन कोड")}
+                </label>
                 <input
                   type="text"
-                  placeholder="PIN Code"
+                  placeholder="311001"
                   value={formData.pincode}
                   onChange={(e) => setFormData({ ...formData, pincode: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Banking Details */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <Landmark className="w-5 h-5 text-[#ea580c]" />
-            <h2 className="text-base font-bold text-slate-900">Procurement Settlement & Banking Details</h2>
+        {/* 4. Bank Details (Optional, For Payments) */}
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <Landmark className="w-5 h-5 text-[#dc2626]" />
+              <h2 className="text-sm sm:text-base font-black text-slate-950">
+                {t("Bank Account Details", "बैंक खाता विवरण")}
+              </h2>
+            </div>
+            <span className="text-[11px] text-slate-500 font-medium">
+              {t("For payment transfers (Optional)", "पेमेंट के लिए (वैकल्पिक)")}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("Bank Name", "बैंक का नाम")}
+              </label>
               <input
                 type="text"
-                placeholder="e.g. State Bank of India"
+                placeholder={t("e.g., State Bank of India", "जैसे: स्टेट बैंक ऑफ इंडिया")}
                 value={formData.bankName}
                 onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Branch Name</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("Branch Name", "ब्रांच का नाम")}
+              </label>
               <input
                 type="text"
-                placeholder="e.g. Bhilwara Main Branch"
+                placeholder={t("e.g., Bhilwara Main Branch", "जैसे: भीलवाड़ा मुख्य शाखा")}
                 value={formData.bankBranch}
                 onChange={(e) => setFormData({ ...formData, bankBranch: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Account Number</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("Account Number", "खाता संख्या")}
+              </label>
               <input
                 type="text"
-                placeholder="Account No."
+                placeholder={t("Enter bank account number", "बैंक खाता नंबर लिखें")}
                 value={formData.bankAccountNo}
                 onChange={(e) => setFormData({ ...formData, bankAccountNo: e.target.value })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("IFSC Code", "IFSC कोड")}
+              </label>
               <input
                 type="text"
-                placeholder="e.g. SBIN0001234"
+                placeholder="SBIN0001234"
                 value={formData.bankIfsc}
                 onChange={(e) => setFormData({ ...formData, bankIfsc: e.target.value.toUpperCase() })}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#ea580c]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm uppercase font-mono text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               />
             </div>
           </div>
         </div>
 
-        {/* Action Button */}
+        {/* Save Button */}
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#ea580c] to-[#f97316] text-white font-semibold text-sm hover:from-[#c2410c] hover:to-[#ea580c] transition-all shadow-md hover:shadow-lg disabled:opacity-50"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-bold text-sm transition-colors shadow-xs disabled:opacity-50"
           >
-            <Save className="w-4 h-4" />
-            <span>{saving ? "Saving Changes..." : "Save Profile Updates"}</span>
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>{saving ? t("Saving...", "सेव हो रहा है...") : t("Save Changes", "बदलाव सेव करें")}</span>
           </button>
         </div>
       </form>
