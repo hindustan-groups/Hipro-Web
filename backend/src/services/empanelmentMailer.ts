@@ -213,6 +213,24 @@ export function getEmpanelmentUrl(subpath: string = ""): string {
   return `${base}${cleanSub}`;
 }
 
+async function getEmailContactMeta(): Promise<{ phone: string; address: string }> {
+  try {
+    const content = await prisma.empanelmentContent.findUnique({
+      where: { id: "singleton" },
+      select: { phone: true, address: true },
+    });
+    return {
+      phone: content?.phone || "+91 98765 43210",
+      address: content?.address || "Bhopal Ganj, Bhilwara - 311001, Rajasthan",
+    };
+  } catch {
+    return {
+      phone: "+91 98765 43210",
+      address: "Bhopal Ganj, Bhilwara - 311001, Rajasthan",
+    };
+  }
+}
+
 /**
  * 1. Send Application Submission Acknowledgment Email
  */
@@ -225,8 +243,10 @@ export async function sendApplicationReceivedEmail(params: ApplicationEmailParam
   }
 
   const trackUrl = getEmpanelmentUrl(`/track?trackingId=${encodeURIComponent(trackingId)}`);
+  const loginUrl = getEmpanelmentUrl(`/login`);
+  const contactMeta = await getEmailContactMeta();
   const currentYear = new Date().getFullYear();
-  const subject = `Empanelment Application Received [${trackingId}] - ${companyName}`;
+  const subject = `Vendor Registration Received [${trackingId}] - ${companyName}`;
 
   const htmlBody = `
 <!DOCTYPE html>
@@ -306,14 +326,11 @@ export async function sendApplicationReceivedEmail(params: ApplicationEmailParam
                   <td style="color: #94a3b8; border-bottom: 1px solid #334155;">Category:</td>
                   <td style="font-weight: 600; border-bottom: 1px solid #334155;">${category || "Pending Classification"}</td>
                 </tr>
-                <tr>
-                  <td style="color: #94a3b8; border-bottom: 1px solid #334155;">Provisional Tier:</td>
-                  <td style="font-weight: 600; border-bottom: 1px solid #334155; color: #fb923c;">${tier.replace("_", " ")}</td>
-                </tr>
+                ${pan && pan !== "N/A" ? `
                 <tr>
                   <td style="color: #94a3b8; border-bottom: 1px solid #334155;">PAN:</td>
                   <td style="font-family: monospace; border-bottom: 1px solid #334155;">${pan}</td>
-                </tr>
+                </tr>` : ""}
                 ${gstin ? `
                 <tr>
                   <td style="color: #94a3b8;">GSTIN:</td>
@@ -323,8 +340,11 @@ export async function sendApplicationReceivedEmail(params: ApplicationEmailParam
 
               <!-- Action Button -->
               <div style="text-align: center; margin-bottom: 24px;">
-                <a href="${trackUrl}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #ea580c 0%, #f97316 100%); color: #ffffff; text-decoration: none; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 15px rgba(234, 88, 12, 0.4);">
-                  Track Application Status Online &rarr;
+                <a href="${loginUrl}" target="_blank" style="display: inline-block; background: #dc2626; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px;">
+                  Open Vendor Portal (Mobile OTP Login) &rarr;
+                </a>
+                <a href="${trackUrl}" target="_blank" style="display: inline-block; background: #1e293b; border: 1px solid #475569; color: #ffffff; text-decoration: none; padding: 14px 24px; border-radius: 10px; font-weight: 700; font-size: 13px; margin: 4px;">
+                  Track Status
                 </a>
               </div>
             </td>
@@ -334,13 +354,13 @@ export async function sendApplicationReceivedEmail(params: ApplicationEmailParam
           <tr data-hipro-corporate-footer="true">
             <td style="background: #090d16; padding: 26px 30px 20px; text-align: center; border-top: 1px solid #1e293b; color: #cbd5e1; font-size: 11px; line-height: 1.6;">
               <div style="font-size: 13px; font-weight: 800; color: #ffffff; letter-spacing: 1px; text-transform: uppercase;">
-                Hindustan Projects Procurement & Vendor Empanelment Directorate
+                Hindustan Projects Vendor Desk
               </div>
               <p style="margin: 8px 0 0; color: #e2e8f0; font-size: 11px;">
-                📍 Bhopal Ganj, Bhilwara - 311001, Rajasthan • Helpline: +91 75970 00601
+                📍 ${contactMeta.address} • Helpline: ${contactMeta.phone}
               </p>
               <p style="margin: 8px 0 0; font-size: 10px; color: #64748b;">
-                ⚡ Dispatched via <strong>Hindustan Projects AutoMail Engine</strong> • © ${currentYear} All rights reserved.
+                © ${currentYear} Hindustan Projects. All rights reserved.
               </p>
             </td>
           </tr>
@@ -399,8 +419,9 @@ export async function sendApplicationStatusEmail(params: StatusEmailParams): Pro
 
   const isApproved = status === "APPROVED";
   const isDocsRequested = status === "DOCS_REQUESTED";
-  const portalUrl = getEmpanelmentUrl(`/track?trackingId=${encodeURIComponent(trackingId)}`);
-  const tendersUrl = getEmpanelmentUrl(`/tenders`);
+  const portalUrl = getEmpanelmentUrl(`/login`);
+  const tendersUrl = getEmpanelmentUrl(`/login?redirect=/empanelment/portal/tenders`);
+  const contactMeta = await getEmailContactMeta();
   const currentYear = new Date().getFullYear();
 
   let subject = `Empanelment Application Status Update [${trackingId}] - Hindustan Projects`;
@@ -491,10 +512,10 @@ export async function sendApplicationStatusEmail(params: StatusEmailParams): Pro
                 </table>
 
                 <div style="text-align: center; margin: 28px 0 16px 0;">
-                  <a href="${portalUrl}" target="_blank" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; margin-right: 8px;">
-                    View Digital Smart ID Card &rarr;
+                  <a href="${portalUrl}" target="_blank" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px;">
+                    Open Vendor Portal &amp; Smart Card (OTP Login) &rarr;
                   </a>
-                  <a href="${tendersUrl}" target="_blank" style="display: inline-block; background: #ea580c; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+                  <a href="${tendersUrl}" target="_blank" style="display: inline-block; background: #dc2626; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 4px;">
                     Browse Active Tenders &rarr;
                   </a>
                 </div>
@@ -515,8 +536,8 @@ export async function sendApplicationStatusEmail(params: StatusEmailParams): Pro
                 </table>
 
                 <div style="text-align: center; margin: 28px 0 16px 0;">
-                  <a href="${getEmpanelmentUrl("/login")}" target="_blank" style="display: inline-block; background: #7c3aed; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px;">
-                    Log In to Document Vault & Re-upload &rarr;
+                  <a href="${getEmpanelmentUrl("/login?redirect=/empanelment/portal/documents")}" target="_blank" style="display: inline-block; background: #7c3aed; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: 700; font-size: 14px;">
+                    Log In (Mobile OTP) &amp; Upload Documents &rarr;
                   </a>
                 </div>
               ` : `
@@ -542,10 +563,10 @@ export async function sendApplicationStatusEmail(params: StatusEmailParams): Pro
           <tr data-hipro-corporate-footer="true">
             <td style="background: #090d16; padding: 26px 30px 20px; text-align: center; border-top: 1px solid #1e293b; color: #cbd5e1; font-size: 11px; line-height: 1.6;">
               <div style="font-size: 13px; font-weight: 800; color: #ffffff; letter-spacing: 1px; text-transform: uppercase;">
-                Hindustan Projects Procurement Directorate
+                Hindustan Projects Vendor Desk
               </div>
               <p style="margin: 8px 0 0; color: #e2e8f0; font-size: 11px;">
-                📍 Bhopal Ganj, Bhilwara - 311001, Rajasthan • Helpline: +91 75970 00601
+                📍 ${contactMeta.address} • Helpline: ${contactMeta.phone}
               </p>
             </td>
           </tr>
@@ -735,9 +756,10 @@ export async function sendVendorActivationEmail(params: {
   activationToken: string;
   applicationId: string;
 }): Promise<void> {
-  const { email, contactName, companyName, activationToken, applicationId } = params;
-  const activateUrl = getEmpanelmentUrl(`/activate?token=${encodeURIComponent(activationToken)}`);
-  const subject = `Congratulations! Empanelment Approved — Set Password & Enter Vendor Portal — ${companyName}`;
+  const { email, contactName, companyName, applicationId } = params;
+  const loginUrl = getEmpanelmentUrl(`/login`);
+  const contactMeta = await getEmailContactMeta();
+  const subject = `Vendor Portal Access Ready — Log In with Mobile OTP — ${companyName}`;
 
   const htmlBody = `
 <!DOCTYPE html>
@@ -749,25 +771,25 @@ export async function sendVendorActivationEmail(params: {
         <table role="presentation" width="580" style="background: #1e293b; border-radius: 14px; border: 1px solid #334155; padding: 30px;">
           <tr>
             <td>
-              <div style="font-size: 18px; font-weight: 800; color: #f97316; text-transform: uppercase;">Hindustan Projects</div>
+              <div style="font-size: 18px; font-weight: 800; color: #dc2626; text-transform: uppercase;">Hindustan Projects</div>
               <div style="display: inline-block; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); color: #4ade80; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; margin-top: 10px; letter-spacing: 0.5px;">
-                ✔ EMPANELMENT APPROVED & VERIFIED
+                ✔ VENDOR PORTAL ACTIVE
               </div>
               <h2 style="color: #ffffff; font-size: 20px; margin: 12px 0 8px;">Access Your HiPRO Vendor Portal</h2>
               <p style="color: #cbd5e1; font-size: 13.5px; line-height: 1.6;">
                 Dear ${contactName},<br>
-                Congratulations! Your company <strong>${companyName}</strong> has been officially approved as an authorized partner for Hindustan Projects.
+                Your vendor account for <strong>${companyName}</strong> is active on Hindustan Projects.
               </p>
               <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">
-                To get started, please set your secure account password. Once configured, you will automatically be logged in to your dedicated dashboard to browse live tenders, place commercial bids, and generate daily 24-hr site gate passes.
+                No password is needed — simply log in with your registered mobile number &amp; OTP to view your application status, upload KYC documents, download your PVC Smart Card, and bid on live tenders.
               </p>
               <div style="text-align: center; margin: 26px 0;">
-                <a href="${activateUrl}" target="_blank" style="background: linear-gradient(135deg, #ea580c 0%, #f97316 100%); color: #fff; padding: 14px 34px; border-radius: 10px; font-weight: 800; text-decoration: none; font-size: 14px; display: inline-block; box-shadow: 0 4px 14px rgba(234, 88, 12, 0.4);">
-                  Set Password & Enter Portal &rarr;
+                <a href="${loginUrl}" target="_blank" style="background: #dc2626; color: #fff; padding: 14px 34px; border-radius: 10px; font-weight: 800; text-decoration: none; font-size: 14px; display: inline-block;">
+                  Log In with Mobile OTP &rarr;
                 </a>
               </div>
               <p style="color: #64748b; font-size: 11.5px; line-height: 1.5;">
-                This secure setup link is valid for 72 hours. If you did not apply for empanelment, please notify empanelment@hindustanprojects.in.
+                Need help? Contact ${contactMeta.phone}.
               </p>
             </td>
           </tr>

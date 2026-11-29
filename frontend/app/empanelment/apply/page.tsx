@@ -304,7 +304,12 @@ export default function VendorRegistrationWizardPage() {
   const t = COPY[lang];
 
   const [categories, setCategories] = useState<
-    Array<{ id: string; name: string; hi?: string; subcategories?: Array<{ id: string; name: string }> }>
+    Array<{
+      id: string;
+      name: string;
+      hi?: string;
+      subcategories?: Array<{ id: string; name: string; nameHindi?: string | null }>;
+    }>
   >(FALLBACK_CATEGORIES);
 
   // Tab 1: Mobile & OTP State
@@ -361,12 +366,12 @@ export default function VendorRegistrationWizardPage() {
         const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          if (json.success && Array.isArray(json.categories) && json.categories.length > 0) {
+          if (json.success && Array.isArray(json.categories)) {
             setCategories(
               json.categories.map((c: any) => ({
                 id: c.id || c.slug || c.name,
                 name: c.name,
-                hi: c.name,
+                hi: c.nameHindi || c.name,
                 subcategories: Array.isArray(c.subcategories) ? c.subcategories : [],
               }))
             );
@@ -1225,7 +1230,7 @@ export default function VendorRegistrationWizardPage() {
                         </option>
                         {subs.map((sub) => (
                           <option key={sub.id} value={sub.id}>
-                            {sub.name}
+                            {lang === "hi" ? sub.nameHindi || sub.name : sub.name}
                           </option>
                         ))}
                       </select>
