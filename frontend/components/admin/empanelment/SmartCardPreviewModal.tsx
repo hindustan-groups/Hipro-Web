@@ -287,7 +287,7 @@ function UnifiedCardFront({
         {/* 2. CENTER COLUMN: Credential Details (5 Rows)            */}
         {/* ======================================================== */}
         <div
-          className="flex-1 min-w-0 flex flex-col justify-between z-10 text-left overflow-hidden"
+          className="flex-1 min-w-0 flex flex-col justify-between z-10 text-left"
           style={{ padding: "0 0.8cqw" }}
         >
           {/* Row 1: Empanelment No Pill */}
@@ -387,19 +387,25 @@ function UnifiedCardFront({
         >
           {/* Circular Hologram Seal (Matches image) */}
           <div
-            className="rounded-full bg-gradient-to-tr from-amber-500 via-[#D9232A] to-[#0F2C59] shadow-xs shrink-0 flex items-center justify-center"
+            className="rounded-full shadow-xs shrink-0 flex items-center justify-center relative"
             style={{
               width: "9.2cqw",
               height: "9.2cqw",
               padding: "0.25cqw",
+              background: "linear-gradient(135deg, #F59E0B 0%, #D9232A 50%, #0F2C59 100%)",
             }}
           >
-            <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-0.5 leading-none text-center">
+            <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-0.5 leading-none text-center shadow-inner">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-[4.8cqw] h-auto object-contain" />
+              <img
+                src="/hipro-logo.jpg"
+                alt="HiPRO Seal"
+                style={{ width: "4.8cqw", height: "auto", maxHeight: "4cqw" }}
+                className="object-contain"
+              />
               <span
-                className="font-black text-[#D9232A] tracking-wider uppercase"
-                style={{ fontSize: "0.8cqw", marginTop: "0.15cqw" }}
+                className="font-black text-[#D9232A] tracking-wider uppercase font-sans"
+                style={{ fontSize: "0.8cqw", marginTop: "0.2cqw", lineHeight: 1 }}
               >
                 VERIFIED
               </span>
@@ -807,7 +813,12 @@ export default function SmartCardPreviewModal({
   )}`;
 
   const pin = (vendor as any).pincode || (vendor as any).pinCode || (vendor as any).postalCode || "";
-  const locationDisplay = [city, pin].filter(Boolean).join(" - ") || city || state || "India";
+  const locationDisplay =
+    (city && pin ? `${city} - ${pin}` : null) ||
+    (city && state ? `${city}, ${state}` : null) ||
+    city ||
+    state ||
+    "BHILWARA, Rajasthan";
 
   const cardProps: CardRenderProps = {
     companyName,
@@ -833,7 +844,88 @@ export default function SmartCardPreviewModal({
   };
 
   const handlePrint = () => {
-    window.print();
+    const printElement = document.getElementById("hipro-smartcard-print-sheet");
+    if (!printElement) {
+      window.print();
+      return;
+    }
+
+    let iframe = document.getElementById("hipro-print-iframe") as HTMLIFrameElement;
+    if (!iframe) {
+      iframe = document.createElement("iframe");
+      iframe.id = "hipro-print-iframe";
+      iframe.style.position = "fixed";
+      iframe.style.right = "0";
+      iframe.style.bottom = "0";
+      iframe.style.width = "0";
+      iframe.style.height = "0";
+      iframe.style.border = "none";
+      iframe.style.opacity = "0";
+      iframe.style.pointerEvents = "none";
+      document.body.appendChild(iframe);
+    }
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      window.print();
+      return;
+    }
+
+    // Capture all existing styles and stylesheet links from parent document
+    const styleTags = Array.from(document.querySelectorAll("style, link[rel='stylesheet']"))
+      .map((el) => el.outerHTML)
+      .join("\n");
+
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Hindustan Projects - Smart Partner Card - ${trackingId}</title>
+          ${styleTags}
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 10mm;
+            }
+            html, body {
+              width: 100% !important;
+              height: auto !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #ffffff !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            body {
+              display: flex !important;
+              flex-direction: column !important;
+              align-items: center !important;
+              justify-content: flex-start !important;
+              padding-top: 5mm !important;
+            }
+            .print-exact-front, .print-exact-back {
+              box-shadow: none !important;
+            }
+          </style>
+        </head>
+        <body>
+          <div style="width: 185mm; margin: 0 auto; text-align: center;">
+            ${printElement.innerHTML}
+          </div>
+        </body>
+      </html>
+    `);
+    doc.close();
+
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.print();
+      }
+    }, 250);
   };
 
   // Helper to load image for high-res canvas
@@ -1563,32 +1655,36 @@ export default function SmartCardPreviewModal({
         }
       `}</style>
       {/* ============================================================ */}
-      {/* PRINTABLE SHEET (Shown ONLY during @media print)            */}
+      {/* PRINTABLE SHEET: FRONT & BACK CARDS IN ONE SINGLE ROW        */}
       {/* Exact ISO 7810 ID-1 standard dimensions (85.60 × 53.98 mm)   */}
-      {/* Fits STRICTLY on 1 Single Page (Zero spillover)              */}
+      {/* Side-by-side on 1 Single Page (Zero spillover)               */}
       {/* ============================================================ */}
-      <div className="hidden print:block hipro-smartcard-print-root bg-white text-black">
-        <div style={{ width: "85.6mm", margin: "0 auto" }} className="text-center space-y-1.5">
+      <div
+        id="hipro-smartcard-print-sheet"
+        className="hidden print:block hipro-smartcard-print-root bg-white text-black"
+      >
+        <div style={{ width: "182mm", margin: "0 auto" }} className="text-center space-y-2">
+          {/* Print Sheet Header */}
           <div className="border-b-2 border-[#0F2C59] pb-1 flex items-center justify-between text-left">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/hipro-logo.jpg" alt="HiPRO Logo" className="h-6 w-auto object-contain bg-white rounded p-0.5" />
               <div>
-                <h1 className="text-[11px] font-black uppercase tracking-wider text-[#0F2C59] leading-tight">
+                <h1 className="text-[12px] font-black uppercase tracking-wider text-[#0F2C59] leading-tight">
                   HINDUSTAN <span className="text-[#D9232A]">PROJECTS</span>
                 </h1>
-                <p className="text-[6.5px] text-slate-600 font-mono leading-tight">
-                  OFFICIAL SMART PARTNER CARD (ISO 7810 ID-1)
+                <p className="text-[7px] text-slate-600 font-mono leading-tight">
+                  OFFICIAL SMART PARTNER CARD (ISO 7810 ID-1 CR-80)
                 </p>
               </div>
             </div>
-            <div className="text-right font-mono text-[8.5px] font-bold text-slate-700">
+            <div className="text-right font-mono text-[9px] font-bold text-slate-700">
               ID: {trackingId}
             </div>
           </div>
 
-          {/* Exact 85.6mm × 53.98mm Print Cards Stacked Vertically (Guaranteed 1 Single Sheet) */}
-          <div className="flex flex-col items-center justify-center gap-1.5 pt-0.5">
+          {/* EXACT 85.6mm × 53.98mm FRONT & BACK CARDS IN ONE SINGLE ROW (SIDE-BY-SIDE) */}
+          <div className="flex flex-row items-center justify-center gap-2 pt-1">
             {/* Front Card Print */}
             <div
               className="shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative overflow-hidden"
@@ -1597,13 +1693,13 @@ export default function SmartCardPreviewModal({
               <UnifiedCardFront {...cardProps} isPrint />
             </div>
 
-            {/* Fold / Cut Line Indicator */}
-            <div className="w-full flex items-center justify-center gap-1.5 py-1">
-              <div className="flex-1 border-t border-dashed border-slate-400" />
-              <span className="text-[6.5px] font-mono text-slate-500 font-bold uppercase tracking-wider px-1">
-                ✂ CUT &amp; FOLD GUIDELINE ✂
+            {/* Vertical Fold / Cut Line Indicator */}
+            <div className="flex flex-col items-center justify-center h-[53.98mm] px-1 select-none">
+              <div className="flex-1 border-l border-dashed border-slate-400" />
+              <span className="text-[6.5px] font-mono text-slate-500 font-bold uppercase tracking-wider py-1">
+                ✂ FOLD &amp; CUT ✂
               </span>
-              <div className="flex-1 border-t border-dashed border-slate-400" />
+              <div className="flex-1 border-l border-dashed border-slate-400" />
             </div>
 
             {/* Back Card Print */}
@@ -1615,7 +1711,7 @@ export default function SmartCardPreviewModal({
             </div>
           </div>
 
-          <div className="pt-0.5 space-y-0.5">
+          <div className="pt-1 space-y-0.5">
             <p className="text-[7.5px] font-bold text-slate-800 font-mono">
               ★ PRINT AT 100% SCALE (ACTUAL SIZE / DO NOT SCALE)
             </p>
