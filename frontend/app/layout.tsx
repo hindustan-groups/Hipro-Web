@@ -114,6 +114,25 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(){
+                if (typeof window === 'undefined') return;
+                window.__hiproDeferredInstallPrompt = window.__hiproDeferredInstallPrompt || null;
+                window.addEventListener('beforeinstallprompt', function(e) {
+                  e.preventDefault();
+                  window.__hiproDeferredInstallPrompt = e;
+                  window.dispatchEvent(new Event('hipro-pwa-prompt-ready'));
+                });
+                window.addEventListener('appinstalled', function() {
+                  window.__hiproDeferredInstallPrompt = null;
+                  window.dispatchEvent(new Event('hipro-pwa-installed'));
+                });
+              })();
+            `,
+          }}
+        />
       </head>
       <body className="font-sans" suppressHydrationWarning>
         {gaId ? (
