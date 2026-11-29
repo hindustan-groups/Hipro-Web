@@ -564,6 +564,8 @@ export default function VendorDashboardPage() {
             phone: app.phone,
             city: app.city,
             state: app.state,
+            pan: app.pan,
+            gstin: app.gstin,
             passportPhotoUrl: app.passportPhotoUrl,
             approvedAt: app.approvedAt || app.createdAt,
           }}
