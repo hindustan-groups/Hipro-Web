@@ -21,6 +21,9 @@ export interface SmartCardVendor {
   phone?: string | null;
   city?: string | null;
   state?: string | null;
+  pincode?: string | null;
+  pinCode?: string | null;
+  postalCode?: string | null;
   approvedAt?: string | null;
   createdAt?: string | null;
   pan?: string | null;
@@ -46,6 +49,7 @@ interface CardRenderProps {
   category: string;
   city: string;
   state: string;
+  locationDisplay: string;
   currentTier: { label: string; code: string; bg: string; text: string; border: string };
   issueDate: string;
   validThru: string;
@@ -119,6 +123,7 @@ function UnifiedCardFront({
   category,
   city,
   state,
+  locationDisplay,
   currentTier,
   issueDate,
   validThru,
@@ -216,53 +221,53 @@ function UnifiedCardFront({
         {/* 2. CENTER COLUMN: Credential Details (5 Rows)            */}
         {/* ======================================================== */}
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 z-10 text-left px-1 sm:px-1.5 overflow-hidden">
-          {/* Row 1: Empanelment No Pill (Shortened to EMP NO to prevent wrapping/cut) */}
-          <div className="bg-[#0F2C59] text-white px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded flex items-center justify-between gap-1 shadow-2xs border border-[#0B2545] whitespace-nowrap">
-            <span className="text-[5px] sm:text-[6px] text-sky-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0">
+          {/* Row 1: Empanelment No Pill (Compact) */}
+          <div className="bg-[#0F2C59] text-white px-1.5 py-0.5 rounded flex items-center justify-between gap-1 shadow-2xs border border-[#0B2545] whitespace-nowrap">
+            <span className="text-[4.5px] sm:text-[5px] text-sky-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0">
               EMP NO:
             </span>
-            <span className="text-[8.5px] sm:text-[10px] font-mono font-black text-amber-300 tracking-wider whitespace-nowrap shrink-0">
+            <span className="text-[7.5px] sm:text-[8.5px] font-mono font-black text-amber-300 tracking-wider whitespace-nowrap shrink-0">
               {trackingId}
             </span>
           </div>
 
-          {/* Row 2: Firm / Company Name */}
+          {/* Row 2: Firm / Company Name (Slightly smaller font) */}
           <div className="mt-0.5 min-w-0">
-            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               FIRM / COMPANY NAME
             </span>
-            <h3 className="text-[9.5px] sm:text-[11.5px] font-black text-[#0F2C59] leading-tight truncate mt-0.5">
+            <h3 className="text-[8px] sm:text-[9.5px] font-black text-[#0F2C59] leading-tight truncate mt-0.5">
               {companyName}
             </h3>
           </div>
 
-          {/* Row 3: Authorized Person */}
+          {/* Row 3: Authorized Person (Slightly smaller font) */}
           <div className="mt-0.5 min-w-0">
-            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               AUTHORIZED PERSON / धारक
             </span>
-            <p className="text-[8.5px] sm:text-[10px] font-bold text-slate-900 leading-tight truncate mt-0.5">
+            <p className="text-[7.5px] sm:text-[8.5px] font-bold text-slate-900 leading-tight truncate mt-0.5">
               {contactName}
             </p>
           </div>
 
-          {/* Row 4: Trade Category & Tier */}
+          {/* Row 4: Trade Category (ONLY Category, removed class code) */}
           <div className="mt-0.5 min-w-0">
-            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
-              TRADE CATEGORY &amp; TIER
+            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+              TRADE CATEGORY
             </span>
-            <p className="text-[7.5px] sm:text-[9px] font-extrabold text-[#D9232A] leading-tight truncate mt-0.5">
-              {category} <span className="text-slate-400 font-normal">•</span> [{currentTier.code}]
+            <p className="text-[7px] sm:text-[8.5px] font-extrabold text-[#D9232A] leading-tight truncate mt-0.5">
+              {category}
             </p>
           </div>
 
-          {/* Row 5: Registered Location & Validity */}
+          {/* Row 5: Location (Only City & Pincode) */}
           <div className="mt-0.5 min-w-0">
-            <span className="text-[4.5px] sm:text-[5.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
-              REGISTERED LOCATION &amp; VALIDITY
+            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+              LOCATION
             </span>
             <p className="text-[6.5px] sm:text-[7.5px] font-bold text-slate-800 leading-tight truncate mt-0.5">
-              📍 {[city, state].filter(Boolean).join(", ") || "India"} <span className="text-slate-300 font-normal">•</span> <span className="text-[#0F2C59] font-mono">VAL: {validThru}</span>
+              📍 {locationDisplay}
             </p>
           </div>
         </div>
@@ -270,27 +275,27 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         {/* 3. RIGHT COLUMN: Hologram Seal + Live QR Code            */}
         {/* ======================================================== */}
-        <div className="w-[52px] sm:w-[62px] shrink-0 flex flex-col items-center justify-between py-0.5 z-10">
-          {/* Circular Hologram Seal (Matches image) */}
-          <div className="w-8.5 h-8.5 sm:w-10.5 sm:h-10.5 rounded-full bg-gradient-to-tr from-amber-500 via-[#D9232A] to-[#0F2C59] p-[1.5px] shadow-xs shrink-0">
+        <div className="w-[46px] sm:w-[54px] shrink-0 flex flex-col items-center justify-between py-0.5 z-10">
+          {/* Circular Hologram Seal (Compact) */}
+          <div className="w-7.5 h-7.5 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-amber-500 via-[#D9232A] to-[#0F2C59] p-[1.2px] shadow-xs shrink-0">
             <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-0.5 leading-none text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-4.5 sm:w-5.5 h-auto object-contain" />
-              <span className="text-[3px] sm:text-[3.5px] font-black text-[#D9232A] tracking-wider uppercase mt-0.5">
+              <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-4 sm:w-4.5 h-auto object-contain" />
+              <span className="text-[2.6px] sm:text-[3px] font-black text-[#D9232A] tracking-wider uppercase mt-0.5">
                 VERIFIED
               </span>
             </div>
           </div>
 
-          {/* Verification QR Code (Matches image) */}
+          {/* Verification QR Code (Compact) */}
           <div className="flex flex-col items-center mt-0.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrUrl}
               alt="Verification QR"
-              className="w-9.5 h-9.5 sm:w-11.5 sm:h-11.5 rounded bg-white p-0.5 shadow-2xs border border-slate-300"
+              className="w-8.5 h-8.5 sm:w-10 sm:h-10 rounded bg-white p-0.5 shadow-2xs border border-slate-300"
             />
-            <span className="text-[4px] sm:text-[4.5px] font-mono text-slate-600 font-extrabold uppercase tracking-wider mt-0.5 whitespace-nowrap">
+            <span className="text-[3.5px] sm:text-[4px] font-mono text-slate-600 font-extrabold uppercase tracking-wider mt-0.5 whitespace-nowrap">
               SCAN TO VERIFY
             </span>
           </div>
@@ -606,6 +611,9 @@ export default function SmartCardPreviewModal({
     `${CANONICAL_HOST}/empanelment/verify-partner?id=${encodeURIComponent(trackingId)}`
   )}`;
 
+  const pin = (vendor as any).pincode || (vendor as any).pinCode || (vendor as any).postalCode || "";
+  const locationDisplay = [city, pin].filter(Boolean).join(" - ") || city || state || "India";
+
   const cardProps: CardRenderProps = {
     companyName,
     contactName,
@@ -613,6 +621,7 @@ export default function SmartCardPreviewModal({
     category,
     city,
     state,
+    locationDisplay,
     currentTier,
     issueDate,
     validThru,
@@ -858,59 +867,57 @@ export default function SmartCardPreviewModal({
         ctx.fillText("EMP NO:", cX + 18, pillY + 31);
 
         ctx.fillStyle = "#FDE68A";
-        ctx.font = "900 23px -apple-system, monospace";
+        ctx.font = "900 20px -apple-system, monospace";
         ctx.letterSpacing = "2px";
         ctx.textAlign = "right";
         ctx.fillText(trackingId, cX + cW - 18, pillY + 33);
         ctx.textAlign = "left";
         ctx.letterSpacing = "0px";
 
-        // Row 2: Firm / Company Name
+        // Row 2: Firm / Company Name (Slightly smaller)
         const r2Y = dy + 220;
         ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 11.5px -apple-system, sans-serif";
+        ctx.font = "700 11px -apple-system, sans-serif";
         ctx.letterSpacing = "0.8px";
         ctx.fillText("FIRM / COMPANY NAME", cX, r2Y);
 
         ctx.fillStyle = "#0F2C59";
-        ctx.font = "900 24px -apple-system, sans-serif";
-        const compDisplay = companyName.length > 28 ? companyName.substring(0, 26) + "..." : companyName;
-        ctx.fillText(compDisplay, cX, r2Y + 28);
+        ctx.font = "900 21px -apple-system, sans-serif";
+        const compDisplay = companyName.length > 32 ? companyName.substring(0, 30) + "..." : companyName;
+        ctx.fillText(compDisplay, cX, r2Y + 27);
 
-        // Row 3: Authorized Person
+        // Row 3: Authorized Person (Slightly smaller)
         const r3Y = dy + 296;
         ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 11.5px -apple-system, sans-serif";
+        ctx.font = "700 11px -apple-system, sans-serif";
         ctx.letterSpacing = "0.8px";
         ctx.fillText("AUTHORIZED PERSON / धारक", cX, r3Y);
 
         ctx.fillStyle = "#1E293B";
-        ctx.font = "800 21px -apple-system, sans-serif";
-        ctx.fillText(contactName, cX, r3Y + 26);
+        ctx.font = "800 19px -apple-system, sans-serif";
+        ctx.fillText(contactName, cX, r3Y + 25);
 
-        // Row 4: Trade Category & Tier
+        // Row 4: Trade Category (ONLY category, no tier code)
         const r4Y = dy + 370;
         ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 11.5px -apple-system, sans-serif";
+        ctx.font = "700 11px -apple-system, sans-serif";
         ctx.letterSpacing = "0.8px";
-        ctx.fillText("TRADE CATEGORY & TIER", cX, r4Y);
+        ctx.fillText("TRADE CATEGORY", cX, r4Y);
 
         ctx.fillStyle = "#D9232A";
-        ctx.font = "900 20px -apple-system, sans-serif";
-        const catDisplay = category.length > 32 ? category.substring(0, 30) + "..." : category;
-        ctx.fillText(`${catDisplay}  •  [${currentTier.code}]`, cX, r4Y + 25);
+        ctx.font = "900 19px -apple-system, sans-serif";
+        ctx.fillText(category, cX, r4Y + 25);
 
-        // Row 5: Registered Location & Validity
+        // Row 5: Location (Only City & Pincode)
         const r5Y = dy + 444;
         ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 11.5px -apple-system, sans-serif";
+        ctx.font = "700 11px -apple-system, sans-serif";
         ctx.letterSpacing = "0.8px";
-        ctx.fillText("REGISTERED LOCATION & VALIDITY", cX, r5Y);
+        ctx.fillText("LOCATION", cX, r5Y);
 
         ctx.fillStyle = "#1E293B";
         ctx.font = "700 14px -apple-system, monospace";
-        const locLabel = [city, state].filter(Boolean).join(", ") || "India";
-        ctx.fillText(`📍 ${locLabel}  •  VAL: ${validThru}`, cX, r5Y + 24);
+        ctx.fillText(`📍 ${locationDisplay}`, cX, r5Y + 24);
 
         // ========================================================
         // 3. RIGHT COLUMN: Hologram Seal (Top) + QR Code (Bottom)
@@ -1297,24 +1304,39 @@ export default function SmartCardPreviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div className="hipro-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <style jsx global>{`
         @media print {
           @page {
-            size: portrait;
-            margin: 6mm auto;
+            size: A4 portrait;
+            margin: 6mm;
           }
           html,
           body {
             width: 100% !important;
-            height: 100% !important;
+            height: auto !important;
+            min-height: auto !important;
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
-            overflow: hidden !important;
+            overflow: visible !important;
           }
           body * {
             visibility: hidden !important;
+          }
+          .hipro-modal-overlay,
+          .fixed,
+          [class*="fixed"] {
+            position: static !important;
+            inset: auto !important;
+            width: 100% !important;
+            height: auto !important;
+            min-height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            display: block !important;
           }
           .hipro-smartcard-print-root,
           .hipro-smartcard-print-root * {
@@ -1323,24 +1345,18 @@ export default function SmartCardPreviewModal({
             print-color-adjust: exact !important;
           }
           .hipro-smartcard-print-root {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            right: 0 !important;
-            width: 100% !important;
+            position: static !important;
+            width: 85.6mm !important;
             margin: 0 auto !important;
-            padding: 4mm 0 !important;
-            display: flex !important;
-            flex-direction: column !important;
-            align-items: center !important;
-            justify-content: flex-start !important;
+            padding: 0 !important;
+            display: block !important;
             background: #ffffff !important;
-            page-break-after: avoid !important;
-            break-after: avoid !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
-            max-height: 275mm !important;
-            overflow: hidden !important;
+            page-break-after: avoid !important;
+            break-after: avoid !important;
+            page-break-before: avoid !important;
+            break-before: avoid !important;
           }
           .print-exact-front,
           .print-exact-back {
@@ -1354,27 +1370,27 @@ export default function SmartCardPreviewModal({
       {/* Fits STRICTLY on 1 Single Page (Zero spillover)              */}
       {/* ============================================================ */}
       <div className="hidden print:block hipro-smartcard-print-root bg-white text-black">
-        <div className="w-[85.6mm] mx-auto text-center space-y-2">
-          <div className="border-b-2 border-[#0F2C59] pb-1.5 flex items-center justify-between text-left">
+        <div className="w-[85.6mm] mx-auto text-center space-y-1.5">
+          <div className="border-b-2 border-[#0F2C59] pb-1 flex items-center justify-between text-left">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hipro-logo.jpg" alt="HiPRO Logo" className="h-7 w-auto object-contain bg-white rounded p-0.5" />
+              <img src="/hipro-logo.jpg" alt="HiPRO Logo" className="h-6 w-auto object-contain bg-white rounded p-0.5" />
               <div>
-                <h1 className="text-xs font-black uppercase tracking-wider text-[#0F2C59] leading-tight">
+                <h1 className="text-[11px] font-black uppercase tracking-wider text-[#0F2C59] leading-tight">
                   HINDUSTAN <span className="text-[#D9232A]">PROJECTS</span>
                 </h1>
-                <p className="text-[7px] text-slate-600 font-mono leading-tight">
+                <p className="text-[6.5px] text-slate-600 font-mono leading-tight">
                   OFFICIAL SMART PARTNER CARD (ISO 7810 ID-1)
                 </p>
               </div>
             </div>
-            <div className="text-right font-mono text-[9px] font-bold text-slate-700">
+            <div className="text-right font-mono text-[8.5px] font-bold text-slate-700">
               ID: {trackingId}
             </div>
           </div>
 
           {/* Exact 85.6mm × 53.98mm Print Cards Stacked Vertically (Guaranteed 1 Single Sheet) */}
-          <div className="flex flex-col items-center justify-center gap-2 pt-0.5">
+          <div className="flex flex-col items-center justify-center gap-1.5 pt-0.5">
             {/* Front Card Print */}
             <div className="w-[85.6mm] h-[53.98mm] shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative">
               <UnifiedCardFront {...cardProps} isPrint />
@@ -1383,7 +1399,7 @@ export default function SmartCardPreviewModal({
             {/* Fold / Cut Line Indicator */}
             <div className="w-full flex items-center justify-center gap-1.5 py-0.5">
               <div className="flex-1 border-t border-dashed border-slate-400" />
-              <span className="text-[6.5px] font-mono text-slate-500 font-bold uppercase tracking-wider px-1">
+              <span className="text-[6px] font-mono text-slate-500 font-bold uppercase tracking-wider px-1">
                 ✂ CUT &amp; FOLD GUIDELINE ✂
               </span>
               <div className="flex-1 border-t border-dashed border-slate-400" />
@@ -1395,11 +1411,11 @@ export default function SmartCardPreviewModal({
             </div>
           </div>
 
-          <div className="pt-1 space-y-0.5">
-            <p className="text-[8px] font-bold text-slate-800 font-mono">
-              ★ PRINTING INSTRUCTIONS: PRINT AT 100% SCALE (ACTUAL SIZE / NO FIT-TO-PAGE).
+          <div className="pt-0.5 space-y-0.5">
+            <p className="text-[7.5px] font-bold text-slate-800 font-mono">
+              ★ PRINT AT 100% SCALE (ACTUAL SIZE / DO NOT SCALE)
             </p>
-            <p className="text-[7px] text-slate-500">
+            <p className="text-[6.5px] text-slate-500">
               Dimensions: 85.60 mm × 53.98 mm (CR-80). Cut along outer dashed lines for exact thermal card tray or pouch lamination fit.
             </p>
           </div>
