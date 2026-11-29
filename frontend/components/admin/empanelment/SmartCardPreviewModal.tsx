@@ -76,6 +76,8 @@ function UnifiedCardFront({
   qrUrl,
   officialWebsite,
   passportPhotoUrl,
+  phone,
+  pan,
   isPrint = false,
 }: CardRenderProps) {
   return (
@@ -136,7 +138,7 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         {/* 1. LEFT: Passport Photo & Holder Sign (PAN Card Style)   */}
         {/* ======================================================== */}
-        <div className="w-[68px] sm:w-[84px] shrink-0 flex flex-col justify-between py-0.5 z-10">
+        <div className="w-[70px] sm:w-[86px] shrink-0 flex flex-col justify-between py-0.5 z-10">
           {/* Passport Photo Frame (Standard 3:4 portrait) */}
           <div className="w-full aspect-[3/4] rounded-md border-[2px] border-[#0F2C59] bg-slate-100 overflow-hidden shadow-sm relative">
             {passportPhotoUrl ? (
@@ -173,13 +175,13 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         {/* 2. CENTER: Identity Data (PAN / Aadhaar Grid)            */}
         {/* ======================================================== */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 z-10 text-left">
+        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 z-10 text-left px-1 sm:px-1.5">
           {/* Empanelment ID (Prominent Header Strip) */}
           <div className="bg-[#0F2C59] text-white px-2 py-0.5 rounded-md flex items-center justify-between gap-1 shadow-2xs border border-[#0B2545]">
-            <span className="text-[5px] sm:text-[6px] text-sky-200 font-mono font-bold tracking-widest uppercase">
+            <span className="text-[5.5px] sm:text-[6.5px] text-sky-200 font-mono font-bold tracking-widest uppercase">
               EMPANELMENT NO:
             </span>
-            <span className="text-[9px] sm:text-[11.5px] font-mono font-black text-amber-300 tracking-wider">
+            <span className="text-[10px] sm:text-[12.5px] font-mono font-black text-amber-300 tracking-wider">
               {trackingId}
             </span>
           </div>
@@ -189,7 +191,7 @@ function UnifiedCardFront({
             <span className="text-[5px] sm:text-[6px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               FIRM / COMPANY NAME
             </span>
-            <h3 className="text-[8.5px] sm:text-[11px] font-black text-[#0F2C59] leading-tight truncate">
+            <h3 className="text-[9.5px] sm:text-[12.5px] font-black text-[#0F2C59] leading-tight truncate">
               {companyName}
             </h3>
           </div>
@@ -199,7 +201,7 @@ function UnifiedCardFront({
             <span className="text-[5px] sm:text-[6px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
               AUTHORIZED PERSON / धारक
             </span>
-            <p className="text-[8px] sm:text-[9.5px] font-bold text-slate-800 leading-tight truncate">
+            <p className="text-[8.5px] sm:text-[10.5px] font-bold text-slate-800 leading-tight truncate">
               {contactName}
             </p>
           </div>
@@ -210,12 +212,12 @@ function UnifiedCardFront({
               <span className="text-[5px] sm:text-[6px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
                 TRADE CATEGORY
               </span>
-              <p className="text-[7.5px] sm:text-[9px] font-bold text-[#D9232A] leading-tight truncate max-w-[120px] sm:max-w-[150px]">
+              <p className="text-[8px] sm:text-[9.5px] font-bold text-[#D9232A] leading-tight truncate max-w-[130px] sm:max-w-[160px]">
                 {category}
               </p>
             </div>
             <span
-              className={`text-[5.5px] sm:text-[6.5px] font-mono font-black tracking-wider px-1.5 py-0.5 rounded uppercase mt-0.5 shadow-2xs ${
+              className={`text-[6px] sm:text-[7px] font-mono font-black tracking-wider px-1.5 py-0.5 rounded uppercase mt-0.5 shadow-2xs ${
                 currentTier.code === "CLASS-C"
                   ? "bg-[#D9232A] text-white"
                   : "bg-[#0F2C59] text-amber-300"
@@ -225,8 +227,8 @@ function UnifiedCardFront({
             </span>
           </div>
 
-          {/* Validity & Registered Location */}
-          <div className="mt-0.5 text-[6px] sm:text-[7.5px] text-slate-600 font-medium leading-tight flex items-center gap-1">
+          {/* Validity & Registered Location & PAN/Phone */}
+          <div className="mt-0.5 text-[6.5px] sm:text-[8px] text-slate-600 font-medium leading-tight flex items-center gap-1 flex-wrap">
             <span>
               VALID: <strong className="font-mono text-slate-900">{issueDate} — {validThru}</strong>
             </span>
@@ -234,6 +236,18 @@ function UnifiedCardFront({
             <span className="truncate">
               📍 {[city, state].filter(Boolean).join(", ") || "India"}
             </span>
+            {pan && pan !== "N/A" ? (
+              <>
+                <span>•</span>
+                <span className="font-mono text-slate-700 font-bold">PAN: {pan}</span>
+              </>
+            ) : null}
+            {phone ? (
+              <>
+                <span>•</span>
+                <span className="font-mono text-slate-700">📞 {phone}</span>
+              </>
+            ) : null}
           </div>
         </div>
 
