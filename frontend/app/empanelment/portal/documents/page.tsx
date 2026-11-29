@@ -66,7 +66,7 @@ interface DocItem {
 }
 
 export default function DocumentVaultPage() {
-  const { vendor, refreshVendor } = useVendorPortal();
+  const { vendor, refreshVendor, t } = useVendorPortal();
   const [docData, setDocData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -235,10 +235,13 @@ export default function DocumentVaultPage() {
       {/* Header */}
       <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-xs">
         <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
-          Document Vault &amp; KYC
+          {t("Document Vault & KYC", "दस्तावेज़ वॉल्ट एवं KYC")}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Click on any document below to preview it or upload/update a new copy.
+          {t(
+            "Click on any document below to preview it or upload/update a new copy.",
+            "नीचे किसी भी दस्तावेज़ को देखने, नया अपलोड करने या अपडेट करने के लिए क्लिक करें।"
+          )}
         </p>
       </div>
 
@@ -248,7 +251,7 @@ export default function DocumentVaultPage() {
           <div className="flex items-center gap-2.5">
             <AlertCircle className="w-5 h-5 text-purple-700 shrink-0" />
             <h2 className="font-black text-sm text-purple-950">
-              Document Revision Requested
+              {t("Document Revision Requested", "दस्तावेज़ दोबारा अपलोड करने का अनुरोध")}
             </h2>
           </div>
           {docData?.adminRemarks && (
@@ -263,7 +266,7 @@ export default function DocumentVaultPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {loading ? (
           <div className="col-span-2 p-12 text-center text-slate-400 text-xs bg-white rounded-3xl border border-slate-200/90">
-            Loading document vault records...
+            {t("Loading document vault records...", "दस्तावेज़ लोड हो रहे हैं...")}
           </div>
         ) : (
           documentsList.map((doc) => {
@@ -322,10 +325,10 @@ export default function DocumentVaultPage() {
                       className="text-xs font-bold text-slate-700 hover:text-slate-950 flex items-center gap-1.5"
                     >
                       <Eye className="w-3.5 h-3.5 text-[#dc2626]" />
-                      <span>Preview</span>
+                      <span>{t("Preview", "देखें")}</span>
                     </button>
                   ) : (
-                    <span className="text-slate-400 text-[11px] italic">Not uploaded</span>
+                    <span className="text-slate-400 text-[11px] italic">{t("Not uploaded", "अपलोड नहीं है")}</span>
                   )}
 
                   <button
@@ -338,7 +341,7 @@ export default function DocumentVaultPage() {
                     }`}
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    <span>{hasUrl ? "Update" : "Upload"}</span>
+                    <span>{hasUrl ? t("Update", "अपडेट करें") : t("Upload", "अपलोड करें")}</span>
                   </button>
                 </div>
               </div>
@@ -362,7 +365,9 @@ export default function DocumentVaultPage() {
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-900">
-                  {activeUploadDoc.url ? "Update Document" : "Upload Document"}
+                  {activeUploadDoc.url
+                    ? t("Update Document", "दस्तावेज़ अपडेट करें")
+                    : t("Upload Document", "दस्तावेज़ अपलोड करें")}
                 </h3>
                 <p className="text-[11px] text-slate-500">{activeUploadDoc.name}</p>
               </div>

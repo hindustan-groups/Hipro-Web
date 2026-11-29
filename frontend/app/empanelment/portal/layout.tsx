@@ -19,8 +19,10 @@ import {
   ExternalLink,
   User,
   AlertCircle,
+  LifeBuoy,
+  Languages,
 } from "lucide-react";
-import { VendorPortalContext, VendorPortalUser, vendorFetch } from "./context";
+import { PortalLang, VendorPortalContext, VendorPortalUser, vendorFetch } from "./context";
 
 export default function VendorPortalLayout({
   children,
@@ -34,6 +36,24 @@ export default function VendorPortalLayout({
   const [loading, setLoading] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [gatePassEnabled, setGatePassEnabled] = useState(false);
+  const [lang, setLangState] = useState<PortalLang>("en");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("hipro_vendor_lang");
+    if (saved === "hi" || saved === "en") {
+      setLangState(saved);
+    }
+  }, []);
+
+  const setLang = (next: PortalLang) => {
+    setLangState(next);
+    try {
+      localStorage.setItem("hipro_vendor_lang", next);
+    } catch (_e) {}
+  };
+
+  const t = (en: string, hi: string) => (lang === "hi" ? hi : en);
 
   const fetchVendorProfile = async () => {
     try {
@@ -89,39 +109,52 @@ export default function VendorPortalLayout({
   const navItems = [
     {
       href: "/empanelment/portal",
-      label: "Dashboard",
+      label: t("Dashboard", "डैशबोर्ड"),
       icon: LayoutDashboard,
       exact: true,
     },
     {
       href: "/empanelment/portal/tenders",
-      label: "Live Tenders & Bids",
+      label: t("Live Tenders & Bids", "लाइव टेंडर और बोलियां"),
       icon: FileCheck2,
     },
     ...(gatePassEnabled
       ? [
           {
             href: "/empanelment/portal/gate-pass",
-            label: "Daily Site Gate Pass",
+            label: t("Daily Site Gate Pass", "दैनिक साइट गेट पास"),
             icon: QrCode,
           },
         ]
       : []),
     {
       href: "/empanelment/portal/documents",
-      label: "Document Vault",
+      label: t("Document Vault", "दस्तावेज़ वॉल्ट"),
       icon: FolderOpen,
     },
     {
       href: "/empanelment/portal/profile",
-      label: "Company Profile",
+      label: t("Company Profile", "प्रोफ़ाइल / कंपनी विवरण"),
       icon: Building2,
     },
     {
       href: "/empanelment/portal/activity",
-      label: "Audit Timeline",
+      label: t("Audit Timeline", "गतिविधि इतिहास"),
       icon: Clock,
     },
+    {
+      href: "/empanelment/portal/support",
+      label: t("Help & Support", "सहायता और सपोर्ट"),
+      icon: LifeBuoy,
+    },
+  ];
+
+  const mobileBottomItems = [
+    { href: "/empanelment/portal", label: t("Home", "होम"), icon: LayoutDashboard, exact: true },
+    { href: "/empanelment/portal/tenders", label: t("Tenders", "टेंडर"), icon: FileCheck2 },
+    { href: "/empanelment/portal/documents", label: t("Docs", "दस्तावेज़"), icon: FolderOpen },
+    { href: "/empanelment/portal/profile", label: t("Profile", "प्रोफ़ाइल"), icon: Building2 },
+    { href: "/empanelment/portal/support", label: t("Help", "सहायता"), icon: LifeBuoy },
   ];
 
   if (loading) {
@@ -130,7 +163,7 @@ export default function VendorPortalLayout({
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-3 border-red-200 border-t-[#dc2626] rounded-full animate-spin" />
           <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Loading Vendor Portal...
+            {t("Loading Vendor Portal...", "वेंडर पोर्टल लोड हो रहा है...")}
           </p>
         </div>
       </div>
@@ -145,6 +178,9 @@ export default function VendorPortalLayout({
       value={{
         vendor,
         loading,
+        lang,
+        setLang,
+        t,
         refreshVendor: fetchVendorProfile,
         logout: handleLogout,
       }}
@@ -158,12 +194,21 @@ export default function VendorPortalLayout({
             <span className="font-black text-sm text-slate-950 tracking-tight leading-none">
               HiPRO <span className="text-[#dc2626]">VENDOR</span>
             </span>
-            <span className="text-[10px] text-slate-500 truncate max-w-[190px] mt-0.5">
+            <span className="text-[10px] text-slate-500 truncate max-w-[155px] mt-0.5">
               {app?.companyName || vendor?.email}
             </span>
           </Link>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLang(lang === "en" ? "hi" : "en")}
+              className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[10px] font-black text-slate-700 hover:bg-slate-100 flex items-center gap-1 transition-colors"
+              title="Switch Language / भाषा बदलें"
+            >
+              <Languages className="w-3 h-3 text-[#dc2626]" />
+              <span>{lang === "en" ? "हिं" : "EN"}</span>
+            </button>
             <span
               className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${
                 app?.status === "APPROVED"
@@ -264,7 +309,7 @@ export default function VendorPortalLayout({
                   href="/empanelment"
                   className="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900"
                 >
-                  <span>Empanelment Homepage</span>
+                  <span>{t("Empanelment Homepage", "पब्लिक वेबसाइट")}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
                 <button
@@ -272,7 +317,7 @@ export default function VendorPortalLayout({
                   className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 text-xs font-bold transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Sign Out</span>
+                  <span>{t("Sign Out", "लॉग आउट")}</span>
                 </button>
               </div>
             </div>
@@ -285,20 +330,29 @@ export default function VendorPortalLayout({
         <aside className="hidden md:flex flex-col justify-between w-64 lg:w-72 bg-white border-r border-slate-200/90 h-screen sticky top-0 shrink-0 p-5 z-20">
           <div className="space-y-6">
             {/* Brand Logo */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <Link href="/empanelment/portal" className="flex items-center gap-2.5 group">
-                <div className="w-9 h-9 rounded-xl bg-[#dc2626] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100 gap-2">
+              <Link href="/empanelment/portal" className="flex items-center gap-2.5 group min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#dc2626] flex items-center justify-center text-white shadow-xs group-hover:scale-105 transition-transform shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col min-w-0">
                   <span className="font-black text-sm lg:text-base text-slate-950 tracking-tight leading-tight">
                     HiPRO <span className="text-[#dc2626]">VENDOR</span>
                   </span>
-                  <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">
-                    Vendor Partner System
+                  <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold truncate">
+                    {t("Vendor Partner System", "वेंडर पार्टनर सिस्टम")}
                   </span>
                 </div>
               </Link>
+              <button
+                type="button"
+                onClick={() => setLang(lang === "en" ? "hi" : "en")}
+                className="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-[10px] font-black text-slate-700 hover:bg-slate-100 flex items-center gap-1 shrink-0 transition-colors"
+                title="Switch Language / भाषा बदलें"
+              >
+                <Languages className="w-3 h-3 text-[#dc2626]" />
+                <span>{lang === "en" ? "हिं" : "EN"}</span>
+              </button>
             </div>
 
             {/* Vendor Company Card */}
@@ -367,7 +421,7 @@ export default function VendorPortalLayout({
               target="_blank"
               className="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors"
             >
-              <span>Empanelment Public Site</span>
+              <span>{t("Empanelment Public Site", "पब्लिक वेबसाइट")}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
 
@@ -376,7 +430,7 @@ export default function VendorPortalLayout({
               className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-red-50 text-slate-700 hover:text-red-600 text-xs font-bold transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              <span>Sign Out</span>
+              <span>{t("Sign Out", "लॉग आउट")}</span>
             </button>
           </div>
         </aside>
@@ -391,22 +445,49 @@ export default function VendorPortalLayout({
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 animate-bounce" />
                 <span className="font-bold">
-                  Action Required: Document Revision Requested by HiPRO Procurement Review Team.
+                  {t(
+                    "Action Required: Document Revision Requested by HiPRO Review Team.",
+                    "ध्यान दें: HiPRO टीम ने आपके दस्तावेज़ दोबारा अपलोड करने को कहा है।"
+                  )}
                 </span>
               </div>
               <Link
                 href="/empanelment/portal/documents"
                 className="px-3 py-1 bg-white text-purple-900 rounded-lg font-bold text-[11px] hover:bg-purple-50 transition-colors shrink-0 shadow-2xs"
               >
-                Upload Documents &rarr;
+                {t("Upload Docs →", "दस्तावेज़ अपलोड करें →")}
               </Link>
             </div>
           )}
 
-          <div className="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+          <div className="p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl w-full mx-auto space-y-6">
             {children}
           </div>
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+          {mobileBottomItems.map((item) => {
+            const active = item.exact
+              ? pathname === item.href
+              : pathname.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors ${
+                  active
+                    ? "text-[#dc2626] bg-red-50/80"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="truncate max-w-[60px]">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </VendorPortalContext.Provider>
   );

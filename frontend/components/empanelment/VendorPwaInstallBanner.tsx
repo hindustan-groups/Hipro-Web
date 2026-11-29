@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Download, Smartphone, X, Share } from "lucide-react";
+import { useVendorPortal } from "@/app/empanelment/portal/context";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,6 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function VendorPwaInstallBanner() {
+  const { t } = useVendorPortal();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIos, setIsIos] = useState(false);
   const [isStandalone, setIsStandalone] = useState(true);
@@ -106,24 +108,30 @@ export default function VendorPwaInstallBanner() {
         </div>
         <div className="space-y-0.5">
           <h3 className="text-xs sm:text-sm font-bold text-white">
-            Install HiPRO Vendor App on Your Phone
+            {t("Install HiPRO Vendor App on Your Phone", "अपने फोन में HiPRO वेंडर ऐप इंस्टॉल करें")}
           </h3>
           {deferredPrompt ? (
             <p className="text-[11px] sm:text-xs text-slate-300">
-              Use the vendor portal like a native mobile app with 1-tap access to tenders &amp; updates.
+              {t(
+                "Use the vendor portal like a native mobile app with 1-tap access to tenders & updates.",
+                "टेंडर और अपडेट्स के 1-टैप एक्सेस के लिए पोर्टल को मोबाइल ऐप की तरह इस्तेमाल करें।"
+              )}
             </p>
           ) : isIos ? (
             <p className="text-[11px] sm:text-xs text-slate-300 flex flex-wrap items-center gap-1">
-              <span>Tap</span>
+              <span>{t("Tap", "टैप करें")}</span>
               <Share className="w-3.5 h-3.5 inline text-sky-400" />
-              <strong>Share</strong>
-              <span>then</span>
+              <strong>{t("Share", "शेयर")}</strong>
+              <span>{t("then", "फिर")}</span>
               <strong>&ldquo;Add to Home Screen&rdquo;</strong>
-              <span>to install as an app.</span>
+              <span>{t("to install as an app.", "चुनें।")}</span>
             </p>
           ) : (
             <p className="text-[11px] sm:text-xs text-slate-300">
-              Open your browser menu (<strong>⋮</strong>) and tap <strong>&ldquo;Install App&rdquo;</strong> or <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+              {t(
+                "Open your browser menu (⋮) and tap “Install App” or “Add to Home Screen”.",
+                "ब्राउज़र मेनू (⋮) खोलें और “Install App” या “Add to Home Screen” चुनें।"
+              )}
             </p>
           )}
         </div>
@@ -137,7 +145,7 @@ export default function VendorPwaInstallBanner() {
           className="px-4 py-2 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>{installing ? "Installing..." : "Install Now"}</span>
+          <span>{installing ? t("Installing...", "इंस्टॉल हो रहा है...") : t("Install Now", "इंस्टॉल करें")}</span>
         </button>
         <button
           type="button"

@@ -24,7 +24,7 @@ import SmartCardPreviewModal from "@/components/admin/empanelment/SmartCardPrevi
 import VendorPwaInstallBanner from "@/components/empanelment/VendorPwaInstallBanner";
 
 export default function VendorDashboardPage() {
-  const { vendor, refreshVendor } = useVendorPortal();
+  const { vendor, t } = useVendorPortal();
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -77,18 +77,88 @@ export default function VendorDashboardPage() {
         <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <h2 className="text-xs sm:text-sm font-black text-amber-950">
-              Complete Your Profile — Upload Passport-Size Photo
+              {t(
+                "Complete Your Profile — Upload Passport-Size Photo",
+                "प्रोफ़ाइल पूरा करें — पासपोर्ट साइज फोटो अपलोड करें"
+              )}
             </h2>
             <p className="text-[11px] sm:text-xs text-amber-800">
-              Your passport-size photo is required for your official Hindustan Projects PVC Smart ID Card.
+              {t(
+                "Your passport-size photo is required for your official Hindustan Projects PVC Smart ID Card.",
+                "आपके आधिकारिक हिंदुस्तान प्रोजेक्ट्स PVC स्मार्ट ID कार्ड के लिए पासपोर्ट साइज फोटो जरूरी है।"
+              )}
             </p>
           </div>
           <Link
             href="/empanelment/portal/profile"
             className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors"
           >
-            <span>Upload Photo Now</span>
+            <span>{t("Upload Photo Now", "फोटो अपलोड करें")}</span>
             <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
+
+      {/* Clear Status & Next-Step Card for Pending / Docs Requested / Rejected */}
+      {!loading && !isApproved && app?.status && (
+        <div
+          className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            isDocsRequested
+              ? "bg-purple-50 border-purple-200 text-purple-950"
+              : app.status === "REJECTED"
+              ? "bg-red-50 border-red-200 text-red-950"
+              : "bg-blue-50/80 border-blue-200 text-slate-900"
+          }`}
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <AlertCircle
+                className={`w-4 h-4 shrink-0 ${
+                  isDocsRequested
+                    ? "text-purple-700"
+                    : app.status === "REJECTED"
+                    ? "text-red-600"
+                    : "text-blue-600"
+                }`}
+              />
+              <h2 className="text-xs sm:text-sm font-black">
+                {isDocsRequested
+                  ? t("Document Revision Requested", "दस्तावेज़ दोबारा अपलोड करने का अनुरोध")
+                  : app.status === "REJECTED"
+                  ? t("Application Not Approved", "आवेदन अस्वीकृत हुआ")
+                  : t("Verification in Progress — What Happens Next?", "वेरिफिकेशन चल रहा है — आगे क्या होगा?")}
+              </h2>
+            </div>
+            <p className="text-[11px] sm:text-xs opacity-90">
+              {isDocsRequested
+                ? app.adminRemarks ||
+                  t(
+                    "Please upload clear copies of your requested KYC documents in Document Vault.",
+                    "कृपया डॉक्यूमेंट वॉल्ट में मांगे गए KYC दस्तावेज़ की साफ कॉपी अपलोड करें।"
+                  )
+                : app.status === "REJECTED"
+                ? app.adminRemarks ||
+                  t(
+                    "Please contact our procurement helpdesk for clarification.",
+                    "अधिक जानकारी के लिए कृपया हमारी सपोर्ट टीम से संपर्क करें।"
+                  )
+                : t(
+                    "Our procurement team is verifying your details & KYC documents. Once approved, your PVC Smart Card and tender bidding access will unlock here.",
+                    "हमारी टीम आपके विवरण और दस्तावेज़ों की जांच कर रही है। अप्रूव होते ही आपका PVC स्मार्ट कार्ड और टेंडर बोली सुविधा यहीं चालू हो जाएगी।"
+                  )}
+            </p>
+          </div>
+          <Link
+            href={isDocsRequested ? "/empanelment/portal/documents" : "/empanelment/portal/support"}
+            className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 text-center transition-colors ${
+              isDocsRequested
+                ? "bg-purple-700 hover:bg-purple-800 text-white"
+                : "bg-slate-900 hover:bg-black text-white"
+            }`}
+          >
+            {isDocsRequested
+              ? t("Open Document Vault", "दस्तावेज़ वॉल्ट खोलें")
+              : t("Need Help?", "सहायता चाहिए?")}
           </Link>
         </div>
       )}
@@ -116,10 +186,13 @@ export default function VendorDashboardPage() {
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
-              {app?.companyName || "Vendor Dashboard"}
+              {app?.companyName || t("Vendor Dashboard", "वेंडर डैशबोर्ड")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              Welcome to the official HiPRO procurement portal. Manage tender bids, site passes, and credentials.
+              {t(
+                "Welcome to the official HiPRO vendor portal. Manage tender bids, documents, and credentials.",
+                "HiPRO वेंडर पोर्टल में आपका स्वागत है। यहाँ से टेंडर, दस्तावेज़ और प्रोफ़ाइल मैनेज करें।"
+              )}
             </p>
           </div>
 
@@ -130,7 +203,7 @@ export default function VendorDashboardPage() {
                 className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center gap-2 transition-all shadow-xs"
               >
                 <Printer className="w-4 h-4 text-amber-400" />
-                <span>PVC Smart Card</span>
+                <span>{t("PVC Smart Card", "PVC स्मार्ट कार्ड")}</span>
               </button>
             )}
 
@@ -140,7 +213,7 @@ export default function VendorDashboardPage() {
                 className="px-4 py-2.5 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-xs shadow-red-600/20"
               >
                 <QrCode className="w-4 h-4" />
-                <span>Generate Gate Pass</span>
+                <span>{t("Generate Gate Pass", "गेट पास बनाएं")}</span>
               </Link>
             )}
           </div>
@@ -155,7 +228,7 @@ export default function VendorDashboardPage() {
         <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Capacity Tier
+              {t("Capacity Tier", "क्षमता श्रेणी")}
             </span>
             <Award className="w-5 h-5 text-amber-500" />
           </div>
@@ -164,12 +237,12 @@ export default function VendorDashboardPage() {
               {app?.tier?.replace("_", " ") || "CLASS C"}
             </div>
             <p className="text-[11px] text-slate-500 mt-0.5 truncate">
-              {app?.category || "Registered Category"}
+              {app?.category || t("Registered Category", "पंजीकृत कार्य श्रेणी")}
             </p>
           </div>
           <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Score: {app?.eligibilityScore || 85}/100</span>
+            <span>{t("Score", "स्कोर")}: {app?.eligibilityScore || 85}/100</span>
           </div>
         </div>
 
@@ -180,7 +253,7 @@ export default function VendorDashboardPage() {
         >
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Matched Tenders
+              {t("Matched Tenders", "उपयुक्त टेंडर")}
             </span>
             <FileCheck2 className="w-5 h-5 text-blue-500 group-hover:scale-110 transition-transform" />
           </div>
@@ -188,10 +261,10 @@ export default function VendorDashboardPage() {
             <div className="text-xl sm:text-2xl font-black text-slate-950">
               {metrics.tendersCount}
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">Active for your trade</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{t("Active for your trade", "आपके कार्य के लिए सक्रिय")}</p>
           </div>
           <div className="text-[10px] font-bold text-blue-600 flex items-center gap-1">
-            <span>Browse Opportunities</span>
+            <span>{t("Browse Opportunities", "टेंडर देखें")}</span>
             <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </Link>
@@ -203,7 +276,7 @@ export default function VendorDashboardPage() {
         >
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Submitted Bids
+              {t("Submitted Bids", "भेजी गई बोलियां")}
             </span>
             <TrendingUp className="w-5 h-5 text-purple-500 group-hover:scale-110 transition-transform" />
           </div>
@@ -211,10 +284,10 @@ export default function VendorDashboardPage() {
             <div className="text-xl sm:text-2xl font-black text-slate-950">
               {metrics.bidsCount}
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">Formal proposals</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{t("Formal proposals", "कुल प्रस्ताव")}</p>
           </div>
           <div className="text-[10px] font-bold text-purple-600 flex items-center gap-1">
-            <span>View Submissions</span>
+            <span>{t("View Submissions", "बोलियां देखें")}</span>
             <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </Link>
@@ -227,7 +300,7 @@ export default function VendorDashboardPage() {
           >
             <div className="flex items-center justify-between text-slate-400">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Active Passes
+                {t("Active Passes", "सक्रिय गेट पास")}
               </span>
               <QrCode className="w-5 h-5 text-emerald-500 group-hover:scale-110 transition-transform" />
             </div>
@@ -235,10 +308,10 @@ export default function VendorDashboardPage() {
               <div className="text-xl sm:text-2xl font-black text-slate-950">
                 {metrics.activeGatePassesCount}
               </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">24-hr site entries</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">{t("24-hr site entries", "24 घंटे की साइट एंट्री")}</p>
             </div>
             <div className="text-[10px] font-bold text-emerald-600 flex items-center gap-1">
-              <span>Pass Management</span>
+              <span>{t("Pass Management", "पास मैनेजमेंट")}</span>
               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
             </div>
           </Link>
@@ -254,7 +327,7 @@ export default function VendorDashboardPage() {
           {/* Quick Action Tiles */}
           <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">
-              Vendor Portal Workflows
+              {t("Vendor Portal Workflows", "त्वरित कार्य (Quick Actions)")}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Link
@@ -266,10 +339,10 @@ export default function VendorDashboardPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-xs text-slate-900 group-hover:text-[#dc2626] transition-colors">
-                    Bid on Tenders
+                    {t("Bid on Tenders", "टेंडर पर बोली लगाएं")}
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Review published packages and submit quotes.
+                    {t("Review published packages and submit quotes.", "नए टेंडर देखें और अपना कोटेशन भेजें।")}
                   </p>
                 </div>
               </Link>
@@ -284,10 +357,10 @@ export default function VendorDashboardPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-xs text-slate-900 group-hover:text-[#dc2626] transition-colors">
-                      Site Gate Pass
+                      {t("Site Gate Pass", "साइट गेट पास")}
                     </h3>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      Generate instant 24-hr worker entry authorization.
+                      {t("Generate instant 24-hr worker entry authorization.", "तुरंत 24 घंटे का साइट एंट्री पास बनाएं।")}
                     </p>
                   </div>
                 </Link>
@@ -302,10 +375,10 @@ export default function VendorDashboardPage() {
                 </div>
                 <div>
                   <h3 className="font-bold text-xs text-slate-900 group-hover:text-[#dc2626] transition-colors">
-                    Document Vault
+                    {t("Document Vault", "दस्तावेज़ वॉल्ट")}
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Manage KYC, GSTIN, and compliance proofs.
+                    {t("Manage KYC, GSTIN, and compliance proofs.", "आधार, पैन, GST और अन्य दस्तावेज़ अपडेट करें।")}
                   </p>
                 </div>
               </Link>
@@ -317,26 +390,26 @@ export default function VendorDashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-black text-sm text-slate-950 tracking-tight">
-                  Recent Tender Bids
+                  {t("Recent Tender Bids", "हाल की टेंडर बोलियां")}
                 </h2>
-                <p className="text-xs text-slate-500">Your latest competitive quotes</p>
+                <p className="text-xs text-slate-500">{t("Your latest competitive quotes", "आपके भेजे गए कोटेशन")}</p>
               </div>
               <Link
                 href="/empanelment/portal/tenders?tab=bids"
                 className="text-xs font-bold text-[#dc2626] hover:underline flex items-center gap-1"
               >
-                <span>View All</span>
+                <span>{t("View All", "सभी देखें")}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
             {recentBids.length === 0 ? (
               <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 text-slate-400 text-xs">
-                No tender bids submitted yet. Check{" "}
+                {t("No tender bids submitted yet. Check", "अभी कोई बोली नहीं लगाई गई है।")}{" "}
                 <Link href="/empanelment/portal/tenders" className="text-[#dc2626] font-bold underline">
-                  Live Tenders
+                  {t("Live Tenders", "लाइव टेंडर")}
                 </Link>{" "}
-                to participate.
+                {t("to participate.", "देखें।")}
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -415,17 +488,20 @@ export default function VendorDashboardPage() {
                 className="w-full py-2.5 rounded-xl bg-[#0F2C59] hover:bg-[#0B2545] text-white text-xs font-black flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer active:scale-98"
               >
                 <Printer className="w-3.5 h-3.5 text-amber-400" />
-                <span>View &amp; Print PVC Card</span>
+                <span>{t("View & Print PVC Card", "PVC कार्ड देखें और प्रिंट करें")}</span>
               </button>
             </div>
           ) : (
             <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs space-y-3">
               <div className="flex items-center gap-2 text-amber-600">
                 <Clock className="w-4 h-4" />
-                <h3 className="font-bold text-xs">Empanelment in Review</h3>
+                <h3 className="font-bold text-xs">{t("Empanelment in Review", "आवेदन समीक्षाधीन है")}</h3>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Your application dossier is being reviewed by the HiPRO Engineering Procurement Committee. Once approved, your official PVC Smart Card credentials will unlock here.
+                {t(
+                  "Your application is being reviewed by the HiPRO Procurement Committee. Once approved, your official PVC Smart Card credentials will unlock here.",
+                  "आपके आवेदन की समीक्षा HiPRO टीम द्वारा की जा रही है। अप्रूव होने के बाद आपका आधिकारिक PVC स्मार्ट कार्ड यहीं उपलब्ध हो जाएगा।"
+                )}
               </p>
             </div>
           )}
@@ -433,17 +509,17 @@ export default function VendorDashboardPage() {
           {/* Activity Log Feed */}
           <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-black text-sm text-slate-950 tracking-tight">Recent Activity</h2>
+              <h2 className="font-black text-sm text-slate-950 tracking-tight">{t("Recent Activity", "हाल की गतिविधि")}</h2>
               <Link
                 href="/empanelment/portal/activity"
                 className="text-xs font-bold text-[#dc2626] hover:underline"
               >
-                All &rarr;
+                {t("All →", "सभी →")}
               </Link>
             </div>
 
             {recentActivity.length === 0 ? (
-              <p className="text-xs text-slate-400">No activity logged yet.</p>
+              <p className="text-xs text-slate-400">{t("No activity logged yet.", "अभी कोई गतिविधि दर्ज नहीं है।")}</p>
             ) : (
               <div className="space-y-3">
                 {recentActivity.map((log: any) => (
@@ -484,6 +560,7 @@ export default function VendorDashboardPage() {
             category: app.category || "General",
             phone: app.phone,
             city: app.city,
+            passportPhotoUrl: app.passportPhotoUrl,
             approvedAt: app.approvedAt || app.createdAt,
           }}
         />

@@ -23,7 +23,7 @@ import {
 import { useVendorPortal, vendorFetch } from "../context";
 
 function TendersPortalContent() {
-  const { vendor } = useVendorPortal();
+  const { vendor, t } = useVendorPortal();
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") === "bids" ? "bids" : "tenders";
 
@@ -162,10 +162,13 @@ function TendersPortalContent() {
       <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
-            Procurement Tenders & Bidding
+            {t("Procurement Tenders & Bidding", "टेंडर और बोली पोर्टल")}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Browse published construction tender packages and submit competitive proposals.
+            {t(
+              "Browse published construction tender packages and submit competitive proposals.",
+              "उपलब्ध निर्माण टेंडर देखें और अपना कोटेशन/बोली सबमिट करें।"
+            )}
           </p>
         </div>
 
@@ -179,7 +182,7 @@ function TendersPortalContent() {
                 : "text-slate-600 hover:text-slate-950"
             }`}
           >
-            Available Tenders ({filteredTenders.length})
+            {t("Available Tenders", "उपलब्ध टेंडर")} ({filteredTenders.length})
           </button>
           <button
             onClick={() => setActiveTab("bids")}
@@ -189,7 +192,7 @@ function TendersPortalContent() {
                 : "text-slate-600 hover:text-slate-950"
             }`}
           >
-            My Submitted Bids ({myBids.length})
+            {t("My Submitted Bids", "मेरी बोलियां")} ({myBids.length})
           </button>
         </div>
       </div>
@@ -207,7 +210,7 @@ function TendersPortalContent() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search tender packages by keyword, reference, location..."
+                placeholder={t("Search tender packages by keyword, reference, location...", "टेंडर नंबर, कार्य या स्थान से खोजें...")}
                 className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
               />
             </div>
@@ -218,8 +221,8 @@ function TendersPortalContent() {
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20"
               >
-                <option value="ALL">All Categories</option>
-                {vendorCategory && <option value="MATCHED">My Category Matches</option>}
+                <option value="ALL">{t("All Categories", "सभी श्रेणियां")}</option>
+                {vendorCategory && <option value="MATCHED">{t("My Category Matches", "मेरे कार्य से मिलते टेंडर")}</option>}
                 <option value="Civil Construction">Civil Construction</option>
                 <option value="Electrical & MEP">Electrical & MEP</option>
                 <option value="Plumbing & Sanitation">Plumbing & Sanitation</option>
