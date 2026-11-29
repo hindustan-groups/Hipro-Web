@@ -13,6 +13,13 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useVendorPortal, vendorFetch } from "../context";
+import { DEFAULT_EMPANELMENT_CONTENT } from "@/lib/empanelmentContent";
+
+function formatWhatsappDigits(raw: string): string {
+  const digits = (raw || "").replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.length === 10 ? `91${digits}` : digits;
+}
 
 interface SupportTicket {
   id: string;
@@ -38,6 +45,8 @@ export default function VendorSupportPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [successTicketNo, setSuccessTicketNo] = useState("");
+  const [supportPhone, setSupportPhone] = useState(DEFAULT_EMPANELMENT_CONTENT.phone);
+  const [supportWhatsapp, setSupportWhatsapp] = useState(DEFAULT_EMPANELMENT_CONTENT.supportWhatsapp);
 
   const loadTickets = async () => {
     setLoading(true);
@@ -57,6 +66,17 @@ export default function VendorSupportPage() {
 
   useEffect(() => {
     loadTickets();
+    fetch("/api/empanelment/content", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.success && json.content) {
+          if (json.content.phone) setSupportPhone(json.content.phone);
+          if (json.content.supportWhatsapp || json.content.phone) {
+            setSupportWhatsapp(json.content.supportWhatsapp || json.content.phone);
+          }
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -129,7 +149,7 @@ export default function VendorSupportPage() {
         {/* Quick Contact Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
           <a
-            href={`https://wa.me/919829012345?text=${encodeURIComponent(
+            href={`https://wa.me/${formatWhatsappDigits(supportWhatsapp)}?text=${encodeURIComponent(
               `Hello HiPRO Procurement Desk, I need help with my Vendor Account (${app?.trackingId || ""}).`
             )}`}
             target="_blank"
@@ -155,7 +175,7 @@ export default function VendorSupportPage() {
           </a>
 
           <a
-            href="tel:+919829012345"
+            href={`tel:${supportPhone.replace(/\s+/g, "")}`}
             className="flex items-center justify-between p-4 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
           >
             <div className="flex items-center gap-3">
@@ -172,7 +192,7 @@ export default function VendorSupportPage() {
               </div>
             </div>
             <span className="text-xs font-mono font-bold text-[#dc2626] shrink-0">
-              +91 98290 12345
+              {supportPhone}
             </span>
           </a>
         </div>
