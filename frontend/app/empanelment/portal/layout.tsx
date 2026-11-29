@@ -21,8 +21,14 @@ import {
   AlertCircle,
   LifeBuoy,
   Languages,
+  Download,
 } from "lucide-react";
 import { PortalLang, VendorPortalContext, VendorPortalUser, vendorFetch } from "./context";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 export default function VendorPortalLayout({
   children,
@@ -37,6 +43,10 @@ export default function VendorPortalLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [gatePassEnabled, setGatePassEnabled] = useState(false);
   const [lang, setLangState] = useState<PortalLang>("en");
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [isIos, setIsIos] = useState(false);
+  const [showInstallTip, setShowInstallTip] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -44,7 +54,67 @@ export default function VendorPortalLayout({
     if (saved === "hi" || saved === "en") {
       setLangState(saved);
     }
+
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as any).standalone === true;
+    setIsStandalone(standalone);
+
+    const ua = window.navigator.userAgent || "";
+    setIsIos(/iPhone|iPad|iPod/i.test(ua) && !(window as any).MSStream);
+
+    const existing = (window as any).__hiproDeferredInstallPrompt as BeforeInstallPromptEvent | undefined;
+    if (existing) setDeferredPrompt(existing);
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      (window as any).__hiproDeferredInstallPrompt = e;
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onReady = () => {
+      const p = (window as any).__hiproDeferredInstallPrompt as BeforeInstallPromptEvent | undefined;
+      if (p) setDeferredPrompt(p);
+    };
+    const onInstalled = () => {
+      (window as any).__hiproDeferredInstallPrompt = null;
+      setDeferredPrompt(null);
+      setIsStandalone(true);
+      setShowInstallTip(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("hipro-pwa-prompt-ready", onReady);
+    window.addEventListener("hipro-pwa-installed", onInstalled);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("hipro-pwa-prompt-ready", onReady);
+      window.removeEventListener("hipro-pwa-installed", onInstalled);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
+
+  const handleInstallApp = async () => {
+    const promptEvent =
+      deferredPrompt ||
+      ((window as any).__hiproDeferredInstallPrompt as BeforeInstallPromptEvent | undefined);
+    if (!promptEvent) {
+      setShowInstallTip((prev) => !prev);
+      return;
+    }
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice.outcome === "accepted") {
+        (window as any).__hiproDeferredInstallPrompt = null;
+        setDeferredPrompt(null);
+        setIsStandalone(true);
+        setMobileMenuOpen(false);
+      }
+    } catch (_e) {
+      setShowInstallTip(true);
+    }
+  };
 
   const setLang = (next: PortalLang) => {
     setLangState(next);
@@ -305,6 +375,25 @@ export default function VendorPortalLayout({
               </div>
 
               <div className="pt-4 border-t border-slate-100 space-y-2">
+                {!isStandalone && (
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={handleInstallApp}
+                      className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-colors shadow-xs"
+                    >
+                      <Download className="w-4 h-4 text-amber-400" />
+                      <span>{t("Install Vendor App", "वेंडर ऐप इंस्टॉल करें")}</span>
+                    </button>
+                    {showInstallTip && !deferredPrompt && (
+                      <p className="text-[10px] text-slate-600 bg-slate-100 rounded-lg px-2.5 py-2 leading-relaxed">
+                        {isIos
+                          ? t('Tap Share ↑ below and choose "Add to Home Screen".', 'नीचे Share ↑ दबाएं और "Add to Home Screen" चुनें।')
+                          : t('Open browser menu (⋮) and tap "Install app" / "Add to Home screen".', 'ब्राउज़र मेनू (⋮) खोलें और "Install app" चुनें।')}
+                      </p>
+                    )}
+                  </div>
+                )}
                 <Link
                   href="/empanelment"
                   className="flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900"
@@ -416,6 +505,23 @@ export default function VendorPortalLayout({
 
           {/* Desktop Footer Actions */}
           <div className="pt-4 border-t border-slate-100 space-y-2">
+            {!isStandalone && (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={handleInstallApp}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-colors shadow-xs"
+                >
+                  <Download className="w-4 h-4 text-amber-400" />
+                  <span>{t("Install Vendor App", "वेंडर ऐप इंस्टॉल करें")}</span>
+                </button>
+                {showInstallTip && !deferredPrompt && (
+                  <p className="text-[10px] text-slate-600 bg-slate-100 rounded-lg px-2.5 py-2 leading-relaxed">
+                    {t('Use browser menu (⋮) → "Install HiPRO Vendor" to install.', 'ब्राउज़र मेनू (⋮) → "Install HiPRO Vendor" से इंस्टॉल करें।')}
+                  </p>
+                )}
+              </div>
+            )}
             <Link
               href="/empanelment"
               target="_blank"
