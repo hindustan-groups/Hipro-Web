@@ -24,6 +24,10 @@ export default function EmpanelmentShell({
       });
     }
 
+    if ((window as any).__hiproDeferredInstallPrompt) {
+      window.dispatchEvent(new Event("hipro-pwa-prompt-ready"));
+    }
+
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       (window as any).__hiproDeferredInstallPrompt = e;
