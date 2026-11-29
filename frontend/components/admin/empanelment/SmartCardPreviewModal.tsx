@@ -53,6 +53,9 @@ interface CardRenderProps {
   officialAddress: string;
   officialHelpline: string;
   officialEmail: string;
+  phone?: string | null;
+  pan?: string | null;
+  gstin?: string | null;
   passportPhotoUrl?: string | null;
   isPrint?: boolean;
 }
@@ -240,8 +243,19 @@ function UnifiedCardBack({
   officialAddress,
   officialHelpline,
   officialEmail,
+  phone,
+  pan,
+  gstin,
   isPrint = false,
 }: CardRenderProps) {
+  const vendorMeta = [
+    phone ? `Mob: ${phone}` : null,
+    pan && pan !== "N/A" ? `PAN: ${pan}` : null,
+    gstin ? `GST: ${gstin}` : null,
+  ]
+    .filter(Boolean)
+    .join(" • ");
+
   return (
     <div
       className={`w-full h-full rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between select-none relative ${
@@ -257,32 +271,37 @@ function UnifiedCardBack({
         <div className="h-1.5 sm:h-2 w-full bg-slate-700/50 rounded-xs" />
       </div>
 
-      <div className="px-3.5 sm:px-4 pt-1">
+      <div className="px-3.5 sm:px-4 pt-1 flex items-center justify-between gap-2">
         <p className="text-[6.5px] sm:text-[7px] text-slate-500 leading-tight">
-          Official property of Hindustan Projects. If found, please return to any Procurement Directorate office.
+          Official property of Hindustan Projects. Verify online via QR or Vendor ID.
         </p>
+        {vendorMeta && (
+          <p className="text-[6px] sm:text-[6.8px] font-mono font-bold text-[#0F2C59] shrink-0">
+            {vendorMeta}
+          </p>
+        )}
       </div>
 
       {/* Signature Strip & Officer Seal */}
       <div className="px-3.5 sm:px-4 my-auto py-0.5">
         <div className="flex items-center gap-2">
           <div className="flex-1 bg-slate-100 rounded-md h-6 sm:h-7 px-2.5 sm:px-3 flex items-center justify-between border border-slate-300 shadow-inner">
-            <span className="font-serif italic text-[11px] sm:text-xs font-bold text-[#0F2C59]">
-              R. K. Sharma
+            <span className="font-serif italic text-[10px] sm:text-[11px] font-bold text-[#0F2C59]">
+              Hindustan Projects
             </span>
             <span className="text-[6px] sm:text-[6.5px] font-mono text-slate-500 uppercase font-bold">
-              Authorized Officer
+              Authorized Signatory
             </span>
           </div>
           <div className="px-2 py-0.5 sm:py-1 rounded bg-[#0F2C59] text-white text-[6.5px] sm:text-[7px] font-mono font-bold border border-[#D9232A]">
-            VALIDATED
+            VERIFIED
           </div>
         </div>
 
         {/* Official Terms */}
         <div className="mt-1 sm:mt-1.5 text-[6px] sm:text-[6.8px] text-slate-600 space-y-0.5 leading-relaxed">
-          <p>• Mandatory for commercial tender bidding, site access &amp; 24-hr daily gate pass issuance.</p>
-          <p>• Misuse or unauthorized duplication will lead to immediate de-listing &amp; legal proceedings.</p>
+          <p>• Valid for Hindustan Projects commercial tender bidding, vendor verification &amp; site entry.</p>
+          <p>• Non-transferable. Misuse or duplication will lead to immediate de-listing &amp; legal action.</p>
         </div>
       </div>
 
@@ -499,6 +518,9 @@ export default function SmartCardPreviewModal({
     officialAddress,
     officialHelpline,
     officialEmail,
+    phone: vendor.phone || null,
+    pan: vendor.pan || null,
+    gstin: vendor.gstin || null,
     passportPhotoUrl: vendor.passportPhotoUrl || null,
   };
 
@@ -835,14 +857,29 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "rgba(255, 255, 255, 0.1)";
         ctx.fillRect(dx, dy + 66, cardWidth, 16);
 
-        // Notice text
+        // Notice & Vendor Contact Metadata
         ctx.fillStyle = "#64748B";
         ctx.font = "600 12px -apple-system, sans-serif";
         ctx.fillText(
-          "Official property of Hindustan Projects. If found, please return to any Procurement Directorate office.",
+          "Official property of Hindustan Projects. Verify online via QR or Vendor ID.",
           dx + 44,
           dy + 144
         );
+
+        const vendorMetaCanvas = [
+          vendor.phone ? `Mob: ${vendor.phone}` : null,
+          vendor.pan && vendor.pan !== "N/A" ? `PAN: ${vendor.pan}` : null,
+          vendor.gstin ? `GST: ${vendor.gstin}` : null,
+        ]
+          .filter(Boolean)
+          .join(" • ");
+        if (vendorMetaCanvas) {
+          ctx.fillStyle = "#0F2C59";
+          ctx.font = "700 12px -apple-system, monospace";
+          ctx.textAlign = "right";
+          ctx.fillText(vendorMetaCanvas, dx + cardWidth - 44, dy + 144);
+          ctx.textAlign = "left";
+        }
 
         // Signature Panel
         ctx.fillStyle = "#F1F5F9";
@@ -862,16 +899,16 @@ export default function SmartCardPreviewModal({
           ctx.stroke();
         }
 
-        // Script Signature
+        // Official Authorized Signature
         ctx.fillStyle = "#0F2C59";
-        ctx.font = "italic bold 28px 'Brush Script MT', cursive, Georgia, serif";
-        ctx.fillText("R. K. Sharma", dx + 80, dy + 208);
+        ctx.font = "italic bold 24px Georgia, serif";
+        ctx.fillText("Hindustan Projects", dx + 74, dy + 206);
 
         ctx.fillStyle = "#64748B";
         ctx.font = "700 10px -apple-system, sans-serif";
-        ctx.fillText("DIRECTOR & AUTHORIZED SIGNATORY", dx + 44, dy + 246);
+        ctx.fillText("AUTHORIZED SIGNATORY • VENDOR EMPANELMENT DESK", dx + 44, dy + 246);
 
-        // Security Token Box (Right of signature)
+        // Verified ID Box (Right of signature)
         ctx.fillStyle = "#0F2C59";
         ctx.beginPath();
         ctx.roundRect(dx + 610, dy + 162, cardWidth - 654, 68, 8);
@@ -882,7 +919,7 @@ export default function SmartCardPreviewModal({
 
         ctx.fillStyle = "#93C5FD";
         ctx.font = "800 11px -apple-system, monospace";
-        ctx.fillText("SECURITY TOKEN", dx + 626, dy + 190);
+        ctx.fillText("VERIFIED VENDOR ID", dx + 626, dy + 190);
         ctx.fillStyle = "#FFFFFF";
         ctx.font = "900 16px -apple-system, monospace";
         ctx.fillText(trackingId, dx + 626, dy + 216);
@@ -895,10 +932,10 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "#334155";
         ctx.font = "500 12px -apple-system, sans-serif";
         const terms = [
-          "1. This card certifies authorized contractor status for commercial bidding and turnkey civil execution.",
-          "2. Mandatory for site in-charge & labour supervisor entry to generate official 24-hr daily gate passes.",
-          "3. Non-transferable. Misuse or tampered presentation will result in immediate contractor de-listing.",
-          "4. Valid for 24 months from issuance. For renewals or tier upgrades, visit empanelment.hindustanprojects.in.",
+          "1. This card certifies registered vendor status for Hindustan Projects commercial bidding & civil execution.",
+          "2. Non-transferable. Misuse or unauthorized duplication will lead to immediate de-listing & legal action.",
+          `3. Valid for 24 months from issuance (${issueDate} to ${validThru}).`,
+          `4. For verification or support, visit ${officialPortal}.`,
         ];
         terms.forEach((t, i) => {
           ctx.fillText(t, dx + 44, dy + 302 + i * 19);
@@ -910,14 +947,15 @@ export default function SmartCardPreviewModal({
 
         ctx.fillStyle = "#0F2C59";
         ctx.font = "900 14px -apple-system, sans-serif";
-        ctx.fillText("HINDUSTAN PROJECTS PROCUREMENT & CONTRACTS DIRECTORATE", dx + 44, dy + 418);
+        ctx.fillText("HINDUSTAN PROJECTS VENDOR & PROCUREMENT DESK", dx + 44, dy + 418);
 
         // Address & Official Coordinates
         ctx.fillStyle = "#334155";
         ctx.font = "600 12.5px -apple-system, sans-serif";
-        ctx.fillText(`📍 Corporate HQ: ${officialAddress}`, dx + 44, dy + 442);
-        ctx.fillText(`🌐 Official Website: ${officialWebsite}   •   Portal: ${officialPortal}`, dx + 44, dy + 464);
-        ctx.fillText(`📞 24x7 Helpline: ${officialHelpline}   •   ✉️ Email: ${officialEmail}`, dx + 44, dy + 486);
+        const addrLine = officialAddress.length > 78 ? officialAddress.substring(0, 75) + "..." : officialAddress;
+        ctx.fillText(`📍 Office: ${addrLine}`, dx + 44, dy + 442);
+        ctx.fillText(`🌐 Website: ${officialWebsite}   •   Portal: ${officialPortal}`, dx + 44, dy + 464);
+        ctx.fillText(`📞 Helpline: ${officialHelpline}   •   ✉️ Email: ${officialEmail}`, dx + 44, dy + 486);
 
         // Barcode Graphic
         const barX = dx + 44;
