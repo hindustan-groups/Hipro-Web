@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Printer,
@@ -303,7 +304,7 @@ function UnifiedCardFront({
               className="text-sky-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0"
               style={{ fontSize: "1.3cqw" }}
             >
-              EMPANELMENT NO:
+              EMP NO:
             </span>
             <span
               className="font-mono font-black text-amber-300 tracking-wider whitespace-nowrap shrink-0"
@@ -441,13 +442,22 @@ function UnifiedCardFront({
           fontSize: "1.3cqw",
         }}
       >
-        <div className="flex items-center gap-[0.8cqw] text-slate-200 font-medium whitespace-nowrap shrink-0">
+        <div
+          className="flex items-center text-slate-200 font-medium whitespace-nowrap shrink-0"
+          style={{ gap: "0.8cqw" }}
+        >
           <span className="text-sky-300">🛡️</span>
           <span>ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS</span>
         </div>
-        <div className="flex items-center gap-[1cqw] whitespace-nowrap shrink-0">
+        <div
+          className="flex items-center whitespace-nowrap shrink-0"
+          style={{ gap: "1cqw" }}
+        >
           <span className="text-slate-500">|</span>
-          <span className="font-bold text-amber-300 flex items-center gap-[0.5cqw]">
+          <span
+            className="font-bold text-amber-300 flex items-center"
+            style={{ gap: "0.5cqw" }}
+          >
             <span>🌐</span> {officialWebsite}
           </span>
         </div>
@@ -636,7 +646,7 @@ function UnifiedCardBack({
 
         {/* Right: Company Coordinates */}
         <div
-          className="text-right text-slate-600 min-w-0"
+          className="flex-1 text-right text-slate-600 min-w-0"
           style={{ fontSize: "1.2cqw", display: "flex", flexDirection: "column", gap: "0.2cqw" }}
         >
           <p className="font-black text-[#0F2C59] leading-tight" style={{ fontSize: "1.5cqw" }}>
@@ -644,7 +654,7 @@ function UnifiedCardBack({
           </p>
           <p className="truncate leading-tight">📍 {officialAddress}</p>
           <p className="font-mono font-bold text-[#D9232A] leading-tight">🌐 {officialWebsite}</p>
-          <p className="leading-tight">📞 {officialHelpline} • ✉️ {officialEmail}</p>
+          <p className="leading-tight truncate">📞 {officialHelpline} • ✉️ {officialEmail}</p>
         </div>
       </div>
 
@@ -657,6 +667,888 @@ function UnifiedCardBack({
   );
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildStandalonePrintHtml(
+  props: CardRenderProps,
+  logoUrl: string,
+  baseHref: string
+): string {
+  const vendorMeta = [
+    props.phone ? `Mob: ${props.phone}` : null,
+    props.pan && props.pan !== "N/A" ? `PAN: ${props.pan}` : null,
+    props.gstin ? `GST: ${props.gstin}` : null,
+  ]
+    .filter(Boolean)
+    .join(" • ");
+
+  const photoHtml = props.passportPhotoUrl
+    ? `<img src="${escapeHtml(props.passportPhotoUrl)}" alt="${escapeHtml(props.contactName)}" class="photo-img" />`
+    : `<div class="photo-fallback">
+        <svg viewBox="0 0 48 56" width="26" height="26" fill="#94a3b8">
+          <circle cx="24" cy="16" r="11" />
+          <path d="M0 56c0-13.255 10.745-24 24-24s24 10.745 24 24" />
+        </svg>
+        <span>PHOTO</span>
+      </div>`;
+
+  const barcodeBars = Array.from({ length: 32 })
+    .map((_, idx) => {
+      const w = idx % 3 === 0 ? "0.55mm" : idx % 5 === 0 ? "0.8mm" : "0.28mm";
+      return `<span style="display:inline-block;height:100%;background:#000;width:${w};margin-right:0.25mm;"></span>`;
+    })
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <base href="${escapeHtml(baseHref)}" />
+  <title>Hindustan Projects - Smart Partner Card - ${escapeHtml(props.trackingId)}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+    html, body {
+      width: 100%;
+      height: auto;
+      background: #ffffff !important;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    body {
+      padding-top: 4mm;
+    }
+    .sheet {
+      width: 181mm;
+      margin: 0 auto;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 0.5mm solid #0F2C59;
+      padding-bottom: 1.5mm;
+      margin-bottom: 3mm;
+    }
+    .sheet-header-left {
+      display: flex;
+      align-items: center;
+      gap: 2mm;
+    }
+    .sheet-header-logo {
+      height: 6mm;
+      width: auto;
+      object-fit: contain;
+    }
+    .sheet-header-title {
+      font-size: 3.1mm;
+      font-weight: 900;
+      color: #0F2C59;
+      letter-spacing: 0.25mm;
+      line-height: 1.1;
+    }
+    .sheet-header-title span { color: #D9232A; }
+    .sheet-header-sub {
+      font-size: 1.75mm;
+      color: #475569;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.2;
+    }
+    .sheet-header-id {
+      font-size: 2.3mm;
+      font-weight: 800;
+      color: #334155;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .cards-row {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 1.8mm;
+      width: 100%;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card-cut-wrap {
+      box-sizing: content-box;
+      width: 85.6mm;
+      height: 53.98mm;
+      border: 0.35mm dashed #0F2C59;
+      border-radius: 3.6mm;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #ffffff;
+    }
+    .fold-divider {
+      width: 4.2mm;
+      height: 53.98mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fold-line {
+      flex: 1;
+      width: 0;
+      border-left: 0.3mm dashed #94a3b8;
+    }
+    .fold-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 1.55mm;
+      font-weight: 800;
+      color: #64748b;
+      letter-spacing: 0.25mm;
+      padding: 1.2mm 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+    }
+    .card {
+      width: 85.6mm;
+      height: 53.98mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+    /* FRONT */
+    .front-header {
+      height: 11.1mm;
+      background: #0F2C59;
+      border-bottom: 0.45mm solid #D9232A;
+      padding: 0 2.1mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .front-brand {
+      display: flex;
+      align-items: center;
+      gap: 1.3mm;
+      min-width: 0;
+    }
+    .front-logo-pill {
+      height: 7.3mm;
+      padding: 0.65mm 1mm;
+      border-radius: 1.1mm;
+      background: #ffffff;
+      border: 0.15mm solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .front-logo-pill img {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+    }
+    .front-title {
+      font-size: 2.4mm;
+      font-weight: 900;
+      letter-spacing: 0.2mm;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .front-title span { color: #D9232A; }
+    .front-sub {
+      font-size: 1.07mm;
+      color: #bae6fd;
+      font-weight: 700;
+      letter-spacing: 0.12mm;
+      margin-top: 0.35mm;
+      line-height: 1;
+      white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .front-chip-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1mm;
+      flex-shrink: 0;
+    }
+    .front-body {
+      flex: 1;
+      min-height: 0;
+      padding: 1.35mm 1.9mm;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 1.5mm;
+      background: #ffffff;
+      position: relative;
+    }
+    .watermark {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 30mm;
+      height: 30mm;
+      opacity: 0.04;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .watermark img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+    }
+    .left-col {
+      width: 19.2mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+    .photo-box {
+      width: 19.2mm;
+      height: 25.6mm;
+      border-radius: 1.1mm;
+      border: 0.35mm solid #0F2C59;
+      overflow: hidden;
+      background: #f1f5f9;
+    }
+    .photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      display: block;
+    }
+    .photo-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5mm;
+    }
+    .photo-fallback span {
+      font-size: 1mm;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.15mm;
+    }
+    .sign-strip {
+      width: 100%;
+      height: 5.0mm;
+      margin-top: 0.5mm;
+      border-radius: 0.7mm;
+      border: 0.15mm solid #cbd5e1;
+      background: #f0f4f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.2mm 0.5mm;
+      text-align: center;
+    }
+    .sign-name {
+      display: block;
+      width: 100%;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 1.7mm;
+      color: #0F2C59;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sign-label {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82mm;
+      font-weight: 900;
+      color: #64748b;
+      letter-spacing: 0.1mm;
+      margin-top: 0.15mm;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .center-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      padding: 0 0.6mm;
+      position: relative;
+      z-index: 2;
+    }
+    .emp-pill {
+      height: 4.7mm;
+      background: #0F2C59;
+      border: 0.18mm solid #0B2545;
+      border-radius: 0.8mm;
+      padding: 0 1.35mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      white-space: nowrap;
+    }
+    .emp-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.1mm;
+      font-weight: 700;
+      color: #bae6fd;
+      letter-spacing: 0.12mm;
+      text-transform: uppercase;
+    }
+    .emp-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.95mm;
+      font-weight: 900;
+      color: #fcd34d;
+      letter-spacing: 0.15mm;
+    }
+    .field-lbl {
+      display: block;
+      font-size: 0.98mm;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 0.12mm;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .field-firm {
+      font-size: 1.98mm;
+      font-weight: 900;
+      color: #0F2C59;
+      line-height: 1.15;
+      margin-top: 0.2mm;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .field-person {
+      font-size: 1.76mm;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.15;
+      margin-top: 0.2mm;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .field-cat {
+      font-size: 1.76mm;
+      font-weight: 800;
+      color: #D9232A;
+      line-height: 1.15;
+      margin-top: 0.2mm;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .field-loc {
+      font-size: 1.54mm;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.15;
+      margin-top: 0.2mm;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .right-col {
+      width: 12.6mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+    .seal-ring {
+      width: 8.0mm;
+      height: 8.0mm;
+      border-radius: 50%;
+      padding: 0.25mm;
+      background: linear-gradient(135deg, #F59E0B 0%, #D9232A 50%, #0F2C59 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .seal-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .seal-inner img {
+      width: 4.1mm;
+      height: auto;
+      max-height: 3.3mm;
+      object-fit: contain;
+    }
+    .seal-txt {
+      font-size: 0.72mm;
+      font-weight: 900;
+      color: #D9232A;
+      letter-spacing: 0.1mm;
+      margin-top: 0.15mm;
+      line-height: 1;
+    }
+    .qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .qr-img {
+      width: 9.2mm;
+      height: 9.2mm;
+      border-radius: 0.8mm;
+      background: #ffffff;
+      padding: 0.35mm;
+      border: 0.2mm solid #cbd5e1;
+      display: block;
+    }
+    .qr-txt {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82mm;
+      font-weight: 800;
+      color: #475569;
+      letter-spacing: 0.08mm;
+      margin-top: 0.25mm;
+      white-space: nowrap;
+    }
+    .front-footer {
+      height: 5.1mm;
+      background: #0F2C59;
+      border-top: 0.35mm solid #D9232A;
+      padding: 0 2.1mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.1mm;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    /* BACK */
+    .back-top-trim {
+      height: 1.7mm;
+      background: #0F2C59;
+      border-bottom: 0.35mm solid #D9232A;
+      flex-shrink: 0;
+    }
+    .mag-stripe {
+      height: 6.8mm;
+      background: #1E293B;
+      padding: 0 2.5mm;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .mag-inner {
+      width: 100%;
+      height: 1.5mm;
+      background: rgba(51, 65, 85, 0.65);
+    }
+    .back-notice {
+      padding: 0.55mm 2.5mm;
+      border-bottom: 0.15mm solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 1.02mm;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .back-notice-meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      color: #0F2C59;
+      margin-left: 1.5mm;
+      flex-shrink: 0;
+    }
+    .back-mid {
+      padding: 0.45mm 2.5mm;
+      margin: auto 0;
+    }
+    .back-sig-row {
+      display: flex;
+      align-items: center;
+      gap: 1.7mm;
+    }
+    .back-sig-box {
+      flex: 1;
+      height: 6.4mm;
+      background: #f1f5f9;
+      border-radius: 0.8mm;
+      border: 0.2mm solid #cbd5e1;
+      padding: 0 1.7mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .back-sig-script {
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 2.2mm;
+      color: #0F2C59;
+    }
+    .back-sig-lbl {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92mm;
+      color: #64748b;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .back-ver-box {
+      height: 6.4mm;
+      padding: 0 1.7mm;
+      border-radius: 0.8mm;
+      background: #0F2C59;
+      border: 0.2mm solid #D9232A;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .back-ver-lbl {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92mm;
+      color: #bae6fd;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .back-ver-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.8mm;
+      color: #fcd34d;
+      font-weight: 900;
+      line-height: 1;
+      margin-top: 0.25mm;
+    }
+    .back-terms {
+      margin-top: 0.65mm;
+      font-size: 1.02mm;
+      color: #475569;
+      line-height: 1.24;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0.22mm;
+    }
+    .back-validity {
+      margin-top: 0.65mm;
+      padding: 0.5mm 1.7mm;
+      background: #fffbeb;
+      border: 0.2mm solid #fde68a;
+      border-radius: 0.7mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.1mm;
+    }
+    .back-bottom {
+      padding: 0.65mm 2.5mm;
+      gap: 1.7mm;
+      border-top: 0.2mm solid #e2e8f0;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .barcode-box {
+      width: 27.5mm;
+      padding: 0.4mm 0.8mm;
+      background: #ffffff;
+      border: 0.2mm solid #cbd5e1;
+      border-radius: 0.7mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .barcode-bars {
+      width: 100%;
+      height: 3.0mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .barcode-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.1mm;
+      font-weight: 700;
+      color: #000000;
+      letter-spacing: 0.18mm;
+      margin-top: 0.25mm;
+      line-height: 1;
+    }
+    .barcode-iso {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82mm;
+      color: #64748b;
+      line-height: 1;
+      margin-top: 0.15mm;
+    }
+    .back-hq {
+      flex: 1;
+      min-width: 0;
+      text-align: right;
+      font-size: 1.02mm;
+      color: #475569;
+      display: flex;
+      flex-direction: column;
+      gap: 0.18mm;
+      line-height: 1.2;
+    }
+    .back-hq-title {
+      font-size: 1.28mm;
+      font-weight: 900;
+      color: #0F2C59;
+    }
+    .back-hq-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .back-ribbon {
+      height: 1.3mm;
+      display: flex;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .sheet-footer {
+      margin-top: 2.5mm;
+      text-align: center;
+    }
+    .sheet-footer-main {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 2mm;
+      font-weight: 800;
+      color: #1e293b;
+    }
+    .sheet-footer-sub {
+      font-size: 1.75mm;
+      color: #64748b;
+      margin-top: 0.5mm;
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-header-left">
+        <img src="${escapeHtml(logoUrl)}" alt="HiPRO Logo" class="sheet-header-logo" />
+        <div>
+          <div class="sheet-header-title">HINDUSTAN <span>PROJECTS</span></div>
+          <div class="sheet-header-sub">OFFICIAL SMART PARTNER CARD (ISO 7810 ID-1 CR-80)</div>
+        </div>
+      </div>
+      <div class="sheet-header-id">ID: ${escapeHtml(props.trackingId)}</div>
+    </div>
+
+    <div class="cards-row">
+      <!-- FRONT CARD -->
+      <div class="card-cut-wrap">
+        <div class="card">
+          <div class="front-header">
+            <div class="front-brand">
+              <div class="front-logo-pill">
+                <img src="${escapeHtml(logoUrl)}" alt="HiPRO Official Logo" />
+              </div>
+              <div>
+                <div class="front-title">HINDUSTAN <span>PROJECTS</span></div>
+                <div class="front-sub">EPC &amp; INFRASTRUCTURE • VERIFIED CREDENTIAL</div>
+              </div>
+            </div>
+            <div class="front-chip-wrap">
+              <svg viewBox="0 0 16 16" style="width:2.3mm;height:2.3mm;color:#fcd34d;" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 11.5C5.5 10 5.5 6 4 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M7 13.5C9.5 11 9.5 5 7 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                <path d="M10 15C13.5 12 13.5 4 10 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              <svg viewBox="0 0 32 24" style="width:6.7mm;height:4.8mm;border-radius:0.6mm;" xmlns="http://www.w3.org/2000/svg">
+                <rect width="32" height="24" rx="3" fill="#D97706" />
+                <rect x="0.5" y="0.5" width="31" height="23" rx="2.5" fill="#F59E0B" stroke="#FDE68A" stroke-width="1" />
+                <rect x="2" y="2" width="28" height="20" rx="2" fill="#FBBF24" />
+                <rect x="9" y="5" width="14" height="14" rx="2" fill="#F59E0B" stroke="#92400E" stroke-width="1" />
+                <line x1="0" y1="12" x2="9" y2="12" stroke="#92400E" stroke-width="1.2" />
+                <line x1="23" y1="12" x2="32" y2="12" stroke="#92400E" stroke-width="1.2" />
+                <line x1="16" y1="2" x2="16" y2="5" stroke="#92400E" stroke-width="1.2" />
+                <line x1="16" y1="19" x2="16" y2="22" stroke="#92400E" stroke-width="1.2" />
+                <line x1="9" y1="9" x2="23" y2="9" stroke="#92400E" stroke-width="0.8" />
+                <line x1="9" y1="15" x2="23" y2="15" stroke="#92400E" stroke-width="0.8" />
+                <line x1="16" y1="5" x2="16" y2="19" stroke="#92400E" stroke-width="0.8" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="front-body">
+            <div class="watermark"><img src="${escapeHtml(logoUrl)}" alt="" /></div>
+            <div class="left-col">
+              <div class="photo-box">${photoHtml}</div>
+              <div class="sign-strip">
+                <span class="sign-name">${escapeHtml(props.contactName)}</span>
+                <span class="sign-label">VERIFIED HOLDER</span>
+              </div>
+            </div>
+
+            <div class="center-col">
+              <div class="emp-pill">
+                <span class="emp-label">EMP NO:</span>
+                <span class="emp-id">${escapeHtml(props.trackingId)}</span>
+              </div>
+              <div>
+                <span class="field-lbl">FIRM / COMPANY NAME</span>
+                <div class="field-firm">${escapeHtml(props.companyName)}</div>
+              </div>
+              <div>
+                <span class="field-lbl">AUTHORIZED PERSON / धारक</span>
+                <div class="field-person">${escapeHtml(props.contactName)}</div>
+              </div>
+              <div>
+                <span class="field-lbl">TRADE CATEGORY</span>
+                <div class="field-cat">${escapeHtml(props.category)}</div>
+              </div>
+              <div>
+                <span class="field-lbl">LOCATION</span>
+                <div class="field-loc">📍 ${escapeHtml(props.locationDisplay)}</div>
+              </div>
+            </div>
+
+            <div class="right-col">
+              <div class="seal-ring">
+                <div class="seal-inner">
+                  <img src="${escapeHtml(logoUrl)}" alt="HiPRO Seal" />
+                  <span class="seal-txt">VERIFIED</span>
+                </div>
+              </div>
+              <div class="qr-wrap">
+                <img src="${escapeHtml(props.qrUrl)}" alt="Verification QR" class="qr-img" />
+                <span class="qr-txt">SCAN TO VERIFY</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="front-footer">
+            <span>🛡️ ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS</span>
+            <span style="color:#fcd34d;font-weight:700;"><span style="color:#64748b;margin-right:0.8mm;">|</span>🌐 ${escapeHtml(props.officialWebsite)}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- VERTICAL FOLD & CUT LINE -->
+      <div class="fold-divider">
+        <div class="fold-line"></div>
+        <span class="fold-label">✂ FOLD &amp; CUT ✂</span>
+        <div class="fold-line"></div>
+      </div>
+
+      <!-- BACK CARD -->
+      <div class="card-cut-wrap">
+        <div class="card">
+          <div class="back-top-trim"></div>
+          <div class="mag-stripe"><div class="mag-inner"></div></div>
+          <div class="back-notice">
+            <span>Official property of Hindustan Projects. Verify online via QR.</span>
+            ${vendorMeta ? `<span class="back-notice-meta">${escapeHtml(vendorMeta)}</span>` : ""}
+          </div>
+          <div class="back-mid">
+            <div class="back-sig-row">
+              <div class="back-sig-box">
+                <span class="back-sig-script">Hindustan Projects</span>
+                <span class="back-sig-lbl">Authorized Signatory</span>
+              </div>
+              <div class="back-ver-box">
+                <span class="back-ver-lbl">VERIFIED ID</span>
+                <span class="back-ver-id">${escapeHtml(props.trackingId)}</span>
+              </div>
+            </div>
+            <div class="back-terms">
+              <div>• Valid for Hindustan Projects commercial bidding, civil execution &amp; site entry.</div>
+              <div>• Non-transferable. Misuse or unauthorized duplication will lead to immediate de-listing.</div>
+              <div>• Scan front QR or visit ${escapeHtml(props.officialWebsite)} for real-time status verification.</div>
+            </div>
+            <div class="back-validity">
+              <div><strong style="color:#0F2C59;">ISSUED:</strong> <span>${escapeHtml(props.issueDate)}</span></div>
+              <div style="width:0.25mm;height:2mm;background:#fcd34d;"></div>
+              <div><strong style="color:#D9232A;">VALID THRU:</strong> <strong style="color:#D9232A;">${escapeHtml(props.validThru)}</strong></div>
+              <div style="width:0.25mm;height:2mm;background:#fcd34d;"></div>
+              <div style="color:#047857;font-weight:800;">✔ ACTIVE</div>
+            </div>
+          </div>
+          <div class="back-bottom">
+            <div class="barcode-box">
+              <div class="barcode-bars">${barcodeBars}</div>
+              <div class="barcode-id">*${escapeHtml(props.trackingId)}*</div>
+              <div class="barcode-iso">ISO 7810 ID-1 CR-80</div>
+            </div>
+            <div class="back-hq">
+              <div class="back-hq-title">HINDUSTAN PROJECTS</div>
+              <div class="back-hq-line">📍 ${escapeHtml(props.officialAddress)}</div>
+              <div class="back-hq-line" style="font-family:monospace;font-weight:700;color:#D9232A;">🌐 ${escapeHtml(props.officialWebsite)}</div>
+              <div class="back-hq-line">📞 ${escapeHtml(props.officialHelpline)} • ✉️ ${escapeHtml(props.officialEmail)}</div>
+            </div>
+          </div>
+          <div class="back-ribbon">
+            <div style="flex:1;background:#0F2C59;"></div>
+            <div style="width:33.33%;background:#D9232A;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <div class="sheet-footer-main">★ PRINT AT 100% SCALE (ACTUAL SIZE / DO NOT SCALE)</div>
+      <div class="sheet-footer-sub">Dimensions: 85.60 mm × 53.98 mm (CR-80). Cut along outer dashed lines &amp; fold along center line for PVC lamination.</div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 // =========================================================================
 // MAIN MODAL COMPONENT
 // =========================================================================
@@ -665,6 +1557,7 @@ export default function SmartCardPreviewModal({
   isOpen,
   onClose,
 }: SmartCardPreviewModalProps) {
+  const [mounted, setMounted] = useState(false);
   const [activeSide, setActiveSide] = useState<"front" | "back">("front");
   const [showBothSides, setShowBothSides] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -675,6 +1568,10 @@ export default function SmartCardPreviewModal({
     email: "procurement@hindustanprojects.in",
     address: "Opp. Mukherji Park, Above Bhagwati Coffee House, Bhopal Ganj, Bhilwara - 311001, Rajasthan, India",
   });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -712,7 +1609,7 @@ export default function SmartCardPreviewModal({
     }
   }, [isOpen]);
 
-  if (!isOpen || !vendor) return null;
+  if (!mounted || !isOpen || !vendor) return null;
 
   const trackingId = vendor.trackingId || "PENDING";
   const companyName = vendor.companyName || vendor.contactName || "Registered Partner";
@@ -844,23 +1741,16 @@ export default function SmartCardPreviewModal({
   };
 
   const handlePrint = () => {
-    const printElement = document.getElementById("hipro-smartcard-print-sheet");
-    if (!printElement) {
-      window.print();
-      return;
-    }
-
     let iframe = document.getElementById("hipro-print-iframe") as HTMLIFrameElement;
     if (!iframe) {
       iframe = document.createElement("iframe");
       iframe.id = "hipro-print-iframe";
       iframe.style.position = "fixed";
-      iframe.style.right = "0";
-      iframe.style.bottom = "0";
-      iframe.style.width = "0";
-      iframe.style.height = "0";
+      iframe.style.left = "-10000px";
+      iframe.style.top = "0";
+      iframe.style.width = "210mm";
+      iframe.style.height = "297mm";
       iframe.style.border = "none";
-      iframe.style.opacity = "0";
       iframe.style.pointerEvents = "none";
       document.body.appendChild(iframe);
     }
@@ -871,61 +1761,51 @@ export default function SmartCardPreviewModal({
       return;
     }
 
-    // Capture all existing styles and stylesheet links from parent document
-    const styleTags = Array.from(document.querySelectorAll("style, link[rel='stylesheet']"))
-      .map((el) => el.outerHTML)
-      .join("\n");
+    const baseHref = document.baseURI || "/";
+    const logoAbsUrl = new URL("/hipro-logo.jpg", baseHref).href;
+    const html = buildStandalonePrintHtml(cardProps, logoAbsUrl, baseHref);
 
     doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Hindustan Projects - Smart Partner Card - ${trackingId}</title>
-          ${styleTags}
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 10mm;
-            }
-            html, body {
-              width: 100% !important;
-              height: auto !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              background: #ffffff !important;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            body {
-              display: flex !important;
-              flex-direction: column !important;
-              align-items: center !important;
-              justify-content: flex-start !important;
-              padding-top: 5mm !important;
-            }
-            .print-exact-front, .print-exact-back {
-              box-shadow: none !important;
-            }
-          </style>
-        </head>
-        <body>
-          <div style="width: 185mm; margin: 0 auto; text-align: center;">
-            ${printElement.innerHTML}
-          </div>
-        </body>
-      </html>
-    `);
+    doc.write(html);
     doc.close();
 
-    setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } catch {
-        window.print();
+    let triggered = false;
+    const triggerIframePrint = () => {
+      if (triggered) return;
+      triggered = true;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          try {
+            iframe.contentWindow?.focus();
+            iframe.contentWindow?.print();
+          } catch {
+            window.print();
+          }
+        });
+      });
+    };
+
+    const images = Array.from(doc.images || []);
+    if (images.length === 0) {
+      setTimeout(triggerIframePrint, 80);
+      return;
+    }
+
+    const imagePromises = images.map((img) => {
+      if (img.complete) {
+        return typeof img.decode === "function" ? img.decode().catch(() => {}) : Promise.resolve();
       }
-    }, 250);
+      return new Promise<void>((resolve) => {
+        img.addEventListener("load", () => resolve(), { once: true });
+        img.addEventListener("error", () => resolve(), { once: true });
+      });
+    });
+
+    const safetyTimeout = setTimeout(triggerIframePrint, 2500);
+    Promise.all(imagePromises).then(() => {
+      clearTimeout(safetyTimeout);
+      triggerIframePrint();
+    });
   };
 
   // Helper to load image for high-res canvas
@@ -1528,11 +2408,11 @@ export default function SmartCardPreviewModal({
         canvas.height = cardHeight;
         drawBack(ctx, 0, 0);
       } else {
-        // Dual side sheet (Front on top, Back on bottom with print guidelines)
+        // Dual side sheet (Front left, Back right in ONE horizontal row matching print)
         const sheetPadding = 60;
-        const gap = 50;
-        canvas.width = cardWidth + sheetPadding * 2;
-        canvas.height = cardHeight * 2 + sheetPadding * 2 + gap + 100;
+        const gap = 84;
+        canvas.width = cardWidth * 2 + sheetPadding * 2 + gap;
+        canvas.height = cardHeight + 115 + 75;
 
         ctx.fillStyle = "#FFFFFF";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1544,21 +2424,37 @@ export default function SmartCardPreviewModal({
 
         ctx.fillStyle = "#D9232A";
         ctx.font = "700 13px -apple-system, monospace";
-        ctx.fillText(`CR-80 ISO 7810 COMPLIANT (85.60 × 53.98 MM) • ${officialWebsite}`, sheetPadding, 74);
+        ctx.fillText(
+          `CR-80 ISO 7810 COMPLIANT (85.60 × 53.98 MM) • ID: ${trackingId} • ${officialWebsite}`,
+          sheetPadding,
+          76
+        );
 
-        // Front Card
-        drawFront(ctx, sheetPadding, 100);
+        // Front Card (Left)
+        drawFront(ctx, sheetPadding, 115);
 
-        // Back Card
-        drawBack(ctx, sheetPadding, 100 + cardHeight + gap);
+        // Vertical dashed Fold & Cut Line in Center
+        const cutX = sheetPadding + cardWidth + gap / 2;
+        ctx.save();
+        ctx.strokeStyle = "#94A3B8";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(cutX, 115);
+        ctx.lineTo(cutX, 115 + cardHeight);
+        ctx.stroke();
+        ctx.restore();
+
+        // Back Card (Right)
+        drawBack(ctx, sheetPadding + cardWidth + gap, 115);
 
         // Footer Cut Guidelines
         ctx.fillStyle = "#64748B";
-        ctx.font = "500 13px -apple-system, sans-serif";
+        ctx.font = "600 14px -apple-system, sans-serif";
         ctx.fillText(
-          `Official Corporate Address: ${officialAddress} | Support: ${officialHelpline}`,
+          `PRINT AT 100% SCALE • Official Corporate Address: ${officialAddress} | Support: ${officialHelpline}`,
           sheetPadding,
-          canvas.height - 30
+          canvas.height - 28
         );
       }
 
@@ -1590,13 +2486,13 @@ export default function SmartCardPreviewModal({
     }
   };
 
-  return (
+  return createPortal(
     <div className="hipro-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <style jsx global>{`
         @media print {
           @page {
             size: A4 portrait;
-            margin: 8mm auto;
+            margin: 10mm;
           }
           html,
           body {
@@ -1608,8 +2504,8 @@ export default function SmartCardPreviewModal({
             background: #ffffff !important;
             overflow: visible !important;
           }
-          body * {
-            visibility: hidden !important;
+          body > *:not(.hipro-modal-overlay) {
+            display: none !important;
           }
           .hipro-modal-overlay {
             position: static !important;
@@ -1619,9 +2515,12 @@ export default function SmartCardPreviewModal({
             min-height: 0 !important;
             max-height: none !important;
             overflow: visible !important;
-            padding: 0 !important;
+            padding: 4mm 0 0 0 !important;
             margin: 0 !important;
             display: block !important;
+          }
+          .hipro-modal-overlay > *:not(.hipro-smartcard-print-root) {
+            display: none !important;
           }
           .hipro-smartcard-print-root,
           .hipro-smartcard-print-root * {
@@ -1630,27 +2529,18 @@ export default function SmartCardPreviewModal({
             print-color-adjust: exact !important;
           }
           .hipro-smartcard-print-root {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 100% !important;
+            position: static !important;
+            width: 179mm !important;
             margin: 0 auto !important;
             padding: 0 !important;
             display: block !important;
             background: #ffffff !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
-            page-break-after: avoid !important;
-            break-after: avoid !important;
-            page-break-before: avoid !important;
-            break-before: avoid !important;
           }
           .print-exact-front,
           .print-exact-back {
             box-shadow: none !important;
-          }
-          .print\:hidden {
-            display: none !important;
           }
         }
       `}</style>
@@ -1663,7 +2553,7 @@ export default function SmartCardPreviewModal({
         id="hipro-smartcard-print-sheet"
         className="hidden print:block hipro-smartcard-print-root bg-white text-black"
       >
-        <div style={{ width: "182mm", margin: "0 auto" }} className="text-center space-y-2">
+        <div style={{ width: "179mm", margin: "0 auto" }} className="text-center space-y-2">
           {/* Print Sheet Header */}
           <div className="border-b-2 border-[#0F2C59] pb-1 flex items-center justify-between text-left">
             <div className="flex items-center gap-2">
@@ -1684,7 +2574,7 @@ export default function SmartCardPreviewModal({
           </div>
 
           {/* EXACT 85.6mm × 53.98mm FRONT & BACK CARDS IN ONE SINGLE ROW (SIDE-BY-SIDE) */}
-          <div className="flex flex-row items-center justify-center gap-2 pt-1">
+          <div className="flex flex-row items-center justify-center pt-1" style={{ gap: "1.8mm" }}>
             {/* Front Card Print */}
             <div
               className="shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative overflow-hidden"
@@ -1693,10 +2583,21 @@ export default function SmartCardPreviewModal({
               <UnifiedCardFront {...cardProps} isPrint />
             </div>
 
-            {/* Vertical Fold / Cut Line Indicator */}
-            <div className="flex flex-col items-center justify-center h-[53.98mm] px-1 select-none">
+            {/* Vertical Fold / Cut Line Indicator (Compact vertical text so row stays <= 179mm) */}
+            <div
+              className="flex flex-col items-center justify-center shrink-0 select-none"
+              style={{ width: "4.2mm", height: "53.98mm" }}
+            >
               <div className="flex-1 border-l border-dashed border-slate-400" />
-              <span className="text-[6.5px] font-mono text-slate-500 font-bold uppercase tracking-wider py-1">
+              <span
+                className="font-mono text-slate-500 font-bold uppercase py-1 whitespace-nowrap"
+                style={{
+                  fontSize: "1.55mm",
+                  writingMode: "vertical-rl",
+                  transform: "rotate(180deg)",
+                  letterSpacing: "0.25mm",
+                }}
+              >
                 ✂ FOLD &amp; CUT ✂
               </span>
               <div className="flex-1 border-l border-dashed border-slate-400" />
@@ -1962,6 +2863,7 @@ export default function SmartCardPreviewModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
