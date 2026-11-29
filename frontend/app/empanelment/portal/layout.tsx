@@ -23,7 +23,15 @@ import {
   Languages,
   Download,
 } from "lucide-react";
-import { PortalLang, VendorPortalContext, VendorPortalUser, vendorFetch } from "./context";
+import {
+  PortalLang,
+  VendorPortalContext,
+  VendorPortalUser,
+  clearPortalCache,
+  getPortalCache,
+  setPortalCache,
+  vendorFetch,
+} from "./context";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -133,6 +141,7 @@ export default function VendorPortalLayout({
 
       if (!res.ok) {
         if (res.status === 401) {
+          clearPortalCache();
           router.replace(`/empanelment/login?redirect=${encodeURIComponent(pathname)}`);
           return;
         }
@@ -142,21 +151,37 @@ export default function VendorPortalLayout({
       const json = await res.json();
       if (json.success && json.data) {
         setVendor(json.data);
+        setPortalCache("auth_me", json.data);
       }
     } catch (_err) {
       // In case of network glitch or unauthorized
-      router.replace(`/empanelment/login?redirect=${encodeURIComponent(pathname)}`);
+      if (!getPortalCache("auth_me")) {
+        router.replace(`/empanelment/login?redirect=${encodeURIComponent(pathname)}`);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    const cachedVendor = getPortalCache<VendorPortalUser>("auth_me");
+    if (cachedVendor) {
+      setVendor(cachedVendor);
+      setLoading(false);
+    }
+    const cachedGatePass = getPortalCache<boolean>("gate_pass_enabled");
+    if (typeof cachedGatePass === "boolean") {
+      setGatePassEnabled(cachedGatePass);
+    }
     fetchVendorProfile();
     fetch("/api/empanelment/content", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => setGatePassEnabled(Boolean(j?.content?.gatePassEnabled)))
-      .catch(() => setGatePassEnabled(false));
+      .then((j) => {
+        const enabled = Boolean(j?.content?.gatePassEnabled);
+        setGatePassEnabled(enabled);
+        setPortalCache("gate_pass_enabled", enabled);
+      })
+      .catch(() => {});
   }, []);
 
   // Close mobile drawer on route change
@@ -165,6 +190,7 @@ export default function VendorPortalLayout({
   }, [pathname]);
 
   const handleLogout = async () => {
+    clearPortalCache();
     try {
       await vendorFetch("/api/vendor/auth/logout", {
         method: "POST",

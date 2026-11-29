@@ -69,3 +69,53 @@ export async function vendorFetch(input: RequestInfo | URL, init: RequestInit = 
     credentials: "include",
   });
 }
+
+// Fast in-memory + sessionStorage SWR cache so tab switches are instant (0ms)
+const memoryPortalCache = new Map<string, any>();
+
+function cacheKey(key: string): string {
+  const token = getVendorToken();
+  const suffix = token ? token.slice(-10) : "anon";
+  return `hipro_vp_${suffix}_${key}`;
+}
+
+export function getPortalCache<T = any>(key: string): T | null {
+  const fullKey = cacheKey(key);
+  if (memoryPortalCache.has(fullKey)) {
+    return memoryPortalCache.get(fullKey) as T;
+  }
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(fullKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as T;
+    memoryPortalCache.set(fullKey, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function setPortalCache<T = any>(key: string, value: T): void {
+  const fullKey = cacheKey(key);
+  memoryPortalCache.set(fullKey, value);
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(fullKey, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors for large payloads; in-memory Map still works
+  }
+}
+
+export function clearPortalCache(): void {
+  memoryPortalCache.clear();
+  if (typeof window === "undefined") return;
+  try {
+    const toRemove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith("hipro_vp_")) toRemove.push(k);
+    }
+    toRemove.forEach((k) => sessionStorage.removeItem(k));
+  } catch {}
+}

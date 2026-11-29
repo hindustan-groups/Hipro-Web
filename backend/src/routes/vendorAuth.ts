@@ -270,11 +270,22 @@ router.get("/me", async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, error: "Not authenticated" });
     }
 
+    const {
+      aadharFrontUrl: _af,
+      aadharBackUrl: _ab,
+      panCardUrl: _pan,
+      gstCertificateUrl: _gst,
+      bankChequeUrl: _bc,
+      msmeDocUrl: _msme,
+      workExperienceDocUrl: _we,
+      ...lightApplication
+    } = (session.application || {}) as any;
+
     return res.json({
       success: true,
       data: {
         account: session.account,
-        application: session.application,
+        application: session.application ? lightApplication : null,
       },
     });
   } catch (err: any) {

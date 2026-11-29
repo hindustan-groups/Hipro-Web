@@ -20,7 +20,7 @@ import {
   Sparkles,
   ShieldCheck,
 } from "lucide-react";
-import { useVendorPortal, vendorFetch } from "../context";
+import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "../context";
 
 function TendersPortalContent() {
   const { vendor, t } = useVendorPortal();
@@ -28,9 +28,9 @@ function TendersPortalContent() {
   const initialTab = searchParams.get("tab") === "bids" ? "bids" : "tenders";
 
   const [activeTab, setActiveTab] = useState<"tenders" | "bids">(initialTab);
-  const [tenders, setTenders] = useState<any[]>([]);
-  const [myBids, setMyBids] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tenders, setTenders] = useState<any[]>(() => getPortalCache<any[]>("tenders") || []);
+  const [myBids, setMyBids] = useState<any[]>(() => getPortalCache<any[]>("bids") || []);
+  const [loading, setLoading] = useState(() => !getPortalCache("tenders"));
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
@@ -46,7 +46,7 @@ function TendersPortalContent() {
   const [bidError, setBidError] = useState("");
 
   const fetchData = async () => {
-    setLoading(true);
+    if (!getPortalCache("tenders")) setLoading(true);
     setError("");
     try {
       const [tendersRes, bidsRes] = await Promise.all([
@@ -58,15 +58,19 @@ function TendersPortalContent() {
         const json = await tendersRes.json();
         const tendersList = json.data || json.tenders || [];
         setTenders(tendersList);
+        setPortalCache("tenders", tendersList);
       }
 
       if (bidsRes.ok) {
         const json = await bidsRes.json();
         const bidsList = json.data || json.bids || [];
         setMyBids(bidsList);
+        setPortalCache("bids", bidsList);
       }
     } catch (err: any) {
-      setError(err.message || "Failed to load tenders and bidding data");
+      if (!getPortalCache("tenders")) {
+        setError(err.message || "Failed to load tenders and bidding data");
+      }
     } finally {
       setLoading(false);
     }
