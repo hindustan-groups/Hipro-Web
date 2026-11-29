@@ -122,22 +122,23 @@ function UnifiedCardFront({
       </div>
 
       {/* Middle Identity Section */}
-      <div className="px-3.5 py-1 sm:px-4 sm:py-2 my-auto flex-1 flex items-center justify-between gap-2.5 relative z-10">
+      <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 my-auto flex-1 flex items-stretch gap-2 relative z-10 overflow-hidden">
         {/* Security HiPRO Logo Watermark */}
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 w-28 h-28 sm:w-36 sm:h-36 rounded-full border-2 border-dashed border-[#0F2C59]/15 pointer-events-none flex items-center justify-center p-3 select-none">
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 rounded-full border-2 border-dashed border-[#0F2C59]/12 pointer-events-none flex items-center justify-center p-3 select-none">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/hipro-logo.jpg"
             alt="HiPRO Watermark"
-            className="w-18 sm:w-24 h-auto object-contain opacity-15 mix-blend-multiply select-none"
+            className="w-16 sm:w-20 h-auto object-contain opacity-10 mix-blend-multiply select-none"
           />
         </div>
 
-        <div className="min-w-0 flex-1">
+        {/* Left: Text Info */}
+        <div className="min-w-0 flex-1 flex flex-col justify-center py-0.5">
           {/* Tier Pill */}
           <div>
             <span
-              className={`text-[7.5px] sm:text-[8.5px] font-mono font-black tracking-wider px-2 py-0.5 rounded-full uppercase inline-block shadow-2xs ${
+              className={`text-[7px] sm:text-[8px] font-mono font-black tracking-wider px-1.5 py-0.5 rounded-full uppercase inline-block shadow-2xs ${
                 currentTier.code === "CLASS-C"
                   ? "bg-[#D9232A] text-white border border-red-700"
                   : "bg-[#0F2C59] text-amber-300 border border-amber-400"
@@ -148,42 +149,51 @@ function UnifiedCardFront({
           </div>
 
           {/* Company Name */}
-          <h3 className="text-xs sm:text-base font-black tracking-tight text-[#0F2C59] line-clamp-1 mt-1 leading-snug">
+          <h3 className="text-[10px] sm:text-sm font-black tracking-tight text-[#0F2C59] line-clamp-1 mt-1 leading-snug">
             {companyName}
           </h3>
 
           {/* Contact & Category */}
-          <p className="text-[9px] sm:text-[10.5px] font-bold text-[#D9232A] mt-0.5 leading-snug">
+          <p className="text-[8px] sm:text-[9.5px] font-bold text-[#D9232A] mt-0.5 leading-snug line-clamp-1">
             {contactName} • {category}
           </p>
 
-          <p className="text-[7.5px] sm:text-[8.5px] font-medium text-slate-500 mt-0.5 leading-snug">
-            📍 {[city, state].filter(Boolean).join(", ") || "India"} • Approved Trade Partner
+          <p className="text-[7px] sm:text-[8px] font-medium text-slate-500 mt-0.5 leading-snug">
+            📍 {[city, state].filter(Boolean).join(", ") || "India"} • Approved Partner
           </p>
 
           {/* Website line */}
-          <p className="text-[7.5px] sm:text-[8.5px] font-mono font-bold text-[#0F2C59] mt-0.5 leading-snug">
+          <p className="text-[7px] sm:text-[8px] font-mono font-bold text-[#0F2C59] mt-0.5 leading-snug">
             🌐 {officialWebsite}
           </p>
         </div>
 
-        {/* Vendor Passport Photo (DP) on PVC Card */}
-        <div className="w-14 h-[70px] sm:w-[68px] sm:h-[84px] rounded-lg border-2 border-[#0F2C59] ring-1 ring-slate-200 bg-slate-100 overflow-hidden shadow-sm shrink-0 relative z-10 flex items-center justify-center">
-          {passportPhotoUrl ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={passportPhotoUrl}
-              alt={contactName}
-              className="w-full h-full object-cover object-top"
-            />
-          ) : (
-            <div className="text-center px-1">
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-300 mx-auto mb-0.5" />
-              <span className="block text-[6px] sm:text-[7px] font-bold text-slate-500 uppercase tracking-wider">
-                PHOTO
-              </span>
-            </div>
-          )}
+        {/* Right: Vendor Passport Photo — Full-Height DP Style */}
+        <div
+          className="shrink-0 self-stretch flex flex-col items-center justify-stretch"
+          style={{ width: "clamp(60px, 20%, 80px)" }}
+        >
+          <div className="w-full h-full rounded-md border-[2.5px] border-[#0F2C59] bg-slate-100 overflow-hidden shadow-md relative">
+            {passportPhotoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={passportPhotoUrl}
+                alt={contactName}
+                className="absolute inset-0 w-full h-full object-cover object-top"
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 gap-0.5">
+                {/* Silhouette placeholder */}
+                <svg viewBox="0 0 48 56" className="w-10 sm:w-12 text-slate-400" fill="currentColor">
+                  <circle cx="24" cy="16" r="11" />
+                  <path d="M0 56c0-13.255 10.745-24 24-24s24 10.745 24 24" />
+                </svg>
+                <span className="text-[6px] sm:text-[7px] font-bold text-slate-400 uppercase tracking-wider">
+                  PHOTO
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -691,7 +701,7 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "#0F2C59";
         ctx.font = "900 32px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
         ctx.letterSpacing = "0.5px";
-        const displayComp = companyName.length > 23 ? companyName.substring(0, 21) + "..." : companyName;
+        const displayComp = companyName.length > 19 ? companyName.substring(0, 17) + "..." : companyName;
         ctx.fillText(displayComp, dx + 44, dy + 240);
 
         // Authorized Contact & Category
@@ -711,35 +721,45 @@ export default function SmartCardPreviewModal({
         ctx.font = "700 14px -apple-system, monospace";
         ctx.fillText(`🌐 ${officialWebsite}`, dx + 44, dy + 342);
 
-        // Passport Photo (DP) on Right Side
-        const pW = 144;
-        const pH = 180;
-        const pX = dx + cardWidth - 44 - pW;
-        const pY = dy + 162;
+        // Passport Photo (DP) on Right Side — Full portrait, tall, ID-card style
+        const pW = 190;
+        const pH = 248; // identity section height ≈ banner-to-bottom-bar gap
+        const pX = dx + cardWidth - 32 - pW;
+        const pY = dy + 128; // start just below banner+red-line
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(pX, pY, pW, pH, 14);
+        ctx.roundRect(pX, pY, pW, pH, 16);
         ctx.fillStyle = "#F1F5F9";
         ctx.fill();
         ctx.clip();
         if (photoImg) {
+          // Cover entire box, top-aligned so face is always visible
           const scale = Math.max(pW / photoImg.width, pH / photoImg.height);
           const drawW = photoImg.width * scale;
           const drawH = photoImg.height * scale;
-          const offsetX = pX + (pW - drawW) / 2;
-          const offsetY = pY; // top-aligned crop for passport face
+          const offsetX = pX + (pW - drawW) / 2; // horizontally centered
+          const offsetY = pY; // top-aligned: face/head at top
           ctx.drawImage(photoImg, offsetX, offsetY, drawW, drawH);
         } else {
+          // Silhouette placeholder
+          ctx.fillStyle = "#CBD5E1";
+          ctx.beginPath();
+          ctx.arc(pX + pW / 2, pY + 90, 54, 0, Math.PI * 2);
+          ctx.fill();
           ctx.fillStyle = "#94A3B8";
-          ctx.font = "700 16px -apple-system, sans-serif";
+          ctx.beginPath();
+          ctx.ellipse(pX + pW / 2, pY + 220, 70, 56, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#64748B";
+          ctx.font = "700 18px -apple-system, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText("PHOTO", pX + pW / 2, pY + pH / 2 + 6);
+          ctx.fillText("PHOTO", pX + pW / 2, pY + pH - 14);
         }
         ctx.restore();
         ctx.strokeStyle = "#0F2C59";
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.roundRect(pX, pY, pW, pH, 14);
+        ctx.roundRect(pX, pY, pW, pH, 16);
         ctx.stroke();
 
         // Divider
