@@ -122,19 +122,19 @@ function UnifiedCardFront({
       </div>
 
       {/* Middle Identity Section */}
-      <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 my-auto flex-1 flex items-stretch gap-2 relative z-10 overflow-hidden">
-        {/* Security HiPRO Logo Watermark */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 rounded-full border-2 border-dashed border-[#0F2C59]/12 pointer-events-none flex items-center justify-center p-3 select-none">
+      <div className="px-3 py-1.5 sm:px-4 sm:py-2 my-auto flex-1 flex items-center justify-between gap-3 relative z-10 overflow-hidden">
+        {/* Subtle Background Watermark (No confusing dashed border) */}
+        <div className="absolute left-1/3 top-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 sm:w-36 sm:h-36 pointer-events-none flex items-center justify-center select-none opacity-[0.07]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/hipro-logo.jpg"
             alt="HiPRO Watermark"
-            className="w-16 sm:w-20 h-auto object-contain opacity-10 mix-blend-multiply select-none"
+            className="w-20 sm:w-28 h-auto object-contain mix-blend-multiply select-none"
           />
         </div>
 
         {/* Left: Text Info */}
-        <div className="min-w-0 flex-1 flex flex-col justify-center py-0.5">
+        <div className="min-w-0 flex-1 flex flex-col justify-center py-0.5 z-10">
           {/* Tier Pill */}
           <div>
             <span
@@ -149,12 +149,12 @@ function UnifiedCardFront({
           </div>
 
           {/* Company Name */}
-          <h3 className="text-[10px] sm:text-sm font-black tracking-tight text-[#0F2C59] line-clamp-1 mt-1 leading-snug">
+          <h3 className="text-xs sm:text-base font-black tracking-tight text-[#0F2C59] line-clamp-1 mt-1 leading-snug">
             {companyName}
           </h3>
 
           {/* Contact & Category */}
-          <p className="text-[8px] sm:text-[9.5px] font-bold text-[#D9232A] mt-0.5 leading-snug line-clamp-1">
+          <p className="text-[8.5px] sm:text-[10px] font-bold text-[#D9232A] mt-0.5 leading-snug line-clamp-1">
             {contactName} • {category}
           </p>
 
@@ -168,28 +168,24 @@ function UnifiedCardFront({
           </p>
         </div>
 
-        {/* Right: Vendor Passport Photo — Full-Height DP Style */}
-        <div
-          className="shrink-0 self-stretch flex flex-col items-center justify-stretch"
-          style={{ width: "clamp(60px, 20%, 80px)" }}
-        >
-          <div className="w-full h-full rounded-md border-[2.5px] border-[#0F2C59] bg-slate-100 overflow-hidden shadow-md relative">
+        {/* Right: Vendor Circular DP (Display Picture) — True Round Avatar Frame */}
+        <div className="shrink-0 relative z-10 flex items-center justify-center my-auto">
+          <div className="w-[74px] h-[74px] sm:w-[94px] sm:h-[94px] rounded-full border-[3px] border-[#0F2C59] ring-2 ring-[#D9232A]/30 bg-slate-100 overflow-hidden shadow-lg relative aspect-square shrink-0">
             {passportPhotoUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={passportPhotoUrl}
                 alt={contactName}
-                className="absolute inset-0 w-full h-full object-cover object-top"
+                className="w-full h-full object-cover object-top"
               />
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 gap-0.5">
-                {/* Silhouette placeholder */}
-                <svg viewBox="0 0 48 56" className="w-10 sm:w-12 text-slate-400" fill="currentColor">
+              <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 gap-0.5">
+                <svg viewBox="0 0 48 56" className="w-9 h-9 sm:w-11 sm:h-11 text-slate-400" fill="currentColor">
                   <circle cx="24" cy="16" r="11" />
                   <path d="M0 56c0-13.255 10.745-24 24-24s24 10.745 24 24" />
                 </svg>
-                <span className="text-[6px] sm:text-[7px] font-bold text-slate-400 uppercase tracking-wider">
-                  PHOTO
+                <span className="text-[5.5px] sm:text-[6.5px] font-bold text-slate-400 uppercase tracking-wider">
+                  DP
                 </span>
               </div>
             )}
@@ -662,25 +658,15 @@ export default function SmartCardPreviewModal({
         ctx.stroke();
 
         // --- MIDDLE IDENTITY SECTION ---
-        // Watermark HiPRO Logo in Background (Center-Right)
-        const wmX = dx + cardWidth - 230;
-        const wmY = dy + 290;
-        const wmRadius = 110;
-        ctx.save();
-        ctx.strokeStyle = "rgba(15, 44, 89, 0.10)";
-        ctx.lineWidth = 2;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath();
-        ctx.arc(wmX, wmY, wmRadius, 0, Math.PI * 2);
-        ctx.stroke();
-
+        // Subtle Watermark HiPRO Logo in Background (Center-Left behind text)
         if (logoImg) {
-          ctx.globalAlpha = 0.12;
-          const logoWmW = 140;
-          const logoWmH = 140;
-          ctx.drawImage(logoImg, wmX - logoWmW / 2, wmY - logoWmH / 2, logoWmW, logoWmH);
+          ctx.save();
+          ctx.globalAlpha = 0.07;
+          const logoWmW = 180;
+          const logoWmH = 180;
+          ctx.drawImage(logoImg, dx + 380 - logoWmW / 2, dy + 290 - logoWmH / 2, logoWmW, logoWmH);
+          ctx.restore();
         }
-        ctx.restore();
 
         // Tier Pill Badge
         const tierBadgeY = dy + 158;
@@ -701,7 +687,7 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "#0F2C59";
         ctx.font = "900 32px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
         ctx.letterSpacing = "0.5px";
-        const displayComp = companyName.length > 19 ? companyName.substring(0, 17) + "..." : companyName;
+        const displayComp = companyName.length > 20 ? companyName.substring(0, 18) + "..." : companyName;
         ctx.fillText(displayComp, dx + 44, dy + 240);
 
         // Authorized Contact & Category
@@ -721,45 +707,55 @@ export default function SmartCardPreviewModal({
         ctx.font = "700 14px -apple-system, monospace";
         ctx.fillText(`🌐 ${officialWebsite}`, dx + 44, dy + 342);
 
-        // Passport Photo (DP) on Right Side — Full portrait, tall, ID-card style
-        const pW = 190;
-        const pH = 248; // identity section height ≈ banner-to-bottom-bar gap
-        const pX = dx + cardWidth - 32 - pW;
-        const pY = dy + 128; // start just below banner+red-line
+        // --- Circular Vendor DP (True Round Profile Avatar) ---
+        const dpRadius = 115;
+        const dpCenterX = dx + cardWidth - 170;
+        const dpCenterY = dy + 290;
+
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(pX, pY, pW, pH, 16);
+        ctx.arc(dpCenterX, dpCenterY, dpRadius, 0, Math.PI * 2);
         ctx.fillStyle = "#F1F5F9";
         ctx.fill();
         ctx.clip();
+
         if (photoImg) {
-          // Cover entire box, top-aligned so face is always visible
-          const scale = Math.max(pW / photoImg.width, pH / photoImg.height);
+          // Cover entire circular DP, horizontally centered, face aligned to top
+          const scale = Math.max((dpRadius * 2) / photoImg.width, (dpRadius * 2) / photoImg.height);
           const drawW = photoImg.width * scale;
           const drawH = photoImg.height * scale;
-          const offsetX = pX + (pW - drawW) / 2; // horizontally centered
-          const offsetY = pY; // top-aligned: face/head at top
+          const offsetX = dpCenterX - drawW / 2;
+          const offsetY = dpCenterY - dpRadius;
           ctx.drawImage(photoImg, offsetX, offsetY, drawW, drawH);
         } else {
           // Silhouette placeholder
           ctx.fillStyle = "#CBD5E1";
           ctx.beginPath();
-          ctx.arc(pX + pW / 2, pY + 90, 54, 0, Math.PI * 2);
+          ctx.arc(dpCenterX, dpCenterY - 20, 48, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = "#94A3B8";
           ctx.beginPath();
-          ctx.ellipse(pX + pW / 2, pY + 220, 70, 56, 0, 0, Math.PI * 2);
+          ctx.ellipse(dpCenterX, dpCenterY + 70, 68, 50, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = "#64748B";
-          ctx.font = "700 18px -apple-system, sans-serif";
+          ctx.font = "700 16px -apple-system, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText("PHOTO", pX + pW / 2, pY + pH - 14);
+          ctx.fillText("DP", dpCenterX, dpCenterY + dpRadius - 20);
         }
         ctx.restore();
+
+        // Navy Outer Ring
         ctx.strokeStyle = "#0F2C59";
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.roundRect(pX, pY, pW, pH, 16);
+        ctx.arc(dpCenterX, dpCenterY, dpRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crimson Accent Ring around DP
+        ctx.strokeStyle = "rgba(217, 35, 42, 0.4)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(dpCenterX, dpCenterY, dpRadius + 5, 0, Math.PI * 2);
         ctx.stroke();
 
         // Divider
