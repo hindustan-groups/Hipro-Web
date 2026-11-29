@@ -637,4 +637,83 @@ router.get("/gate-passes", async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * GET /api/vendor/portal/tickets
+ * List support tickets raised by the logged-in vendor.
+ */
+router.get("/tickets", async (req: Request, res: Response) => {
+  try {
+    const { application } = (req as any).vendorSession;
+    const tickets = await prisma.empanelmentTicket.findMany({
+      where: { vendorId: application.id },
+      orderBy: { createdAt: "desc" },
+    });
+    return res.json({ success: true, tickets });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * POST /api/vendor/portal/tickets
+ * Raise a support ticket from inside the authenticated vendor portal.
+ */
+router.post("/tickets", async (req: Request, res: Response) => {
+  try {
+    const { application } = (req as any).vendorSession;
+    const { subject, category, priority, message } = req.body || {};
+
+    const trimmedSubject = typeof subject === "string" ? subject.trim() : "";
+    const trimmedMessage = typeof message === "string" ? message.trim() : "";
+    const validCategory =
+      typeof category === "string" && category.trim().length > 0
+        ? category.trim()
+        : "General Support";
+    const validPriority =
+      typeof priority === "string" &&
+      ["LOW", "NORMAL", "HIGH", "URGENT"].includes(priority.trim().toUpperCase())
+        ? priority.trim().toUpperCase()
+        : "NORMAL";
+
+    if (!trimmedSubject || !trimmedMessage) {
+      return res.status(400).json({
+        success: false,
+        error: "Subject and message are required",
+      });
+    }
+
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const ticketNo = `HP-TCK-${randomSuffix}`;
+
+    const ticket = await prisma.empanelmentTicket.create({
+      data: {
+        ticketNo,
+        vendorId: application.id,
+        subject: trimmedSubject,
+        category: validCategory,
+        priority: validPriority,
+        message: trimmedMessage,
+        status: "OPEN",
+      },
+    });
+
+    await logVendorActivity({
+      applicationId: application.id,
+      actorType: "VENDOR",
+      actorName: application.contactName || application.companyName,
+      action: "SUPPORT_TICKET_CREATED",
+      details: `Support ticket ${ticket.ticketNo} created: ${trimmedSubject}`,
+    }).catch(() => null);
+
+    return res.status(201).json({
+      success: true,
+      ticketNo: ticket.ticketNo,
+      ticket,
+      message: "Ticket submitted successfully.",
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 export default router;

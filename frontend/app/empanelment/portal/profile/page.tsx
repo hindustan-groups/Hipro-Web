@@ -54,7 +54,7 @@ async function compressPhoto(file: File): Promise<string> {
 }
 
 export default function VendorProfilePage() {
-  const { vendor, refreshVendor } = useVendorPortal();
+  const { vendor, refreshVendor, t } = useVendorPortal();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
@@ -140,9 +140,12 @@ export default function VendorProfilePage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Enterprise Profile</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("Enterprise Profile", "कंपनी एवं वेंडर प्रोफ़ाइल")}</h1>
         <p className="text-sm text-slate-500 mt-1">
-          Review verified statutory enterprise registration details and maintain updated contact information.
+          {t(
+            "Review verified registration details and keep your photo, contact, and bank info updated.",
+            "अपनी पंजीकृत जानकारी देखें और पासपोर्ट फोटो, पता व बैंक विवरण अपडेट रखें।"
+          )}
         </p>
       </div>
 
@@ -178,23 +181,30 @@ export default function VendorProfilePage() {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  Passport-Size Photo (For PVC Smart Card)
+                  {t("Passport-Size Photo (For PVC Smart Card)", "पासपोर्ट साइज फोटो (PVC स्मार्ट कार्ड के लिए)")}
                 </h2>
                 {!formData.passportPhotoUrl && (
                   <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                    Required for ID Card
+                    {t("Required for ID Card", "ID कार्ड के लिए जरूरी")}
                   </span>
                 )}
               </div>
               <p className="text-xs text-slate-500">
-                Upload a clear front-facing photo. This photo will appear on your official Hindustan Projects PVC ID Card.
+                {t(
+                  "Upload a clear front-facing photo. This photo will appear on your official Hindustan Projects PVC ID Card.",
+                  "सीधे चेहरे की साफ फोटो अपलोड करें। यह फोटो आपके आधिकारिक हिंदुस्तान प्रोजेक्ट्स PVC ID कार्ड पर छपेगी।"
+                )}
               </p>
             </div>
           </div>
 
           <label className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors">
             <Camera className="w-4 h-4" />
-            <span>{formData.passportPhotoUrl ? "Change Photo" : "Upload Photo"}</span>
+            <span>
+              {formData.passportPhotoUrl
+                ? t("Change Photo", "फोटो बदलें")
+                : t("Upload Photo", "फोटो अपलोड करें")}
+            </span>
             <input
               type="file"
               accept="image/*"

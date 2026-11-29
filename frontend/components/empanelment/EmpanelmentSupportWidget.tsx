@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   MessageCircle,
   Phone,
@@ -14,10 +14,32 @@ import {
   ChevronRight,
 } from "lucide-react";
 import Link from "next/link";
+import { DEFAULT_EMPANELMENT_CONTENT } from "@/lib/empanelmentContent";
 
 export default function EmpanelmentSupportWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"menu" | "ticket" | "track">("menu");
+  const [supportPhone, setSupportPhone] = useState(DEFAULT_EMPANELMENT_CONTENT.phone);
+  const [supportWhatsapp, setSupportWhatsapp] = useState(DEFAULT_EMPANELMENT_CONTENT.supportWhatsapp);
+
+  useEffect(() => {
+    fetch("/api/empanelment/content", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.success && json.content) {
+          if (json.content.phone) setSupportPhone(json.content.phone);
+          if (json.content.supportWhatsapp || json.content.phone) {
+            setSupportWhatsapp(json.content.supportWhatsapp || json.content.phone);
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const waDigits = (() => {
+    const d = (supportWhatsapp || "").replace(/\D/g, "");
+    return d.length === 10 ? `91${d}` : d;
+  })();
 
   // Track Quick Search State
   const [quickTrackId, setQuickTrackId] = useState("");
@@ -132,7 +154,7 @@ export default function EmpanelmentSupportWidget() {
 
                 {/* 2. WhatsApp Direct */}
                 <a
-                  href="https://wa.me/919829012345?text=Hello%20Hindustan%20Projects%20Procurement%20Desk,%20I%20need%20assistance%20regarding%20Vendor%20Empanelment."
+                  href={`https://wa.me/${waDigits}?text=${encodeURIComponent("Hello Hindustan Projects Procurement Desk, I need assistance regarding Vendor Empanelment.")}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-between p-3 bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200 rounded-2xl transition-all group"
@@ -155,7 +177,7 @@ export default function EmpanelmentSupportWidget() {
 
                 {/* 3. Call Helpline */}
                 <a
-                  href="tel:+919829012345"
+                  href={`tel:${supportPhone.replace(/\s+/g, "")}`}
                   className="flex items-center justify-between p-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl transition-all group"
                 >
                   <div className="flex items-center gap-3">
@@ -171,7 +193,7 @@ export default function EmpanelmentSupportWidget() {
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-amber-600 font-mono">+91 98290 12345</span>
+                  <span className="text-xs font-bold text-amber-600 font-mono">{supportPhone}</span>
                 </a>
 
                 {/* 4. Raise Support Ticket */}

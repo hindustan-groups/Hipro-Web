@@ -14,9 +14,10 @@ import {
   AlertCircle,
   TrendingUp,
 } from "lucide-react";
-import { vendorFetch } from "../context";
+import { useVendorPortal, vendorFetch } from "../context";
 
 export default function VendorActivityPage() {
+  const { t } = useVendorPortal();
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -72,19 +73,22 @@ export default function VendorActivityPage() {
       {/* Header */}
       <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-7 shadow-xs">
         <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
-          Audit & Activity Timeline
+          {t("Audit & Activity Timeline", "गतिविधि एवं ऑडिट इतिहास")}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Complete immutable record of security logins, tender bids, site passes, and administrative changes.
+          {t(
+            "Complete record of logins, tender bids, document updates, and status changes.",
+            "लॉगिन, टेंडर बोलियां, दस्तावेज़ अपडेट और स्टेटस बदलाव का पूरा रिकॉर्ड।"
+          )}
         </p>
       </div>
 
       {/* Timeline Feed */}
       <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs">
         {loading ? (
-          <div className="p-8 text-center text-xs text-slate-400">Loading timeline events...</div>
+          <div className="p-8 text-center text-xs text-slate-400">{t("Loading timeline events...", "गतिविधियां लोड हो रही हैं...")}</div>
         ) : logs.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400">No activity recorded yet.</div>
+          <div className="p-8 text-center text-xs text-slate-400">{t("No activity recorded yet.", "अभी कोई गतिविधि दर्ज नहीं है।")}</div>
         ) : (
           <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:inset-y-0 before:left-2.5 sm:before:left-3.5 before:w-0.5 before:bg-slate-200">
             {logs.map((log) => (

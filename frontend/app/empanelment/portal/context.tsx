@@ -2,6 +2,8 @@
 
 import React, { createContext, useContext } from "react";
 
+export type PortalLang = "en" | "hi";
+
 export interface VendorPortalUser {
   id: string;
   email: string;
@@ -18,12 +20,17 @@ export interface VendorPortalUser {
     city?: string | null;
     phone: string;
     contactName: string;
+    passportPhotoUrl?: string | null;
+    adminRemarks?: string | null;
   };
 }
 
 export interface VendorPortalContextType {
   vendor: VendorPortalUser | null;
   loading: boolean;
+  lang: PortalLang;
+  setLang: (lang: PortalLang) => void;
+  t: (en: string, hi: string) => string;
   refreshVendor: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -31,6 +38,9 @@ export interface VendorPortalContextType {
 export const VendorPortalContext = createContext<VendorPortalContextType>({
   vendor: null,
   loading: true,
+  lang: "en",
+  setLang: () => {},
+  t: (en) => en,
   refreshVendor: async () => {},
   logout: async () => {},
 });
