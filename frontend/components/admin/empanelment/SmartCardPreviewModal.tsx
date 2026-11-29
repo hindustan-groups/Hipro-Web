@@ -69,11 +69,18 @@ interface CardRenderProps {
 // =========================================================================
 // VECTOR SMART SIM CHIP & NFC CONTACTLESS SYMBOL (Prints Sharp on All Devices)
 // =========================================================================
-function EmvSmartChip({ className = "w-7 h-5 sm:w-8 sm:h-5.5" }: { className?: string }) {
+function EmvSmartChip({
+  className = "",
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
     <svg
       viewBox="0 0 32 24"
       className={`${className} shrink-0 rounded-[3px] overflow-hidden shadow-xs`}
+      style={style}
       xmlns="http://www.w3.org/2000/svg"
     >
       {/* Outer Gold Base */}
@@ -98,11 +105,18 @@ function EmvSmartChip({ className = "w-7 h-5 sm:w-8 sm:h-5.5" }: { className?: s
   );
 }
 
-function ContactlessNfc({ className = "w-3.5 h-3.5" }: { className?: string }) {
+function ContactlessNfc({
+  className = "",
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   return (
     <svg
       viewBox="0 0 16 16"
       className={`${className} shrink-0 text-amber-400`}
+      style={style}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
@@ -137,13 +151,29 @@ function UnifiedCardFront({
       className={`w-full h-full rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between select-none relative ${
         isPrint ? "print-exact-front" : ""
       }`}
-      style={{ aspectRatio: "85.6 / 53.98" }}
+      style={{
+        containerType: "inline-size",
+        aspectRatio: "85.6 / 53.98",
+      }}
     >
       {/* Top Header Banner — Exact match to reference image */}
-      <div className="bg-[#0F2C59] px-2.5 py-1.5 sm:px-3 sm:py-2 border-b-[2.5px] border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <div
+        className="bg-[#0F2C59] flex items-center justify-between text-white shrink-0 relative z-10 border-b border-[#D9232A]"
+        style={{
+          height: "13cqw",
+          padding: "0 2.5cqw",
+          borderBottomWidth: "0.45cqw",
+        }}
+      >
+        <div className="flex items-center min-w-0" style={{ gap: "1.5cqw" }}>
           {/* Official HiPRO Logo in crisp white pill */}
-          <div className="h-5 sm:h-6 px-1.5 py-0.5 rounded-md bg-white border border-slate-200 flex items-center justify-center shadow-xs shrink-0">
+          <div
+            className="rounded-md bg-white border border-slate-200 flex items-center justify-center shadow-xs shrink-0"
+            style={{
+              height: "8.5cqw",
+              padding: "0.8cqw 1.2cqw",
+            }}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/hipro-logo.jpg"
@@ -152,40 +182,61 @@ function UnifiedCardFront({
             />
           </div>
           <div className="min-w-0">
-            <div className="text-[10px] sm:text-[11.5px] font-black tracking-wider leading-none whitespace-nowrap">
+            <div
+              className="font-black tracking-wider leading-none whitespace-nowrap"
+              style={{ fontSize: "2.8cqw" }}
+            >
               HINDUSTAN <span className="text-[#D9232A]">PROJECTS</span>
             </div>
-            <p className="text-[5px] sm:text-[5.5px] tracking-wide text-sky-200 uppercase font-semibold mt-0.5 leading-none whitespace-nowrap">
+            <p
+              className="tracking-wide text-sky-200 uppercase font-semibold leading-none whitespace-nowrap"
+              style={{ fontSize: "1.25cqw", marginTop: "0.35cqw" }}
+            >
               EPC &amp; INFRASTRUCTURE • VERIFIED CREDENTIAL
             </p>
           </div>
         </div>
 
         {/* Gold Smart Chip & Contactless NFC */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <ContactlessNfc className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300" />
-          <EmvSmartChip className="w-6 h-4.5 sm:w-7.5 sm:h-5.5" />
+        <div className="flex items-center shrink-0" style={{ gap: "1.2cqw" }}>
+          <ContactlessNfc className="shrink-0 text-amber-300" style={{ width: "2.6cqw", height: "2.6cqw" }} />
+          <EmvSmartChip className="shrink-0" style={{ width: "7.8cqw", height: "5.6cqw" }} />
         </div>
       </div>
 
       {/* Main Body: 3-Zone Layout Matching Reference Mockup */}
-      <div className="px-2.5 py-1.5 sm:px-3 sm:py-2 flex-1 flex items-stretch justify-between gap-2 sm:gap-2.5 relative z-10 bg-white overflow-hidden">
+      <div
+        className="flex-1 flex items-stretch justify-between relative z-10 bg-white overflow-hidden"
+        style={{ padding: "1.6cqw 2.2cqw", gap: "1.8cqw" }}
+      >
         {/* Subtle Watermark in background */}
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 pointer-events-none flex items-center justify-center select-none opacity-[0.03]">
+        <div
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center select-none opacity-[0.035]"
+          style={{ width: "36cqw", height: "36cqw" }}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/hipro-logo.jpg"
             alt="Watermark"
-            className="w-24 h-auto object-contain mix-blend-multiply"
+            className="w-full h-auto object-contain mix-blend-multiply"
           />
         </div>
 
         {/* ======================================================== */}
         {/* 1. LEFT COLUMN: Passport Photo + Holder Signature Box    */}
         {/* ======================================================== */}
-        <div className="w-[64px] sm:w-[74px] shrink-0 flex flex-col justify-between py-0.5 z-10">
+        <div
+          className="shrink-0 flex flex-col justify-between z-10"
+          style={{ width: "22.5cqw" }}
+        >
           {/* Passport Photo Frame (Standard 3:4 portrait) */}
-          <div className="w-full aspect-[3/4] rounded-lg border-2 border-[#0F2C59] bg-slate-100 overflow-hidden shadow-sm relative">
+          <div
+            className="w-full aspect-[3/4] bg-slate-100 overflow-hidden shadow-sm relative"
+            style={{
+              borderRadius: "1.2cqw",
+              border: "0.35cqw solid #0F2C59",
+            }}
+          >
             {passportPhotoUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -195,11 +246,11 @@ function UnifiedCardFront({
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 gap-0.5">
-                <svg viewBox="0 0 48 56" className="w-8 h-8 sm:w-10 sm:h-10 text-slate-400" fill="currentColor">
+                <svg viewBox="0 0 48 56" className="text-slate-400" style={{ width: "9cqw", height: "9cqw" }} fill="currentColor">
                   <circle cx="24" cy="16" r="11" />
                   <path d="M0 56c0-13.255 10.745-24 24-24s24 10.745 24 24" />
                 </svg>
-                <span className="text-[5px] sm:text-[6px] font-bold text-slate-400 uppercase tracking-wider">
+                <span className="font-bold text-slate-400 uppercase tracking-wider" style={{ fontSize: "1.1cqw" }}>
                   PHOTO
                 </span>
               </div>
@@ -207,11 +258,26 @@ function UnifiedCardFront({
           </div>
 
           {/* Verified Holder Signature Strip (Matches image) */}
-          <div className="w-full mt-0.5 bg-[#F0F4F8] rounded border border-slate-300 py-0.5 px-0.5 text-center shadow-2xs">
-            <span className="block font-serif italic text-[7.5px] sm:text-[9px] font-bold text-[#0F2C59] leading-tight truncate">
+          <div
+            className="w-full bg-[#F0F4F8] text-center shadow-2xs flex flex-col justify-center"
+            style={{
+              marginTop: "0.6cqw",
+              height: "5.8cqw",
+              borderRadius: "0.8cqw",
+              border: "0.15cqw solid #CBD5E1",
+              padding: "0.2cqw 0.5cqw",
+            }}
+          >
+            <span
+              className="block font-serif italic font-bold text-[#0F2C59] leading-tight truncate"
+              style={{ fontSize: "2cqw" }}
+            >
               {contactName}
             </span>
-            <span className="block text-[4px] sm:text-[4.5px] font-mono text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5 whitespace-nowrap">
+            <span
+              className="block font-mono text-slate-500 uppercase font-black tracking-wider leading-none whitespace-nowrap"
+              style={{ fontSize: "0.95cqw", marginTop: "0.2cqw" }}
+            >
               VERIFIED HOLDER
             </span>
           </div>
@@ -220,53 +286,93 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         {/* 2. CENTER COLUMN: Credential Details (5 Rows)            */}
         {/* ======================================================== */}
-        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5 z-10 text-left px-1 sm:px-1.5 overflow-hidden">
-          {/* Row 1: Empanelment No Pill (Compact) */}
-          <div className="bg-[#0F2C59] text-white px-1.5 py-0.5 rounded flex items-center justify-between gap-1 shadow-2xs border border-[#0B2545] whitespace-nowrap">
-            <span className="text-[4.5px] sm:text-[5px] text-sky-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0">
-              EMP NO:
+        <div
+          className="flex-1 min-w-0 flex flex-col justify-between z-10 text-left overflow-hidden"
+          style={{ padding: "0 0.8cqw" }}
+        >
+          {/* Row 1: Empanelment No Pill */}
+          <div
+            className="bg-[#0F2C59] text-white flex items-center justify-between shadow-2xs border border-[#0B2545] whitespace-nowrap"
+            style={{
+              height: "5.5cqw",
+              borderRadius: "0.9cqw",
+              padding: "0 1.6cqw",
+            }}
+          >
+            <span
+              className="text-sky-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0"
+              style={{ fontSize: "1.3cqw" }}
+            >
+              EMPANELMENT NO:
             </span>
-            <span className="text-[7.5px] sm:text-[8.5px] font-mono font-black text-amber-300 tracking-wider whitespace-nowrap shrink-0">
+            <span
+              className="font-mono font-black text-amber-300 tracking-wider whitespace-nowrap shrink-0"
+              style={{ fontSize: "2.3cqw" }}
+            >
               {trackingId}
             </span>
           </div>
 
-          {/* Row 2: Firm / Company Name (Slightly smaller font) */}
-          <div className="mt-0.5 min-w-0">
-            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          {/* Row 2: Firm / Company Name */}
+          <div className="min-w-0">
+            <span
+              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.15cqw" }}
+            >
               FIRM / COMPANY NAME
             </span>
-            <h3 className="text-[8px] sm:text-[9.5px] font-black text-[#0F2C59] leading-tight truncate mt-0.5">
+            <h3
+              className="font-black text-[#0F2C59] leading-tight truncate"
+              style={{ fontSize: "2.3cqw", marginTop: "0.2cqw" }}
+            >
               {companyName}
             </h3>
           </div>
 
-          {/* Row 3: Authorized Person (Slightly smaller font) */}
-          <div className="mt-0.5 min-w-0">
-            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          {/* Row 3: Authorized Person */}
+          <div className="min-w-0">
+            <span
+              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.15cqw" }}
+            >
               AUTHORIZED PERSON / धारक
             </span>
-            <p className="text-[7.5px] sm:text-[8.5px] font-bold text-slate-900 leading-tight truncate mt-0.5">
+            <p
+              className="font-bold text-slate-900 leading-tight truncate"
+              style={{ fontSize: "2.05cqw", marginTop: "0.2cqw" }}
+            >
               {contactName}
             </p>
           </div>
 
-          {/* Row 4: Trade Category (ONLY Category, removed class code) */}
-          <div className="mt-0.5 min-w-0">
-            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          {/* Row 4: Trade Category (ONLY Category, no class code) */}
+          <div className="min-w-0">
+            <span
+              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.15cqw" }}
+            >
               TRADE CATEGORY
             </span>
-            <p className="text-[7px] sm:text-[8.5px] font-extrabold text-[#D9232A] leading-tight truncate mt-0.5">
+            <p
+              className="font-extrabold text-[#D9232A] leading-tight truncate"
+              style={{ fontSize: "2.05cqw", marginTop: "0.2cqw" }}
+            >
               {category}
             </p>
           </div>
 
-          {/* Row 5: Location (Only City & Pincode) */}
-          <div className="mt-0.5 min-w-0">
-            <span className="text-[4px] sm:text-[4.5px] text-slate-400 font-bold uppercase tracking-wider block leading-none">
+          {/* Row 5: Location (Only City & Pin code) */}
+          <div className="min-w-0">
+            <span
+              className="text-slate-400 font-bold uppercase tracking-wider block leading-none"
+              style={{ fontSize: "1.15cqw" }}
+            >
               LOCATION
             </span>
-            <p className="text-[6.5px] sm:text-[7.5px] font-bold text-slate-800 leading-tight truncate mt-0.5">
+            <p
+              className="font-bold text-slate-800 leading-tight truncate"
+              style={{ fontSize: "1.8cqw", marginTop: "0.2cqw" }}
+            >
               📍 {locationDisplay}
             </p>
           </div>
@@ -275,27 +381,44 @@ function UnifiedCardFront({
         {/* ======================================================== */}
         {/* 3. RIGHT COLUMN: Hologram Seal + Live QR Code            */}
         {/* ======================================================== */}
-        <div className="w-[46px] sm:w-[54px] shrink-0 flex flex-col items-center justify-between py-0.5 z-10">
-          {/* Circular Hologram Seal (Compact) */}
-          <div className="w-7.5 h-7.5 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-amber-500 via-[#D9232A] to-[#0F2C59] p-[1.2px] shadow-xs shrink-0">
+        <div
+          className="shrink-0 flex flex-col items-center justify-between z-10"
+          style={{ width: "14.5cqw" }}
+        >
+          {/* Circular Hologram Seal (Matches image) */}
+          <div
+            className="rounded-full bg-gradient-to-tr from-amber-500 via-[#D9232A] to-[#0F2C59] shadow-xs shrink-0 flex items-center justify-center"
+            style={{
+              width: "9.2cqw",
+              height: "9.2cqw",
+              padding: "0.25cqw",
+            }}
+          >
             <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-0.5 leading-none text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-4 sm:w-4.5 h-auto object-contain" />
-              <span className="text-[2.6px] sm:text-[3px] font-black text-[#D9232A] tracking-wider uppercase mt-0.5">
+              <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-[4.8cqw] h-auto object-contain" />
+              <span
+                className="font-black text-[#D9232A] tracking-wider uppercase"
+                style={{ fontSize: "0.8cqw", marginTop: "0.15cqw" }}
+              >
                 VERIFIED
               </span>
             </div>
           </div>
 
-          {/* Verification QR Code (Compact) */}
-          <div className="flex flex-col items-center mt-0.5">
+          {/* Verification QR Code (Matches image) */}
+          <div className="flex flex-col items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrUrl}
               alt="Verification QR"
-              className="w-8.5 h-8.5 sm:w-10 sm:h-10 rounded bg-white p-0.5 shadow-2xs border border-slate-300"
+              className="rounded bg-white p-0.5 shadow-2xs border border-slate-300"
+              style={{ width: "10.5cqw", height: "10.5cqw" }}
             />
-            <span className="text-[3.5px] sm:text-[4px] font-mono text-slate-600 font-extrabold uppercase tracking-wider mt-0.5 whitespace-nowrap">
+            <span
+              className="font-mono text-slate-600 font-extrabold uppercase tracking-wider whitespace-nowrap"
+              style={{ fontSize: "0.95cqw", marginTop: "0.3cqw" }}
+            >
               SCAN TO VERIFY
             </span>
           </div>
@@ -303,14 +426,22 @@ function UnifiedCardFront({
       </div>
 
       {/* Bottom Footer Bar — Matches image exactly, strictly 1 line */}
-      <div className="bg-[#0F2C59] px-2.5 py-1 sm:px-3 sm:py-1.5 border-t-[2px] border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10 text-[5px] sm:text-[6.5px] font-mono whitespace-nowrap overflow-hidden">
-        <div className="flex items-center gap-1 text-slate-200 font-medium whitespace-nowrap shrink-0">
+      <div
+        className="bg-[#0F2C59] border-t border-[#D9232A] flex items-center justify-between text-white shrink-0 relative z-10 font-mono whitespace-nowrap overflow-hidden"
+        style={{
+          height: "6cqw",
+          padding: "0 2.5cqw",
+          borderTopWidth: "0.35cqw",
+          fontSize: "1.3cqw",
+        }}
+      >
+        <div className="flex items-center gap-[0.8cqw] text-slate-200 font-medium whitespace-nowrap shrink-0">
           <span className="text-sky-300">🛡️</span>
           <span>ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS</span>
         </div>
-        <div className="flex items-center gap-1.5 whitespace-nowrap shrink-0">
+        <div className="flex items-center gap-[1cqw] whitespace-nowrap shrink-0">
           <span className="text-slate-500">|</span>
-          <span className="font-bold text-amber-300 flex items-center gap-1">
+          <span className="font-bold text-amber-300 flex items-center gap-[0.5cqw]">
             <span>🌐</span> {officialWebsite}
           </span>
         </div>
@@ -348,77 +479,130 @@ function UnifiedCardBack({
       className={`w-full h-full rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between select-none relative ${
         isPrint ? "print-exact-back" : ""
       }`}
-      style={{ aspectRatio: "85.6 / 53.98" }}
+      style={{
+        containerType: "inline-size",
+        aspectRatio: "85.6 / 53.98",
+      }}
     >
       {/* Top Navy Trim with Red Accent */}
-      <div className="bg-[#0F2C59] h-2 w-full shrink-0 border-b-[2px] border-[#D9232A]" />
+      <div
+        className="bg-[#0F2C59] w-full shrink-0 border-b border-[#D9232A]"
+        style={{ height: "2cqw", borderBottomWidth: "0.4cqw" }}
+      />
 
       {/* HiCo Magnetic Stripe */}
-      <div className="h-6 sm:h-7 bg-[#1E293B] w-full shrink-0 flex items-center px-4 relative">
-        <div className="h-1.5 w-full bg-slate-700/60 rounded-xs" />
+      <div
+        className="bg-[#1E293B] w-full shrink-0 flex items-center relative"
+        style={{ height: "8cqw", padding: "0 3cqw" }}
+      >
+        <div
+          className="w-full bg-slate-700/60 rounded-xs"
+          style={{ height: "1.8cqw" }}
+        />
       </div>
 
       {/* Cardholder Notice & Contact Meta */}
-      <div className="px-3 py-0.5 flex items-center justify-between gap-1.5 text-[5px] sm:text-[6px] text-slate-500 border-b border-slate-100 whitespace-nowrap overflow-hidden">
+      <div
+        className="flex items-center justify-between border-b border-slate-100 whitespace-nowrap overflow-hidden text-slate-500"
+        style={{ padding: "0.6cqw 3cqw", fontSize: "1.2cqw" }}
+      >
         <span className="truncate">Official property of Hindustan Projects. Verify online via QR.</span>
         {vendorMeta && (
-          <span className="font-mono font-bold text-[#0F2C59] shrink-0">
+          <span className="font-mono font-bold text-[#0F2C59] shrink-0 ml-2">
             {vendorMeta}
           </span>
         )}
       </div>
 
-      {/* Authorized Signature Strip & Verified ID Badge */}
-      <div className="px-3 my-auto py-0.5">
-        <div className="flex items-center gap-2">
-          <div className="flex-1 bg-slate-100 rounded border border-slate-300 h-6 sm:h-7 px-2 flex items-center justify-between shadow-inner">
-            <span className="font-serif italic text-[9px] sm:text-[10.5px] font-bold text-[#0F2C59]">
+      {/* Signature, Terms, and Validity */}
+      <div className="my-auto" style={{ padding: "0.5cqw 3cqw" }}>
+        {/* Signature Strip & Verified ID Badge */}
+        <div className="flex items-center" style={{ gap: "2cqw" }}>
+          <div
+            className="flex-1 bg-slate-100 rounded border border-slate-300 flex items-center justify-between shadow-inner"
+            style={{ height: "7.5cqw", padding: "0 2cqw" }}
+          >
+            <span
+              className="font-serif italic font-bold text-[#0F2C59]"
+              style={{ fontSize: "2.6cqw" }}
+            >
               Hindustan Projects
             </span>
-            <span className="text-[4.5px] sm:text-[5.5px] font-mono text-slate-500 uppercase font-bold">
+            <span
+              className="font-mono text-slate-500 uppercase font-bold"
+              style={{ fontSize: "1.1cqw" }}
+            >
               Authorized Signatory
             </span>
           </div>
-          <div className="px-2 py-1 rounded bg-[#0F2C59] text-white border border-[#D9232A] flex flex-col items-center justify-center shrink-0 shadow-2xs">
-            <span className="text-[4.5px] sm:text-[5px] text-sky-200 font-mono font-bold tracking-wider leading-none">
+          <div
+            className="rounded bg-[#0F2C59] text-white border border-[#D9232A] flex flex-col items-center justify-center shrink-0 shadow-2xs"
+            style={{ height: "7.5cqw", padding: "0 2cqw" }}
+          >
+            <span
+              className="text-sky-200 font-mono font-bold tracking-wider leading-none"
+              style={{ fontSize: "1.1cqw" }}
+            >
               VERIFIED ID
             </span>
-            <span className="text-[7.5px] sm:text-[8.5px] font-mono font-black text-amber-300 tracking-wider leading-none mt-0.5">
+            <span
+              className="font-mono font-black text-amber-300 tracking-wider leading-none"
+              style={{ fontSize: "2.1cqw", marginTop: "0.3cqw" }}
+            >
               {trackingId}
             </span>
           </div>
         </div>
 
         {/* Official Terms of Empanelment */}
-        <div className="mt-1 text-[5px] sm:text-[6px] text-slate-600 space-y-0.5 leading-tight">
+        <div
+          className="text-slate-600 leading-tight"
+          style={{ fontSize: "1.2cqw", marginTop: "0.8cqw", display: "flex", flexDirection: "column", gap: "0.3cqw" }}
+        >
           <p>• Valid for Hindustan Projects commercial bidding, civil execution &amp; site entry.</p>
           <p>• Non-transferable. Misuse or unauthorized duplication will lead to immediate de-listing.</p>
           <p>• Scan front QR or visit {officialWebsite} for real-time status verification.</p>
         </div>
 
-        {/* Official Empanelment Validity & Active Status Strip (User requested in red circle) */}
-        <div className="mt-1 px-2 py-0.5 bg-amber-50/90 rounded border border-amber-200 flex items-center justify-between text-[5px] sm:text-[6px] font-mono shrink-0">
-          <div className="flex items-center gap-1 text-slate-700">
+        {/* Official Empanelment Validity & Active Status Strip */}
+        <div
+          className="bg-amber-50/90 rounded border border-amber-200 flex items-center justify-between font-mono shrink-0"
+          style={{
+            marginTop: "0.8cqw",
+            padding: "0.6cqw 2cqw",
+            fontSize: "1.3cqw",
+          }}
+        >
+          <div className="flex items-center text-slate-700" style={{ gap: "0.8cqw" }}>
             <span className="font-bold text-[#0F2C59]">ISSUED:</span>
             <span className="font-semibold text-slate-800">{issueDate}</span>
           </div>
-          <div className="h-2 w-[1px] bg-amber-300" />
-          <div className="flex items-center gap-1 text-slate-700">
+          <div className="w-[1px] bg-amber-300" style={{ height: "2.2cqw" }} />
+          <div className="flex items-center text-slate-700" style={{ gap: "0.8cqw" }}>
             <span className="font-bold text-[#D9232A]">VALID THRU:</span>
             <span className="font-black text-[#D9232A]">{validThru}</span>
           </div>
-          <div className="h-2 w-[1px] bg-amber-300" />
-          <div className="flex items-center gap-0.5 text-emerald-700 font-bold">
+          <div className="w-[1px] bg-amber-300" style={{ height: "2.2cqw" }} />
+          <div className="flex items-center text-emerald-700 font-bold" style={{ gap: "0.5cqw" }}>
             <span>✔</span> ACTIVE
           </div>
         </div>
       </div>
 
       {/* Official HQ Address, Website & Barcode Section */}
-      <div className="px-3 py-1 border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0 gap-2">
+      <div
+        className="border-t border-slate-200 bg-slate-50 flex items-center justify-between shrink-0"
+        style={{ padding: "0.8cqw 3cqw", gap: "2cqw" }}
+      >
         {/* Left: Barcode */}
-        <div className="bg-white rounded px-1.5 py-0.5 w-26 sm:w-32 flex flex-col items-center border border-slate-300 shrink-0">
-          <div className="h-3 w-full flex items-center justify-between overflow-hidden">
+        <div
+          className="bg-white rounded flex flex-col items-center border border-slate-300 shrink-0"
+          style={{ width: "32cqw", padding: "0.4cqw 1cqw" }}
+        >
+          <div
+            className="w-full flex items-center justify-between overflow-hidden"
+            style={{ height: "3.5cqw" }}
+          >
             {Array.from({ length: 32 }).map((_, idx) => (
               <span
                 key={idx}
@@ -430,17 +614,28 @@ function UnifiedCardBack({
               />
             ))}
           </div>
-          <span className="text-[5px] sm:text-[5.5px] font-mono font-bold text-black tracking-widest mt-0.5 leading-none">
+          <span
+            className="font-mono font-bold text-black tracking-widest leading-none"
+            style={{ fontSize: "1.3cqw", marginTop: "0.3cqw" }}
+          >
             *{trackingId}*
           </span>
-          <span className="text-[4px] sm:text-[4.5px] text-slate-500 font-mono leading-none">
+          <span
+            className="text-slate-500 font-mono leading-none"
+            style={{ fontSize: "0.95cqw" }}
+          >
             ISO 7810 ID-1 CR-80
           </span>
         </div>
 
         {/* Right: Company Coordinates */}
-        <div className="text-right text-[4.5px] sm:text-[5.5px] text-slate-600 space-y-0.5 min-w-0 max-w-[200px] sm:max-w-[230px]">
-          <p className="font-black text-[#0F2C59] text-[6.5px] sm:text-[7.5px] leading-tight">HINDUSTAN PROJECTS</p>
+        <div
+          className="text-right text-slate-600 min-w-0"
+          style={{ fontSize: "1.2cqw", display: "flex", flexDirection: "column", gap: "0.2cqw" }}
+        >
+          <p className="font-black text-[#0F2C59] leading-tight" style={{ fontSize: "1.5cqw" }}>
+            HINDUSTAN PROJECTS
+          </p>
           <p className="truncate leading-tight">📍 {officialAddress}</p>
           <p className="font-mono font-bold text-[#D9232A] leading-tight">🌐 {officialWebsite}</p>
           <p className="leading-tight">📞 {officialHelpline} • ✉️ {officialEmail}</p>
@@ -448,7 +643,7 @@ function UnifiedCardBack({
       </div>
 
       {/* Dual Color Edge Ribbon */}
-      <div className="flex h-1.5 w-full shrink-0">
+      <div className="flex w-full shrink-0" style={{ height: "1.5cqw" }}>
         <div className="bg-[#0F2C59] flex-1" />
         <div className="bg-[#D9232A] w-1/3" />
       </div>
@@ -1309,13 +1504,13 @@ export default function SmartCardPreviewModal({
         @media print {
           @page {
             size: A4 portrait;
-            margin: 6mm;
+            margin: 8mm auto;
           }
           html,
           body {
             width: 100% !important;
             height: auto !important;
-            min-height: auto !important;
+            min-height: 0 !important;
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
@@ -1324,14 +1519,12 @@ export default function SmartCardPreviewModal({
           body * {
             visibility: hidden !important;
           }
-          .hipro-modal-overlay,
-          .fixed,
-          [class*="fixed"] {
+          .hipro-modal-overlay {
             position: static !important;
             inset: auto !important;
             width: 100% !important;
             height: auto !important;
-            min-height: auto !important;
+            min-height: 0 !important;
             max-height: none !important;
             overflow: visible !important;
             padding: 0 !important;
@@ -1345,8 +1538,10 @@ export default function SmartCardPreviewModal({
             print-color-adjust: exact !important;
           }
           .hipro-smartcard-print-root {
-            position: static !important;
-            width: 85.6mm !important;
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
             margin: 0 auto !important;
             padding: 0 !important;
             display: block !important;
@@ -1362,6 +1557,9 @@ export default function SmartCardPreviewModal({
           .print-exact-back {
             box-shadow: none !important;
           }
+          .print\:hidden {
+            display: none !important;
+          }
         }
       `}</style>
       {/* ============================================================ */}
@@ -1370,7 +1568,7 @@ export default function SmartCardPreviewModal({
       {/* Fits STRICTLY on 1 Single Page (Zero spillover)              */}
       {/* ============================================================ */}
       <div className="hidden print:block hipro-smartcard-print-root bg-white text-black">
-        <div className="w-[85.6mm] mx-auto text-center space-y-1.5">
+        <div style={{ width: "85.6mm", margin: "0 auto" }} className="text-center space-y-1.5">
           <div className="border-b-2 border-[#0F2C59] pb-1 flex items-center justify-between text-left">
             <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1392,21 +1590,27 @@ export default function SmartCardPreviewModal({
           {/* Exact 85.6mm × 53.98mm Print Cards Stacked Vertically (Guaranteed 1 Single Sheet) */}
           <div className="flex flex-col items-center justify-center gap-1.5 pt-0.5">
             {/* Front Card Print */}
-            <div className="w-[85.6mm] h-[53.98mm] shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative">
+            <div
+              className="shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative overflow-hidden"
+              style={{ width: "85.6mm", height: "53.98mm" }}
+            >
               <UnifiedCardFront {...cardProps} isPrint />
             </div>
 
             {/* Fold / Cut Line Indicator */}
-            <div className="w-full flex items-center justify-center gap-1.5 py-0.5">
+            <div className="w-full flex items-center justify-center gap-1.5 py-1">
               <div className="flex-1 border-t border-dashed border-slate-400" />
-              <span className="text-[6px] font-mono text-slate-500 font-bold uppercase tracking-wider px-1">
+              <span className="text-[6.5px] font-mono text-slate-500 font-bold uppercase tracking-wider px-1">
                 ✂ CUT &amp; FOLD GUIDELINE ✂
               </span>
               <div className="flex-1 border-t border-dashed border-slate-400" />
             </div>
 
             {/* Back Card Print */}
-            <div className="w-[85.6mm] h-[53.98mm] shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative">
+            <div
+              className="shrink-0 border border-dashed border-[#0F2C59] rounded-2xl relative overflow-hidden"
+              style={{ width: "85.6mm", height: "53.98mm" }}
+            >
               <UnifiedCardBack {...cardProps} isPrint />
             </div>
           </div>
@@ -1424,14 +1628,14 @@ export default function SmartCardPreviewModal({
 
       {/* Screen Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity print:hidden"
         onClick={onClose}
       />
 
       {/* ============================================================ */}
       {/* MAIN MODAL CONTAINER                                         */}
       {/* ============================================================ */}
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-xs flex flex-col max-h-[94vh]">
+      <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-xs flex flex-col max-h-[94vh] print:hidden">
         {/* Header */}
         <div className="px-5 sm:px-6 py-3.5 border-b border-slate-100 bg-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
