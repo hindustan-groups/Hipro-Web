@@ -996,6 +996,24 @@ console.log("=================================================================="
   console.log("PASS - Test 35: Admin-to-Vendor notification routes & admin drawer panel verified");
 }
 
+// TEST 36: Admin Category Synchronization & Canonical Seeding Pipeline
+{
+  const serviceContent = fs.readFileSync("backend/src/services/vendorCategoryService.ts", "utf8");
+  assert(serviceContent.includes("seedCanonicalCategories"), "vendorCategoryService must export seedCanonicalCategories");
+
+  const schemaSyncContent = fs.readFileSync("backend/src/lib/ensureEmpanelmentSchema.ts", "utf8");
+  assert(schemaSyncContent.includes("seedCanonicalCategories"), "ensureEmpanelmentSchema must invoke seedCanonicalCategories");
+
+  const routeContent = fs.readFileSync("backend/src/routes/empanelment.ts", "utf8");
+  assert(routeContent.includes("admin/categories/seed"), "empanelment.ts must expose /admin/categories/seed route");
+
+  const studioContent = fs.readFileSync("frontend/app/admin/empanelment/categories/page.tsx", "utf8");
+  assert(studioContent.includes("handleSyncCanonicalCategories"), "Category studio must include handleSyncCanonicalCategories handler");
+  assert(studioContent.includes("Sync 6 Master Trades") || studioContent.includes("Populate All 6"), "Category studio must render sync button");
+
+  console.log("PASS - Test 36: Admin Category Synchronization & Canonical Seeding Pipeline verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 35 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 36 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");

@@ -48,6 +48,7 @@ import {
   resolveTradeCategory,
   resolveSubcategories,
   invalidatePublicCategoryCache,
+  seedCanonicalCategories,
 } from "../services/vendorCategoryService";
 
 const router = Router();
@@ -1724,6 +1725,23 @@ router.get("/admin/categories", async (_req: Request, res: Response) => {
   } catch (err: any) {
     console.error("[ADMIN CATEGORIES ERROR]", err);
     return res.status(500).json({ success: false, error: "Failed to retrieve admin categories" });
+  }
+});
+
+/**
+ * Admin: Seed / Synchronize 6 Canonical Categories & 30 Subcategories
+ * POST /api/empanelment/admin/categories/seed
+ */
+router.post("/admin/categories/seed", async (_req: Request, res: Response) => {
+  try {
+    const result = await seedCanonicalCategories(prisma);
+    return res.json({
+      message: "Successfully synchronized canonical trade categories and subcategories",
+      ...result,
+    });
+  } catch (err: any) {
+    console.error("[ADMIN CATEGORIES SEED ERROR]", err);
+    return res.status(500).json({ success: false, error: err.message || "Failed to seed categories" });
   }
 });
 
