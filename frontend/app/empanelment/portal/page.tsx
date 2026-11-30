@@ -70,6 +70,14 @@ export default function VendorDashboardPage() {
   const isDocsRequested = app?.status === "DOCS_REQUESTED";
   const gatePassEnabled = Boolean(dashboardData?.gatePassEnabled);
 
+  const hasDistinctFirm = Boolean(
+    app?.companyName &&
+    app?.contactName &&
+    app.companyName.trim().toLowerCase() !== app.contactName.trim().toLowerCase() &&
+    app.companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+    app.companyName.trim().toUpperCase() !== "N/A"
+  );
+
   return (
     <div className="space-y-6">
       {/* PWA Install Prompt (shown only in web browser, hidden when already installed) */}
@@ -189,7 +197,9 @@ export default function VendorDashboardPage() {
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight">
-              {app?.companyName || t("Vendor Dashboard", "वेंडर डैशबोर्ड")}
+              {hasDistinctFirm
+                ? app.companyName
+                : (app?.contactName || app?.companyName || t("Vendor Dashboard", "वेंडर डैशबोर्ड"))}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500">
               {t(
@@ -208,6 +218,19 @@ export default function VendorDashboardPage() {
                 <Printer className="w-4 h-4 text-amber-400" />
                 <span>{t("PVC Smart Card", "PVC स्मार्ट कार्ड")}</span>
               </button>
+            )}
+
+            {isApproved && app?.trackingId && (
+              <Link
+                href={`/empanelment/verify-partner?id=${encodeURIComponent(app.trackingId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold flex items-center gap-2 transition-all shadow-2xs"
+              >
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <span>{t("Public QR Mirror", "पब्लिक QR मिरर")}</span>
+                <ExternalLink className="w-3 h-3 text-slate-400" />
+              </Link>
             )}
 
             {gatePassEnabled && (
