@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Phone,
   ShieldCheck,
@@ -41,6 +42,23 @@ const FALLBACK_CATEGORIES = [
   { id: "finishing", name: "Flooring & Finishing", hi: "फ्लोरिंग, टाइल्स एवं फिनिशिंग" },
   { id: "material", name: "Material Supply", hi: "निर्माण सामग्री सप्लाई" },
 ];
+
+const SLUG_TO_CATEGORY: Record<string, string> = {
+  "civil-construction": "Civil Construction",
+  "civil": "Civil Construction",
+  "electrical-mep": "Electrical & MEP",
+  "mep": "Electrical & MEP",
+  "electrical": "Electrical & MEP",
+  "plumbing-sanitation": "Plumbing & Sanitation",
+  "plumbing": "Plumbing & Sanitation",
+  "fabrication-peb": "Fabrication & PEB",
+  "fabrication": "Fabrication & PEB",
+  "flooring-finishing": "Flooring & Finishing",
+  "flooring": "Flooring & Finishing",
+  "finishing": "Flooring & Finishing",
+  "material-supply": "Material Supply",
+  "material": "Material Supply",
+};
 
 const EXPERIENCE_OPTIONS = [
   { value: "Less than 1 Year", en: "Less than 1 Year", hi: "1 साल से कम" },
@@ -293,7 +311,10 @@ async function compressFileToDataUrl(file: File): Promise<string> {
   });
 }
 
-export default function VendorRegistrationWizardPage() {
+function VendorRegistrationWizardContent() {
+  const searchParams = useSearchParams();
+  const urlCategoryParam = searchParams?.get("category") || searchParams?.get("cat") || "";
+
   const [lang, setLang] = useState<Lang>("en");
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
@@ -381,6 +402,31 @@ export default function VendorRegistrationWizardPage() {
     }
     loadCategories();
   }, []);
+
+  // Pre-select category when arriving from a specific trade link (e.g. ?category=fabrication-peb)
+  useEffect(() => {
+    if (!urlCategoryParam) return;
+    const cleanParam = urlCategoryParam.trim().toLowerCase();
+    const mappedName = SLUG_TO_CATEGORY[cleanParam];
+
+    const matched = categories.find((c) => {
+      const cName = c.name.toLowerCase();
+      const cId = c.id.toLowerCase();
+      return (
+        (mappedName && cName === mappedName.toLowerCase()) ||
+        cName === cleanParam ||
+        cId === cleanParam ||
+        cleanParam.includes(cId) ||
+        cName.includes(cleanParam)
+      );
+    });
+
+    if (matched) {
+      setCategory(matched.name);
+    } else if (mappedName) {
+      setCategory(mappedName);
+    }
+  }, [urlCategoryParam, categories]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -1763,5 +1809,19 @@ export default function VendorRegistrationWizardPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function VendorRegistrationWizardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-xs text-slate-400">
+          Loading registration form...
+        </div>
+      }
+    >
+      <VendorRegistrationWizardContent />
+    </Suspense>
   );
 }
