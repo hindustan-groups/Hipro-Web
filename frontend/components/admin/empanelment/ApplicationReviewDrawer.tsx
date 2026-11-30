@@ -151,7 +151,26 @@ export default function ApplicationReviewDrawer({
   const [saving, setSaving] = useState(false);
   const [tier, setTier] = useState("CLASS_C");
   const [category, setCategory] = useState<string>("");
+  const [masterCategories, setMasterCategories] = useState<string[]>(DEFAULT_ADMIN_CATEGORIES);
   const [score, setScore] = useState(85);
+
+  useEffect(() => {
+    async function loadMasterCategories() {
+      try {
+        const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.categories)) {
+            const names = json.categories.map((c: any) => c.name).filter(Boolean);
+            if (names.length > 0) {
+              setMasterCategories(Array.from(new Set([...names, ...DEFAULT_ADMIN_CATEGORIES])));
+            }
+          }
+        }
+      } catch (_e) {}
+    }
+    loadMasterCategories();
+  }, []);
   const [remarks, setRemarks] = useState("");
   const [ceoSigned, setCeoSigned] = useState(false);
   const [error, setError] = useState("");
@@ -1209,10 +1228,10 @@ export default function ApplicationReviewDrawer({
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                     >
                       <option value="">— Select Category (Required to Approve) —</option>
-                      {category && !DEFAULT_ADMIN_CATEGORIES.includes(category) && (
+                      {category && !masterCategories.includes(category) && (
                         <option value={category}>{category} (Applicant Specified)</option>
                       )}
-                      {DEFAULT_ADMIN_CATEGORIES.map((cat) => (
+                      {masterCategories.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>

@@ -32,8 +32,34 @@ function ApplicationsPipelineContent() {
   const [statusFilter, setStatusFilter] = useState(qStatus);
   const [tierFilter, setTierFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [availableCategories, setAvailableCategories] = useState<string[]>([
+    "Civil Construction",
+    "Electrical & MEP",
+    "Plumbing & Sanitation",
+    "Fabrication & PEB",
+    "Flooring & Finishing",
+    "Material Supply",
+  ]);
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadDynamicCategories() {
+      try {
+        const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.categories)) {
+            const names = json.categories.map((c: any) => c.name).filter(Boolean);
+            if (names.length > 0) {
+              setAvailableCategories(names);
+            }
+          }
+        }
+      } catch (_e) {}
+    }
+    loadDynamicCategories();
+  }, []);
 
   useEffect(() => {
     if (qStatus && qStatus !== statusFilter) {
@@ -243,12 +269,11 @@ function ApplicationsPipelineContent() {
             className="bg-slate-50 hover:bg-white rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-500 transition-all cursor-pointer"
           >
             <option value="ALL">All Trade Categories</option>
-            <option value="Civil Construction">Civil Construction</option>
-            <option value="Electrical & MEP">Electrical & MEP</option>
-            <option value="Plumbing & Sanitation">Plumbing & Sanitation</option>
-            <option value="Fabrication & PEB">Fabrication & PEB</option>
-            <option value="Flooring & Finishing">Flooring & Finishing</option>
-            <option value="Material Supply">Material Supply</option>
+            {availableCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
           </select>
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { X, Plus, Briefcase, Calendar, MapPin, IndianRupee, ShieldCheck, Loader2 } from "lucide-react";
 
 interface TenderCreateModalProps {
@@ -12,6 +12,30 @@ interface TenderCreateModalProps {
 export default function TenderCreateModal({ isOpen, onClose, onCreated }: TenderCreateModalProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [categories, setCategories] = useState<string[]>([
+    "Civil Construction",
+    "Electrical & MEP",
+    "Plumbing & Sanitation",
+    "Fabrication & PEB",
+    "Flooring & Finishing",
+    "Material Supply",
+  ]);
+
+  useEffect(() => {
+    async function loadDynamicCategories() {
+      try {
+        const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.categories)) {
+            const names = json.categories.map((c: any) => c.name).filter(Boolean);
+            if (names.length > 0) setCategories(names);
+          }
+        }
+      } catch (_e) {}
+    }
+    loadDynamicCategories();
+  }, []);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -123,12 +147,11 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 className="w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
               >
-                <option value="Civil Construction">Civil Construction</option>
-                <option value="Electrical & MEP">Electrical &amp; MEP</option>
-                <option value="Plumbing & Sanitation">Plumbing &amp; Sanitation</option>
-                <option value="Fabrication & PEB">Fabrication &amp; PEB</option>
-                <option value="Flooring & Finishing">Flooring &amp; Finishing</option>
-                <option value="Material Supply">Material Supply</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
