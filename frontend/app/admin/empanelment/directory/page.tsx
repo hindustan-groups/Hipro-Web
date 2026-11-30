@@ -278,12 +278,25 @@ export default function VerifiedPartnersDirectoryPage() {
                   </span>
                 </div>
 
-                <h3 className="font-bold text-slate-900 text-sm tracking-tight line-clamp-1">
-                  {partner.companyName}
-                </h3>
-                <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                  {partner.contactName} • {partner.category}
-                </p>
+                {(() => {
+                  const hasDistinct = Boolean(
+                    partner.companyName &&
+                    partner.contactName &&
+                    partner.companyName.trim().toLowerCase() !== partner.contactName.trim().toLowerCase() &&
+                    partner.companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+                    partner.companyName.trim().toUpperCase() !== "N/A"
+                  );
+                  return (
+                    <>
+                      <h3 className="font-bold text-slate-900 text-sm tracking-tight line-clamp-1">
+                        {hasDistinct ? partner.companyName : (partner.contactName || partner.companyName)}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 font-medium mt-0.5">
+                        {hasDistinct ? `${partner.contactName} • ` : ""}{partner.category || "Trade Contractor"}
+                      </p>
+                    </>
+                  );
+                })()}
 
                 <div className="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-600">
                   <div className="flex items-center gap-2">

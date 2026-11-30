@@ -165,6 +165,9 @@ function UnifiedCardFront({
   trackingId,
   category,
   locationDisplay,
+  currentTier,
+  issueDate,
+  validThru,
   qrUrl,
   officialWebsite,
   passportPhotoUrl,
@@ -299,7 +302,7 @@ function UnifiedCardFront({
           >
             <span
               className="block font-serif italic font-bold text-[#0A234E] leading-tight truncate"
-              style={{ fontSize: "2.45cqw" }}
+              style={{ fontSize: "2.45cqw", fontFamily: "'Brush Script MT', 'Dancing Script', 'Caveat', Georgia, serif" }}
             >
               {contactName}
             </span>
@@ -330,9 +333,9 @@ function UnifiedCardFront({
           >
             <span
               className="text-slate-200 font-mono font-bold tracking-wider uppercase whitespace-nowrap shrink-0"
-              style={{ fontSize: "1.48cqw" }}
+              style={{ fontSize: "1.45cqw" }}
             >
-              EMP NO:
+              EMPANELMENT NO:
             </span>
             <span
               className="font-mono font-black text-[#FACC15] tracking-wider whitespace-nowrap shrink-0"
@@ -392,35 +395,41 @@ function UnifiedCardFront({
             </div>
           )}
 
-          {/* Row 4: Trade Category (Only Category, no class code) */}
+          {/* Row 4: Trade Category & Tier */}
           <div className="min-w-0">
             <span
               className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.28cqw" }}
+              style={{ fontSize: "1.25cqw" }}
             >
-              TRADE CATEGORY
+              TRADE CATEGORY &amp; TIER
             </span>
             <p
-              className="font-black text-[#D9232A] leading-tight truncate"
-              style={{ fontSize: "2.55cqw", marginTop: "0.22cqw" }}
+              className="font-black leading-tight truncate flex items-center"
+              style={{ fontSize: "2.35cqw", marginTop: "0.22cqw", gap: "0.5cqw" }}
             >
-              {category}
+              <span className="text-[#0A234E] font-extrabold truncate">{category}</span>
+              <span className="text-slate-400 font-normal">•</span>
+              <span className="text-[#D9232A] font-black shrink-0">[{currentTier?.code || "CLASS-C"}]</span>
             </p>
           </div>
 
-          {/* Row 5: Location (City & Pin code with vector red pin) */}
+          {/* Row 5: Validity & Registered Location */}
           <div className="min-w-0">
             <span
               className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.28cqw" }}
+              style={{ fontSize: "1.25cqw" }}
             >
-              REGISTERED LOCATION
+              VALIDITY &amp; REGISTERED LOCATION
             </span>
             <p
               className="font-bold text-slate-900 leading-tight truncate flex items-center"
-              style={{ fontSize: "2.15cqw", marginTop: "0.22cqw", gap: "0.55cqw" }}
+              style={{ fontSize: "2.05cqw", marginTop: "0.22cqw", gap: "0.45cqw" }}
             >
-              <CardPinSvg style={{ width: "2.1cqw", height: "2.1cqw" }} />
+              <span className="font-mono text-slate-800 font-extrabold shrink-0">
+                VALID: {issueDate} - {validThru}
+              </span>
+              <span className="text-slate-400 shrink-0">•</span>
+              <CardPinSvg style={{ width: "2.0cqw", height: "2.0cqw" }} />
               <span className="truncate">{locationDisplay}</span>
             </p>
           </div>
@@ -505,7 +514,7 @@ function UnifiedCardFront({
           style={{ gap: "0.85cqw" }}
         >
           <CardShieldSvg style={{ width: "2.3cqw", height: "2.3cqw" }} />
-          <span>ISO 7810 ID-1 CR-80 • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS</span>
+          <span>ISO 7810 ID-1 CR-80 COMPLIANT • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS</span>
         </div>
         <div
           className="flex items-center whitespace-nowrap shrink-0"
@@ -1034,10 +1043,10 @@ function buildStandalonePrintHtml(
     .sign-name {
       display: block;
       width: 100%;
-      font-family: Georgia, serif;
+      font-family: "Brush Script MT", "Dancing Script", "Caveat", Georgia, serif;
       font-style: italic;
       font-weight: 700;
-      font-size: 2.1mm;
+      font-size: 2.2mm;
       color: #0A234E;
       line-height: 1.1;
       white-space: nowrap;
@@ -1522,7 +1531,7 @@ function buildStandalonePrintHtml(
 
             <div class="center-col">
               <div class="emp-pill">
-                <span class="emp-label">EMP NO:</span>
+                <span class="emp-label">EMPANELMENT NO:</span>
                 <span class="emp-id">${escapeHtml(props.trackingId)}</span>
               </div>
               ${(() => {
@@ -1548,12 +1557,18 @@ function buildStandalonePrintHtml(
                     </div>`;
               })()}
               <div>
-                <span class="field-lbl">TRADE CATEGORY</span>
-                <div class="field-cat">${escapeHtml(props.category)}</div>
+                <span class="field-lbl">TRADE CATEGORY &amp; TIER</span>
+                <div class="field-cat">
+                  <span style="color:#0A234E;font-weight:800;">${escapeHtml(props.category)}</span>
+                  <span style="color:#64748b;margin:0 0.8mm;">•</span>
+                  <span style="color:#D9232A;font-weight:900;">[${escapeHtml(props.currentTier?.code || "CLASS-C")}]</span>
+                </div>
               </div>
               <div>
-                <span class="field-lbl">REGISTERED LOCATION</span>
+                <span class="field-lbl">VALIDITY &amp; REGISTERED LOCATION</span>
                 <div class="field-loc">
+                  <span style="font-family:monospace;font-weight:800;color:#1e293b;margin-right:0.8mm;">VALID: ${escapeHtml(props.issueDate)} - ${escapeHtml(props.validThru)}</span>
+                  <span style="color:#94a3b8;margin-right:0.8mm;">•</span>
                   <svg viewBox="0 0 24 24" style="width:1.8mm;height:1.8mm;flex-shrink:0;" fill="#D9232A" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/></svg>
                   <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(props.locationDisplay)}</span>
                 </div>
@@ -1579,7 +1594,7 @@ function buildStandalonePrintHtml(
           <div class="front-footer">
             <span style="display:flex;align-items:center;gap:0.75mm;">
               <svg viewBox="0 0 24 24" style="width:1.95mm;height:1.95mm;flex-shrink:0;" fill="none" stroke="#FFFFFF" stroke-width="2.2" xmlns="http://www.w3.org/2000/svg"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(255,255,255,0.16)"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>ISO 7810 ID-1 CR-80 • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS</span>
+              <span>ISO 7810 ID-1 CR-80 COMPLIANT • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS</span>
             </span>
             <span style="display:flex;align-items:center;gap:0.6mm;color:#FDE047;font-weight:700;">
               <span style="color:#64748b;margin-right:0.35mm;">|</span>
@@ -2148,7 +2163,7 @@ export default function SmartCardPreviewModal({
         ctx.fillStyle = "#93C5FD";
         ctx.font = "700 15px -apple-system, monospace";
         ctx.letterSpacing = "1.5px";
-        ctx.fillText("EMP NO:", cX + 20, pillY + 35);
+        ctx.fillText("EMPANELMENT NO:", cX + 20, pillY + 35);
 
         ctx.fillStyle = "#FDE68A";
         ctx.font = "900 26px -apple-system, monospace";
@@ -2190,27 +2205,32 @@ export default function SmartCardPreviewModal({
           ctx.font = "800 25px -apple-system, sans-serif";
           ctx.fillText(contactName, cX, r3Y + 30);
 
-          // Row 4: Trade Category (ONLY category, no tier code)
+          // Row 4: Trade Category & Tier
           const r4Y = dy + 380;
           ctx.fillStyle = "#94A3B8";
           ctx.font = "700 13px -apple-system, sans-serif";
           ctx.letterSpacing = "1px";
-          ctx.fillText("TRADE CATEGORY", cX, r4Y);
+          ctx.fillText("TRADE CATEGORY & TIER", cX, r4Y);
 
-          ctx.fillStyle = "#D9232A";
-          ctx.font = "900 25px -apple-system, sans-serif";
+          ctx.fillStyle = "#0A234E";
+          ctx.font = "900 24px -apple-system, sans-serif";
           ctx.fillText(category, cX, r4Y + 30);
+          const catWidth = ctx.measureText(category).width;
+          ctx.fillStyle = "#94A3B8";
+          ctx.fillText(" • ", cX + catWidth, r4Y + 30);
+          ctx.fillStyle = "#D9232A";
+          ctx.fillText(`[${currentTier?.code || "CLASS-C"}]`, cX + catWidth + 24, r4Y + 30);
 
-          // Row 5: Location (Only City & Pincode)
+          // Row 5: Validity & Registered Location
           const r5Y = dy + 456;
           ctx.fillStyle = "#94A3B8";
           ctx.font = "700 13px -apple-system, sans-serif";
           ctx.letterSpacing = "1px";
-          ctx.fillText("REGISTERED LOCATION", cX, r5Y);
+          ctx.fillText("VALIDITY & REGISTERED LOCATION", cX, r5Y);
 
-          ctx.fillStyle = "#1E293B";
-          ctx.font = "700 21px -apple-system, monospace";
-          ctx.fillText(`📍 ${locationDisplay}`, cX, r5Y + 29);
+          ctx.fillStyle = "#0A234E";
+          ctx.font = "700 19px -apple-system, monospace";
+          ctx.fillText(`VALID: ${issueDate} - ${validThru} • 📍 ${locationDisplay}`, cX, r5Y + 28);
         } else {
           // Single Contractor / धारक Row (No duplicate name!)
           const r2Y = dy + 236;
@@ -2224,27 +2244,32 @@ export default function SmartCardPreviewModal({
           const personDisplay = (contactName || companyName).length > 26 ? (contactName || companyName).substring(0, 24) + "..." : (contactName || companyName);
           ctx.fillText(personDisplay, cX, r2Y + 34);
 
-          // Row 3: Trade Category
+          // Row 3: Trade Category & Tier
           const r3Y = dy + 328;
           ctx.fillStyle = "#94A3B8";
           ctx.font = "700 13px -apple-system, sans-serif";
           ctx.letterSpacing = "1px";
-          ctx.fillText("TRADE CATEGORY", cX, r3Y);
+          ctx.fillText("TRADE CATEGORY & TIER", cX, r3Y);
 
-          ctx.fillStyle = "#D9232A";
-          ctx.font = "900 27px -apple-system, sans-serif";
+          ctx.fillStyle = "#0A234E";
+          ctx.font = "900 26px -apple-system, sans-serif";
           ctx.fillText(category, cX, r3Y + 32);
+          const catWidthSingle = ctx.measureText(category).width;
+          ctx.fillStyle = "#94A3B8";
+          ctx.fillText(" • ", cX + catWidthSingle, r3Y + 32);
+          ctx.fillStyle = "#D9232A";
+          ctx.fillText(`[${currentTier?.code || "CLASS-C"}]`, cX + catWidthSingle + 26, r3Y + 32);
 
-          // Row 4: Location
+          // Row 4: Validity & Registered Location
           const r4Y = dy + 420;
           ctx.fillStyle = "#94A3B8";
           ctx.font = "700 13px -apple-system, sans-serif";
           ctx.letterSpacing = "1px";
-          ctx.fillText("REGISTERED LOCATION", cX, r4Y);
+          ctx.fillText("VALIDITY & REGISTERED LOCATION", cX, r4Y);
 
-          ctx.fillStyle = "#1E293B";
-          ctx.font = "700 22px -apple-system, monospace";
-          ctx.fillText(`📍 ${locationDisplay}`, cX, r4Y + 30);
+          ctx.fillStyle = "#0A234E";
+          ctx.font = "700 20px -apple-system, monospace";
+          ctx.fillText(`VALID: ${issueDate} - ${validThru} • 📍 ${locationDisplay}`, cX, r4Y + 30);
         }
 
         // ========================================================
@@ -2319,9 +2344,9 @@ export default function SmartCardPreviewModal({
         ctx.fillRect(dx, footY, cardWidth, 4);
 
         ctx.fillStyle = "#E2E8F0";
-        ctx.font = "600 14.5px -apple-system, monospace";
-        ctx.letterSpacing = "0.8px";
-        ctx.fillText("🛡️ ISO 7810 ID-1 • PROPERTY OF HINDUSTAN PROJECTS", dx + 38, footY + 36);
+        ctx.font = "600 13.5px -apple-system, monospace";
+        ctx.letterSpacing = "0.5px";
+        ctx.fillText("🛡️ ISO 7810 ID-1 CR-80 COMPLIANT • OFFICIAL PROPERTY OF HINDUSTAN PROJECTS", dx + 38, footY + 36);
 
         ctx.fillStyle = "#FDE68A";
         ctx.font = "800 15px -apple-system, monospace";

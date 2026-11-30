@@ -26,6 +26,7 @@ import {
   ChevronDown,
   ChevronUp,
   Loader2,
+  Trash2,
 } from "lucide-react";
 
 const DEFAULT_ADMIN_CATEGORIES = [
@@ -133,6 +134,7 @@ export default function ApplicationReviewDrawer({
   const [inviting, setInviting] = useState(false);
   const [inviteSuccess, setInviteSuccess] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Email & Activity logs
   const [emailLogs, setEmailLogs] = useState<any[]>([]);
@@ -263,6 +265,39 @@ export default function ApplicationReviewDrawer({
       setError(err.message || "Failed to submit update");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteApplication = async () => {
+    if (!application) return;
+    if (
+      !confirm(
+        `Are you sure you want to permanently delete application ${application.trackingId} (${application.companyName || application.contactName})? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setDeleting(true);
+    setError("");
+
+    try {
+      const res = await fetch(`/api/empanelment/admin/applications/${application.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to delete application lead");
+      }
+
+      onClose();
+      onStatusUpdated({ ...application, status: "DELETED" });
+    } catch (err: any) {
+      setError(err.message || "Failed to delete application");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -978,28 +1013,39 @@ export default function ApplicationReviewDrawer({
 
         {/* Footer Actions */}
         <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between gap-3">
-          <button
-            onClick={() => handleUpdate("REJECTED")}
-            disabled={saving}
-            className="px-4 py-2.5 rounded-2xl border border-rose-200/80 bg-rose-50/80 hover:bg-rose-100 text-rose-700 font-semibold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50"
-          >
-            <XCircle className="w-3.5 h-3.5" />
-            <span>Reject</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => handleUpdate("REJECTED")}
+              disabled={saving || deleting}
+              className="px-4 py-2.5 rounded-2xl border border-rose-200/80 bg-rose-50/80 hover:bg-rose-100 text-rose-700 font-semibold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50 cursor-pointer"
+            >
+              <XCircle className="w-3.5 h-3.5" />
+              <span>Reject</span>
+            </button>
+            <button
+              onClick={handleDeleteApplication}
+              disabled={saving || deleting}
+              title="Permanently remove junk or duplicate test lead"
+              className="px-3.5 py-2.5 rounded-2xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{deleting ? "Deleting..." : "Discard"}</span>
+            </button>
+          </div>
 
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleUpdate("DOCS_REQUESTED")}
-              disabled={saving}
-              className="px-4 py-2.5 rounded-2xl border border-purple-200/80 bg-purple-50/80 hover:bg-purple-100 text-purple-800 font-semibold transition-colors text-xs disabled:opacity-50"
+              disabled={saving || deleting}
+              className="px-4 py-2.5 rounded-2xl border border-purple-200/80 bg-purple-50/80 hover:bg-purple-100 text-purple-800 font-semibold transition-colors text-xs disabled:opacity-50 cursor-pointer"
             >
               Request Docs
             </button>
 
             <button
               onClick={() => handleUpdate("APPROVED")}
-              disabled={saving}
-              className="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-xs flex items-center gap-2 transition-all text-xs disabled:opacity-50 active:scale-[0.99]"
+              disabled={saving || deleting}
+              className="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-black text-white font-semibold shadow-xs flex items-center gap-2 transition-all text-xs disabled:opacity-50 active:scale-[0.99] cursor-pointer"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
               <span>{saving ? "Processing..." : "Approve & Empanel"}</span>

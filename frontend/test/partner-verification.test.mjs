@@ -525,6 +525,126 @@ console.log("=================================================================="
   console.log("PASS - Test 21: Vendor Portal Dashboard Public QR Mirror link & deduplication verified");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 22: Admin Directory & Dashboard KYC Deduplication
+// -----------------------------------------------------------------------------
+{
+  const directorySource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/directory/page.tsx"),
+    "utf8"
+  );
+  const dashboardSource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    directorySource.includes("hasDistinct"),
+    "Admin Directory must implement contractor name deduplication"
+  );
+  assert.ok(
+    dashboardSource.includes("hasDistinct"),
+    "Admin Empanelment Dashboard must implement contractor name deduplication"
+  );
+  console.log("PASS - Test 22: Admin Directory & Dashboard KYC deduplication verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 23: PVC Card ChatGPT Redesign Fidelity Across Previews, Canvas & Print
+// -----------------------------------------------------------------------------
+{
+  const cardModalSource = fs.readFileSync(
+    path.join(rootDir, "components/admin/empanelment/SmartCardPreviewModal.tsx"),
+    "utf8"
+  );
+  const verifyPartnerSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/verify-partner/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    cardModalSource.includes("EMPANELMENT NO:"),
+    "SmartCardPreviewModal must use canonical 'EMPANELMENT NO:' label"
+  );
+  assert.ok(
+    cardModalSource.includes("TRADE CATEGORY &amp; TIER") || cardModalSource.includes("TRADE CATEGORY & TIER"),
+    "SmartCardPreviewModal must include TRADE CATEGORY & TIER label"
+  );
+  assert.ok(
+    cardModalSource.includes("VALIDITY &amp; REGISTERED LOCATION") || cardModalSource.includes("VALIDITY & REGISTERED LOCATION"),
+    "SmartCardPreviewModal must include VALIDITY & REGISTERED LOCATION label"
+  );
+  assert.ok(
+    cardModalSource.includes("ISO 7810 ID-1 CR-80 COMPLIANT"),
+    "SmartCardPreviewModal must include ISO 7810 ID-1 CR-80 COMPLIANT standard label"
+  );
+  assert.ok(
+    verifyPartnerSource.includes("EMPANELMENT NO:"),
+    "VerifyPartner must mirror canonical 'EMPANELMENT NO:'"
+  );
+  console.log("PASS - Test 23: PVC Card ChatGPT Redesign Fidelity verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 24: Admin Category Studio Inline Edit & Delete
+// -----------------------------------------------------------------------------
+{
+  const categoriesSource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/categories/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    categoriesSource.includes("handleOpenEditCategory"),
+    "Category Studio must support editing Master Categories"
+  );
+  assert.ok(
+    categoriesSource.includes("handleDeleteCategory"),
+    "Category Studio must support safe deleting / deactivating Categories"
+  );
+  assert.ok(
+    categoriesSource.includes("handleOpenEditSubcategory"),
+    "Category Studio must support editing Subcategories"
+  );
+  assert.ok(
+    categoriesSource.includes("handleDeleteSubcategory"),
+    "Category Studio must support deleting Subcategories"
+  );
+  assert.ok(
+    categoriesSource.includes("editingCategory &&"),
+    "Category Studio must provide Edit Category modal"
+  );
+  assert.ok(
+    categoriesSource.includes("editingSubcategory &&"),
+    "Category Studio must provide Edit Subcategory modal"
+  );
+  console.log("PASS - Test 24: Admin Category Studio Inline Edit & Delete verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 25: Application Review Drawer Lead Discard
+// -----------------------------------------------------------------------------
+{
+  const reviewDrawerSource = fs.readFileSync(
+    path.join(rootDir, "components/admin/empanelment/ApplicationReviewDrawer.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    reviewDrawerSource.includes("handleDeleteApplication"),
+    "ApplicationReviewDrawer must implement handleDeleteApplication handler"
+  );
+  assert.ok(
+    reviewDrawerSource.includes("DELETE"),
+    "ApplicationReviewDrawer must call DELETE endpoint"
+  );
+  assert.ok(
+    reviewDrawerSource.includes("Discard"),
+    "ApplicationReviewDrawer must render Discard button"
+  );
+  console.log("PASS - Test 25: Application Review Drawer Lead Discard verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 21 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 25 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");

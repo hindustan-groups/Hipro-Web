@@ -210,17 +210,30 @@ export default function EmpanelmentAdminDashboard() {
                         {app.companyName.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-slate-900 text-xs truncate">
-                            {app.companyName}
-                          </h4>
-                          <span className="font-mono text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                            {app.trackingId}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5 truncate">
-                          {app.contactName} • {app.category || "General Trade"} • {app.city || "Rajasthan"}
-                        </p>
+                        {(() => {
+                          const hasDistinct = Boolean(
+                            app.companyName &&
+                            app.contactName &&
+                            app.companyName.trim().toLowerCase() !== app.contactName.trim().toLowerCase() &&
+                            app.companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+                            app.companyName.trim().toUpperCase() !== "N/A"
+                          );
+                          return (
+                            <>
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-bold text-slate-900 text-xs truncate">
+                                  {hasDistinct ? app.companyName : (app.contactName || app.companyName)}
+                                </h4>
+                                <span className="font-mono text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                  {app.trackingId}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                                {hasDistinct ? `${app.contactName} • ` : ""}{app.category || "General Trade"} • {app.city || "Rajasthan"}
+                              </p>
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
 

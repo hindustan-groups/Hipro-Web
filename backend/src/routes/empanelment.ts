@@ -47,6 +47,7 @@ import {
   updateAdminSubcategory,
   resolveTradeCategory,
   resolveSubcategories,
+  invalidatePublicCategoryCache,
 } from "../services/vendorCategoryService";
 
 const router = Router();
@@ -1796,6 +1797,130 @@ router.patch("/admin/subcategories/:id", async (req: Request, res: Response) => 
     }
     console.error("[ADMIN UPDATE SUBCATEGORY ERROR]", err);
     return res.status(500).json({ success: false, error: "Failed to update subcategory" });
+  }
+});
+
+/**
+ * Admin: Delete / Deactivate Category
+ * DELETE /api/empanelment/admin/categories/:id
+ */
+router.delete("/admin/categories/:id", async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const cat = await prisma.vendorCategory.findUnique({
+      where: { id },
+      include: {
+        _count: {
+          select: { applications: true, tenders: true, subcategories: true },
+        },
+      },
+    });
+
+    if (!cat) {
+      return res.status(404).json({ success: false, error: "Category not found" });
+    }
+
+    if (cat._count.applications > 0 || cat._count.tenders > 0) {
+      // Soft-deactivate if active records depend on it
+      await prisma.vendorCategory.update({
+        where: { id },
+        data: { isActive: false },
+      });
+      invalidatePublicCategoryCache();
+      return res.json({
+        success: true,
+        deactivated: true,
+        message: `Category "${cat.name}" is assigned to existing records. It has been deactivated.`,
+      });
+    }
+
+    // Hard-delete if safe (no applications or tenders)
+    await prisma.vendorSubcategory.deleteMany({ where: { categoryId: id } });
+    await prisma.vendorCategory.delete({ where: { id } });
+    invalidatePublicCategoryCache();
+
+    return res.json({
+      success: true,
+      message: `Category "${cat.name}" deleted permanently.`,
+    });
+  } catch (err: any) {
+    console.error("[ADMIN DELETE CATEGORY ERROR]", err);
+    return res.status(500).json({ success: false, error: "Failed to delete category" });
+  }
+});
+
+/**
+ * Admin: Delete / Deactivate Subcategory
+ * DELETE /api/empanelment/admin/subcategories/:id
+ */
+router.delete("/admin/subcategories/:id", async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const sub = await prisma.vendorSubcategory.findUnique({
+      where: { id },
+    });
+
+    if (!sub) {
+      return res.status(404).json({ success: false, error: "Subcategory not found" });
+    }
+
+    try {
+      await prisma.vendorSubcategory.delete({ where: { id } });
+    } catch {
+      await prisma.vendorSubcategory.update({
+        where: { id },
+        data: { isActive: false },
+      });
+      invalidatePublicCategoryCache();
+      return res.json({
+        success: true,
+        deactivated: true,
+        message: `Subcategory "${sub.name}" is referenced by applications. It has been deactivated.`,
+      });
+    }
+
+    invalidatePublicCategoryCache();
+    return res.json({
+      success: true,
+      message: `Subcategory "${sub.name}" deleted successfully.`,
+    });
+  } catch (err: any) {
+    console.error("[ADMIN DELETE SUBCATEGORY ERROR]", err);
+    return res.status(500).json({ success: false, error: "Failed to delete subcategory" });
+  }
+});
+
+/**
+ * Admin: Delete Application (Junk / Spam / Rejected Cleanup)
+ * DELETE /api/empanelment/admin/applications/:id
+ */
+router.delete("/admin/applications/:id", async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const app = await prisma.vendorApplication.findUnique({
+      where: { id },
+    });
+
+    if (!app) {
+      return res.status(404).json({ success: false, error: "Application not found" });
+    }
+
+    await prisma.$transaction([
+      prisma.vendorApplicationSubcategory.deleteMany({ where: { applicationId: id } }),
+      prisma.siteGatePass.deleteMany({ where: { vendorId: id } }),
+      prisma.empanelmentTicket.deleteMany({ where: { vendorId: id } }),
+      prisma.vendorBid.deleteMany({ where: { vendorId: id } }),
+      prisma.vendorActivityLog.deleteMany({ where: { applicationId: id } }),
+      prisma.vendorApplication.delete({ where: { id } }),
+    ]);
+
+    return res.json({
+      success: true,
+      message: `Application ${app.trackingId} deleted successfully.`,
+    });
+  } catch (err: any) {
+    console.error("[ADMIN DELETE APPLICATION ERROR]", err);
+    return res.status(500).json({ success: false, error: "Failed to delete application" });
   }
 });
 
