@@ -789,6 +789,7 @@ model VendorApplication {
   workOrders            VendorWorkOrder[]
   invoices              VendorInvoice[]
   tickets               EmpanelmentTicket[]
+  notifications         VendorNotification[]
 
   @@index([status])
   @@index([category])
@@ -977,6 +978,24 @@ model EmpanelmentTicket {
 
   @@index([vendorId])
   @@index([status])
+}
+
+model VendorNotification {
+  id            String            @id @default(cuid())
+  vendorId      String            // → VendorApplication.id
+  type          String            @default("GENERAL") // GENERAL | DOCUMENT_REQUEST | URGENT | INFO
+  title         String
+  message       String            @db.Text
+  isRead        Boolean           @default(false)
+  isDismissed   Boolean           @default(false)
+  sentBy        String?           // Admin name who sent the message
+  createdAt     DateTime          @default(now())
+  readAt        DateTime?
+
+  vendor        VendorApplication @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@index([isRead])
 }
 
 model EmpanelmentContent {

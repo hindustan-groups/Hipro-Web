@@ -781,6 +781,221 @@ console.log("=================================================================="
   console.log("PASS - Test 28: Vendor Portal Pending Document Vault Banner & Modal Popup verified");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 29: Vendor Portal Tenders Scope & BOQ Details Drawer
+// -----------------------------------------------------------------------------
+{
+  const tendersSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/tenders/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    tendersSource.includes("viewingTender"),
+    "Tenders page must implement viewingTender modal state"
+  );
+  assert.ok(
+    tendersSource.includes("View Scope & BOQ") || tendersSource.includes("पूरा विवरण देखें"),
+    "Tenders page must offer dedicated button to view full scope & BOQ"
+  );
+  assert.ok(
+    tendersSource.includes("Full Scope of Work &amp; Technical Parameters") || tendersSource.includes("Full Scope of Work & Technical Parameters"),
+    "Tenders details drawer must render full technical parameters"
+  );
+  assert.ok(
+    tendersSource.includes("EMD Amount"),
+    "Tenders drawer must highlight EMD Amount"
+  );
+  assert.ok(
+    tendersSource.includes("Empanelment Approval in Progress"),
+    "Tenders drawer must guide non-approved vendors on bidding readiness"
+  );
+  console.log("PASS - Test 29: Vendor Portal Tenders Scope & BOQ Details Drawer verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 30: Direct Quotation File Upload in Commercial Bidding
+// -----------------------------------------------------------------------------
+{
+  const tendersSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/tenders/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    tendersSource.includes("handleFileUpload"),
+    "Bidding modal must implement handleFileUpload handler"
+  );
+  assert.ok(
+    tendersSource.includes('accept="image/*,application/pdf"'),
+    "Bidding modal must accept direct image and PDF quotation uploads"
+  );
+  assert.ok(
+    tendersSource.includes("compressFileToDataUrl"),
+    "Bidding modal must compress quotation documents before upload"
+  );
+  assert.ok(
+    tendersSource.includes("toLocaleString(\"en-IN\")"),
+    "Bidding modal must provide live formatted INR currency feedback"
+  );
+  console.log("PASS - Test 30: Direct Quotation File Upload in Commercial Bidding verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 31: Submitted Bids Proposal Viewer & Dynamic Category Normalization
+// -----------------------------------------------------------------------------
+{
+  const tendersSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/tenders/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    tendersSource.includes("viewingBid"),
+    "Tenders page must implement viewingBid proposal viewer state"
+  );
+  assert.ok(
+    tendersSource.includes("View Proposal"),
+    "Submitted bids table must include View Proposal action"
+  );
+  assert.ok(
+    tendersSource.includes("ACCEPTED") && tendersSource.includes("SHORTLISTED") && tendersSource.includes("REJECTED"),
+    "Submitted bids must render distinct multi-tier status badges"
+  );
+  assert.ok(
+    tendersSource.includes("normalizeCategory"),
+    "Tenders page must implement fuzzy canonical category matching"
+  );
+
+  const backendSource = fs.readFileSync(
+    path.join(rootDir, "../backend/src/routes/vendorPortal.ts"),
+    "utf8"
+  );
+  assert.ok(
+    backendSource.includes("doesTenderCategoryMatch"),
+    "Backend vendorPortal router must enforce doesTenderCategoryMatch"
+  );
+  assert.ok(
+    backendSource.includes("[QUOTATION_DOC]:"),
+    "Backend vendorPortal router must store and parse quotation document attachment"
+  );
+  console.log("PASS - Test 31: Submitted Bids Proposal Viewer & Category Normalization verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 32: Admin KYC Pipeline Table Quick Actions & Suspended Status Handling
+// -----------------------------------------------------------------------------
+{
+  const applicationsSource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/applications/page.tsx"),
+    "utf8"
+  );
+  const backendEmpanelmentSource = fs.readFileSync(
+    path.join(rootDir, "../backend/src/routes/empanelment.ts"),
+    "utf8"
+  );
+
+  assert.ok(
+    applicationsSource.includes("handleQuickDelete"),
+    "Admin applications page must implement handleQuickDelete for fast lead removal"
+  );
+  assert.ok(
+    applicationsSource.includes("SUSPENDED"),
+    "Admin applications page must include SUSPENDED in status tabs and status pill styles"
+  );
+  assert.ok(
+    applicationsSource.includes("Trash2"),
+    "Admin applications page must render delete action icon"
+  );
+  assert.ok(
+    backendEmpanelmentSource.includes("subcategories:") && backendEmpanelmentSource.includes("subcategory: true"),
+    "Backend empanelment router must include specialized subcategories in admin applications query"
+  );
+  assert.ok(
+    backendEmpanelmentSource.includes('router.delete("/admin/applications/:id') || backendEmpanelmentSource.includes("/admin/applications/:id"),
+    "Backend empanelment router must support cascade deletion of junk/duplicate application leads"
+  );
+
+  console.log("PASS - Test 32: Admin KYC Pipeline Table Quick Actions & Suspended Status Handling verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 33: Application Review Drawer In-Drawer Lightbox & Contractor Suspension
+// -----------------------------------------------------------------------------
+{
+  const drawerSource = fs.readFileSync(
+    path.join(rootDir, "components/admin/empanelment/ApplicationReviewDrawer.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    drawerSource.includes("previewDoc") && drawerSource.includes("setPreviewDoc"),
+    "ApplicationReviewDrawer must implement in-drawer document preview lightbox state"
+  );
+  assert.ok(
+    drawerSource.includes("handleOpenPreview"),
+    "ApplicationReviewDrawer must provide handleOpenPreview helper for fast doc preview"
+  );
+  assert.ok(
+    drawerSource.includes("isSuspendModalOpen") && drawerSource.includes("handleSuspendContractor"),
+    "ApplicationReviewDrawer must implement contractor account suspension workflow"
+  );
+  assert.ok(
+    drawerSource.includes("Contractor Account Suspended"),
+    "ApplicationReviewDrawer must show high-visibility warning banner when contractor is suspended"
+  );
+  assert.ok(
+    drawerSource.includes("Re-activate"),
+    "ApplicationReviewDrawer must provide 1-click re-activation for suspended contractors"
+  );
+  assert.ok(
+    drawerSource.includes("Specialized Subcategories") || drawerSource.includes("subcategories"),
+    "ApplicationReviewDrawer must render contractor trade category and specialized subcategories"
+  );
+  assert.ok(
+    drawerSource.includes("Statutory Tax & Banking Registry") || drawerSource.includes("Statutory Tax & Bank Registry"),
+    "ApplicationReviewDrawer must render full statutory tax and banking dossier"
+  );
+
+  console.log("PASS - Test 33: Application Review Drawer In-Drawer Lightbox & Contractor Suspension verified");
+}
+
+// TEST 34: VendorNotificationPopup Component
+{
+  const popupPath = "frontend/components/empanelment/VendorNotificationPopup.tsx";
+  const popupContent = fs.readFileSync(popupPath, "utf8");
+  assert(popupContent.includes("vendorFetch"), "VendorNotificationPopup must use vendorFetch");
+  assert(popupContent.includes("dismiss") || popupContent.includes("Dismiss"), "VendorNotificationPopup must handle dismiss");
+  assert(popupContent.includes("DOCUMENT_REQUEST"), "VendorNotificationPopup must handle DOCUMENT_REQUEST type");
+  assert(popupContent.includes("handleDismissAll") || popupContent.includes("Dismiss All"), "VendorNotificationPopup must have dismiss all functionality");
+  assert(popupContent.includes("/dismiss"), "VendorNotificationPopup must call dismiss API");
+
+  // Verify popup is wired into vendor dashboard
+  const dashboardContent = fs.readFileSync("frontend/app/empanelment/portal/page.tsx", "utf8");
+  assert(dashboardContent.includes("VendorNotificationPopup"), "Vendor dashboard must import VendorNotificationPopup");
+
+  console.log("PASS - Test 34: VendorNotificationPopup component & vendor dashboard wiring verified");
+}
+
+// TEST 35: Admin-to-Vendor Notification Routes
+{
+  const empanelmentRoutes = fs.readFileSync("backend/src/routes/empanelment.ts", "utf8");
+  assert(empanelmentRoutes.includes("admin/applications/:id/notify") || empanelmentRoutes.includes("/notify"), "Admin notify route must exist in empanelment.ts");
+  assert(empanelmentRoutes.includes("VendorNotification") || empanelmentRoutes.includes("vendorNotification"), "Admin route must reference VendorNotification model");
+
+  const vendorPortalRoutes = fs.readFileSync("backend/src/routes/vendorPortal.ts", "utf8");
+  assert(vendorPortalRoutes.includes("notifications/:id/dismiss") || vendorPortalRoutes.includes("/dismiss"), "Vendor portal dismiss route must exist");
+  assert(vendorPortalRoutes.includes("notifications/:id/read") || vendorPortalRoutes.includes("/read"), "Vendor portal read route must exist");
+
+  // Verify admin drawer has notifications tab
+  const drawerContent = fs.readFileSync("frontend/components/admin/empanelment/ApplicationReviewDrawer.tsx", "utf8");
+  assert(drawerContent.includes("notifications"), "Admin drawer must have notifications tab");
+  assert(drawerContent.includes("handleSendNotification"), "Admin drawer must have handleSendNotification function");
+  assert(drawerContent.includes("Bell"), "Admin drawer must import Bell icon");
+
+  console.log("PASS - Test 35: Admin-to-Vendor notification routes & admin drawer panel verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 28 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 35 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");

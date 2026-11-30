@@ -11,6 +11,8 @@ import {
   Copy,
   Check,
   CreditCard,
+  Trash2,
+  ShieldAlert,
 } from "lucide-react";
 import EmpanelmentAdminPageHeader from "@/components/admin/empanelment/EmpanelmentAdminPageHeader";
 import ApplicationReviewDrawer, {
@@ -30,8 +32,34 @@ function ApplicationsPipelineContent() {
   const [statusFilter, setStatusFilter] = useState(qStatus);
   const [tierFilter, setTierFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [availableCategories, setAvailableCategories] = useState<string[]>([
+    "Civil Construction",
+    "Electrical & MEP",
+    "Plumbing & Sanitation",
+    "Fabrication & PEB",
+    "Flooring & Finishing",
+    "Material Supply",
+  ]);
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadDynamicCategories() {
+      try {
+        const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (json.success && Array.isArray(json.categories)) {
+            const names = json.categories.map((c: any) => c.name).filter(Boolean);
+            if (names.length > 0) {
+              setAvailableCategories(names);
+            }
+          }
+        }
+      } catch (_e) {}
+    }
+    loadDynamicCategories();
+  }, []);
 
   useEffect(() => {
     if (qStatus && qStatus !== statusFilter) {
@@ -118,6 +146,31 @@ function ApplicationsPipelineContent() {
     );
   };
 
+  const handleQuickDelete = async (app: VendorApplicationDetail, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (
+      !confirm(
+        `Are you sure you want to permanently delete application ${app.trackingId} (${app.companyName || app.contactName})? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/empanelment/admin/applications/${app.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (json.success) {
+        setApplications((prev) => prev.filter((a) => a.id !== app.id));
+      } else {
+        alert(json.error || "Failed to delete application lead");
+      }
+    } catch (_err) {
+      alert("Network error while deleting application");
+    }
+  };
+
   const statusTabs = [
     { label: "All Pipeline", value: "ALL" },
     { label: "OTP Leads (Draft)", value: "DRAFT" },
@@ -126,6 +179,7 @@ function ApplicationsPipelineContent() {
     { label: "Under Review", value: "UNDER_REVIEW" },
     { label: "Docs Pending", value: "DOCS_REQUESTED" },
     { label: "Approved", value: "APPROVED" },
+    { label: "Suspended", value: "SUSPENDED" },
     { label: "Rejected", value: "REJECTED" },
   ];
 
@@ -215,12 +269,11 @@ function ApplicationsPipelineContent() {
             className="bg-slate-50 hover:bg-white rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-500 transition-all cursor-pointer"
           >
             <option value="ALL">All Trade Categories</option>
-            <option value="Civil Construction">Civil Construction</option>
-            <option value="Electrical & MEP">Electrical & MEP</option>
-            <option value="Plumbing & Sanitation">Plumbing & Sanitation</option>
-            <option value="Fabrication & PEB">Fabrication & PEB</option>
-            <option value="Flooring & Finishing">Flooring & Finishing</option>
-            <option value="Material Supply">Material Supply</option>
+            {availableCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -348,6 +401,10 @@ function ApplicationsPipelineContent() {
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                             : app.status === "REJECTED"
                             ? "bg-rose-50 text-rose-700 border border-rose-200"
+                            : app.status === "SUSPENDED"
+                            ? "bg-zinc-100 text-zinc-800 border border-zinc-300 font-bold"
+                            : app.status === "DOCS_REQUESTED"
+                            ? "bg-purple-50 text-purple-700 border border-purple-200"
                             : "bg-amber-50 text-amber-700 border border-amber-200"
                         }`}
                       >
@@ -357,6 +414,10 @@ function ApplicationsPipelineContent() {
                               ? "bg-emerald-500"
                               : app.status === "REJECTED"
                               ? "bg-rose-500"
+                              : app.status === "SUSPENDED"
+                              ? "bg-zinc-700"
+                              : app.status === "DOCS_REQUESTED"
+                              ? "bg-purple-600"
                               : "bg-amber-500"
                           }`}
                         />
@@ -382,6 +443,13 @@ function ApplicationsPipelineContent() {
                         >
                           <Eye className="w-3 h-3 text-slate-500" />
                           <span>Review</span>
+                        </button>
+                        <button
+                          onClick={(e) => handleQuickDelete(app, e)}
+                          title="Permanently Delete Application Lead"
+                          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>

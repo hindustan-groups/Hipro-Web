@@ -23,6 +23,7 @@ import {
 import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "./context";
 import SmartCardPreviewModal from "@/components/admin/empanelment/SmartCardPreviewModal";
 import VendorPwaInstallBanner from "@/components/empanelment/VendorPwaInstallBanner";
+import VendorNotificationPopup from "@/components/empanelment/VendorNotificationPopup";
 
 export default function VendorDashboardPage() {
   const { vendor, t } = useVendorPortal();
@@ -108,6 +109,9 @@ export default function VendorDashboardPage() {
     <div className="space-y-6">
       {/* PWA Install Prompt (shown only in web browser, hidden when already installed) */}
       <VendorPwaInstallBanner />
+
+      {/* Admin-to-Vendor In-Portal Notification Popup */}
+      <VendorNotificationPopup />
 
       {/* Complete KYC Documents / Upload Later Reminder Banner */}
       {!loading && documentsPending && (
