@@ -1245,6 +1245,14 @@ router.get("/admin/applications", async (req: Request, res: Response) => {
     const applications = await prisma.vendorApplication.findMany({
       where,
       orderBy: { submittedAt: "desc" },
+      include: {
+        primaryCategory: true,
+        subcategories: {
+          include: {
+            subcategory: true,
+          },
+        },
+      },
       take: 100,
     });
 
@@ -1264,6 +1272,12 @@ router.get("/admin/applications/:id", async (req: Request, res: Response) => {
     const application = await prisma.vendorApplication.findUnique({
       where: { id },
       include: {
+        primaryCategory: true,
+        subcategories: {
+          include: {
+            subcategory: true,
+          },
+        },
         bids: { include: { tender: true } },
         gatePasses: { take: 10, orderBy: { createdAt: "desc" } },
         workOrders: true,

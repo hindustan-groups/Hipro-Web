@@ -27,6 +27,10 @@ import {
   ChevronUp,
   Loader2,
   Trash2,
+  ShieldAlert,
+  Eye,
+  Download,
+  ZoomIn,
 } from "lucide-react";
 
 const DEFAULT_ADMIN_CATEGORIES = [
@@ -49,14 +53,21 @@ export interface VendorApplicationDetail {
   status: string;
   currentStage: string;
   contactName: string;
+  designation?: string | null;
+  ownerName?: string | null;
+  ownerContact?: string | null;
   phone: string;
   email: string;
   address?: string | null;
   city?: string | null;
+  district?: string | null;
   state?: string | null;
   pincode?: string | null;
   gstin?: string | null;
+  isGstVerified?: boolean;
   pan: string;
+  aadharNo?: string | null;
+  msmeUdyamNo?: string | null;
   phoneVerified?: boolean;
   entityType?: string | null;
   primaryRole?: string | null;
@@ -74,13 +85,37 @@ export interface VendorApplicationDetail {
   teamSize?: string | null;
   turnoverBracket?: string | null;
   annualTurnover?: string | null;
+  turnoverYear1?: string | null;
+  turnoverYear2?: string | null;
+  turnoverYear3?: string | null;
+  largestOrderValue?: string | null;
+  existingEmpanelments?: string | null;
+  signatoryName?: string | null;
   workforceCount?: number | null;
   pastClients?: string | null;
   gstDocUrl?: string | null;
+  gstCertificateUrl?: string | null;
   panDocUrl?: string | null;
+  panCardUrl?: string | null;
   chequeDocUrl?: string | null;
+  bankChequeUrl?: string | null;
   msmeDocUrl?: string | null;
   pastWorkDocUrl?: string | null;
+  workExperienceDocUrl?: string | null;
+  passportPhotoUrl?: string | null;
+  signatureUrl?: string | null;
+  skillsDetails?: string | null;
+  specialization?: string | null;
+  subcategories?: Array<{
+    id: string;
+    subcategoryId: string;
+    subcategory?: {
+      id: string;
+      name: string;
+      nameHindi?: string | null;
+      slug?: string;
+    };
+  }>;
   eligibilityScore?: number | null;
   adminRemarks?: string | null;
   ceoSigned?: boolean;
@@ -135,6 +170,18 @@ export default function ApplicationReviewDrawer({
   const [inviteSuccess, setInviteSuccess] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // In-Drawer Document Previewer Lightbox State
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    url: string;
+    type: "image" | "pdf";
+  } | null>(null);
+
+  // Contractor Account Suspension State
+  const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
+  const [suspendReason, setSuspendReason] = useState("");
+  const [suspending, setSuspending] = useState(false);
 
   // Email & Activity logs
   const [emailLogs, setEmailLogs] = useState<any[]>([]);
@@ -301,6 +348,45 @@ export default function ApplicationReviewDrawer({
     }
   };
 
+  const handleSuspendContractor = async () => {
+    if (!application) return;
+    setSuspending(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/empanelment/admin/applications/${application.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          status: "SUSPENDED",
+          currentStage: "Account Suspended by Administration",
+          adminRemarks: suspendReason.trim()
+            ? `${remarks ? remarks + "\n\n" : ""}[SUSPENSION REASON]: ${suspendReason.trim()}`
+            : remarks,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to suspend contractor");
+      }
+
+      setIsSuspendModalOpen(false);
+      setSuspendReason("");
+      setActionSuccess("Contractor account has been SUSPENDED.");
+      onStatusUpdated(json.application || {
+        ...application,
+        status: "SUSPENDED",
+        currentStage: "Account Suspended by Administration",
+      });
+      loadLogs(application.id);
+    } catch (err: any) {
+      setError(err.message || "Failed to suspend contractor");
+    } finally {
+      setSuspending(false);
+    }
+  };
+
   const handleInviteToPortal = async () => {
     setInviting(true);
     setInviteSuccess("");
@@ -435,42 +521,75 @@ export default function ApplicationReviewDrawer({
     }
   };
 
+  const isPdfDoc = (url?: string | null) => {
+    if (!url) return false;
+    return url.startsWith("data:application/pdf") || url.toLowerCase().includes(".pdf");
+  };
+
+  const handleOpenPreview = (title: string, url?: string | null) => {
+    if (!url) return;
+    setPreviewDoc({
+      title,
+      url,
+      type: isPdfDoc(url) ? "pdf" : "image",
+    });
+  };
+
   const appAny = application as any;
   const docs = [
     {
       label: "Aadhaar Card (Front)",
       url: appAny.aadharFrontUrl,
       required: false,
+      category: "Statutory Identity",
     },
     {
       label: "Aadhaar Card (Back)",
       url: appAny.aadharBackUrl,
       required: false,
-    },
-    {
-      label: "GST Certificate",
-      url: appAny.gstCertificateUrl || application.gstDocUrl,
-      required: true,
+      category: "Statutory Identity",
     },
     {
       label: "PAN Card Document",
       url: appAny.panCardUrl || application.panDocUrl,
-      required: true,
+      required: Boolean(application.pan && application.pan !== "NOT_PROVIDED"),
+      category: "Tax Identification",
+    },
+    {
+      label: "GST Certificate",
+      url: appAny.gstCertificateUrl || application.gstDocUrl,
+      required: Boolean(application.gstin),
+      category: "Business Registration",
     },
     {
       label: "Cancelled Cheque / Bank Passbook",
       url: appAny.bankChequeUrl || application.chequeDocUrl,
-      required: true,
+      required: false,
+      category: "Financial / Banking",
     },
     {
       label: "Work Experience / Past Order Proof",
       url: appAny.workExperienceDocUrl || application.pastWorkDocUrl,
       required: false,
+      category: "Capacity Assessment",
     },
     {
       label: "MSME / Udyam Certificate",
       url: appAny.msmeDocUrl || appAny.msmeCertificateUrl,
       required: false,
+      category: "Enterprise Status",
+    },
+    {
+      label: "Passport-Size Photo (Smart Card)",
+      url: appAny.passportPhotoUrl,
+      required: false,
+      category: "PVC ID Photo",
+    },
+    {
+      label: "Digital Signature / Seal",
+      url: appAny.signatureUrl,
+      required: false,
+      category: "Legal Authorization",
     },
   ];
 
@@ -608,6 +727,8 @@ export default function ApplicationReviewDrawer({
                         ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                         : application.status === "REJECTED"
                         ? "bg-red-100 text-red-800 border border-red-200"
+                        : application.status === "SUSPENDED"
+                        ? "bg-zinc-800 text-white border border-zinc-900"
                         : application.status === "DOCS_REQUESTED"
                         ? "bg-purple-100 text-purple-800 border border-purple-200"
                         : "bg-amber-100 text-amber-800 border border-amber-200"
@@ -627,45 +748,27 @@ export default function ApplicationReviewDrawer({
                 </div>
               </div>
 
-              {/* Mobile OTP & Work Profile (from 5-Step Registration) */}
-              {(appAny.phoneVerified || appAny.experienceYears || appAny.projectScale || appAny.primaryRole) && (
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Mobile Verification</span>
-                    <span className="font-bold text-slate-900">
-                      {appAny.phoneVerified ? "OTP Verified ✓" : "Unverified"}
-                    </span>
+              {/* Suspension Warning Alert */}
+              {application.status === "SUSPENDED" && (
+                <div className="p-4 rounded-2xl bg-zinc-900 text-white border border-zinc-800 flex items-start gap-3 shadow-sm">
+                  <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="flex-1 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-xs uppercase tracking-wider text-amber-400">
+                        Contractor Account Suspended
+                      </p>
+                      <button
+                        onClick={() => handleUpdate("APPROVED")}
+                        disabled={saving}
+                        className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-xs"
+                      >
+                        Re-activate
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-zinc-300">
+                      This contractor is currently suspended. Portal tender bidding and site gate pass generation are blocked.
+                    </p>
                   </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block">Vendor Type</span>
-                    <span className="font-bold text-slate-900">
-                      {appAny.entityType === "INDIVIDUAL_WORKER"
-                        ? "Individual / Only Worker"
-                        : appAny.entityType === "RUN_SMALL_TEAM"
-                        ? "Contractor with Team"
-                        : appAny.entityType === "OWN_BUSINESS"
-                        ? "Business / Registered Firm"
-                        : appAny.entityType || "—"}
-                    </span>
-                  </div>
-                  {appAny.primaryRole && (
-                    <div className="col-span-2">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Custom / Primary Work</span>
-                      <span className="font-bold text-slate-900">{appAny.primaryRole}</span>
-                    </div>
-                  )}
-                  {appAny.experienceYears && (
-                    <div>
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Experience</span>
-                      <span className="font-bold text-slate-900">{appAny.experienceYears}</span>
-                    </div>
-                  )}
-                  {appAny.projectScale && (
-                    <div>
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Project Scale</span>
-                      <span className="font-bold text-slate-900">{appAny.projectScale}</span>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -694,62 +797,208 @@ export default function ApplicationReviewDrawer({
                 </div>
               )}
 
-              {/* Contact & Location Details */}
+              {/* Trade Classification & Specialized Subcategories */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Key Person & Location</span>
+                  <Award className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Trade Category &amp; Specialized Scope</span>
                 </h3>
-                <div className="grid grid-cols-2 gap-3 bg-slate-50/60 p-4 rounded-2xl border border-slate-200/60">
+                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-bold uppercase text-slate-400">Primary Trade:</span>
+                    <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-900 border border-amber-500/30">
+                      {category || application.category || "General Contractor"}
+                    </span>
+                    {application.tier && (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-200 text-slate-800 border border-slate-300">
+                        {application.tier.replace(/^TIER_/, "CLASS_").replace("_", " ")}
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1.5">
+                      Selected Specializations &amp; Subcategories:
+                    </span>
+                    {application.subcategories && application.subcategories.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {application.subcategories.map((sub, idx) => (
+                          <span
+                            key={sub.id || idx}
+                            className="px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-white text-slate-800 border border-slate-200 shadow-2xs flex items-center gap-1.5"
+                          >
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                            <span>{sub.subcategory?.name || sub.subcategoryId}</span>
+                            {sub.subcategory?.nameHindi && (
+                              <span className="text-[9.5px] text-slate-400">({sub.subcategory.nameHindi})</span>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-slate-400 italic text-[11px]">
+                        {appAny.skillsDetails || appAny.specialization || "General Trade execution without subcategory filter."}
+                      </p>
+                    )}
+                  </div>
+
+                  {(appAny.skillsDetails || appAny.specialization || appAny.primaryRole || appAny.teamSize) && (
+                    <div className="pt-2 border-t border-slate-200/60 grid grid-cols-2 gap-2 text-[11px]">
+                      {appAny.primaryRole && (
+                        <div>
+                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Custom Work Role:</span>
+                          <span className="font-semibold text-slate-800">{appAny.primaryRole}</span>
+                        </div>
+                      )}
+                      {appAny.specialization && (
+                        <div>
+                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Specialization:</span>
+                          <span className="font-semibold text-slate-800">{appAny.specialization}</span>
+                        </div>
+                      )}
+                      {appAny.teamSize && (
+                        <div>
+                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Crew / Team Size:</span>
+                          <span className="font-semibold text-slate-800">{appAny.teamSize} personnel</span>
+                        </div>
+                      )}
+                      {appAny.skillsDetails && (
+                        <div className="col-span-2">
+                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Key Machinery &amp; Skills:</span>
+                          <span className="text-slate-700">{appAny.skillsDetails}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Enterprise Profile & Ownership Dossier */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Enterprise Profile &amp; Contact Dossier</span>
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50/70 p-4 rounded-2xl border border-slate-200/70 text-xs">
+                  <div>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Legal Firm / Contractor Name</p>
+                    <p className="font-semibold text-slate-900 mt-0.5">{application.companyName}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Entity Type</p>
+                    <p className="font-semibold text-slate-900 mt-0.5">
+                      {appAny.entityType === "INDIVIDUAL_WORKER"
+                        ? "Individual / Sole Worker"
+                        : appAny.entityType === "RUN_SMALL_TEAM"
+                        ? "Contractor with Team"
+                        : appAny.entityType === "OWN_BUSINESS"
+                        ? "Registered Firm"
+                        : appAny.entityType === "PROPRIETORSHIP"
+                        ? "Proprietorship Firm"
+                        : appAny.entityType === "PARTNERSHIP"
+                        ? "Partnership Firm"
+                        : appAny.entityType === "PRIVATE_LIMITED"
+                        ? "Private Limited Company"
+                        : appAny.entityType || "Proprietorship"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Establishment Year</p>
+                    <p className="font-semibold text-slate-900 mt-0.5">{appAny.establishmentYear || "—"}</p>
+                  </div>
                   <div>
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">Contact Person</p>
-                    <p className="font-semibold text-slate-900 mt-0.5">{application.contactName}</p>
+                    <p className="font-semibold text-slate-900 mt-0.5">
+                      {application.contactName} {appAny.designation ? `(${appAny.designation})` : ""}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Phone Number</p>
-                    <a href={`tel:${application.phone}`} className="font-semibold text-blue-600 hover:underline mt-0.5 block">
-                      {application.phone}
-                    </a>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Mobile Phone</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <a href={`tel:${application.phone}`} className="font-semibold text-blue-600 hover:underline">
+                        {application.phone}
+                      </a>
+                      {appAny.phoneVerified && (
+                        <span className="text-[9.5px] font-mono text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200 font-bold">
+                          OTP ✓
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div>
-                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Email</p>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Official Email</p>
                     <a href={`mailto:${application.email}`} className="font-semibold text-blue-600 hover:underline mt-0.5 block truncate">
                       {application.email}
                     </a>
                   </div>
-                  <div>
-                    <p className="text-slate-400 text-[10px] uppercase font-semibold">City & State</p>
-                    <p className="font-semibold text-slate-900 mt-0.5">
-                      {application.city || "—"}, {application.state || "—"} ({application.pincode || "—"})
-                    </p>
-                  </div>
-                  <div className="col-span-2">
+                  {appAny.ownerName && (
+                    <div>
+                      <p className="text-slate-400 text-[10px] uppercase font-semibold">Proprietor / Owner</p>
+                      <p className="font-semibold text-slate-900 mt-0.5">{appAny.ownerName}</p>
+                    </div>
+                  )}
+                  {appAny.experienceYears && (
+                    <div>
+                      <p className="text-slate-400 text-[10px] uppercase font-semibold">Industry Experience</p>
+                      <p className="font-semibold text-slate-900 mt-0.5">{appAny.experienceYears} Years</p>
+                    </div>
+                  )}
+                  {appAny.projectScale && (
+                    <div>
+                      <p className="text-slate-400 text-[10px] uppercase font-semibold">Project Scale</p>
+                      <p className="font-semibold text-slate-900 mt-0.5">{appAny.projectScale}</p>
+                    </div>
+                  )}
+                  <div className="col-span-2 sm:col-span-3">
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">Registered Office Address</p>
-                    <p className="font-medium text-slate-700 mt-0.5">{application.address || "—"}</p>
+                    <p className="font-medium text-slate-700 mt-0.5">
+                      {application.address || "—"}, {application.city || "—"}{appAny.district ? `, ${appAny.district}` : ""}, {application.state || "—"} ({application.pincode || "—"})
+                    </p>
                   </div>
                 </div>
               </div>
 
-              {/* Tax & Banking Details */}
+              {/* Statutory Tax & Bank Registry */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Tax & Banking Registry</span>
+                  <ShieldCheck className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Statutory Tax &amp; Banking Registry</span>
                 </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50/60 p-4 rounded-2xl border border-slate-200/60">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50/70 p-4 rounded-2xl border border-slate-200/70 text-xs">
                   <div>
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">GSTIN</p>
-                    <p className="font-mono font-bold text-slate-900 mt-0.5">{application.gstin || "NOT PROVIDED"}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="font-mono font-bold text-slate-900">{application.gstin || "NOT PROVIDED"}</span>
+                      {appAny.isGstVerified && (
+                        <span className="text-[9px] font-mono text-emerald-700 bg-emerald-50 px-1 rounded border border-emerald-200 font-bold">
+                          Govt ✓
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">PAN Card</p>
                     <p className="font-mono font-bold text-slate-900 mt-0.5">{application.pan}</p>
                   </div>
                   <div>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Aadhaar ID</p>
+                    <p className="font-mono text-slate-800 mt-0.5">
+                      {appAny.aadharNo ? `•••• •••• ${appAny.aadharNo.slice(-4)}` : "Uploaded Document"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">MSME / Udyam No</p>
+                    <p className="font-mono font-semibold text-slate-900 mt-0.5">{appAny.msmeUdyamNo || "—"}</p>
+                  </div>
+                  <div>
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">Annual Turnover</p>
                     <p className="font-semibold text-slate-900 mt-0.5">
                       {application.turnoverBracket || application.annualTurnover || "—"}
                     </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400 text-[10px] uppercase font-semibold">Largest Single Order</p>
+                    <p className="font-semibold text-slate-900 mt-0.5">{appAny.largestOrderValue || "—"}</p>
                   </div>
                   <div>
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">Bank Name</p>
@@ -770,45 +1019,111 @@ export default function ApplicationReviewDrawer({
                 </div>
               </div>
 
-              {/* Uploaded KYC Documents */}
+              {/* Uploaded KYC Documents with In-Drawer Lightbox & Download */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Uploaded KYC Documents</span>
-                </h3>
-                <div className="space-y-2">
-                  {docs.map((doc, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200/80 hover:border-slate-300 transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${doc.url ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-400"}`}>
-                          <FileText className="w-3.5 h-3.5" />
-                        </div>
-                        <div>
-                          <p className="font-semibold text-slate-800">{doc.label}</p>
-                          <p className="text-[10px] text-slate-400">
-                            {doc.url ? "File attached & verified" : doc.required ? "Pending upload" : "Optional document"}
-                          </p>
-                        </div>
-                      </div>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-amber-600" />
+                    <span>KYC Document Vault &amp; Verification</span>
+                  </h3>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {docs.filter((d) => Boolean(d.url)).length} of {docs.length} Attached
+                  </span>
+                </div>
 
-                      {doc.url ? (
-                        <a
-                          href={doc.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200/80 font-semibold flex items-center gap-1 transition-colors text-[11px]"
-                        >
-                          <span>View File</span>
-                          <ExternalLink className="w-3 h-3 text-slate-400" />
-                        </a>
-                      ) : (
-                        <span className="text-[10px] font-mono text-slate-400 italic">Not Uploaded</span>
-                      )}
-                    </div>
-                  ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {docs.map((doc, idx) => {
+                    const isPdf = isPdfDoc(doc.url);
+                    return (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-2xl bg-white border border-slate-200/90 hover:border-amber-300 transition-all flex flex-col justify-between gap-2.5 shadow-2xs"
+                      >
+                        <div className="flex items-start gap-2.5">
+                          {/* Mini Thumbnail or PDF Icon */}
+                          {doc.url ? (
+                            isPdf ? (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPreview(doc.label, doc.url)}
+                                title="Click to preview PDF"
+                                className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 flex flex-col items-center justify-center font-bold text-[9px] shrink-0 hover:bg-rose-100 transition-colors cursor-pointer"
+                              >
+                                <span>PDF</span>
+                                <Eye className="w-2.5 h-2.5" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPreview(doc.label, doc.url)}
+                                title="Click to view image"
+                                className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shrink-0 hover:opacity-85 transition-opacity cursor-pointer"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={doc.url}
+                                  alt={doc.label}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            )
+                          ) : (
+                            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 flex items-center justify-center shrink-0">
+                              <FileText className="w-4 h-4" />
+                            </div>
+                          )}
+
+                          <div className="flex-1 min-w-0">
+                            <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+                              {doc.category}
+                            </span>
+                            <p className="font-semibold text-slate-900 text-xs truncate" title={doc.label}>
+                              {doc.label}
+                            </p>
+                            <div className="mt-1">
+                              {doc.url ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                                  <Check className="w-2.5 h-2.5" /> Attached &amp; Available
+                                </span>
+                              ) : doc.required ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
+                                  Upload Later (Deferred)
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-medium text-slate-400">
+                                  Optional (Not Provided)
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Document Actions */}
+                        {doc.url && (
+                          <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenPreview(doc.label, doc.url)}
+                              className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold text-[11px] inline-flex items-center gap-1 border border-amber-200/80 transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3 text-amber-700" />
+                              <span>Preview</span>
+                            </button>
+                            <a
+                              href={doc.url}
+                              download={`${application.trackingId}_${doc.label.replace(/\s+/g, "_")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] inline-flex items-center gap-1 border border-slate-200 transition-colors"
+                            >
+                              <Download className="w-3 h-3 text-slate-500" />
+                              <span>Download</span>
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1016,15 +1331,15 @@ export default function ApplicationReviewDrawer({
           <div className="flex items-center gap-2">
             <button
               onClick={() => handleUpdate("REJECTED")}
-              disabled={saving || deleting}
-              className="px-4 py-2.5 rounded-2xl border border-rose-200/80 bg-rose-50/80 hover:bg-rose-100 text-rose-700 font-semibold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50 cursor-pointer"
+              disabled={saving || deleting || suspending}
+              className="px-3.5 py-2.5 rounded-2xl border border-rose-200/80 bg-rose-50/80 hover:bg-rose-100 text-rose-700 font-semibold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50 cursor-pointer"
             >
               <XCircle className="w-3.5 h-3.5" />
               <span>Reject</span>
             </button>
             <button
               onClick={handleDeleteApplication}
-              disabled={saving || deleting}
+              disabled={saving || deleting || suspending}
               title="Permanently remove junk or duplicate test lead"
               className="px-3.5 py-2.5 rounded-2xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50 cursor-pointer"
             >
@@ -1034,22 +1349,48 @@ export default function ApplicationReviewDrawer({
           </div>
 
           <div className="flex items-center gap-2">
+            {application.status === "APPROVED" && (
+              <button
+                onClick={() => setIsSuspendModalOpen(true)}
+                disabled={saving || deleting || suspending}
+                className="px-3.5 py-2.5 rounded-2xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50 cursor-pointer"
+                title="Suspend contractor privileges"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-amber-700" />
+                <span>Suspend</span>
+              </button>
+            )}
+
+            {application.status === "SUSPENDED" && (
+              <button
+                onClick={() => handleUpdate("APPROVED")}
+                disabled={saving || deleting || suspending}
+                className="px-4 py-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold flex items-center gap-1.5 transition-colors text-xs disabled:opacity-50 cursor-pointer"
+                title="Restore contractor to approved empanelment status"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Re-activate</span>
+              </button>
+            )}
+
             <button
               onClick={() => handleUpdate("DOCS_REQUESTED")}
-              disabled={saving || deleting}
+              disabled={saving || deleting || suspending}
               className="px-4 py-2.5 rounded-2xl border border-purple-200/80 bg-purple-50/80 hover:bg-purple-100 text-purple-800 font-semibold transition-colors text-xs disabled:opacity-50 cursor-pointer"
             >
               Request Docs
             </button>
 
-            <button
-              onClick={() => handleUpdate("APPROVED")}
-              disabled={saving || deleting}
-              className="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-black text-white font-semibold shadow-xs flex items-center gap-2 transition-all text-xs disabled:opacity-50 active:scale-[0.99] cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>{saving ? "Processing..." : "Approve & Empanel"}</span>
-            </button>
+            {application.status !== "APPROVED" && (
+              <button
+                onClick={() => handleUpdate("APPROVED")}
+                disabled={saving || deleting || suspending}
+                className="px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-black text-white font-semibold shadow-xs flex items-center gap-2 transition-all text-xs disabled:opacity-50 active:scale-[0.99] cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
+                <span>{saving ? "Processing..." : "Approve & Empanel"}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1225,6 +1566,130 @@ export default function ApplicationReviewDrawer({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* In-Drawer Document Preview Lightbox Modal */}
+      {previewDoc && (
+        <div className="fixed inset-0 z-70 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+            {/* Lightbox Header */}
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-amber-600 shrink-0" />
+                <h3 className="text-sm font-bold text-slate-900 truncate">{previewDoc.title}</h3>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase shrink-0">
+                  {previewDoc.type}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={previewDoc.url}
+                  download={`${application.trackingId}_${previewDoc.title.replace(/\s+/g, "_")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </a>
+                <button
+                  onClick={() => setPreviewDoc(null)}
+                  className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Lightbox Body */}
+            <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-slate-100/60 min-h-[300px]">
+              {previewDoc.type === "pdf" ? (
+                <object
+                  data={previewDoc.url}
+                  type="application/pdf"
+                  className="w-full h-[70vh] rounded-xl shadow-inner border border-slate-200"
+                >
+                  <div className="p-8 text-center space-y-3">
+                    <p className="text-xs text-slate-600">PDF preview could not be rendered inline by the browser.</p>
+                    <a
+                      href={previewDoc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Open / Download PDF</span>
+                    </a>
+                  </div>
+                </object>
+              ) : (
+                <div className="max-h-[72vh] flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewDoc.url}
+                    alt={previewDoc.title}
+                    className="max-h-[70vh] max-w-full object-contain rounded-xl shadow-md border border-slate-200/60"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contractor Suspension Modal */}
+      {isSuspendModalOpen && (
+        <div className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
+          <div className="relative w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Suspend Contractor Account</h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Suspending {application.companyName || application.contactName} ({application.trackingId}) will revoke active tender bidding privileges and site gate pass generation.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                Reason for Suspension / Debarment
+              </label>
+              <textarea
+                rows={3}
+                value={suspendReason}
+                onChange={(e) => setSuspendReason(e.target.value)}
+                placeholder="e.g. Failure to comply with safety norms at Project Site B, or pending investigation..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500/20"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSuspendModalOpen(false);
+                  setSuspendReason("");
+                }}
+                disabled={suspending}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSuspendContractor}
+                disabled={suspending}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
+              >
+                {suspending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ShieldAlert className="w-3.5 h-3.5" />}
+                <span>{suspending ? "Suspending..." : "Confirm Suspension"}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

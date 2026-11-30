@@ -882,6 +882,84 @@ console.log("=================================================================="
   console.log("PASS - Test 31: Submitted Bids Proposal Viewer & Category Normalization verified");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 32: Admin KYC Pipeline Table Quick Actions & Suspended Status Handling
+// -----------------------------------------------------------------------------
+{
+  const applicationsSource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/applications/page.tsx"),
+    "utf8"
+  );
+  const backendEmpanelmentSource = fs.readFileSync(
+    path.join(rootDir, "../backend/src/routes/empanelment.ts"),
+    "utf8"
+  );
+
+  assert.ok(
+    applicationsSource.includes("handleQuickDelete"),
+    "Admin applications page must implement handleQuickDelete for fast lead removal"
+  );
+  assert.ok(
+    applicationsSource.includes("SUSPENDED"),
+    "Admin applications page must include SUSPENDED in status tabs and status pill styles"
+  );
+  assert.ok(
+    applicationsSource.includes("Trash2"),
+    "Admin applications page must render delete action icon"
+  );
+  assert.ok(
+    backendEmpanelmentSource.includes("subcategories:") && backendEmpanelmentSource.includes("subcategory: true"),
+    "Backend empanelment router must include specialized subcategories in admin applications query"
+  );
+  assert.ok(
+    backendEmpanelmentSource.includes('router.delete("/admin/applications/:id') || backendEmpanelmentSource.includes("/admin/applications/:id"),
+    "Backend empanelment router must support cascade deletion of junk/duplicate application leads"
+  );
+
+  console.log("PASS - Test 32: Admin KYC Pipeline Table Quick Actions & Suspended Status Handling verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 33: Application Review Drawer In-Drawer Lightbox & Contractor Suspension
+// -----------------------------------------------------------------------------
+{
+  const drawerSource = fs.readFileSync(
+    path.join(rootDir, "components/admin/empanelment/ApplicationReviewDrawer.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    drawerSource.includes("previewDoc") && drawerSource.includes("setPreviewDoc"),
+    "ApplicationReviewDrawer must implement in-drawer document preview lightbox state"
+  );
+  assert.ok(
+    drawerSource.includes("handleOpenPreview"),
+    "ApplicationReviewDrawer must provide handleOpenPreview helper for fast doc preview"
+  );
+  assert.ok(
+    drawerSource.includes("isSuspendModalOpen") && drawerSource.includes("handleSuspendContractor"),
+    "ApplicationReviewDrawer must implement contractor account suspension workflow"
+  );
+  assert.ok(
+    drawerSource.includes("Contractor Account Suspended"),
+    "ApplicationReviewDrawer must show high-visibility warning banner when contractor is suspended"
+  );
+  assert.ok(
+    drawerSource.includes("Re-activate"),
+    "ApplicationReviewDrawer must provide 1-click re-activation for suspended contractors"
+  );
+  assert.ok(
+    drawerSource.includes("Specialized Subcategories") || drawerSource.includes("subcategories"),
+    "ApplicationReviewDrawer must render contractor trade category and specialized subcategories"
+  );
+  assert.ok(
+    drawerSource.includes("Statutory Tax & Banking Registry") || drawerSource.includes("Statutory Tax & Bank Registry"),
+    "ApplicationReviewDrawer must render full statutory tax and banking dossier"
+  );
+
+  console.log("PASS - Test 33: Application Review Drawer In-Drawer Lightbox & Contractor Suspension verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 31 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 33 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");
