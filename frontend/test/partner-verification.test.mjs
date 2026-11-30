@@ -201,7 +201,6 @@ console.log("=================================================================="
 
   const projectedFields = verifyRouteMatch[1];
   const forbiddenSensitiveKeys = [
-    "contactName",
     "eligibilityScore",
     "isGstVerified",
     "pan",
@@ -212,7 +211,6 @@ console.log("=================================================================="
     "accountNumber",
     "ifscCode",
     "address",
-    "passportPhotoUrl",
     "adminRemarks",
     "turnoverYear1",
     "turnoverYear2",

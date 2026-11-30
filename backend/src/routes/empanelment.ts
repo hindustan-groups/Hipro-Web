@@ -819,11 +819,47 @@ function sanitizePublicCertificateUrl(url?: string | null): string | null {
 }
 
 /**
+ * Validate that a passport photo URL uses a safe protocol (https, http, or data:image/).
+ * Blocks javascript:, vbscript:, data:text/html, and arbitrary unsafe schemes.
+ */
+function sanitizePublicPhotoUrl(url?: string | null): string | null {
+  if (!url || typeof url !== "string") return null;
+  const trimmed = url.trim();
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith("javascript:") ||
+    lower.startsWith("vbscript:") ||
+    lower.startsWith("data:text/html")
+  ) {
+    return null;
+  }
+  if (lower.startsWith("data:image/")) {
+    return trimmed;
+  }
+  if (lower.startsWith("https://") || lower.startsWith("http://")) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return trimmed;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function formatMonthYear(d: Date): string {
+  const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  return `${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/**
  * 3b. Dedicated Public Smart Partner Verification
  * GET /api/empanelment/verify/:trackingId
  *
- * Exposes strictly minimal public contractor authenticity credentials for Smart Card verification.
- * Zero PII, financial details, contact persons, scores, or internal notes exposed.
+ * Exposes official contractor authenticity credentials for Smart Card verification.
+ * Zero sensitive financial data, tax IDs, bank accounts, scores, or internal notes exposed.
  */
 router.get("/verify/:trackingId", async (req: Request, res: Response) => {
   try {
@@ -838,11 +874,14 @@ router.get("/verify/:trackingId", async (req: Request, res: Response) => {
         trackingId: true,
         status: true,
         companyName: true,
+        contactName: true,
         category: true,
         tier: true,
         city: true,
         state: true,
+        pincode: true,
         approvedAt: true,
+        passportPhotoUrl: true,
         digitalCertificateUrl: true,
       },
     });
@@ -855,6 +894,13 @@ router.get("/verify/:trackingId", async (req: Request, res: Response) => {
     }
 
     const safeCertificateUrl = sanitizePublicCertificateUrl(application.digitalCertificateUrl);
+    const safePhotoUrl = sanitizePublicPhotoUrl(application.passportPhotoUrl);
+
+    const approveDate = application.approvedAt ? new Date(application.approvedAt) : new Date();
+    const issueDate = formatMonthYear(approveDate);
+    const expiryDate = new Date(approveDate);
+    expiryDate.setFullYear(expiryDate.getFullYear() + 2);
+    const validThru = formatMonthYear(expiryDate);
 
     return res.json({
       success: true,
@@ -862,11 +908,16 @@ router.get("/verify/:trackingId", async (req: Request, res: Response) => {
         trackingId: application.trackingId,
         status: application.status,
         companyName: application.companyName,
+        contactName: application.contactName,
         category: application.category,
         tier: application.tier,
         city: application.city,
         state: application.state,
+        pincode: application.pincode,
         approvedAt: application.approvedAt,
+        issueDate,
+        validThru,
+        passportPhotoUrl: safePhotoUrl,
         digitalCertificateUrl: safeCertificateUrl,
       },
     });
