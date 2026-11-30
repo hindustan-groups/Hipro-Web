@@ -349,7 +349,7 @@ function VerifyPartnerContent() {
                 {/* Empanelment No Pill */}
                 <div className="inline-flex items-center justify-between gap-3 bg-[#0A234E] text-white px-3 py-1.5 rounded-xl border border-[#071A3C] shadow-2xs">
                   <span className="text-slate-300 font-mono text-[10px] font-bold tracking-wider uppercase">
-                    EMP NO:
+                    EMPANELMENT NO:
                   </span>
                   <span className="font-mono text-xs sm:text-sm font-black text-[#FACC15] tracking-wider">
                     {vendor.trackingId}
@@ -389,18 +389,24 @@ function VerifyPartnerContent() {
 
                 <div>
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                    TRADE CATEGORY
+                    TRADE CATEGORY &amp; TIER
                   </span>
-                  <p className="font-black text-[#D9232A] text-xs sm:text-sm leading-tight truncate">
-                    {vendor.category || "Civil Construction"}
+                  <p className="font-black leading-tight truncate flex items-center gap-1 mt-0.5">
+                    <span className="text-[#0A234E] font-extrabold text-xs sm:text-sm">{vendor.category || "Civil Construction"}</span>
+                    <span className="text-slate-400">•</span>
+                    <span className="text-[#D9232A] font-black text-xs sm:text-sm">[{vendor.tier ? vendor.tier.replace("TIER_", "CLASS-") : "CLASS-C"}]</span>
                   </p>
                 </div>
 
                 <div>
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                    REGISTERED LOCATION
+                    VALIDITY &amp; REGISTERED LOCATION
                   </span>
-                  <p className="font-bold text-slate-900 text-xs leading-tight flex items-center gap-1 truncate">
+                  <p className="font-bold text-slate-900 text-xs leading-tight flex items-center gap-1.5 truncate mt-0.5">
+                    <span className="font-mono text-slate-700 font-extrabold shrink-0">
+                      VALID: {vendor.issueDate || (formattedApprovalDate ? formattedApprovalDate.split(" ").slice(1).join(" ") : "NOV 2026")} - {vendor.validThru || "NOV 2028"}
+                    </span>
+                    <span className="text-slate-400 shrink-0">•</span>
                     <MapPin className="w-3.5 h-3.5 text-[#D9232A] shrink-0" />
                     <span className="truncate">
                       {[vendor.city, vendor.state].filter(Boolean).join(", ") || "Bhilwara, Rajasthan"}
@@ -433,7 +439,7 @@ function VerifyPartnerContent() {
                   <div className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold uppercase">
                     ISO 7810
                   </div>
-                  <span className="block text-[8px] text-slate-500 mt-0.5">CR-80 ID-1</span>
+                  <span className="block text-[8px] text-slate-500 mt-0.5">CR-80 ID-1 COMPLIANT</span>
                 </div>
               </div>
             </div>

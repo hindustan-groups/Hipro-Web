@@ -21,6 +21,8 @@ import {
   Wrench,
   Flame,
   Layers,
+  Edit3,
+  Trash2,
 } from "lucide-react";
 import EmpanelmentAdminPageHeader from "@/components/admin/empanelment/EmpanelmentAdminPageHeader";
 
@@ -65,6 +67,26 @@ export default function CategoryStudioPage() {
   const [submittingSub, setSubmittingSub] = useState(false);
   const [subModalError, setSubModalError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
+
+  // Edit Category Modal
+  const [editingCategory, setEditingCategory] = useState<any | null>(null);
+  const [editCatName, setEditCatName] = useState("");
+  const [editCatHindi, setEditCatHindi] = useState("");
+  const [editCatDesc, setEditCatDesc] = useState("");
+  const [editCatIcon, setEditCatIcon] = useState("boxes");
+  const [editCatSortOrder, setEditCatSortOrder] = useState(0);
+  const [editCatActive, setEditCatActive] = useState(true);
+  const [submittingEditCat, setSubmittingEditCat] = useState(false);
+  const [editCatError, setEditCatError] = useState("");
+
+  // Edit Subcategory Modal
+  const [editingSubcategory, setEditingSubcategory] = useState<any | null>(null);
+  const [editSubName, setEditSubName] = useState("");
+  const [editSubHindi, setEditSubHindi] = useState("");
+  const [editSubDesc, setEditSubDesc] = useState("");
+  const [editSubActive, setEditSubActive] = useState(true);
+  const [submittingEditSub, setSubmittingEditSub] = useState(false);
+  const [editSubError, setEditSubError] = useState("");
 
   const slugify = (text: string) =>
     text
@@ -203,6 +225,158 @@ export default function CategoryStudioPage() {
       setSubModalError(err.message || "Failed to add subcategory");
     } finally {
       setSubmittingSub(false);
+    }
+  };
+
+  const handleOpenEditCategory = (cat: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingCategory(cat);
+    setEditCatName(cat.name || "");
+    setEditCatHindi(cat.nameHindi || "");
+    setEditCatDesc(cat.description || "");
+    setEditCatIcon(cat.icon || "boxes");
+    setEditCatSortOrder(cat.sortOrder ?? 0);
+    setEditCatActive(cat.isActive !== false);
+    setEditCatError("");
+  };
+
+  const handleSaveEditCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCategory) return;
+    if (!editCatName.trim()) {
+      setEditCatError("Category Name is required.");
+      return;
+    }
+
+    setSubmittingEditCat(true);
+    setEditCatError("");
+
+    try {
+      const res = await fetch(`/api/empanelment/admin/categories/${editingCategory.id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editCatName.trim(),
+          nameHindi: editCatHindi.trim() || undefined,
+          description: editCatDesc.trim() || undefined,
+          icon: editCatIcon,
+          sortOrder: parseInt(String(editCatSortOrder), 10) || 0,
+          isActive: editCatActive,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to update category");
+      }
+
+      setEditingCategory(null);
+      setActionSuccess(`Category "${editCatName.trim()}" updated successfully.`);
+      fetchCategories();
+      setTimeout(() => setActionSuccess(""), 4000);
+    } catch (err: any) {
+      setEditCatError(err.message || "Failed to update category");
+    } finally {
+      setSubmittingEditCat(false);
+    }
+  };
+
+  const handleDeleteCategory = async (cat: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm(`Are you sure you want to delete category "${cat.name}"? If active records depend on it, it will be safely deactivated.`)) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/empanelment/admin/categories/${cat.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to delete category");
+      }
+      setActionSuccess(json.message || `Category "${cat.name}" deleted.`);
+      fetchCategories();
+      setTimeout(() => setActionSuccess(""), 4000);
+    } catch (err: any) {
+      setError(err.message || "Failed to delete category");
+      setTimeout(() => setError(""), 4000);
+    }
+  };
+
+  const handleOpenEditSubcategory = (sub: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingSubcategory(sub);
+    setEditSubName(sub.name || "");
+    setEditSubHindi(sub.nameHindi || "");
+    setEditSubDesc(sub.description || "");
+    setEditSubActive(sub.isActive !== false);
+    setEditSubError("");
+  };
+
+  const handleSaveEditSubcategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSubcategory) return;
+    if (!editSubName.trim()) {
+      setEditSubError("Subcategory Name is required.");
+      return;
+    }
+
+    setSubmittingEditSub(true);
+    setEditSubError("");
+
+    try {
+      const res = await fetch(`/api/empanelment/admin/subcategories/${editingSubcategory.id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editSubName.trim(),
+          nameHindi: editSubHindi.trim() || undefined,
+          description: editSubDesc.trim() || undefined,
+          isActive: editSubActive,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to update subcategory");
+      }
+
+      setEditingSubcategory(null);
+      setActionSuccess(`Subcategory "${editSubName.trim()}" updated successfully.`);
+      fetchCategories();
+      setTimeout(() => setActionSuccess(""), 4000);
+    } catch (err: any) {
+      setEditSubError(err.message || "Failed to update subcategory");
+    } finally {
+      setSubmittingEditSub(false);
+    }
+  };
+
+  const handleDeleteSubcategory = async (sub: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm(`Are you sure you want to delete subcategory "${sub.name}"?`)) {
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/empanelment/admin/subcategories/${sub.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to delete subcategory");
+      }
+      setActionSuccess(json.message || `Subcategory "${sub.name}" deleted.`);
+      fetchCategories();
+      setTimeout(() => setActionSuccess(""), 4000);
+    } catch (err: any) {
+      setError(err.message || "Failed to delete subcategory");
+      setTimeout(() => setError(""), 4000);
     }
   };
 
@@ -360,6 +534,22 @@ export default function CategoryStudioPage() {
                       <Plus className="w-3.5 h-3.5 text-amber-400" />
                       <span>Add Sub</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenEditCategory(cat, e)}
+                      title="Edit Category"
+                      className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteCategory(cat, e)}
+                      title="Delete / Deactivate Category"
+                      className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/60 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                     {isExpanded ? (
                       <ChevronDown className="w-4 h-4 text-slate-400" />
                     ) : (
@@ -398,9 +588,27 @@ export default function CategoryStudioPage() {
                                   </p>
                                 )}
                               </div>
-                              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-100 text-slate-500 border border-slate-200">
-                                {sub.slug}
-                              </span>
+                              <div className="flex items-center gap-1">
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-100 text-slate-500 border border-slate-200">
+                                  {sub.slug}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleOpenEditSubcategory(sub, e)}
+                                  title="Edit Subcategory"
+                                  className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                                >
+                                  <Edit3 className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleDeleteSubcategory(sub, e)}
+                                  title="Delete Subcategory"
+                                  className="p-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/50 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
                             </div>
                             {sub.description && (
                               <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
@@ -654,6 +862,250 @@ export default function CategoryStudioPage() {
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-semibold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   {submittingSub ? "Saving..." : "Add Subcategory"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Master Category Modal */}
+      {editingCategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            onClick={() => setEditingCategory(null)}
+          />
+
+          <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="font-mono text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                  Update Classification
+                </span>
+                <h3 className="font-bold text-slate-900 text-base mt-1">Edit Category: {editingCategory.name}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingCategory(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editCatError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>{editCatError}</div>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEditCategory} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Category Name (English) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editCatName}
+                  onChange={(e) => setEditCatName(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Hindi Translation (वैकल्पिक)
+                </label>
+                <input
+                  type="text"
+                  value={editCatHindi}
+                  onChange={(e) => setEditCatHindi(e.target.value)}
+                  placeholder="e.g. सिविल निर्माण"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Visual Category Icon
+                </label>
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {ICON_OPTIONS.map(({ id, label, Icon }) => {
+                    const isSelected = editCatIcon === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setEditCatIcon(id)}
+                        className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-1 transition-all text-center cursor-pointer ${
+                          isSelected
+                            ? "bg-amber-50 border-amber-400 text-amber-900 shadow-2xs font-bold"
+                            : "bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50 hover:border-slate-300"
+                        }`}
+                        title={label}
+                      >
+                        <Icon className={`w-4 h-4 ${isSelected ? "text-amber-600" : "text-slate-500"}`} />
+                        <span className="text-[10px] truncate max-w-full leading-tight">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Scope &amp; Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={editCatDesc}
+                  onChange={(e) => setEditCatDesc(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Sort Order
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editCatSortOrder}
+                    onChange={(e) => setEditCatSortOrder(parseInt(e.target.value, 10) || 0)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                  />
+                </div>
+                <div className="pt-4">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editCatActive}
+                      onChange={(e) => setEditCatActive(e.target.checked)}
+                      className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300"
+                    />
+                    <span className="text-xs font-semibold text-slate-800">Active Trade Category</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingCategory(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingEditCat}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                >
+                  {submittingEditCat ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Subcategory Modal */}
+      {editingSubcategory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={() => setEditingSubcategory(null)} />
+
+          <div className="relative z-10 w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-4">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="font-mono text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                  Update Scope
+                </span>
+                <h3 className="font-bold text-slate-900 text-base mt-1">Edit Subcategory</h3>
+              </div>
+              <button
+                onClick={() => setEditingSubcategory(null)}
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {editSubError && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>{editSubError}</div>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveEditSubcategory} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Subcategory Name (English) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editSubName}
+                  onChange={(e) => setEditSubName(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Hindi Translation (वैकल्पिक)
+                </label>
+                <input
+                  type="text"
+                  value={editSubHindi}
+                  onChange={(e) => setEditSubHindi(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Trade Scope / Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={editSubDesc}
+                  onChange={(e) => setEditSubDesc(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editSubActive}
+                    onChange={(e) => setEditSubActive(e.target.checked)}
+                    className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300"
+                  />
+                  <span className="text-xs font-semibold text-slate-800">Active Scope</span>
+                </label>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingSubcategory(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingEditSub}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-semibold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                >
+                  {submittingEditSub ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>

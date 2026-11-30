@@ -108,6 +108,11 @@ function ApplicationsPipelineContent() {
   };
 
   const handleStatusUpdated = (updated: VendorApplicationDetail) => {
+    if (updated.status === "DELETED") {
+      setApplications((prev) => prev.filter((a) => a.id !== updated.id));
+      setSelectedApplication(null);
+      return;
+    }
     setApplications((prev) =>
       prev.map((a) => (a.id === updated.id ? { ...a, ...updated } : a))
     );
