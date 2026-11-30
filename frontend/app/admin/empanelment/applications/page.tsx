@@ -19,6 +19,7 @@ import ApplicationReviewDrawer, {
   VendorApplicationDetail,
 } from "@/components/admin/empanelment/ApplicationReviewDrawer";
 import SmartCardPreviewModal from "@/components/admin/empanelment/SmartCardPreviewModal";
+import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 
 function ApplicationsPipelineContent() {
   const [applications, setApplications] = useState<VendorApplicationDetail[]>([]);
@@ -72,6 +73,9 @@ function ApplicationsPipelineContent() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [smartCardVendor, setSmartCardVendor] = useState<any>(null);
   const [isSmartCardOpen, setIsSmartCardOpen] = useState(false);
+  const [deletingApp, setDeletingApp] = useState<VendorApplicationDetail | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const fetchApplications = async () => {
     setLoading(true);
@@ -146,28 +150,32 @@ function ApplicationsPipelineContent() {
     );
   };
 
-  const handleQuickDelete = async (app: VendorApplicationDetail, e: React.MouseEvent) => {
+  const handleQuickDelete = (app: VendorApplicationDetail, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (
-      !confirm(
-        `Are you sure you want to permanently delete application ${app.trackingId} (${app.companyName || app.contactName})? This action cannot be undone.`
-      )
-    ) {
-      return;
-    }
+    setDeletingApp(app);
+    setDeleteError("");
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingApp) return;
+    setIsDeleting(true);
+    setDeleteError("");
     try {
-      const res = await fetch(`/api/empanelment/admin/applications/${app.id}`, {
+      const res = await fetch(`/api/empanelment/admin/applications/${deletingApp.id}`, {
         method: "DELETE",
         credentials: "include",
       });
       const json = await res.json();
       if (json.success) {
-        setApplications((prev) => prev.filter((a) => a.id !== app.id));
+        setApplications((prev) => prev.filter((a) => a.id !== deletingApp.id));
+        setDeletingApp(null);
       } else {
-        alert(json.error || "Failed to delete application lead");
+        setDeleteError(json.error || "Failed to delete application lead");
       }
     } catch (_err) {
-      alert("Network error while deleting application");
+      setDeleteError("Network error while deleting application");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -474,6 +482,34 @@ function ApplicationsPipelineContent() {
         vendor={smartCardVendor}
         isOpen={isSmartCardOpen}
         onClose={() => setIsSmartCardOpen(false)}
+      />
+
+      {/* Modern High-End Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={Boolean(deletingApp)}
+        title="Permanently Delete Application?"
+        description="Are you sure you want to permanently delete this application lead? This action cannot be undone and will purge all applicant records and documents."
+        itemName={deletingApp ? `${deletingApp.trackingId} — ${deletingApp.companyName || deletingApp.contactName}` : ""}
+        itemDetails={
+          deletingApp
+            ? [
+                { label: "Tracking ID", value: deletingApp.trackingId },
+                { label: "Contractor", value: deletingApp.contactName || "—" },
+                { label: "Firm / Business", value: deletingApp.companyName || "—" },
+                { label: "Trade Category", value: deletingApp.category || "General Contractor" },
+              ]
+            : []
+        }
+        isDeleting={isDeleting}
+        error={deleteError}
+        confirmButtonText="Delete Application"
+        onConfirm={handleConfirmDelete}
+        onClose={() => {
+          if (!isDeleting) {
+            setDeletingApp(null);
+            setDeleteError("");
+          }
+        }}
       />
     </div>
   );
