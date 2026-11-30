@@ -191,6 +191,14 @@ function VerifyPartnerContent() {
       })
     : null;
 
+  const hasDistinctFirm = Boolean(
+    vendor?.companyName &&
+    vendor?.contactName &&
+    vendor.companyName.trim().toLowerCase() !== vendor.contactName.trim().toLowerCase() &&
+    vendor.companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+    vendor.companyName.trim().toUpperCase() !== "N/A"
+  );
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-10 md:py-16 space-y-8 text-xs">
       {/* Header */}
@@ -349,23 +357,36 @@ function VerifyPartnerContent() {
                   </span>
                 </div>
 
-                <div>
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                    FIRM / COMPANY NAME
-                  </span>
-                  <h3 className="font-black text-[#0A234E] text-sm sm:text-base leading-tight truncate">
-                    {vendor.companyName}
-                  </h3>
-                </div>
+                {hasDistinctFirm ? (
+                  <>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                        FIRM / COMPANY NAME
+                      </span>
+                      <h3 className="font-black text-[#0A234E] text-sm sm:text-base leading-tight truncate">
+                        {vendor.companyName}
+                      </h3>
+                    </div>
 
-                <div>
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                    AUTHORIZED PERSON / धारक
-                  </span>
-                  <p className="font-extrabold text-[#0A234E] text-xs sm:text-sm leading-tight truncate">
-                    {vendor.contactName || vendor.companyName}
-                  </p>
-                </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                        AUTHORIZED PERSON / धारक
+                      </span>
+                      <p className="font-extrabold text-[#0A234E] text-xs sm:text-sm leading-tight truncate">
+                        {vendor.contactName || vendor.companyName}
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                      CONTRACTOR / धारक
+                    </span>
+                    <h3 className="font-black text-[#0A234E] text-sm sm:text-base leading-tight truncate">
+                      {vendor.contactName || vendor.companyName}
+                    </h3>
+                  </div>
+                )}
 
                 <div>
                   <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">

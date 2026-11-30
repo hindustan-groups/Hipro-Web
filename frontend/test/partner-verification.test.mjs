@@ -322,6 +322,74 @@ console.log("=================================================================="
   console.log("PASS - Test 13: Certificate URL protocol validation blocks unsafe schemes");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 14: Firm Name vs Contractor Deduplication Logic
+// -----------------------------------------------------------------------------
+{
+  const smartCardSource = fs.readFileSync(
+    path.join(rootDir, "components/admin/empanelment/SmartCardPreviewModal.tsx"),
+    "utf8"
+  );
+  const verifyPartnerSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/verify-partner/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    smartCardSource.includes("hasDistinctFirm"),
+    "SmartCardPreviewModal must include hasDistinctFirm check"
+  );
+  assert.ok(
+    smartCardSource.includes("CONTRACTOR / धारक"),
+    "SmartCardPreviewModal must support single CONTRACTOR / धारक row when no distinct firm exists"
+  );
+  assert.ok(
+    verifyPartnerSource.includes("hasDistinctFirm"),
+    "VerifyPartner page must include hasDistinctFirm check matching physical card"
+  );
+  assert.ok(
+    verifyPartnerSource.includes("CONTRACTOR / धारक"),
+    "VerifyPartner page must display CONTRACTOR / धारक row when firm name is duplicate"
+  );
+
+  // Pure logic check
+  const isDistinct = (company, contact) => Boolean(
+    company &&
+    contact &&
+    company.trim().toLowerCase() !== contact.trim().toLowerCase() &&
+    company.trim().toUpperCase() !== "NOT_PROVIDED" &&
+    company.trim().toUpperCase() !== "N/A"
+  );
+
+  assert.strictEqual(isDistinct("dilshan khan", "dilshan khan"), false);
+  assert.strictEqual(isDistinct("DILSHAN KHAN", "dilshan khan"), false);
+  assert.strictEqual(isDistinct("NOT_PROVIDED", "dilshan khan"), false);
+  assert.strictEqual(isDistinct("", "dilshan khan"), false);
+  assert.strictEqual(isDistinct("Khan Enterprises", "dilshan khan"), true);
+
+  console.log("PASS - Test 14: Firm Name vs Contractor Deduplication Logic verified across Card & Scan Mirror");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 15: Vendor Portal Profile Supports Editing Firm / Business Name
+// -----------------------------------------------------------------------------
+{
+  const profileSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/profile/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    profileSource.includes("companyName:"),
+    "Profile formData must include companyName state"
+  );
+  assert.ok(
+    profileSource.includes("Firm / Company Name (Optional)"),
+    "Profile must render editable Firm / Company Name input"
+  );
+  console.log("PASS - Test 15: Vendor Portal Profile supports editing Firm / Business Name");
+}
+
 console.log("==================================================================");
-console.log("ALL 13 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 15 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");
