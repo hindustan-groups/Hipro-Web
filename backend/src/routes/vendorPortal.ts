@@ -778,3 +778,72 @@ router.post("/tickets", async (req: Request, res: Response) => {
 });
 
 export default router;
+
+// ============================================================================
+// VENDOR NOTIFICATIONS — Admin-sent in-portal messages
+// ============================================================================
+
+/**
+ * GET /api/vendor/portal/notifications
+ * Returns all unread/active notifications for the logged-in vendor.
+ */
+router.get("/notifications", async (req: Request, res: Response) => {
+  try {
+    const { application } = (req as any).vendorSession;
+    const notifications = await (prisma as any).vendorNotification.findMany({
+      where: {
+        vendorId: application.id,
+        isDismissed: false,
+      },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    });
+    return res.json({ success: true, notifications });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PATCH /api/vendor/portal/notifications/:id/read
+ * Mark a notification as read (but keep visible until dismissed).
+ */
+router.patch("/notifications/:id/read", async (req: Request, res: Response) => {
+  try {
+    const { application } = (req as any).vendorSession;
+    const id = String(req.params.id);
+    const notif = await (prisma as any).vendorNotification.findUnique({ where: { id } });
+    if (!notif || notif.vendorId !== application.id) {
+      return res.status(404).json({ success: false, error: "Notification not found" });
+    }
+    const updated = await (prisma as any).vendorNotification.update({
+      where: { id },
+      data: { isRead: true, readAt: new Date() },
+    });
+    return res.json({ success: true, notification: updated });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * PATCH /api/vendor/portal/notifications/:id/dismiss
+ * Vendor dismisses/closes a notification — it won't appear again.
+ */
+router.patch("/notifications/:id/dismiss", async (req: Request, res: Response) => {
+  try {
+    const { application } = (req as any).vendorSession;
+    const id = String(req.params.id);
+    const notif = await (prisma as any).vendorNotification.findUnique({ where: { id } });
+    if (!notif || notif.vendorId !== application.id) {
+      return res.status(404).json({ success: false, error: "Notification not found" });
+    }
+    await (prisma as any).vendorNotification.update({
+      where: { id },
+      data: { isDismissed: true, isRead: true, readAt: new Date() },
+    });
+    return res.json({ success: true });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});

@@ -31,6 +31,8 @@ import {
   Eye,
   Download,
   ZoomIn,
+  Bell,
+  MessageSquarePlus,
 } from "lucide-react";
 
 const DEFAULT_ADMIN_CATEGORIES = [
@@ -137,7 +139,15 @@ export default function ApplicationReviewDrawer({
   onClose,
   onStatusUpdated,
 }: ApplicationReviewDrawerProps) {
-  const [activeTab, setActiveTab] = useState<"review" | "emails" | "activity">("review");
+  const [activeTab, setActiveTab] = useState<"review" | "emails" | "activity" | "notifications">("review");
+  // --- Notification state ---
+  const [notifTitle, setNotifTitle] = useState("");
+  const [notifMessage, setNotifMessage] = useState("");
+  const [notifType, setNotifType] = useState("GENERAL");
+  const [sendingNotif, setSendingNotif] = useState(false);
+  const [notifSuccess, setNotifSuccess] = useState("");
+  const [sentNotifications, setSentNotifications] = useState<any[]>([]);
+  const [loadingSentNotifs, setLoadingSentNotifs] = useState(false);
   const [saving, setSaving] = useState(false);
   const [tier, setTier] = useState("CLASS_C");
   const [category, setCategory] = useState<string>("");
@@ -202,6 +212,7 @@ export default function ApplicationReviewDrawer({
       setInviteSuccess("");
       setActiveTab("review");
       loadLogs(application.id);
+      loadSentNotifications(application.id);
     }
   }, [application]);
 
@@ -224,6 +235,43 @@ export default function ApplicationReviewDrawer({
     } catch (_e) {
     } finally {
       setLoadingLogs(false);
+    }
+  };
+
+  const loadSentNotifications = async (appId: string) => {
+    setLoadingSentNotifs(true);
+    try {
+      const res = await fetch(`/api/empanelment/admin/applications/${appId}/notifications`, { credentials: "include" });
+      const json = await res.json();
+      if (json.success) setSentNotifications(json.notifications || []);
+    } catch (_e) {
+    } finally {
+      setLoadingSentNotifs(false);
+    }
+  };
+
+  const handleSendNotification = async () => {
+    if (!notifTitle.trim() || !notifMessage.trim() || !application) return;
+    setSendingNotif(true);
+    try {
+      const res = await fetch(`/api/empanelment/admin/applications/${application.id}/notify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ title: notifTitle.trim(), message: notifMessage.trim(), type: notifType }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Failed to send notification");
+      setNotifSuccess("✅ Notification sent to vendor portal!");
+      setNotifTitle("");
+      setNotifMessage("");
+      setNotifType("GENERAL");
+      setTimeout(() => setNotifSuccess(""), 4000);
+      loadSentNotifications(application.id);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setSendingNotif(false);
     }
   };
 
@@ -686,6 +734,22 @@ export default function ApplicationReviewDrawer({
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700 font-bold">
               {activityLogs.length}
             </span>
+          </button>
+          <button
+            onClick={() => setActiveTab("notifications")}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+              activeTab === "notifications"
+                ? "bg-indigo-600 text-white shadow-2xs"
+                : "text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+            }`}
+          >
+            <Bell className="w-3 h-3" />
+            <span>Send Notice</span>
+            {sentNotifications.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-indigo-100 text-indigo-700 font-bold">
+                {sentNotifications.length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -1322,6 +1386,173 @@ export default function ApplicationReviewDrawer({
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ========================================================== */}
+          {/* TAB 4: SEND VENDOR NOTIFICATION */}
+          {/* ========================================================== */}
+          {activeTab === "notifications" && (
+            <div className="space-y-5">
+              {/* Send Form */}
+              <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/60 space-y-3">
+                <div className="flex items-center gap-2 text-indigo-800">
+                  <MessageSquarePlus className="w-4 h-4" />
+                  <h3 className="font-bold text-xs">Send In-Portal Notification to Vendor</h3>
+                </div>
+                <p className="text-[11px] text-indigo-600">
+                  Message will appear as a popup on vendor&apos;s dashboard when they log in.
+                </p>
+
+                {/* Type Selector */}
+                <div>
+                  <label className="text-[10px] font-semibold text-slate-600 mb-1 block">Notification Type</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { key: "GENERAL", label: "General", color: "bg-slate-800 text-white", outline: "border-slate-300" },
+                      { key: "DOCUMENT_REQUEST", label: "📄 Doc Request", color: "bg-amber-600 text-white", outline: "border-amber-300" },
+                      { key: "URGENT", label: "🚨 Urgent", color: "bg-red-600 text-white", outline: "border-red-300" },
+                      { key: "INFO", label: "ℹ️ Info", color: "bg-blue-600 text-white", outline: "border-blue-300" },
+                    ].map((t) => (
+                      <button
+                        key={t.key}
+                        onClick={() => setNotifType(t.key)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                          notifType === t.key ? t.color : `bg-white ${t.outline} text-slate-600 hover:bg-slate-50`
+                        }`}
+                      >
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Title */}
+                <div>
+                  <label className="text-[10px] font-semibold text-slate-600 mb-1 block">Title *</label>
+                  <input
+                    type="text"
+                    value={notifTitle}
+                    onChange={(e) => setNotifTitle(e.target.value)}
+                    placeholder="e.g., Upload Your Aadhar Card"
+                    maxLength={80}
+                    className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                </div>
+
+                {/* Message */}
+                <div>
+                  <label className="text-[10px] font-semibold text-slate-600 mb-1 block">Message *</label>
+                  <textarea
+                    value={notifMessage}
+                    onChange={(e) => setNotifMessage(e.target.value)}
+                    placeholder="e.g., Please upload your Aadhar front & back through the Document Vault to proceed with empanelment."
+                    maxLength={500}
+                    rows={3}
+                    className="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 resize-none"
+                  />
+                  <p className="text-[9px] text-slate-400 text-right">{notifMessage.length}/500</p>
+                </div>
+
+                {/* Send Button */}
+                {notifSuccess && (
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+                    {notifSuccess}
+                  </div>
+                )}
+                <button
+                  onClick={handleSendNotification}
+                  disabled={sendingNotif || !notifTitle.trim() || !notifMessage.trim()}
+                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {sendingNotif ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Bell className="w-3.5 h-3.5" />
+                  )}
+                  {sendingNotif ? "Sending..." : "Send Notification to Vendor Portal"}
+                </button>
+              </div>
+
+              {/* Sent Notifications History */}
+              <div>
+                <h4 className="text-xs font-bold text-slate-700 mb-2">
+                  Previously Sent Notifications
+                  {sentNotifications.length > 0 && (
+                    <span className="ml-2 px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px]">
+                      {sentNotifications.length}
+                    </span>
+                  )}
+                </h4>
+                {loadingSentNotifs ? (
+                  <div className="p-6 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading...
+                  </div>
+                ) : sentNotifications.length === 0 ? (
+                  <div className="p-8 text-center text-slate-400 text-xs">
+                    No notifications sent yet. Use the form above to send your first message.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {sentNotifications.map((n: any) => (
+                      <div
+                        key={n.id}
+                        className={`p-3 rounded-xl border text-xs ${
+                          n.type === "URGENT"
+                            ? "bg-red-50 border-red-200"
+                            : n.type === "DOCUMENT_REQUEST"
+                            ? "bg-amber-50 border-amber-200"
+                            : n.type === "INFO"
+                            ? "bg-blue-50 border-blue-200"
+                            : "bg-slate-50 border-slate-200"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-slate-900 truncate">{n.title}</p>
+                            <p className="text-slate-600 text-[11px] mt-0.5 line-clamp-2">{n.message}</p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span
+                              className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                                n.type === "URGENT"
+                                  ? "bg-red-200 text-red-800"
+                                  : n.type === "DOCUMENT_REQUEST"
+                                  ? "bg-amber-200 text-amber-800"
+                                  : n.type === "INFO"
+                                  ? "bg-blue-200 text-blue-800"
+                                  : "bg-slate-200 text-slate-700"
+                              }`}
+                            >
+                              {n.type?.replace("_", " ")}
+                            </span>
+                            <p className="text-[9px] text-slate-400 mt-1 font-mono">
+                              {new Date(n.createdAt).toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 mt-1.5 pt-1.5 border-t border-black/5">
+                          <span
+                            className={`text-[10px] font-semibold ${n.isRead ? "text-emerald-600" : "text-slate-400"}`}
+                          >
+                            {n.isRead ? "✓ Read" : "Unread"}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold ${n.isDismissed ? "text-slate-400" : "text-indigo-500"}`}
+                          >
+                            {n.isDismissed ? "Dismissed" : "Active"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

@@ -1939,6 +1939,79 @@ router.delete("/admin/applications/:id", async (req: Request, res: Response) => 
 });
 
 /**
+ * Admin: Send In-Portal Notification to Vendor
+ * POST /api/empanelment/admin/applications/:id/notify
+ */
+router.post("/admin/applications/:id/notify", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const { title, message, type } = req.body;
+
+    if (!title?.trim() || !message?.trim()) {
+      return res.status(400).json({ success: false, error: "Title and message are required" });
+    }
+
+    const app = await prisma.vendorApplication.findUnique({ where: { id } });
+    if (!app) {
+      return res.status(404).json({ success: false, error: "Application not found" });
+    }
+
+    const validTypes = ["GENERAL", "DOCUMENT_REQUEST", "URGENT", "INFO"];
+    const notifType = validTypes.includes(String(type).toUpperCase())
+      ? String(type).toUpperCase()
+      : "GENERAL";
+
+    const adminName = (req as any).user?.name || "Procurement Officer";
+    const notification = await (prisma as any).vendorNotification.create({
+      data: {
+        id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        vendorId: id,
+        type: notifType,
+        title: title.trim(),
+        message: message.trim(),
+        sentBy: adminName,
+        isRead: false,
+        isDismissed: false,
+      },
+    });
+
+    await logVendorActivity({
+      applicationId: id,
+      actorType: "ADMIN",
+      actorName: adminName,
+      action: "NOTIFICATION_SENT",
+      details: `In-portal notification sent: "${title.trim()}"`,
+    }).catch(() => null);
+
+    return res.status(201).json({
+      success: true,
+      notification,
+      message: "Notification sent to vendor portal successfully.",
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
+ * Admin: Get All Notifications Sent to a Vendor
+ * GET /api/empanelment/admin/applications/:id/notifications
+ */
+router.get("/admin/applications/:id/notifications", async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id);
+    const notifications = await (prisma as any).vendorNotification.findMany({
+      where: { vendorId: id },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+    return res.json({ success: true, count: notifications.length, notifications });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+/**
  * Admin Tenders CRUD
  */
 router.get("/admin/tenders", async (req: Request, res: Response) => {

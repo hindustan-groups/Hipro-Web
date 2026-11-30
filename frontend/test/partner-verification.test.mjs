@@ -960,6 +960,42 @@ console.log("=================================================================="
   console.log("PASS - Test 33: Application Review Drawer In-Drawer Lightbox & Contractor Suspension verified");
 }
 
+// TEST 34: VendorNotificationPopup Component
+{
+  const popupPath = "frontend/components/empanelment/VendorNotificationPopup.tsx";
+  const popupContent = fs.readFileSync(popupPath, "utf8");
+  assert(popupContent.includes("vendorFetch"), "VendorNotificationPopup must use vendorFetch");
+  assert(popupContent.includes("dismiss") || popupContent.includes("Dismiss"), "VendorNotificationPopup must handle dismiss");
+  assert(popupContent.includes("DOCUMENT_REQUEST"), "VendorNotificationPopup must handle DOCUMENT_REQUEST type");
+  assert(popupContent.includes("handleDismissAll") || popupContent.includes("Dismiss All"), "VendorNotificationPopup must have dismiss all functionality");
+  assert(popupContent.includes("/dismiss"), "VendorNotificationPopup must call dismiss API");
+
+  // Verify popup is wired into vendor dashboard
+  const dashboardContent = fs.readFileSync("frontend/app/empanelment/portal/page.tsx", "utf8");
+  assert(dashboardContent.includes("VendorNotificationPopup"), "Vendor dashboard must import VendorNotificationPopup");
+
+  console.log("PASS - Test 34: VendorNotificationPopup component & vendor dashboard wiring verified");
+}
+
+// TEST 35: Admin-to-Vendor Notification Routes
+{
+  const empanelmentRoutes = fs.readFileSync("backend/src/routes/empanelment.ts", "utf8");
+  assert(empanelmentRoutes.includes("admin/applications/:id/notify") || empanelmentRoutes.includes("/notify"), "Admin notify route must exist in empanelment.ts");
+  assert(empanelmentRoutes.includes("VendorNotification") || empanelmentRoutes.includes("vendorNotification"), "Admin route must reference VendorNotification model");
+
+  const vendorPortalRoutes = fs.readFileSync("backend/src/routes/vendorPortal.ts", "utf8");
+  assert(vendorPortalRoutes.includes("notifications/:id/dismiss") || vendorPortalRoutes.includes("/dismiss"), "Vendor portal dismiss route must exist");
+  assert(vendorPortalRoutes.includes("notifications/:id/read") || vendorPortalRoutes.includes("/read"), "Vendor portal read route must exist");
+
+  // Verify admin drawer has notifications tab
+  const drawerContent = fs.readFileSync("frontend/components/admin/empanelment/ApplicationReviewDrawer.tsx", "utf8");
+  assert(drawerContent.includes("notifications"), "Admin drawer must have notifications tab");
+  assert(drawerContent.includes("handleSendNotification"), "Admin drawer must have handleSendNotification function");
+  assert(drawerContent.includes("Bell"), "Admin drawer must import Bell icon");
+
+  console.log("PASS - Test 35: Admin-to-Vendor notification routes & admin drawer panel verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 33 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 35 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");
