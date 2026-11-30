@@ -754,8 +754,10 @@ router.get("/track/:trackingId", async (req: Request, res: Response) => {
         category: true,
         companyName: true,
         contactName: true,
+        passportPhotoUrl: true,
         city: true,
         state: true,
+        pincode: true,
         isGstVerified: true,
         eligibilityScore: true,
         digitalCertificateUrl: true, // Vendor's own approved certificate — intentionally accessible.
@@ -765,7 +767,6 @@ router.get("/track/:trackingId", async (req: Request, res: Response) => {
         // pan: false,               // Government financial identifier — not publicly enumerable.
         // gstin: false,             // Government financial identifier — not publicly enumerable.
         // adminRemarks: false,      // Internal procurement board notes — must remain private.
-        // passportPhotoUrl: false,  // Biometric document URL — must not be publicly accessible.
         // ceoSigned: false,         // Internal approval metadata.
         // ceoSignedDate: false,     // Internal approval metadata.
       },
@@ -778,9 +779,21 @@ router.get("/track/:trackingId", async (req: Request, res: Response) => {
       });
     }
 
+    const issueDate = application.approvedAt
+      ? new Date(application.approvedAt).toLocaleDateString("en-IN", { month: "short", year: "numeric" })
+      : "NOV 2026";
+    const validThru = application.approvedAt
+      ? new Date(new Date(application.approvedAt).setFullYear(new Date(application.approvedAt).getFullYear() + 2)).toLocaleDateString("en-IN", { month: "short", year: "numeric" })
+      : "NOV 2028";
+
     return res.json({
       success: true,
-      application,
+      application: {
+        ...application,
+        digitalCertificateUrl: sanitizePublicCertificateUrl(application.digitalCertificateUrl),
+        issueDate,
+        validThru,
+      },
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });

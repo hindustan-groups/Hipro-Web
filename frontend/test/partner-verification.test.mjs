@@ -390,6 +390,101 @@ console.log("=================================================================="
   console.log("PASS - Test 15: Vendor Portal Profile supports editing Firm / Business Name");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 16: Public Partner Verification Has No Print Button
+// -----------------------------------------------------------------------------
+{
+  const verifyPartnerSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/verify-partner/page.tsx"),
+    "utf8"
+  );
+
+  assert.strictEqual(
+    verifyPartnerSource.includes("Print Verification Slip"),
+    false,
+    "VerifyPartner page must NOT have a Print button on the public side"
+  );
+  assert.strictEqual(
+    verifyPartnerSource.includes("window.print()"),
+    false,
+    "VerifyPartner page must not invoke window.print()"
+  );
+  assert.ok(
+    verifyPartnerSource.includes("Vendor Portal Login"),
+    "VerifyPartner page retains official login link"
+  );
+  console.log("PASS - Test 16: Public Partner Verification Print button successfully removed");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 17: Track Page Deduplication and Public Verification QR Mirror Link
+// -----------------------------------------------------------------------------
+{
+  const trackSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/track/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    trackSource.includes("hasDistinctFirm"),
+    "Track page must implement hasDistinctFirm deduplication"
+  );
+  assert.strictEqual(
+    trackSource.includes('City: {result.city || "Jaipur"}'),
+    false,
+    "Track page must NOT have hardcoded 'Jaipur' fallback"
+  );
+  assert.ok(
+    trackSource.includes("/empanelment/verify-partner?id="),
+    "Track page must provide seamless link to Public Partner Verification"
+  );
+  console.log("PASS - Test 17: Track page deduplication & Public Verification QR Mirror verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 18: Apply Wizard Category URL Param Auto-Selection & Suspense
+// -----------------------------------------------------------------------------
+{
+  const applySource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/apply/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    applySource.includes("useSearchParams"),
+    "Apply page must import and use useSearchParams"
+  );
+  assert.ok(
+    applySource.includes("SLUG_TO_CATEGORY"),
+    "Apply page must define SLUG_TO_CATEGORY mapping"
+  );
+  assert.ok(
+    applySource.includes("<Suspense"),
+    "Apply page must wrap client component with Suspense boundary"
+  );
+  console.log("PASS - Test 18: Apply wizard category URL auto-selection & Suspense verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 19: Admin Review Drawer Dynamic Category Safeguard
+// -----------------------------------------------------------------------------
+{
+  const drawerSource = fs.readFileSync(
+    path.join(rootDir, "components/admin/empanelment/ApplicationReviewDrawer.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    drawerSource.includes("DEFAULT_ADMIN_CATEGORIES"),
+    "ApplicationReviewDrawer must define standard category list"
+  );
+  assert.ok(
+    drawerSource.includes("Applicant Specified"),
+    "ApplicationReviewDrawer must dynamically preserve custom applicant category"
+  );
+  console.log("PASS - Test 19: Admin Review Drawer dynamic category safeguard verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 15 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 19 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");

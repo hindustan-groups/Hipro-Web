@@ -91,6 +91,14 @@ function TrackingContent() {
     { title: "Empanelled Partner Active", sub: "आधिकारिक अनुबंध भागीदार" },
   ];
 
+  const hasDistinctFirm = Boolean(
+    result?.companyName &&
+    result?.contactName &&
+    result.companyName.trim().toLowerCase() !== result.contactName.trim().toLowerCase() &&
+    result.companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+    result.companyName.trim().toUpperCase() !== "N/A"
+  );
+
   const getStageIndex = (status: string) => {
     if (status === "SUBMITTED") return 0;
     if (status === "UNDER_REVIEW" || status === "DOCS_REQUESTED") return 1;
@@ -162,10 +170,12 @@ function TrackingContent() {
                 </span>
               </div>
               <h2 className="text-lg font-black text-slate-900 tracking-tight mt-1">
-                {result.companyName}
+                {hasDistinctFirm ? result.companyName : (result.contactName || result.companyName)}
               </h2>
               <p className="text-slate-500 text-[11px]">
-                Proprietor: {result.contactName} • City: {result.city || "Jaipur"}
+                {hasDistinctFirm ? `Authorized Person: ${result.contactName} • ` : ""}
+                Location: {[result.city, result.state].filter(Boolean).join(", ") || "Registered Location"}
+                {result.pincode ? ` - ${result.pincode}` : ""}
               </p>
             </div>
 
@@ -258,7 +268,7 @@ function TrackingContent() {
                 Congratulations! Your empanelment dossier has been verified and approved by Hindustan Projects. You can now generate your official PVC Smart Card and daily 24-hr site gate passes.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1 w-full">
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-1 w-full">
                 <Link
                   href="/empanelment/login"
                   className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs"
@@ -274,6 +284,14 @@ function TrackingContent() {
                   <Printer className="w-3.5 h-3.5" />
                   <span>View & Print PVC Smart Card</span>
                 </button>
+
+                <Link
+                  href={`/empanelment/verify-partner?id=${encodeURIComponent(result.trackingId)}`}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Public Partner Verification</span>
+                </Link>
 
                 <Link
                   href="/empanelment/portal/gate-pass"

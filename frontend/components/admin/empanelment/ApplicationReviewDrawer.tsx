@@ -28,6 +28,16 @@ import {
   Loader2,
 } from "lucide-react";
 
+const DEFAULT_ADMIN_CATEGORIES = [
+  "Civil Construction",
+  "Civil Works & Structural Execution",
+  "Electrical & MEP",
+  "Plumbing & Sanitation",
+  "Fabrication & PEB",
+  "Flooring & Finishing",
+  "Material Supply",
+];
+
 export interface VendorApplicationDetail {
   id: string;
   trackingId: string;
@@ -785,12 +795,14 @@ export default function ApplicationReviewDrawer({
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                     >
                       <option value="">— Select Category (Required to Approve) —</option>
-                      <option value="Civil Construction">Civil Construction</option>
-                      <option value="Electrical & MEP">Electrical & MEP</option>
-                      <option value="Plumbing & Sanitation">Plumbing & Sanitation</option>
-                      <option value="Fabrication & PEB">Fabrication & PEB</option>
-                      <option value="Flooring & Finishing">Flooring & Finishing</option>
-                      <option value="Material Supply">Material Supply</option>
+                      {category && !DEFAULT_ADMIN_CATEGORIES.includes(category) && (
+                        <option value={category}>{category} (Applicant Specified)</option>
+                      )}
+                      {DEFAULT_ADMIN_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
                     </select>
                   </div>
 

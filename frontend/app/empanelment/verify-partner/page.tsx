@@ -19,7 +19,6 @@ import {
   FileCheck2,
   User,
   Sparkles,
-  Printer,
   Check,
 } from "lucide-react";
 
@@ -515,13 +514,13 @@ function VerifyPartnerContent() {
 
           {/* Action Links & Digital Certificate */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <button
-              onClick={() => window.print()}
+            <Link
+              href="/empanelment/login"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors shadow-2xs"
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print Verification Slip</span>
-            </button>
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
+              <span>Vendor Portal Login</span>
+            </Link>
 
             {vendor.digitalCertificateUrl && isSafeCertificateUrl(vendor.digitalCertificateUrl) && (
               <a
