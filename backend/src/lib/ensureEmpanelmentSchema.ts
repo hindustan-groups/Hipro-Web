@@ -48,6 +48,33 @@ export async function ensureEmpanelmentSchema(): Promise<void> {
       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "VendorApplicationSubcategory_pkey" PRIMARY KEY ("id")
     );`,
+    `CREATE TABLE IF NOT EXISTS "VendorNotification" (
+      "id" TEXT NOT NULL,
+      "vendorId" TEXT NOT NULL,
+      "type" TEXT NOT NULL DEFAULT 'GENERAL',
+      "title" TEXT NOT NULL,
+      "message" TEXT NOT NULL,
+      "isRead" BOOLEAN NOT NULL DEFAULT false,
+      "isDismissed" BOOLEAN NOT NULL DEFAULT false,
+      "sentBy" TEXT,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "readAt" TIMESTAMP(3),
+      CONSTRAINT "VendorNotification_pkey" PRIMARY KEY ("id")
+    );`,
+    `CREATE INDEX IF NOT EXISTS "VendorNotification_vendorId_idx" ON "VendorNotification"("vendorId");`,
+    `CREATE INDEX IF NOT EXISTS "VendorNotification_isRead_idx" ON "VendorNotification"("isRead");`,
+    `DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'VendorNotification_vendorId_fkey'
+      ) THEN
+        ALTER TABLE "VendorNotification"
+          ADD CONSTRAINT "VendorNotification_vendorId_fkey"
+          FOREIGN KEY ("vendorId")
+          REFERENCES "VendorApplication"("id")
+          ON DELETE CASCADE ON UPDATE CASCADE;
+      END IF;
+    END $$;`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "VendorCategory_slug_key" ON "VendorCategory"("slug");`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "VendorSubcategory_categoryId_slug_key" ON "VendorSubcategory"("categoryId", "slug");`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "VendorApplicationSubcategory_applicationId_subcategoryId_key" ON "VendorApplicationSubcategory"("applicationId", "subcategoryId");`,
