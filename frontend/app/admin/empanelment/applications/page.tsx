@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useTransition } from "react";
+import React, { useEffect, useState, useTransition, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Inbox,
@@ -18,7 +18,7 @@ import ApplicationReviewDrawer, {
 } from "@/components/admin/empanelment/ApplicationReviewDrawer";
 import SmartCardPreviewModal from "@/components/admin/empanelment/SmartCardPreviewModal";
 
-export default function ApplicationsPipelinePage() {
+function ApplicationsPipelineContent() {
   const [applications, setApplications] = useState<VendorApplicationDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -257,27 +257,40 @@ export default function ApplicationsPipelinePage() {
                     <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200/80 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                          {getInitials(app.companyName)}
+                          {getInitials(app.companyName || app.contactName)}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold text-slate-900 group-hover:text-amber-800 transition-colors truncate text-xs">
-                            {app.companyName}
-                          </p>
-                          <p className="text-[11px] text-slate-400 font-medium truncate flex items-center gap-1.5 mt-0.5">
-                            <span>{app.contactName}</span>
-                            <span>•</span>
-                            <span>{app.phone}</span>
-                            {app.phoneVerified && (
-                              <span className="text-[9.5px] font-mono font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                                OTP ✓
-                              </span>
-                            )}
-                            {app.gstin && (
-                              <span className="text-[9.5px] font-mono font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
-                                GSTIN ✓
-                              </span>
-                            )}
-                          </p>
+                          {(() => {
+                            const hasDistinct = Boolean(
+                              app.companyName &&
+                              app.contactName &&
+                              app.companyName.trim().toLowerCase() !== app.contactName.trim().toLowerCase() &&
+                              app.companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+                              app.companyName.trim().toUpperCase() !== "N/A"
+                            );
+                            return (
+                              <>
+                                <p className="font-semibold text-slate-900 group-hover:text-amber-800 transition-colors truncate text-xs">
+                                  {hasDistinct ? app.companyName : (app.contactName || app.companyName)}
+                                </p>
+                                <p className="text-[11px] text-slate-400 font-medium truncate flex items-center gap-1.5 mt-0.5">
+                                  <span>{hasDistinct ? app.contactName : "Individual Contractor"}</span>
+                                  <span>•</span>
+                                  <span>{app.phone}</span>
+                                  {app.phoneVerified && (
+                                    <span className="text-[9.5px] font-mono font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                                      OTP ✓
+                                    </span>
+                                  )}
+                                  {app.gstin && (
+                                    <span className="text-[9.5px] font-mono font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
+                                      GSTIN ✓
+                                    </span>
+                                  )}
+                                </p>
+                              </>
+                            );
+                          })()}
                         </div>
                       </div>
                     </td>
@@ -390,5 +403,19 @@ export default function ApplicationsPipelinePage() {
         onClose={() => setIsSmartCardOpen(false)}
       />
     </div>
+  );
+}
+
+export default function ApplicationsPipelinePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-14 text-center text-xs text-slate-500">
+          Loading applications pipeline...
+        </div>
+      }
+    >
+      <ApplicationsPipelineContent />
+    </Suspense>
   );
 }

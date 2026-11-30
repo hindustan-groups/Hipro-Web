@@ -485,6 +485,46 @@ console.log("=================================================================="
   console.log("PASS - Test 19: Admin Review Drawer dynamic category safeguard verified");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 20: Admin Applications Pipeline Suspense & Name Deduplication
+// -----------------------------------------------------------------------------
+{
+  const adminAppsSource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/applications/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    adminAppsSource.includes("<Suspense"),
+    "Admin applications page must wrap client content with Suspense boundary"
+  );
+  assert.ok(
+    adminAppsSource.includes("hasDistinct"),
+    "Admin applications table must check hasDistinct for individual contractors"
+  );
+  console.log("PASS - Test 20: Admin Applications Pipeline Suspense & Name Deduplication verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 21: Vendor Portal Dashboard Public QR Mirror Link & Deduplication
+// -----------------------------------------------------------------------------
+{
+  const dashboardSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    dashboardSource.includes("/empanelment/verify-partner?id="),
+    "Vendor Portal Dashboard must offer 1-click link to Public QR Mirror"
+  );
+  assert.ok(
+    dashboardSource.includes("hasDistinctFirm"),
+    "Vendor Portal Dashboard must implement firm vs contractor name deduplication"
+  );
+  console.log("PASS - Test 21: Vendor Portal Dashboard Public QR Mirror link & deduplication verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 19 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 21 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");
