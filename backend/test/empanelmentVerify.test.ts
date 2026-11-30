@@ -233,12 +233,16 @@ async function runTests() {
       assert.strictEqual(res.body.application.trackingId, "HP-EMP-APPROVED");
       assert.strictEqual(res.body.application.status, "APPROVED");
       assert.strictEqual(res.body.application.companyName, "Hindustan Infra Buildtech Pvt Ltd");
+      assert.strictEqual(res.body.application.contactName, "Rajesh Kumar");
       assert.strictEqual(res.body.application.category, "Civil Works & Structural Execution");
       assert.strictEqual(res.body.application.tier, "CLASS_A");
       assert.strictEqual(res.body.application.city, "Bhilwara");
       assert.strictEqual(res.body.application.state, "Rajasthan");
+      assert.strictEqual(res.body.application.issueDate, "OCT 2026");
+      assert.strictEqual(res.body.application.validThru, "OCT 2028");
+      assert.strictEqual(res.body.application.passportPhotoUrl, "data:image/jpeg;base64,dummyphoto");
       assert.strictEqual(res.body.application.digitalCertificateUrl, "https://storage.hindustanprojects.in/certs/HP-EMP-APPROVED.pdf");
-      console.log("PASS - Test 1: Approved vendor verification returns correct status and public fields");
+      console.log("PASS - Test 1: Approved vendor verification returns correct status and public credentials");
     }
 
     // TEST 2: Pending Status Verification Response
@@ -285,7 +289,6 @@ async function runTests() {
       const res = await makeRequest("GET", "/api/empanelment/verify/HP-EMP-APPROVED");
       const appData = res.body.application;
 
-      assert.strictEqual(appData.contactName, undefined, "contactName must be undefined");
       assert.strictEqual(appData.eligibilityScore, undefined, "eligibilityScore must be undefined");
       assert.strictEqual(appData.isGstVerified, undefined, "isGstVerified must be undefined");
       assert.strictEqual(appData.pan, undefined, "pan must be undefined");
@@ -296,10 +299,9 @@ async function runTests() {
       assert.strictEqual(appData.accountNumber, undefined, "accountNumber must be undefined");
       assert.strictEqual(appData.ifscCode, undefined, "ifscCode must be undefined");
       assert.strictEqual(appData.adminRemarks, undefined, "adminRemarks must be undefined");
-      assert.strictEqual(appData.passportPhotoUrl, undefined, "passportPhotoUrl must be undefined");
       assert.strictEqual(appData.id, undefined, "id must be undefined");
       assert.strictEqual(appData.submittedAt, undefined, "submittedAt must be undefined");
-      console.log("PASS - Test 6: All sensitive, private, and internal fields are strictly excluded");
+      console.log("PASS - Test 6: All sensitive financial, private, and internal fields are strictly excluded");
     }
 
     // TEST 7: Certificate URL Validation and Sanitization

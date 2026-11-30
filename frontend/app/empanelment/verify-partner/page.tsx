@@ -17,17 +17,26 @@ import {
   ExternalLink,
   RefreshCw,
   FileCheck2,
+  User,
+  Sparkles,
+  Printer,
+  Check,
 } from "lucide-react";
 
 interface VerifiedVendor {
   trackingId: string;
   companyName: string;
+  contactName?: string | null;
+  passportPhotoUrl?: string | null;
   status: string;
   category: string;
   tier: string;
   approvedAt?: string | null;
+  issueDate?: string | null;
+  validThru?: string | null;
   city?: string | null;
   state?: string | null;
+  pincode?: string | null;
   digitalCertificateUrl?: string | null;
 }
 
@@ -234,16 +243,17 @@ function VerifyPartnerContent() {
 
       {/* RESULT STATE 1: OFFICIALLY APPROVED PARTNER */}
       {vendor && vendor.status === "APPROVED" && (
-        <div className="bg-white rounded-3xl border-2 border-emerald-500/50 p-6 sm:p-8 shadow-xl space-y-6 animate-in fade-in duration-300">
-          {/* Top Verification Badge */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
+        <div className="bg-white rounded-3xl border-2 border-emerald-500/60 p-5 sm:p-7 shadow-xl space-y-6 animate-in fade-in duration-300">
+          {/* Top Verification Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 shadow-xs">
                 <ShieldCheck className="w-7 h-7" />
               </div>
               <div>
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300 font-mono text-[10px] font-black uppercase tracking-wider">
-                  ✓ VERIFIED & APPROVED PARTNER
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-300 font-mono text-[10px] font-black uppercase tracking-wider">
+                  <Check className="w-3 h-3 text-emerald-600" />
+                  <span>OFFICIALLY AUTHENTICATED &amp; ACTIVE</span>
                 </span>
                 <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-1">
                   {vendor.companyName}
@@ -253,23 +263,193 @@ function VerifyPartnerContent() {
 
             <div className="text-left sm:text-right font-mono">
               <p className="text-[10px] text-slate-400 uppercase font-bold">EMPANELMENT ID</p>
-              <p className="text-sm font-black text-slate-900 tracking-wider">{vendor.trackingId}</p>
+              <p className="text-sm font-black text-slate-900 tracking-wider text-[#0A234E]">
+                {vendor.trackingId}
+              </p>
+            </div>
+          </div>
+
+          {/* ======================================================== */}
+          {/* DIGITAL SMART CARD IDENTITY MIRROR (MATCHES PHYSICAL CARD) */}
+          {/* ======================================================== */}
+          <div className="rounded-2xl border border-slate-300 overflow-hidden shadow-md bg-white select-none">
+            {/* Navy Card Header */}
+            <div
+              className="flex items-center justify-between text-white shrink-0 relative z-10 px-3 sm:px-4 py-2 sm:py-2.5 border-b border-[#D9232A]"
+              style={{
+                background: "linear-gradient(135deg, #0A234E 0%, #0F2C59 70%, #081C3E 100%)",
+              }}
+            >
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 bg-white rounded-lg p-1 flex items-center justify-center shrink-0 border border-slate-200 shadow-xs">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/hipro-logo.jpg" alt="HiPRO Official Logo" className="w-full h-full object-contain" />
+                </div>
+                <div className="min-w-0">
+                  <div className="font-black text-xs sm:text-sm tracking-wide leading-none whitespace-nowrap">
+                    HINDUSTAN<span className="text-[#D9232A]">PROJECTS</span>
+                  </div>
+                  <p className="tracking-wider text-sky-200 uppercase font-semibold text-[9px] sm:text-[10px] leading-none mt-1 whitespace-nowrap">
+                    EPC &amp; INFRASTRUCTURE • VERIFIED CREDENTIAL
+                  </p>
+                </div>
+              </div>
+
+              {/* Gold Chip & NFC Vector Icons */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <svg viewBox="0 0 16 16" className="w-4 h-4 text-amber-400 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M4 11.5C5.5 10 5.5 6 4 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M7 13.5C9.5 11 9.5 5 7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M10 15C13.5 12 13.5 4 10 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                <div className="w-7 h-5 sm:w-8 sm:h-6 rounded bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 border border-amber-200 relative overflow-hidden shadow-2xs shrink-0 flex items-center justify-center">
+                  <div className="w-3.5 h-3 rounded-xs border border-amber-900/60 bg-amber-300" />
+                </div>
+              </div>
+            </div>
+
+            {/* Card Body */}
+            <div className="p-3 sm:p-4 bg-gradient-to-br from-white via-slate-50 to-blue-50/30 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+              {/* Photo & Holder Strip */}
+              <div className="shrink-0 flex flex-col items-center">
+                <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-xl border-2 border-[#0A234E] overflow-hidden bg-slate-100 shadow-sm relative">
+                  {vendor.passportPhotoUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={vendor.passportPhotoUrl}
+                      alt={vendor.contactName || vendor.companyName}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 gap-1">
+                      <User className="w-8 h-8" />
+                      <span className="text-[9px] font-bold tracking-wider">PHOTO</span>
+                    </div>
+                  )}
+                </div>
+                <div className="w-24 sm:w-28 mt-1.5 py-1 px-1.5 bg-[#EEF4FB] rounded-lg border border-slate-300 text-center shadow-2xs">
+                  <span className="block font-serif italic font-bold text-[#0A234E] text-xs truncate">
+                    {vendor.contactName || vendor.companyName}
+                  </span>
+                  <span className="block font-mono text-[9px] text-slate-500 font-extrabold uppercase tracking-wider">
+                    VERIFIED HOLDER
+                  </span>
+                </div>
+              </div>
+
+              {/* Main Credential Rows */}
+              <div className="flex-1 min-w-0 space-y-2.5 text-left w-full">
+                {/* Empanelment No Pill */}
+                <div className="inline-flex items-center justify-between gap-3 bg-[#0A234E] text-white px-3 py-1.5 rounded-xl border border-[#071A3C] shadow-2xs">
+                  <span className="text-slate-300 font-mono text-[10px] font-bold tracking-wider uppercase">
+                    EMP NO:
+                  </span>
+                  <span className="font-mono text-xs sm:text-sm font-black text-[#FACC15] tracking-wider">
+                    {vendor.trackingId}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    FIRM / COMPANY NAME
+                  </span>
+                  <h3 className="font-black text-[#0A234E] text-sm sm:text-base leading-tight truncate">
+                    {vendor.companyName}
+                  </h3>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    AUTHORIZED PERSON / धारक
+                  </span>
+                  <p className="font-extrabold text-[#0A234E] text-xs sm:text-sm leading-tight truncate">
+                    {vendor.contactName || vendor.companyName}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    TRADE CATEGORY
+                  </span>
+                  <p className="font-black text-[#D9232A] text-xs sm:text-sm leading-tight truncate">
+                    {vendor.category || "Civil Construction"}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    REGISTERED LOCATION
+                  </span>
+                  <p className="font-bold text-slate-900 text-xs leading-tight flex items-center gap-1 truncate">
+                    <MapPin className="w-3.5 h-3.5 text-[#D9232A] shrink-0" />
+                    <span className="truncate">
+                      {[vendor.city, vendor.state].filter(Boolean).join(", ") || "Bhilwara, Rajasthan"}
+                      {vendor.pincode ? ` - ${vendor.pincode}` : ""}
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* Security Seal & Shield */}
+              <div className="shrink-0 flex sm:flex-col items-center justify-between gap-3">
+                <div
+                  className="rounded-full shadow-xs flex items-center justify-center shrink-0 p-1"
+                  style={{
+                    width: "56px",
+                    height: "56px",
+                    background: "conic-gradient(from 40deg, #FACC15, #EF4444, #9333EA, #1D4ED8, #06B6D4, #22C55E, #FACC15)",
+                  }}
+                >
+                  <div className="w-full h-full rounded-full bg-white flex flex-col items-center justify-center p-0.5 leading-none text-center shadow-inner">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/hipro-logo.jpg" alt="HiPRO Seal" className="w-6 h-auto object-contain" />
+                    <span className="font-black text-[#D9232A] text-[7px] tracking-wider uppercase font-sans mt-0.5">
+                      VERIFIED
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-center font-mono text-[9px] text-[#0A234E] font-bold">
+                  <div className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold uppercase">
+                    ISO 7810
+                  </div>
+                  <span className="block text-[8px] text-slate-500 mt-0.5">CR-80 ID-1</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Official Empanelment Validity Strip */}
+            <div className="bg-[#FEF9C3] border-t border-amber-300 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate-900">
+              <div className="flex items-center gap-1.5">
+                <strong className="text-[#0A234E]">ISSUED:</strong>
+                <span className="font-bold">{vendor.issueDate || (formattedApprovalDate ? formattedApprovalDate.split(" ").slice(1).join(" ") : "NOV 2026")}</span>
+              </div>
+              <div className="hidden sm:block w-px h-3.5 bg-amber-400" />
+              <div className="flex items-center gap-1.5">
+                <strong className="text-[#D9232A]">VALID THRU:</strong>
+                <strong className="text-[#D9232A] font-black">{vendor.validThru || "NOV 2028"}</strong>
+              </div>
+              <div className="hidden sm:block w-px h-3.5 bg-amber-400" />
+              <div className="flex items-center gap-1 text-emerald-700 font-black">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>ACTIVE IN CENTRAL REGISTRY</span>
+              </div>
             </div>
           </div>
 
           {/* Core Verified Attributes Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
               <p className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
                 <Award className="w-3.5 h-3.5 text-amber-500" />
                 <span>Approved Contractor Tier</span>
               </p>
               <p className="text-xs font-bold text-slate-900">
-                {tierInfo?.label || vendor.tier || "CLASS A • CONTRACTOR"}
+                {tierInfo?.label || vendor.tier || "CLASS A • MEGA CONTRACTOR"}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
               <p className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
                 <Building2 className="w-3.5 h-3.5 text-blue-500" />
                 <span>Authorized Category</span>
@@ -279,7 +459,7 @@ function VerifyPartnerContent() {
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
               <p className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-emerald-500" />
                 <span>Empanelled Since</span>
@@ -289,43 +469,52 @@ function VerifyPartnerContent() {
               </p>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
               <p className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-rose-500" />
                 <span>Registered Location</span>
               </p>
               <p className="text-xs font-bold text-slate-900">
                 {[vendor.city, vendor.state].filter(Boolean).join(", ") || "Rajasthan, India"}
+                {vendor.pincode ? ` - ${vendor.pincode}` : ""}
               </p>
             </div>
           </div>
 
           {/* Official Registry Declaration */}
-          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 text-emerald-950 flex items-start gap-3">
+          <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200/90 text-emerald-950 flex items-start gap-3">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <p className="text-xs font-bold">Official Credential Authenticated</p>
+              <p className="text-xs font-bold">Official Credential Authenticated by Central Registry</p>
               <p className="text-[11px] text-emerald-900 leading-relaxed">
-                This contractor credential is valid and active in the Hindustan Projects Procurement Registry. Authorized for project tender bidding and site gate pass issuance.
+                This contractor credential is valid and active in the Hindustan Projects Central Procurement Registry. Cleared for project tender bidding, commercial execution, and biometric site gate pass issuance.
               </p>
             </div>
           </div>
 
-          {/* Optional Digital Certificate Link */}
-          {vendor.digitalCertificateUrl && isSafeCertificateUrl(vendor.digitalCertificateUrl) && (
-            <div className="pt-2 flex justify-end">
+          {/* Action Links & Digital Certificate */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors shadow-2xs"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print Verification Slip</span>
+            </button>
+
+            {vendor.digitalCertificateUrl && isSafeCertificateUrl(vendor.digitalCertificateUrl) && (
               <a
                 href={vendor.digitalCertificateUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-950 underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A234E] hover:bg-black text-white font-bold transition-colors shadow-xs"
               >
-                <FileCheck2 className="w-3.5 h-3.5 text-amber-600" />
-                <span>View Official Digital Empanelment Certificate</span>
-                <ExternalLink className="w-3 h-3" />
+                <FileCheck2 className="w-3.5 h-3.5 text-amber-400" />
+                <span>View Digital Empanelment Certificate</span>
+                <ExternalLink className="w-3 h-3 text-slate-300" />
               </a>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
