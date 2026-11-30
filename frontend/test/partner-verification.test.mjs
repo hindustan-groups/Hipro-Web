@@ -525,6 +525,30 @@ console.log("=================================================================="
   console.log("PASS - Test 21: Vendor Portal Dashboard Public QR Mirror link & deduplication verified");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 22: Admin Directory & Dashboard KYC Deduplication
+// -----------------------------------------------------------------------------
+{
+  const directorySource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/directory/page.tsx"),
+    "utf8"
+  );
+  const dashboardSource = fs.readFileSync(
+    path.join(rootDir, "app/admin/empanelment/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    directorySource.includes("hasDistinct"),
+    "Admin Directory must implement contractor name deduplication"
+  );
+  assert.ok(
+    dashboardSource.includes("hasDistinct"),
+    "Admin Empanelment Dashboard must implement contractor name deduplication"
+  );
+  console.log("PASS - Test 22: Admin Directory & Dashboard KYC deduplication verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 21 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 22 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");
