@@ -18,6 +18,7 @@ import {
   ExternalLink,
   ChevronRight,
   Sparkles,
+  X,
 } from "lucide-react";
 import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "./context";
 import SmartCardPreviewModal from "@/components/admin/empanelment/SmartCardPreviewModal";
@@ -29,6 +30,7 @@ export default function VendorDashboardPage() {
   const [loading, setLoading] = useState(() => !getPortalCache("dashboard"));
   const [error, setError] = useState("");
   const [smartCardOpen, setSmartCardOpen] = useState(false);
+  const [docPromptOpen, setDocPromptOpen] = useState(false);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -78,10 +80,65 @@ export default function VendorDashboardPage() {
     app.companyName.trim().toUpperCase() !== "N/A"
   );
 
+  const documentsPending = Boolean(
+    app?.documentsPending ||
+    (app && (app.hasAadhar === false || (!app.hasAadhar && !app.aadharFrontUrl && !app.aadharBackUrl && app.documentsPending !== false)))
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!loading && documentsPending) {
+      try {
+        const dismissed = sessionStorage.getItem("hipro_doc_prompt_dismissed");
+        if (!dismissed) {
+          setDocPromptOpen(true);
+        }
+      } catch (_e) {}
+    }
+  }, [loading, documentsPending]);
+
+  const handleDismissDocPrompt = () => {
+    setDocPromptOpen(false);
+    try {
+      sessionStorage.setItem("hipro_doc_prompt_dismissed", "true");
+    } catch (_e) {}
+  };
+
   return (
     <div className="space-y-6">
       {/* PWA Install Prompt (shown only in web browser, hidden when already installed) */}
       <VendorPwaInstallBanner />
+
+      {/* Complete KYC Documents / Upload Later Reminder Banner */}
+      {!loading && documentsPending && (
+        <div className="bg-amber-50/95 border border-amber-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 text-amber-900">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <h2 className="text-xs sm:text-sm font-black text-amber-950">
+                {t(
+                  "Action Required: Upload Pending KYC Documents",
+                  "आवश्यक सूचना: अधूरे KYC दस्तावेज़ अपलोड करें"
+                )}
+              </h2>
+            </div>
+            <p className="text-[11px] sm:text-xs text-amber-800">
+              {t(
+                "You selected 'Upload documents later' during registration. Upload your Aadhaar Card (Front/Back) and PAN in Document Vault to complete empanelment verification.",
+                "आपने रजिस्ट्रेशन के समय दस्तावेज़ बाद में अपलोड करने का विकल्प चुना था। वेंडर वेरिफिकेशन और स्मार्ट कार्ड के लिए आधार व पैन कार्ड अपलोड करें।"
+              )}
+            </p>
+          </div>
+          <Link
+            href="/empanelment/portal/documents"
+            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-sm"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>{t("Upload in Document Vault", "दस्तावेज़ वॉल्ट में अपलोड करें")}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
 
       {/* Complete Your Profile / Passport Photo Prompt */}
       {!loading && !app?.passportPhotoUrl && (
@@ -594,6 +651,59 @@ export default function VendorDashboardPage() {
             approvedAt: app.approvedAt || app.createdAt,
           }}
         />
+      )}
+
+      {/* Missing Document Prompt Modal Popup */}
+      {docPromptOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <FolderOpen className="w-6 h-6" />
+              </div>
+              <button
+                type="button"
+                onClick={handleDismissDocPrompt}
+                className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-base sm:text-lg font-black text-slate-900">
+                {t(
+                  "Complete Your Document Upload",
+                  "अपने आवश्यक दस्तावेज़ अपलोड करें"
+                )}
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {t(
+                  "You chose to upload documents later during registration. To get your Hindustan Projects Empanelment verified and receive your PVC Smart ID Card, please upload your Aadhaar Card (Front/Back) and PAN Card in Document Vault.",
+                  "आपने रजिस्ट्रेशन के समय दस्तावेज़ बाद में अपलोड करने का विकल्प चुना था। हिन्दुस्तान प्रोजेक्ट्स वेंडर वेरिफिकेशन पूरा करने और PVC स्मार्ट ID कार्ड पाने के लिए कृपया अपने आधार कार्ड और पैन कार्ड दस्तावेज़ वॉल्ट में अपलोड करें।"
+                )}
+              </p>
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
+              <Link
+                href="/empanelment/portal/documents"
+                onClick={() => setDocPromptOpen(false)}
+                className="flex-1 px-4 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-sm"
+              >
+                <FolderOpen className="w-4 h-4" />
+                <span>{t("Upload Documents Now", "अभी दस्तावेज़ अपलोड करें")}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleDismissDocPrompt}
+                className="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors"
+              >
+                {t("Remind Me Later", "बाद में याद दिलाएं")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

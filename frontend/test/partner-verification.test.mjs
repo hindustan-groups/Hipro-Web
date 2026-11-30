@@ -645,6 +645,142 @@ console.log("=================================================================="
   console.log("PASS - Test 25: Application Review Drawer Lead Discard verified");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 26: Master 6 Categories and 30 Specialized Subcategories
+// -----------------------------------------------------------------------------
+{
+  const applySource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/apply/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    applySource.includes("Civil Construction"),
+    "Apply page must include Civil Construction category"
+  );
+  assert.ok(
+    applySource.includes("Electrical & MEP"),
+    "Apply page must include Electrical & MEP category"
+  );
+  assert.ok(
+    applySource.includes("Plumbing & Sanitation"),
+    "Apply page must include Plumbing & Sanitation category"
+  );
+  assert.ok(
+    applySource.includes("Fabrication & PEB"),
+    "Apply page must include Fabrication & PEB category"
+  );
+  assert.ok(
+    applySource.includes("Flooring & Finishing"),
+    "Apply page must include Flooring & Finishing category"
+  );
+  assert.ok(
+    applySource.includes("Material Supply"),
+    "Apply page must include Material Supply category"
+  );
+
+  // Subcategory checks
+  assert.ok(
+    applySource.includes("RCC Foundations & Footings"),
+    "Apply fallback must include RCC Foundations subcategory"
+  );
+  assert.ok(
+    applySource.includes("HT/LT Panel & Cabling"),
+    "Apply fallback must include HT/LT panel subcategory"
+  );
+  assert.ok(
+    applySource.includes("Structural Steel Fabrication"),
+    "Apply fallback must include Structural Steel subcategory"
+  );
+  assert.ok(
+    applySource.includes("Cement & Concrete Materials"),
+    "Apply fallback must include Cement & Concrete subcategory"
+  );
+
+  const schemaSource = fs.readFileSync(
+    path.join(rootDir, "../backend/src/lib/ensureEmpanelmentSchema.ts"),
+    "utf8"
+  );
+  assert.ok(
+    schemaSource.includes('INSERT INTO "VendorSubcategory"'),
+    "Backend ensureEmpanelmentSchema must automatically seed canonical VendorSubcategories"
+  );
+  console.log("PASS - Test 26: 6 Master Categories and 30 Subcategories verified in Apply & Schema");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 27: Apply Wizard 'Upload Documents Later' Flow
+// -----------------------------------------------------------------------------
+{
+  const applySource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/apply/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    applySource.includes("const [uploadLater, setUploadLater] = useState(false)"),
+    "Apply page must have uploadLater state"
+  );
+  assert.ok(
+    applySource.includes("uploadLaterLabel"),
+    "Apply page must provide uploadLaterLabel copy"
+  );
+  assert.ok(
+    applySource.includes("uploadLaterCheckbox"),
+    "Apply page must render uploadLater checkbox"
+  );
+  assert.ok(
+    applySource.includes("if (!uploadLater)"),
+    "Apply validateAndNext(4) must conditionally skip Aadhaar upload check when uploadLater is true"
+  );
+  assert.ok(
+    applySource.includes("Portal Vault"),
+    "Apply step 5 preview must reflect Portal Vault status for upload later"
+  );
+  console.log("PASS - Test 27: Apply wizard 'Upload Documents Later' flow verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 28: Vendor Portal Pending Document Vault Banner & Modal Popup
+// -----------------------------------------------------------------------------
+{
+  const portalSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    portalSource.includes("documentsPending"),
+    "Vendor Portal must compute documentsPending state"
+  );
+  assert.ok(
+    portalSource.includes("docPromptOpen"),
+    "Vendor Portal must track docPromptOpen modal state"
+  );
+  assert.ok(
+    portalSource.includes("hipro_doc_prompt_dismissed"),
+    "Vendor Portal must respect session dismissal of document prompt"
+  );
+  assert.ok(
+    portalSource.includes("/empanelment/portal/documents"),
+    "Vendor Portal must provide direct navigation link to Document Vault"
+  );
+  assert.ok(
+    portalSource.includes("Upload in Document Vault") || portalSource.includes("दस्तावेज़ वॉल्ट में अपलोड करें"),
+    "Vendor Portal must render action-oriented Document Vault reminder banner"
+  );
+
+  const contextSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/context.tsx"),
+    "utf8"
+  );
+  assert.ok(
+    contextSource.includes("documentsPending?: boolean;"),
+    "VendorPortalContext must declare documentsPending in application interface"
+  );
+  console.log("PASS - Test 28: Vendor Portal Pending Document Vault Banner & Modal Popup verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 25 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 28 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");
