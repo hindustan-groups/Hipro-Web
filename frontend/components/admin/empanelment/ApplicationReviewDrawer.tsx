@@ -34,6 +34,7 @@ import {
   Bell,
   MessageSquarePlus,
 } from "lucide-react";
+import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 
 const DEFAULT_ADMIN_CATEGORIES = [
   "Civil Construction",
@@ -211,6 +212,8 @@ export default function ApplicationReviewDrawer({
   const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
   const [suspendReason, setSuspendReason] = useState("");
   const [suspending, setSuspending] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [drawerDeleteError, setDrawerDeleteError] = useState("");
 
   // Email & Activity logs
   const [emailLogs, setEmailLogs] = useState<any[]>([]);
@@ -382,18 +385,16 @@ export default function ApplicationReviewDrawer({
     }
   };
 
-  const handleDeleteApplication = async () => {
+  const handleDeleteApplication = () => {
     if (!application) return;
-    if (
-      !confirm(
-        `Are you sure you want to permanently delete application ${application.trackingId} (${application.companyName || application.contactName})? This action cannot be undone.`
-      )
-    ) {
-      return;
-    }
+    setIsDeleteModalOpen(true);
+    setDrawerDeleteError("");
+  };
 
+  const handleConfirmDeleteApplication = async () => {
+    if (!application) return;
     setDeleting(true);
-    setError("");
+    setDrawerDeleteError("");
 
     try {
       const res = await fetch(`/api/empanelment/admin/applications/${application.id}`, {
@@ -406,10 +407,11 @@ export default function ApplicationReviewDrawer({
         throw new Error(json.error || "Failed to delete application lead");
       }
 
+      setIsDeleteModalOpen(false);
       onClose();
       onStatusUpdated({ ...application, status: "DELETED" });
     } catch (err: any) {
-      setError(err.message || "Failed to delete application");
+      setDrawerDeleteError(err.message || "Failed to delete application");
     } finally {
       setDeleting(false);
     }
@@ -1943,6 +1945,34 @@ export default function ApplicationReviewDrawer({
           </div>
         </div>
       )}
+      {/* Modern High-End Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={isDeleteModalOpen}
+        title="Permanently Delete Application?"
+        description="Are you sure you want to permanently discard this contractor dossier? This action cannot be undone and will purge all application records and uploaded documents."
+        itemName={application ? `${application.trackingId} — ${application.companyName || application.contactName}` : ""}
+        itemDetails={
+          application
+            ? [
+                { label: "Tracking ID", value: application.trackingId },
+                { label: "Contractor", value: application.contactName || "—" },
+                { label: "Firm / Business", value: application.companyName || "—" },
+                { label: "Trade Category", value: application.category || "General Contractor" },
+                { label: "Current Status", value: application.status },
+              ]
+            : []
+        }
+        isDeleting={deleting}
+        error={drawerDeleteError}
+        confirmButtonText="Delete Application"
+        onConfirm={handleConfirmDeleteApplication}
+        onClose={() => {
+          if (!deleting) {
+            setIsDeleteModalOpen(false);
+            setDrawerDeleteError("");
+          }
+        }}
+      />
     </div>
   );
 }

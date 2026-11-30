@@ -25,6 +25,7 @@ import {
   Trash2,
 } from "lucide-react";
 import EmpanelmentAdminPageHeader from "@/components/admin/empanelment/EmpanelmentAdminPageHeader";
+import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 
 const ICON_OPTIONS = [
   { id: "boxes", label: "Boxes", Icon: Boxes },
@@ -68,6 +69,11 @@ export default function CategoryStudioPage() {
   const [subModalError, setSubModalError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
   const [syncingCategories, setSyncingCategories] = useState(false);
+
+  // Modern Delete Confirmation Modal State
+  const [deleteTarget, setDeleteTarget] = useState<{ type: "category" | "subcategory"; item: any } | null>(null);
+  const [isDeletingTarget, setIsDeletingTarget] = useState(false);
+  const [deleteTargetError, setDeleteTargetError] = useState("");
 
   // Edit Category Modal
   const [editingCategory, setEditingCategory] = useState<any | null>(null);
@@ -305,27 +311,52 @@ export default function CategoryStudioPage() {
     }
   };
 
-  const handleDeleteCategory = async (cat: any, e: React.MouseEvent) => {
+  const handleDeleteCategory = (cat: any, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm(`Are you sure you want to delete category "${cat.name}"? If active records depend on it, it will be safely deactivated.`)) {
-      return;
-    }
+    setDeleteTarget({ type: "category", item: cat });
+    setDeleteTargetError("");
+  };
+
+  const handleDeleteSubcategory = (sub: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDeleteTarget({ type: "subcategory", item: sub });
+    setDeleteTargetError("");
+  };
+
+  const handleConfirmDeleteTarget = async () => {
+    if (!deleteTarget) return;
+    setIsDeletingTarget(true);
+    setDeleteTargetError("");
 
     try {
-      const res = await fetch(`/api/empanelment/admin/categories/${cat.id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to delete category");
+      if (deleteTarget.type === "category") {
+        const res = await fetch(`/api/empanelment/admin/categories/${deleteTarget.item.id}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.error || "Failed to delete category");
+        }
+        setActionSuccess(json.message || `Category "${deleteTarget.item.name}" deleted.`);
+      } else {
+        const res = await fetch(`/api/empanelment/admin/subcategories/${deleteTarget.item.id}`, {
+          method: "DELETE",
+          credentials: "include",
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.error || "Failed to delete subcategory");
+        }
+        setActionSuccess(json.message || `Subcategory "${deleteTarget.item.name}" deleted.`);
       }
-      setActionSuccess(json.message || `Category "${cat.name}" deleted.`);
+      setDeleteTarget(null);
       fetchCategories();
       setTimeout(() => setActionSuccess(""), 4000);
     } catch (err: any) {
-      setError(err.message || "Failed to delete category");
-      setTimeout(() => setError(""), 4000);
+      setDeleteTargetError(err.message || "Failed to delete item");
+    } finally {
+      setIsDeletingTarget(false);
     }
   };
 
@@ -379,29 +410,7 @@ export default function CategoryStudioPage() {
     }
   };
 
-  const handleDeleteSubcategory = async (sub: any, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirm(`Are you sure you want to delete subcategory "${sub.name}"?`)) {
-      return;
-    }
-
-    try {
-      const res = await fetch(`/api/empanelment/admin/subcategories/${sub.id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to delete subcategory");
-      }
-      setActionSuccess(json.message || `Subcategory "${sub.name}" deleted.`);
-      fetchCategories();
-      setTimeout(() => setActionSuccess(""), 4000);
-    } catch (err: any) {
-      setError(err.message || "Failed to delete subcategory");
-      setTimeout(() => setError(""), 4000);
-    }
-  };
+  // handleDeleteSubcategory is handled via handleConfirmDeleteTarget
 
   const getCategoryIcon = (icon?: string, slug?: string) => {
     const key = icon || slug;
@@ -1168,6 +1177,36 @@ export default function CategoryStudioPage() {
           </div>
         </div>
       )}
+      {/* Modern High-End Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title={deleteTarget?.type === "category" ? "Delete Trade Category?" : "Delete Specialized Subcategory?"}
+        description={
+          deleteTarget?.type === "category"
+            ? `Are you sure you want to delete category "${deleteTarget?.item?.name}"? If active records depend on it, it will be safely deactivated.`
+            : `Are you sure you want to delete specialized subcategory "${deleteTarget?.item?.name}"?`
+        }
+        itemName={deleteTarget?.item?.name || ""}
+        itemDetails={
+          deleteTarget?.item
+            ? [
+                { label: "Type", value: deleteTarget.type === "category" ? "Master Category" : "Subcategory" },
+                { label: "Slug", value: deleteTarget.item.slug || "—" },
+                ...(deleteTarget.item.nameHindi ? [{ label: "Hindi Term", value: deleteTarget.item.nameHindi }] : []),
+              ]
+            : []
+        }
+        isDeleting={isDeletingTarget}
+        error={deleteTargetError}
+        confirmButtonText="Delete Record"
+        onConfirm={handleConfirmDeleteTarget}
+        onClose={() => {
+          if (!isDeletingTarget) {
+            setDeleteTarget(null);
+            setDeleteTargetError("");
+          }
+        }}
+      />
     </div>
   );
 }
