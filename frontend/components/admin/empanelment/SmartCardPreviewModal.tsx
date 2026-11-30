@@ -170,6 +170,13 @@ function UnifiedCardFront({
   passportPhotoUrl,
   isPrint = false,
 }: CardRenderProps) {
+  const hasDistinctFirm = Boolean(
+    companyName &&
+    contactName &&
+    companyName.trim().toLowerCase() !== contactName.trim().toLowerCase() &&
+    companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+    companyName.trim().toUpperCase() !== "N/A"
+  );
   return (
     <div
       className={`w-full h-full rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-xl overflow-hidden flex flex-col justify-between select-none relative ${
@@ -335,37 +342,55 @@ function UnifiedCardFront({
             </span>
           </div>
 
-          {/* Row 2: Firm / Company Name */}
-          <div className="min-w-0">
-            <span
-              className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.28cqw" }}
-            >
-              FIRM / COMPANY NAME
-            </span>
-            <h3
-              className="font-black text-[#0A234E] leading-tight truncate"
-              style={{ fontSize: "2.95cqw", marginTop: "0.22cqw" }}
-            >
-              {companyName}
-            </h3>
-          </div>
+          {/* Row 2 & 3: Firm & Person (or Single Contractor Row if no distinct firm name) */}
+          {hasDistinctFirm ? (
+            <>
+              <div className="min-w-0">
+                <span
+                  className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
+                  style={{ fontSize: "1.28cqw" }}
+                >
+                  FIRM / COMPANY NAME
+                </span>
+                <h3
+                  className="font-black text-[#0A234E] leading-tight truncate"
+                  style={{ fontSize: "2.95cqw", marginTop: "0.22cqw" }}
+                >
+                  {companyName}
+                </h3>
+              </div>
 
-          {/* Row 3: Authorized Person */}
-          <div className="min-w-0">
-            <span
-              className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
-              style={{ fontSize: "1.28cqw" }}
-            >
-              AUTHORIZED PERSON / धारक
-            </span>
-            <p
-              className="font-extrabold text-[#0A234E] leading-tight truncate"
-              style={{ fontSize: "2.6cqw", marginTop: "0.22cqw" }}
-            >
-              {contactName}
-            </p>
-          </div>
+              <div className="min-w-0">
+                <span
+                  className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
+                  style={{ fontSize: "1.28cqw" }}
+                >
+                  AUTHORIZED PERSON / धारक
+                </span>
+                <p
+                  className="font-extrabold text-[#0A234E] leading-tight truncate"
+                  style={{ fontSize: "2.6cqw", marginTop: "0.22cqw" }}
+                >
+                  {contactName}
+                </p>
+              </div>
+            </>
+          ) : (
+            <div className="min-w-0">
+              <span
+                className="text-slate-600 font-bold uppercase tracking-wider block leading-none"
+                style={{ fontSize: "1.35cqw" }}
+              >
+                CONTRACTOR / धारक
+              </span>
+              <h3
+                className="font-black text-[#0A234E] leading-tight truncate"
+                style={{ fontSize: "3.2cqw", marginTop: "0.28cqw" }}
+              >
+                {contactName || companyName}
+              </h3>
+            </div>
+          )}
 
           {/* Row 4: Trade Category (Only Category, no class code) */}
           <div className="min-w-0">
@@ -1500,14 +1525,28 @@ function buildStandalonePrintHtml(
                 <span class="emp-label">EMP NO:</span>
                 <span class="emp-id">${escapeHtml(props.trackingId)}</span>
               </div>
-              <div>
-                <span class="field-lbl">FIRM / COMPANY NAME</span>
-                <div class="field-firm">${escapeHtml(props.companyName)}</div>
-              </div>
-              <div>
-                <span class="field-lbl">AUTHORIZED PERSON / धारक</span>
-                <div class="field-person">${escapeHtml(props.contactName)}</div>
-              </div>
+              ${(() => {
+                const hasDistinctFirmPrint = Boolean(
+                  props.companyName &&
+                  props.contactName &&
+                  props.companyName.trim().toLowerCase() !== props.contactName.trim().toLowerCase() &&
+                  props.companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+                  props.companyName.trim().toUpperCase() !== "N/A"
+                );
+                return hasDistinctFirmPrint
+                  ? `<div>
+                      <span class="field-lbl">FIRM / COMPANY NAME</span>
+                      <div class="field-firm">${escapeHtml(props.companyName)}</div>
+                    </div>
+                    <div>
+                      <span class="field-lbl">AUTHORIZED PERSON / धारक</span>
+                      <div class="field-person">${escapeHtml(props.contactName)}</div>
+                    </div>`
+                  : `<div>
+                      <span class="field-lbl">CONTRACTOR / धारक</span>
+                      <div class="field-firm" style="font-size:2.85mm;color:#0A234E;">${escapeHtml(props.contactName || props.companyName)}</div>
+                    </div>`;
+              })()}
               <div>
                 <span class="field-lbl">TRADE CATEGORY</span>
                 <div class="field-cat">${escapeHtml(props.category)}</div>
@@ -2119,50 +2158,94 @@ export default function SmartCardPreviewModal({
         ctx.textAlign = "left";
         ctx.letterSpacing = "0px";
 
-        // Row 2: Firm / Company Name
-        const r2Y = dy + 226;
-        ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 13px -apple-system, sans-serif";
-        ctx.letterSpacing = "1px";
-        ctx.fillText("FIRM / COMPANY NAME", cX, r2Y);
+        const hasDistinctFirmCanvas = Boolean(
+          companyName &&
+          contactName &&
+          companyName.trim().toLowerCase() !== contactName.trim().toLowerCase() &&
+          companyName.trim().toUpperCase() !== "NOT_PROVIDED" &&
+          companyName.trim().toUpperCase() !== "N/A"
+        );
 
-        ctx.fillStyle = "#0F2C59";
-        ctx.font = "900 29px -apple-system, sans-serif";
-        const compDisplay = companyName.length > 28 ? companyName.substring(0, 26) + "..." : companyName;
-        ctx.fillText(compDisplay, cX, r2Y + 32);
+        if (hasDistinctFirmCanvas) {
+          // Row 2: Firm / Company Name
+          const r2Y = dy + 226;
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.letterSpacing = "1px";
+          ctx.fillText("FIRM / COMPANY NAME", cX, r2Y);
 
-        // Row 3: Authorized Person
-        const r3Y = dy + 304;
-        ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 13px -apple-system, sans-serif";
-        ctx.letterSpacing = "1px";
-        ctx.fillText("AUTHORIZED PERSON / धारक", cX, r3Y);
+          ctx.fillStyle = "#0A234E";
+          ctx.font = "900 29px -apple-system, sans-serif";
+          const compDisplay = companyName.length > 28 ? companyName.substring(0, 26) + "..." : companyName;
+          ctx.fillText(compDisplay, cX, r2Y + 32);
 
-        ctx.fillStyle = "#0F172A";
-        ctx.font = "800 25px -apple-system, sans-serif";
-        ctx.fillText(contactName, cX, r3Y + 30);
+          // Row 3: Authorized Person
+          const r3Y = dy + 304;
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.letterSpacing = "1px";
+          ctx.fillText("AUTHORIZED PERSON / धारक", cX, r3Y);
 
-        // Row 4: Trade Category (ONLY category, no tier code)
-        const r4Y = dy + 380;
-        ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 13px -apple-system, sans-serif";
-        ctx.letterSpacing = "1px";
-        ctx.fillText("TRADE CATEGORY", cX, r4Y);
+          ctx.fillStyle = "#0A234E";
+          ctx.font = "800 25px -apple-system, sans-serif";
+          ctx.fillText(contactName, cX, r3Y + 30);
 
-        ctx.fillStyle = "#D9232A";
-        ctx.font = "900 25px -apple-system, sans-serif";
-        ctx.fillText(category, cX, r4Y + 30);
+          // Row 4: Trade Category (ONLY category, no tier code)
+          const r4Y = dy + 380;
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.letterSpacing = "1px";
+          ctx.fillText("TRADE CATEGORY", cX, r4Y);
 
-        // Row 5: Location (Only City & Pincode)
-        const r5Y = dy + 456;
-        ctx.fillStyle = "#94A3B8";
-        ctx.font = "700 13px -apple-system, sans-serif";
-        ctx.letterSpacing = "1px";
-        ctx.fillText("REGISTERED LOCATION", cX, r5Y);
+          ctx.fillStyle = "#D9232A";
+          ctx.font = "900 25px -apple-system, sans-serif";
+          ctx.fillText(category, cX, r4Y + 30);
 
-        ctx.fillStyle = "#1E293B";
-        ctx.font = "700 21px -apple-system, monospace";
-        ctx.fillText(`📍 ${locationDisplay}`, cX, r5Y + 29);
+          // Row 5: Location (Only City & Pincode)
+          const r5Y = dy + 456;
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.letterSpacing = "1px";
+          ctx.fillText("REGISTERED LOCATION", cX, r5Y);
+
+          ctx.fillStyle = "#1E293B";
+          ctx.font = "700 21px -apple-system, monospace";
+          ctx.fillText(`📍 ${locationDisplay}`, cX, r5Y + 29);
+        } else {
+          // Single Contractor / धारक Row (No duplicate name!)
+          const r2Y = dy + 236;
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.letterSpacing = "1px";
+          ctx.fillText("CONTRACTOR / धारक", cX, r2Y);
+
+          ctx.fillStyle = "#0A234E";
+          ctx.font = "900 32px -apple-system, sans-serif";
+          const personDisplay = (contactName || companyName).length > 26 ? (contactName || companyName).substring(0, 24) + "..." : (contactName || companyName);
+          ctx.fillText(personDisplay, cX, r2Y + 34);
+
+          // Row 3: Trade Category
+          const r3Y = dy + 328;
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.letterSpacing = "1px";
+          ctx.fillText("TRADE CATEGORY", cX, r3Y);
+
+          ctx.fillStyle = "#D9232A";
+          ctx.font = "900 27px -apple-system, sans-serif";
+          ctx.fillText(category, cX, r3Y + 32);
+
+          // Row 4: Location
+          const r4Y = dy + 420;
+          ctx.fillStyle = "#94A3B8";
+          ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.letterSpacing = "1px";
+          ctx.fillText("REGISTERED LOCATION", cX, r4Y);
+
+          ctx.fillStyle = "#1E293B";
+          ctx.font = "700 22px -apple-system, monospace";
+          ctx.fillText(`📍 ${locationDisplay}`, cX, r4Y + 30);
+        }
 
         // ========================================================
         // 3. RIGHT COLUMN: Hologram Seal (Top) + QR Code (Bottom)

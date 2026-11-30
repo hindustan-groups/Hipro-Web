@@ -63,6 +63,7 @@ export default function VendorProfilePage() {
 
   const [formData, setFormData] = useState(() => ({
     contactName: cachedProfile?.contactName || "",
+    companyName: cachedProfile?.companyName || "",
     phone: cachedProfile?.phone || "",
     address: cachedProfile?.address || "",
     city: cachedProfile?.city || cachedProfile?.district || "",
@@ -86,6 +87,7 @@ export default function VendorProfilePage() {
           setPortalCache("profile", app);
           setFormData({
             contactName: app.contactName || "",
+            companyName: app.companyName || "",
             phone: app.phone || "",
             address: app.address || "",
             city: app.city || app.district || "",
@@ -298,7 +300,11 @@ export default function VendorProfilePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
               <p className="text-[11px] text-slate-500 font-semibold">{t("Name / Firm Name", "नाम / फर्म का नाम")}</p>
-              <p className="text-sm font-bold text-slate-950 mt-1">{app?.companyName || "—"}</p>
+              <p className="text-sm font-bold text-slate-950 mt-1">
+                {formData.companyName && formData.companyName.trim().toLowerCase() !== formData.contactName.trim().toLowerCase()
+                  ? formData.companyName
+                  : formData.contactName || app?.companyName || "—"}
+              </p>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100">
               <p className="text-[11px] text-slate-500 font-semibold">{t("Vendor ID", "वेंडर ID")}</p>
@@ -342,7 +348,7 @@ export default function VendorProfilePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Contact Person Name", "संपर्क व्यक्ति का नाम")} *
+                {t("Contact Person / Vendor Name", "संपर्क व्यक्ति / वेंडर का नाम")} *
               </label>
               <input
                 type="text"
@@ -353,6 +359,24 @@ export default function VendorProfilePage() {
               />
             </div>
             <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                {t("Firm / Company Name (Optional)", "फर्म / कंपनी का नाम (वैकल्पिक)")}
+              </label>
+              <input
+                type="text"
+                placeholder={t("Leave blank if individual contractor", "व्यक्तिगत होने पर खाली छोड़ें")}
+                value={formData.companyName}
+                onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-950 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
+              />
+              <p className="text-[10px] text-slate-500 mt-1">
+                {t(
+                  "Smart Card: If empty or same as your name, only your personal name appears.",
+                  "स्मार्ट कार्ड: खाली होने पर कार्ड पर केवल आपका नाम ही आएगा (दोहराया नहीं जाएगा)।"
+                )}
+              </p>
+            </div>
+            <div className="md:col-span-2">
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {t("Phone Number", "मोबाइल नंबर")} *
               </label>
