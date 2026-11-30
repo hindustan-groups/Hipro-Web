@@ -328,6 +328,30 @@ router.get("/activity", async (req: Request, res: Response) => {
   }
 });
 
+function normalizeCategoryKey(raw?: string | null): string {
+  if (!raw) return "";
+  const s = raw.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (s.includes("civil")) return "civil-construction";
+  if (s.includes("electr") || s.includes("mep")) return "electrical-mep";
+  if (s.includes("plumb") || s.includes("sanit")) return "plumbing-sanitation";
+  if (s.includes("peb") || s.includes("fabric") || s.includes("steel")) return "fabrication-peb";
+  if (s.includes("floor") || s.includes("finish")) return "flooring-finishing";
+  if (s.includes("material") || s.includes("suppl")) return "material-supply";
+  return s;
+}
+
+function doesTenderCategoryMatch(
+  appCategory?: string | null,
+  appCategoryId?: string | null,
+  tenderCategory?: string | null,
+  tenderCategoryId?: string | null
+): boolean {
+  if (appCategoryId && tenderCategoryId && appCategoryId === tenderCategoryId) return true;
+  const appNorm = normalizeCategoryKey(appCategory || appCategoryId);
+  const tenderNorm = normalizeCategoryKey(tenderCategory || tenderCategoryId);
+  return Boolean(appNorm && tenderNorm && appNorm === tenderNorm);
+}
+
 /**
  * GET /api/vendor/portal/tenders
  */
@@ -345,9 +369,12 @@ router.get("/tenders", async (req: Request, res: Response) => {
     const isVendorApproved = application.status === "APPROVED";
 
     const formatted = tenders.map((t) => {
-      const categoryMatches =
-        (application.categoryId && t.categoryId && application.categoryId === t.categoryId) ||
-        (application.category && t.category && application.category.toLowerCase() === t.category.toLowerCase());
+      const categoryMatches = doesTenderCategoryMatch(
+        application.category,
+        application.categoryId,
+        t.category,
+        t.categoryId
+      );
 
       const isEligible = isVendorApproved && categoryMatches && new Date(t.dueDate) > new Date();
 
@@ -375,6 +402,7 @@ router.post("/tenders/:id/bid", async (req: Request, res: Response) => {
     const bidAmount = req.body.bidAmount || req.body.amount;
     const proposedDays = req.body.proposedDays || req.body.completionDays;
     const remarks = req.body.remarks || req.body.technicalNotes || req.body.comments || null;
+    const documentUrl = typeof req.body.documentUrl === "string" ? req.body.documentUrl.trim() : null;
 
     if (!bidAmount || isNaN(Number(bidAmount)) || Number(bidAmount) <= 0) {
       return res.status(400).json({ success: false, error: "Valid bid amount in INR is required" });
@@ -396,10 +424,13 @@ router.post("/tenders/:id/bid", async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: "This tender is no longer accepting bids" });
     }
 
-    // Category eligibility check
-    const matchesCategory =
-      (application.categoryId && tender.categoryId && application.categoryId === tender.categoryId) ||
-      (application.category && tender.category && application.category.toLowerCase() === tender.category.toLowerCase());
+    // Category eligibility check with canonical normalization
+    const matchesCategory = doesTenderCategoryMatch(
+      application.category,
+      application.categoryId,
+      tender.category,
+      tender.categoryId
+    );
 
     if (!matchesCategory) {
       return res.status(403).json({
@@ -420,6 +451,11 @@ router.post("/tenders/:id/bid", async (req: Request, res: Response) => {
       });
     }
 
+    // Combine remarks with quotation document payload for seamless persistence
+    const combinedRemarks = documentUrl
+      ? `${remarks ? remarks.trim() + "\n\n" : ""}[QUOTATION_DOC]: ${documentUrl}`
+      : remarks?.trim() || null;
+
     // Create bid and increment bids count
     const [bid] = await prisma.$transaction([
       prisma.vendorBid.create({
@@ -428,7 +464,7 @@ router.post("/tenders/:id/bid", async (req: Request, res: Response) => {
           vendorId: application.id,
           bidAmount: Number(bidAmount),
           proposedDays: proposedDays ? Number(proposedDays) : null,
-          remarks: remarks?.trim() || null,
+          remarks: combinedRemarks,
           status: "UNDER_REVIEW",
         },
       }),
@@ -491,7 +527,22 @@ router.get("/bids", async (req: Request, res: Response) => {
       orderBy: { submittedAt: "desc" },
     });
 
-    return res.json({ success: true, count: bids.length, bids, data: bids });
+    const formattedBids = bids.map((b) => {
+      let documentUrl: string | null = null;
+      let cleanRemarks = b.remarks;
+      if (b.remarks && b.remarks.includes("[QUOTATION_DOC]:")) {
+        const parts = b.remarks.split("[QUOTATION_DOC]:");
+        cleanRemarks = parts[0].trim();
+        documentUrl = parts[1].trim();
+      }
+      return {
+        ...b,
+        remarks: cleanRemarks,
+        documentUrl,
+      };
+    });
+
+    return res.json({ success: true, count: formattedBids.length, bids: formattedBids, data: formattedBids });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
   }

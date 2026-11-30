@@ -781,6 +781,107 @@ console.log("=================================================================="
   console.log("PASS - Test 28: Vendor Portal Pending Document Vault Banner & Modal Popup verified");
 }
 
+// -----------------------------------------------------------------------------
+// TEST 29: Vendor Portal Tenders Scope & BOQ Details Drawer
+// -----------------------------------------------------------------------------
+{
+  const tendersSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/tenders/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    tendersSource.includes("viewingTender"),
+    "Tenders page must implement viewingTender modal state"
+  );
+  assert.ok(
+    tendersSource.includes("View Scope & BOQ") || tendersSource.includes("पूरा विवरण देखें"),
+    "Tenders page must offer dedicated button to view full scope & BOQ"
+  );
+  assert.ok(
+    tendersSource.includes("Full Scope of Work &amp; Technical Parameters") || tendersSource.includes("Full Scope of Work & Technical Parameters"),
+    "Tenders details drawer must render full technical parameters"
+  );
+  assert.ok(
+    tendersSource.includes("EMD Amount"),
+    "Tenders drawer must highlight EMD Amount"
+  );
+  assert.ok(
+    tendersSource.includes("Empanelment Approval in Progress"),
+    "Tenders drawer must guide non-approved vendors on bidding readiness"
+  );
+  console.log("PASS - Test 29: Vendor Portal Tenders Scope & BOQ Details Drawer verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 30: Direct Quotation File Upload in Commercial Bidding
+// -----------------------------------------------------------------------------
+{
+  const tendersSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/tenders/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    tendersSource.includes("handleFileUpload"),
+    "Bidding modal must implement handleFileUpload handler"
+  );
+  assert.ok(
+    tendersSource.includes('accept="image/*,application/pdf"'),
+    "Bidding modal must accept direct image and PDF quotation uploads"
+  );
+  assert.ok(
+    tendersSource.includes("compressFileToDataUrl"),
+    "Bidding modal must compress quotation documents before upload"
+  );
+  assert.ok(
+    tendersSource.includes("toLocaleString(\"en-IN\")"),
+    "Bidding modal must provide live formatted INR currency feedback"
+  );
+  console.log("PASS - Test 30: Direct Quotation File Upload in Commercial Bidding verified");
+}
+
+// -----------------------------------------------------------------------------
+// TEST 31: Submitted Bids Proposal Viewer & Dynamic Category Normalization
+// -----------------------------------------------------------------------------
+{
+  const tendersSource = fs.readFileSync(
+    path.join(rootDir, "app/empanelment/portal/tenders/page.tsx"),
+    "utf8"
+  );
+
+  assert.ok(
+    tendersSource.includes("viewingBid"),
+    "Tenders page must implement viewingBid proposal viewer state"
+  );
+  assert.ok(
+    tendersSource.includes("View Proposal"),
+    "Submitted bids table must include View Proposal action"
+  );
+  assert.ok(
+    tendersSource.includes("ACCEPTED") && tendersSource.includes("SHORTLISTED") && tendersSource.includes("REJECTED"),
+    "Submitted bids must render distinct multi-tier status badges"
+  );
+  assert.ok(
+    tendersSource.includes("normalizeCategory"),
+    "Tenders page must implement fuzzy canonical category matching"
+  );
+
+  const backendSource = fs.readFileSync(
+    path.join(rootDir, "../backend/src/routes/vendorPortal.ts"),
+    "utf8"
+  );
+  assert.ok(
+    backendSource.includes("doesTenderCategoryMatch"),
+    "Backend vendorPortal router must enforce doesTenderCategoryMatch"
+  );
+  assert.ok(
+    backendSource.includes("[QUOTATION_DOC]:"),
+    "Backend vendorPortal router must store and parse quotation document attachment"
+  );
+  console.log("PASS - Test 31: Submitted Bids Proposal Viewer & Category Normalization verified");
+}
+
 console.log("==================================================================");
-console.log("ALL 28 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
+console.log("ALL 31 SMART PARTNER VERIFICATION TESTS PASSED SUCCESSFULLY");
 console.log("==================================================================");
