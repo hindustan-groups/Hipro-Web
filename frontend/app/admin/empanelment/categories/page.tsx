@@ -67,6 +67,7 @@ export default function CategoryStudioPage() {
   const [submittingSub, setSubmittingSub] = useState(false);
   const [subModalError, setSubModalError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
+  const [syncingCategories, setSyncingCategories] = useState(false);
 
   // Edit Category Modal
   const [editingCategory, setEditingCategory] = useState<any | null>(null);
@@ -133,6 +134,28 @@ export default function CategoryStudioPage() {
     fetchCategories();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleSyncCanonicalCategories = async () => {
+    setSyncingCategories(true);
+    setError("");
+    try {
+      const res = await fetch("/api/empanelment/admin/categories/seed", {
+        method: "POST",
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to synchronize categories");
+      }
+      setActionSuccess("All 6 master trade categories and 30 specialized scopes synchronized successfully!");
+      setTimeout(() => setActionSuccess(""), 4500);
+      await fetchCategories();
+    } catch (err: any) {
+      setError(err.message || "Failed to sync categories");
+    } finally {
+      setSyncingCategories(false);
+    }
+  };
 
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -428,6 +451,16 @@ export default function CategoryStudioPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={handleSyncCanonicalCategories}
+            disabled={syncingCategories || loading}
+            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            title="Synchronize all 6 Canonical Master Categories and 30 Subcategories"
+          >
+            <Boxes className={`w-3.5 h-3.5 text-amber-400 ${syncingCategories ? "animate-spin" : ""}`} />
+            <span>{syncingCategories ? "Syncing..." : "Sync 6 Master Trades"}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setIsAddCategoryModalOpen(true);
               setCatName("");
@@ -466,6 +499,29 @@ export default function CategoryStudioPage() {
         <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2 font-medium">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {/* Missing Master Categories Notification Banner */}
+      {!loading && categories.length < 6 && (
+        <div className="p-4 rounded-2xl bg-amber-50/95 border border-amber-300 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 font-bold text-amber-900">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Missing Canonical Categories ({categories.length} of 6 active)</span>
+            </div>
+            <p className="text-amber-700 text-[11px]">
+              Civil Construction, Electrical, Plumbing, Fabrication, Flooring &amp; Material Supply with 30 trade scopes should be present.
+            </p>
+          </div>
+          <button
+            onClick={handleSyncCanonicalCategories}
+            disabled={syncingCategories || loading}
+            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+          >
+            <Boxes className={`w-3.5 h-3.5 ${syncingCategories ? "animate-spin" : ""}`} />
+            <span>{syncingCategories ? "Populating..." : "Populate All 6 Master Categories"}</span>
+          </button>
         </div>
       )}
 

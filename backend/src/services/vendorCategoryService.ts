@@ -742,3 +742,88 @@ export async function resolveSubcategories(
 
   return resolvedIds;
 }
+
+/**
+ * Seeds or synchronizes the 6 canonical master categories and 30 approved subcategories into the database.
+ * Idempotent execution: safe to run multiple times without duplicating or overriding custom categories.
+ */
+export async function seedCanonicalCategories(prisma: PrismaClient | any) {
+  let categoriesCount = 0;
+  let subcategoriesCount = 0;
+
+  for (const cat of CANONICAL_VENDOR_CATEGORIES) {
+    let category = await prisma.vendorCategory.findFirst({
+      where: {
+        OR: [
+          { slug: cat.slug },
+          { name: { equals: cat.name, mode: "insensitive" } },
+        ],
+      },
+    });
+
+    if (!category) {
+      category = await prisma.vendorCategory.create({
+        data: {
+          id: `cat-${cat.slug}`,
+          slug: cat.slug,
+          name: cat.name,
+          nameHindi: cat.nameHindi,
+          description: cat.description,
+          icon: cat.icon,
+          sortOrder: cat.sortOrder,
+          isActive: true,
+        },
+      });
+      categoriesCount++;
+    } else {
+      category = await prisma.vendorCategory.update({
+        where: { id: category.id },
+        data: {
+          name: cat.name,
+          nameHindi: cat.nameHindi || category.nameHindi,
+          description: cat.description || category.description,
+          icon: cat.icon || category.icon,
+          sortOrder: cat.sortOrder !== undefined ? cat.sortOrder : category.sortOrder,
+          isActive: true,
+        },
+      });
+    }
+
+    // Synchronize canonical subcategories for this category
+    for (const sub of cat.subcategories) {
+      const existingSub = await prisma.vendorSubcategory.findFirst({
+        where: {
+          categoryId: category.id,
+          OR: [
+            { slug: sub.slug },
+            { name: { equals: sub.name, mode: "insensitive" } },
+          ],
+        },
+      });
+
+      if (!existingSub) {
+        await prisma.vendorSubcategory.create({
+          data: {
+            id: `sub-${sub.slug}`,
+            categoryId: category.id,
+            slug: sub.slug,
+            name: sub.name,
+            nameHindi: sub.nameHindi,
+            description: sub.description,
+            sortOrder: sub.sortOrder,
+            isActive: true,
+          },
+        });
+        subcategoriesCount++;
+      } else if (!existingSub.isActive) {
+        await prisma.vendorSubcategory.update({
+          where: { id: existingSub.id },
+          data: { isActive: true },
+        });
+      }
+    }
+  }
+
+  invalidatePublicCategoryCache();
+  return { success: true, categoriesCount, subcategoriesCount };
+}

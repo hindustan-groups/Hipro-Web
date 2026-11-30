@@ -78,49 +78,58 @@ export async function ensureEmpanelmentSchema(): Promise<void> {
     `CREATE UNIQUE INDEX IF NOT EXISTS "VendorCategory_slug_key" ON "VendorCategory"("slug");`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "VendorSubcategory_categoryId_slug_key" ON "VendorSubcategory"("categoryId", "slug");`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "VendorApplicationSubcategory_applicationId_subcategoryId_key" ON "VendorApplicationSubcategory"("applicationId", "subcategoryId");`,
-    `INSERT INTO "VendorCategory" ("id", "slug", "name", "nameHindi", "description", "icon", "sortOrder", "isActive") VALUES
-      ('cat-civil-construction', 'civil-construction', 'Civil Construction', 'आरसीसी एवं चिनाई', 'RCC structural works, masonry, and general civil construction', 'hard-hat', 1, true),
-      ('cat-electrical-mep', 'electrical-mep', 'Electrical & MEP', 'विद्युत एवं सबस्टेशन', 'Electrical power distribution, substations, lighting, and MEP', 'zap', 2, true),
-      ('cat-plumbing-sanitation', 'plumbing-sanitation', 'Plumbing & Sanitation', 'प्लंबिंग एवं स्वच्छता', 'Internal water supply, drainage, sewerage, and sanitation pipelines', 'droplets', 3, true),
-      ('cat-fabrication-peb', 'fabrication-peb', 'Fabrication & PEB', 'फैब्रिकेशन एवं स्टील', 'Pre-engineered steel buildings, sheds, structural fabrication, and trusses', 'hammer', 4, true),
-      ('cat-flooring-finishing', 'flooring-finishing', 'Flooring & Finishing', 'फ्लोरिंग एवं फिनिशिंग', 'Industrial flooring, tiling, waterproofing, and high-spec civil finishes', 'paintbrush', 5, true),
-      ('cat-material-supply', 'material-supply', 'Material Supply', 'निर्माण सामग्री आपूर्ति', 'Bulk supply of cement, steel, aggregates, bricks, and construction consumables', 'truck', 6, true)
+    `ALTER TABLE "VendorCategory" ALTER COLUMN "updatedAt" SET DEFAULT CURRENT_TIMESTAMP;`,
+    `ALTER TABLE "VendorSubcategory" ALTER COLUMN "updatedAt" SET DEFAULT CURRENT_TIMESTAMP;`,
+    `INSERT INTO "VendorCategory" ("id", "slug", "name", "nameHindi", "description", "icon", "sortOrder", "isActive", "updatedAt") VALUES
+      ('cat-civil-construction', 'civil-construction', 'Civil Construction', 'आरसीसी एवं चिनाई', 'RCC structural works, masonry, and general civil construction', 'hard-hat', 1, true, CURRENT_TIMESTAMP),
+      ('cat-electrical-mep', 'electrical-mep', 'Electrical & MEP', 'विद्युत एवं सबस्टेशन', 'Electrical power distribution, substations, lighting, and MEP', 'zap', 2, true, CURRENT_TIMESTAMP),
+      ('cat-plumbing-sanitation', 'plumbing-sanitation', 'Plumbing & Sanitation', 'प्लंबिंग एवं स्वच्छता', 'Internal water supply, drainage, sewerage, and sanitation pipelines', 'droplets', 3, true, CURRENT_TIMESTAMP),
+      ('cat-fabrication-peb', 'fabrication-peb', 'Fabrication & PEB', 'फैब्रिकेशन एवं स्टील', 'Pre-engineered steel buildings, sheds, structural fabrication, and trusses', 'hammer', 4, true, CURRENT_TIMESTAMP),
+      ('cat-flooring-finishing', 'flooring-finishing', 'Flooring & Finishing', 'फ्लोरिंग एवं फिनिशिंग', 'Industrial flooring, tiling, waterproofing, and high-spec civil finishes', 'paintbrush', 5, true, CURRENT_TIMESTAMP),
+      ('cat-material-supply', 'material-supply', 'Material Supply', 'निर्माण सामग्री आपूर्ति', 'Bulk supply of cement, steel, aggregates, bricks, and construction consumables', 'truck', 6, true, CURRENT_TIMESTAMP)
     ON CONFLICT ("slug") DO UPDATE SET
       "nameHindi" = EXCLUDED."nameHindi",
       "description" = EXCLUDED."description",
-      "icon" = EXCLUDED."icon";`,
-    `INSERT INTO "VendorSubcategory" ("id", "categoryId", "slug", "name", "nameHindi", "description", "sortOrder", "isActive") VALUES
-      ('sub-rcc-foundations-footings', 'cat-civil-construction', 'rcc-foundations-footings', 'RCC Foundations & Footings', 'आरसीसी नींव एवं फुटिंग', 'Excavation, footings, raft, and foundation RCC works', 1, true),
-      ('sub-masonry-brickwork', 'cat-civil-construction', 'masonry-brickwork', 'Masonry & Brickwork', 'चिनाई एवं ईंट कार्य', 'Red brick, AAC block, and stone masonry works', 2, true),
-      ('sub-shuttering-scaffolding', 'cat-civil-construction', 'shuttering-scaffolding', 'Shuttering & Scaffolding', 'शटरिंग एवं पाड़', 'Formwork, shuttering plates, and scaffolding systems', 3, true),
-      ('sub-structural-concrete-works', 'cat-civil-construction', 'structural-concrete-works', 'Structural Concrete Works', 'संरचनात्मक कंक्रीट कार्य', 'Columns, beams, slabs, and shear wall structural concreting', 4, true),
-      ('sub-plastering-civil-finishing', 'cat-civil-construction', 'plastering-civil-finishing', 'Plastering & Civil Finishing', 'प्लास्टर एवं फिनिशिंग', 'Internal/external cement sand plaster and civil touchups', 5, true),
-      ('sub-electrical-installation', 'cat-electrical-mep', 'electrical-installation', 'Electrical Installation', 'विद्युत स्थापना कार्य', 'Internal wiring, conduit piping, and electrical fittings', 1, true),
-      ('sub-substation-transformer-works', 'cat-electrical-mep', 'substation-transformer-works', 'Substation & Transformer Works', 'सबस्टेशन एवं ट्रांसफॉर्मर', 'HT/LT substation installation, transformers, and switchyards', 2, true),
-      ('sub-ht-lt-panel-cabling', 'cat-electrical-mep', 'ht-lt-panel-cabling', 'HT/LT Panel & Cabling', 'एचटी/एलटी पैनल एवं केबलिंग', 'Distribution boards, busbars, and power cable laying', 3, true),
-      ('sub-lighting-systems', 'cat-electrical-mep', 'lighting-systems', 'Lighting Systems', 'प्रकाश व्यवस्था कार्य', 'High-mast, street lighting, and commercial illumination', 4, true),
-      ('sub-fire-alarm-electrical-safety', 'cat-electrical-mep', 'fire-alarm-electrical-safety', 'Fire Alarm & Electrical Safety', 'फायर अलार्म एवं सुरक्षा', 'Fire detection, earthing, lightning arresters, and surge protection', 5, true),
-      ('sub-water-supply-systems', 'cat-plumbing-sanitation', 'water-supply-systems', 'Water Supply Systems', 'जल आपूर्ति प्रणालियां', 'CPVC/UPVC/GI water supply piping and overhead tank plumbing', 1, true),
-      ('sub-sewerage-drainage', 'cat-plumbing-sanitation', 'sewerage-drainage', 'Sewerage & Drainage', 'सीवरेज एवं जल निकासी', 'Underground drainage, septic tanks, and sewer line connections', 2, true),
-      ('sub-sanitary-installation', 'cat-plumbing-sanitation', 'sanitary-installation', 'Sanitary Installation', 'सैनिटरी फिटिंग कार्य', 'Toilets, sanitary fixtures, faucets, and bathroom fittings', 3, true),
-      ('sub-industrial-plumbing', 'cat-plumbing-sanitation', 'industrial-plumbing', 'Industrial Plumbing', 'औद्योगिक प्लंबिंग', 'Process water pipelines, effluent piping, and chiller plant plumbing', 4, true),
-      ('sub-pumping-systems', 'cat-plumbing-sanitation', 'pumping-systems', 'Pumping Systems', 'पंपिंग प्रणालियां', 'Borewell submersible pumps, booster systems, and fire pumps', 5, true),
-      ('sub-structural-steel-fabrication', 'cat-fabrication-peb', 'structural-steel-fabrication', 'Structural Steel Fabrication', 'संरचनात्मक स्टील फैब्रिकेशन', 'Heavy structural steel girders, beams, and columns', 1, true),
-      ('sub-pre-engineered-buildings', 'cat-fabrication-peb', 'pre-engineered-buildings', 'Pre-Engineered Buildings', 'प्री-इंजीनियर्ड भवन (PEB)', 'Complete PEB warehouses, factory structures, and framing systems', 2, true),
-      ('sub-industrial-sheds', 'cat-fabrication-peb', 'industrial-sheds', 'Industrial Sheds', 'औद्योगिक शेड कार्य', 'Factory sheds, roofing sheets, purlins, and wall cladding', 3, true),
-      ('sub-steel-erection-installation', 'cat-fabrication-peb', 'steel-erection-installation', 'Steel Erection & Installation', 'स्टील निर्माण एवं स्थापना', 'On-site crane erection, alignment, and high-strength bolting', 4, true),
-      ('sub-welding-metal-works', 'cat-fabrication-peb', 'welding-metal-works', 'Welding & Metal Works', 'वेल्डिंग एवं मेटल कार्य', 'MIG/TIG/Arc welding, metal railings, gates, and staircases', 5, true),
-      ('sub-industrial-flooring', 'cat-flooring-finishing', 'industrial-flooring', 'Industrial Flooring', 'औद्योगिक फ्लोरिंग कार्य', 'Tremix, vacuum dewatered, epoxy, and heavy-duty industrial floors', 1, true),
-      ('sub-tile-stone-flooring', 'cat-flooring-finishing', 'tile-stone-flooring', 'Tile & Stone Flooring', 'टाइल्स एवं पत्थर फ्लोरिंग', 'Vitrified tiles, granite, Kota stone, and marble installation', 2, true),
-      ('sub-waterproofing', 'cat-flooring-finishing', 'waterproofing', 'Waterproofing', 'वाटरप्रूफिंग कार्य', 'Basement, terrace, wet area waterproofing, and membrane systems', 3, true),
-      ('sub-painting-coating', 'cat-flooring-finishing', 'painting-coating', 'Painting & Coating', 'पेंटिंग एवं कोटिंग', 'Interior/exterior emulsion, texture painting, and anti-corrosive coatings', 4, true),
-      ('sub-interior-exterior-finishing', 'cat-flooring-finishing', 'interior-exterior-finishing', 'Interior & Exterior Finishing', 'आंतरिक एवं बाहरी फिनिशिंग', 'False ceilings, ACP cladding, glass glazing, and decorative works', 5, true),
-      ('sub-cement-concrete-materials', 'cat-material-supply', 'cement-concrete-materials', 'Cement & Concrete Materials', 'सीमेंट एवं कंक्रीट सामग्री', 'OPC/PPC bagged cement, ready-mix concrete, and admixtures', 1, true),
-      ('sub-steel-tmt-supply', 'cat-material-supply', 'steel-tmt-supply', 'Steel & TMT Supply', 'स्टील एवं टीएमटी सरिया', 'Fe 500D/550D TMT reinforcement bars and structural steel sections', 2, true),
-      ('sub-bricks-blocks', 'cat-material-supply', 'bricks-blocks', 'Bricks & Blocks', 'ईंटें एवं ब्लॉक आपूर्ति', 'Red clay bricks, fly ash bricks, and AAC lightweight blocks', 3, true),
-      ('sub-sand-aggregates', 'cat-material-supply', 'sand-aggregates', 'Sand & Aggregates', 'रेत एवं बजरी/गिट्टी', 'River sand, M-sand, 10mm/20mm/40mm stone aggregates, and stone dust', 4, true),
-      ('sub-electrical-plumbing-materials', 'cat-material-supply', 'electrical-plumbing-materials', 'Electrical & Plumbing Materials', 'विद्युत एवं प्लंबिंग सामग्री', 'Pipes, fittings, cables, switchgear, valves, and bulk MEP supplies', 5, true)
-    ON CONFLICT ("id") DO NOTHING;`,
+      "icon" = EXCLUDED."icon",
+      "updatedAt" = CURRENT_TIMESTAMP;`,
+    `INSERT INTO "VendorSubcategory" ("id", "categoryId", "slug", "name", "nameHindi", "description", "sortOrder", "isActive", "updatedAt") VALUES
+      ('sub-rcc-foundations-footings', 'cat-civil-construction', 'rcc-foundations-footings', 'RCC Foundations & Footings', 'आरसीसी नींव एवं फुटिंग', 'Excavation, footings, raft, and foundation RCC works', 1, true, CURRENT_TIMESTAMP),
+      ('sub-masonry-brickwork', 'cat-civil-construction', 'masonry-brickwork', 'Masonry & Brickwork', 'चिनाई एवं ईंट कार्य', 'Red brick, AAC block, and stone masonry works', 2, true, CURRENT_TIMESTAMP),
+      ('sub-shuttering-scaffolding', 'cat-civil-construction', 'shuttering-scaffolding', 'Shuttering & Scaffolding', 'शटरिंग एवं पाड़', 'Formwork, shuttering plates, and scaffolding systems', 3, true, CURRENT_TIMESTAMP),
+      ('sub-structural-concrete-works', 'cat-civil-construction', 'structural-concrete-works', 'Structural Concrete Works', 'संरचनात्मक कंक्रीट कार्य', 'Columns, beams, slabs, and shear wall structural concreting', 4, true, CURRENT_TIMESTAMP),
+      ('sub-plastering-civil-finishing', 'cat-civil-construction', 'plastering-civil-finishing', 'Plastering & Civil Finishing', 'प्लास्टर एवं फिनिशिंग', 'Internal/external cement sand plaster and civil touchups', 5, true, CURRENT_TIMESTAMP),
+      ('sub-electrical-installation', 'cat-electrical-mep', 'electrical-installation', 'Electrical Installation', 'विद्युत स्थापना कार्य', 'Internal wiring, conduit piping, and electrical fittings', 1, true, CURRENT_TIMESTAMP),
+      ('sub-substation-transformer-works', 'cat-electrical-mep', 'substation-transformer-works', 'Substation & Transformer Works', 'सबस्टेशन एवं ट्रांसफॉर्मर', 'HT/LT substation installation, transformers, and switchyards', 2, true, CURRENT_TIMESTAMP),
+      ('sub-ht-lt-panel-cabling', 'cat-electrical-mep', 'ht-lt-panel-cabling', 'HT/LT Panel & Cabling', 'एचटी/एलटी पैनल एवं केबलिंग', 'Distribution boards, busbars, and power cable laying', 3, true, CURRENT_TIMESTAMP),
+      ('sub-lighting-systems', 'cat-electrical-mep', 'lighting-systems', 'Lighting Systems', 'प्रकाश व्यवस्था कार्य', 'High-mast, street lighting, and commercial illumination', 4, true, CURRENT_TIMESTAMP),
+      ('sub-fire-alarm-electrical-safety', 'cat-electrical-mep', 'fire-alarm-electrical-safety', 'Fire Alarm & Electrical Safety', 'फायर अलार्म एवं सुरक्षा', 'Fire detection, earthing, lightning arresters, and surge protection', 5, true, CURRENT_TIMESTAMP),
+      ('sub-water-supply-systems', 'cat-plumbing-sanitation', 'water-supply-systems', 'Water Supply Systems', 'जल आपूर्ति प्रणालियां', 'CPVC/UPVC/GI water supply piping and overhead tank plumbing', 1, true, CURRENT_TIMESTAMP),
+      ('sub-sewerage-drainage', 'cat-plumbing-sanitation', 'sewerage-drainage', 'Sewerage & Drainage', 'सीवरेज एवं जल निकासी', 'Underground drainage, septic tanks, and sewer line connections', 2, true, CURRENT_TIMESTAMP),
+      ('sub-sanitary-installation', 'cat-plumbing-sanitation', 'sanitary-installation', 'Sanitary Installation', 'सैनिटरी फिटिंग कार्य', 'Toilets, sanitary fixtures, faucets, and bathroom fittings', 3, true, CURRENT_TIMESTAMP),
+      ('sub-industrial-plumbing', 'cat-plumbing-sanitation', 'industrial-plumbing', 'Industrial Plumbing', 'औद्योगिक प्लंबिंग', 'Process water pipelines, effluent piping, and chiller plant plumbing', 4, true, CURRENT_TIMESTAMP),
+      ('sub-pumping-systems', 'cat-plumbing-sanitation', 'pumping-systems', 'Pumping Systems', 'पंपिंग प्रणालियां', 'Borewell submersible pumps, booster systems, and fire pumps', 5, true, CURRENT_TIMESTAMP),
+      ('sub-structural-steel-fabrication', 'cat-fabrication-peb', 'structural-steel-fabrication', 'Structural Steel Fabrication', 'संरचनात्मक स्टील फैब्रिकेशन', 'Heavy structural steel girders, beams, and columns', 1, true, CURRENT_TIMESTAMP),
+      ('sub-pre-engineered-buildings', 'cat-fabrication-peb', 'pre-engineered-buildings', 'Pre-Engineered Buildings', 'प्री-इंजीनियर्ड भवन (PEB)', 'Complete PEB warehouses, factory structures, and framing systems', 2, true, CURRENT_TIMESTAMP),
+      ('sub-industrial-sheds', 'cat-fabrication-peb', 'industrial-sheds', 'Industrial Sheds', 'औद्योगिक शेड कार्य', 'Factory sheds, roofing sheets, purlins, and wall cladding', 3, true, CURRENT_TIMESTAMP),
+      ('sub-steel-erection-installation', 'cat-fabrication-peb', 'steel-erection-installation', 'Steel Erection & Installation', 'स्टील निर्माण एवं स्थापना', 'On-site crane erection, alignment, and high-strength bolting', 4, true, CURRENT_TIMESTAMP),
+      ('sub-welding-metal-works', 'cat-fabrication-peb', 'welding-metal-works', 'Welding & Metal Works', 'वेल्डिंग एवं मेटल कार्य', 'MIG/TIG/Arc welding, metal railings, gates, and staircases', 5, true, CURRENT_TIMESTAMP),
+      ('sub-industrial-flooring', 'cat-flooring-finishing', 'industrial-flooring', 'Industrial Flooring', 'औद्योगिक फ्लोरिंग कार्य', 'Tremix, vacuum dewatered, epoxy, and heavy-duty industrial floors', 1, true, CURRENT_TIMESTAMP),
+      ('sub-tile-stone-flooring', 'cat-flooring-finishing', 'tile-stone-flooring', 'Tile & Stone Flooring', 'टाइल्स एवं पत्थर फ्लोरिंग', 'Vitrified tiles, granite, Kota stone, and marble installation', 2, true, CURRENT_TIMESTAMP),
+      ('sub-waterproofing', 'cat-flooring-finishing', 'waterproofing', 'Waterproofing', 'वाटरप्रूफिंग कार्य', 'Basement, terrace, wet area waterproofing, and membrane systems', 3, true, CURRENT_TIMESTAMP),
+      ('sub-painting-coating', 'cat-flooring-finishing', 'painting-coating', 'Painting & Coating', 'पेंटिंग एवं कोटिंग', 'Interior/exterior emulsion, texture painting, and anti-corrosive coatings', 4, true, CURRENT_TIMESTAMP),
+      ('sub-interior-exterior-finishing', 'cat-flooring-finishing', 'interior-exterior-finishing', 'Interior & Exterior Finishing', 'आंतरिक एवं बाहरी फिनिशिंग', 'False ceilings, ACP cladding, glass glazing, and decorative works', 5, true, CURRENT_TIMESTAMP),
+      ('sub-cement-concrete-materials', 'cat-material-supply', 'cement-concrete-materials', 'Cement & Concrete Materials', 'सीमेंट एवं कंक्रीट सामग्री', 'OPC/PPC bagged cement, ready-mix concrete, and admixtures', 1, true, CURRENT_TIMESTAMP),
+      ('sub-steel-tmt-supply', 'cat-material-supply', 'steel-tmt-supply', 'Steel & TMT Supply', 'स्टील एवं टीएमटी सरिया', 'Fe 500D/550D TMT reinforcement bars and structural steel sections', 2, true, CURRENT_TIMESTAMP),
+      ('sub-bricks-blocks', 'cat-material-supply', 'bricks-blocks', 'Bricks & Blocks', 'ईंटें एवं ब्लॉक आपूर्ति', 'Red clay bricks, fly ash bricks, and AAC lightweight blocks', 3, true, CURRENT_TIMESTAMP),
+      ('sub-sand-aggregates', 'cat-material-supply', 'sand-aggregates', 'Sand & Aggregates', 'रेत एवं बजरी/गिट्टी', 'River sand, M-sand, 10mm/20mm/40mm stone aggregates, and stone dust', 4, true, CURRENT_TIMESTAMP),
+      ('sub-electrical-plumbing-materials', 'cat-material-supply', 'electrical-plumbing-materials', 'Electrical & Plumbing Materials', 'विद्युत एवं प्लंबिंग सामग्री', 'Pipes, fittings, cables, switchgear, valves, and bulk MEP supplies', 5, true, CURRENT_TIMESTAMP)
+    ON CONFLICT ("categoryId", "slug") DO UPDATE SET
+      "name" = EXCLUDED."name",
+      "nameHindi" = EXCLUDED."nameHindi",
+      "description" = EXCLUDED."description",
+      "sortOrder" = EXCLUDED."sortOrder",
+      "isActive" = EXCLUDED."isActive",
+      "updatedAt" = CURRENT_TIMESTAMP;`,
   ];
 
   for (const sql of statements) {
@@ -130,5 +139,15 @@ export async function ensureEmpanelmentSchema(): Promise<void> {
       console.warn("[BOOT] Empanelment schema sync warning:", err?.message || err);
     }
   }
+
+  // Idempotently ensure all 6 canonical categories and 30 subcategories exist
+  try {
+    const { seedCanonicalCategories } = await import("../services/vendorCategoryService");
+    await seedCanonicalCategories(prisma);
+    console.log("[BOOT] Canonical categories & subcategories seeded successfully.");
+  } catch (seedErr: any) {
+    console.warn("[BOOT] Canonical category seeding warning:", seedErr?.message || seedErr);
+  }
+
   console.log("[BOOT] Empanelment database schema verified.");
 }
