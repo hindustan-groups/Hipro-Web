@@ -281,11 +281,23 @@ router.get("/me", async (req: Request, res: Response) => {
       ...lightApplication
     } = (session.application || {}) as any;
 
+    const rawApp = session.application as any;
+    const hasAadhar = Boolean(rawApp?.aadharFrontUrl && rawApp?.aadharBackUrl);
+    const hasPanCard = Boolean(rawApp?.panCardUrl || rawApp?.pan === "NOT_PROVIDED");
+    const documentsPending = Boolean(rawApp && (!rawApp.aadharFrontUrl || !rawApp.aadharBackUrl));
+
     return res.json({
       success: true,
       data: {
         account: session.account,
-        application: session.application ? lightApplication : null,
+        application: session.application
+          ? {
+              ...lightApplication,
+              hasAadhar,
+              hasPanCard,
+              documentsPending,
+            }
+          : null,
       },
     });
   } catch (err: any) {

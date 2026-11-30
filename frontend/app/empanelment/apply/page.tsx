@@ -35,12 +35,78 @@ import {
 type Lang = "en" | "hi";
 
 const FALLBACK_CATEGORIES = [
-  { id: "civil", name: "Civil Construction", hi: "सिविल निर्माण (आरसीसी एवं चिनाई)" },
-  { id: "mep", name: "Electrical & MEP", hi: "इलेक्ट्रिकल एवं सबस्टेशन कार्य" },
-  { id: "plumbing", name: "Plumbing & Sanitation", hi: "प्लंबिंग एवं सैनिटेशन कार्य" },
-  { id: "fabrication", name: "Fabrication & PEB", hi: "फैब्रिकेशन एवं स्टील कार्य" },
-  { id: "finishing", name: "Flooring & Finishing", hi: "फ्लोरिंग, टाइल्स एवं फिनिशिंग" },
-  { id: "material", name: "Material Supply", hi: "निर्माण सामग्री सप्लाई" },
+  {
+    id: "civil-construction",
+    name: "Civil Construction",
+    hi: "सिविल निर्माण (आरसीसी एवं चिनाई)",
+    subcategories: [
+      { id: "sub-rcc-foundations-footings", name: "RCC Foundations & Footings", nameHindi: "आरसीसी नींव एवं फुटिंग" },
+      { id: "sub-masonry-brickwork", name: "Masonry & Brickwork", nameHindi: "चिनाई एवं ईंट कार्य" },
+      { id: "sub-shuttering-scaffolding", name: "Shuttering & Scaffolding", nameHindi: "शटरिंग एवं पाड़" },
+      { id: "sub-structural-concrete-works", name: "Structural Concrete Works", nameHindi: "संरचनात्मक कंक्रीट कार्य" },
+      { id: "sub-plastering-civil-finishing", name: "Plastering & Civil Finishing", nameHindi: "प्लास्टर एवं फिनिशिंग" },
+    ],
+  },
+  {
+    id: "electrical-mep",
+    name: "Electrical & MEP",
+    hi: "इलेक्ट्रिकल एवं सबस्टेशन कार्य",
+    subcategories: [
+      { id: "sub-electrical-installation", name: "Electrical Installation", nameHindi: "विद्युत स्थापना कार्य" },
+      { id: "sub-substation-transformer-works", name: "Substation & Transformer Works", nameHindi: "सबस्टेशन एवं ट्रांसफॉर्मर" },
+      { id: "sub-ht-lt-panel-cabling", name: "HT/LT Panel & Cabling", nameHindi: "एचटी/एलटी पैनल एवं केबलिंग" },
+      { id: "sub-lighting-systems", name: "Lighting Systems", nameHindi: "प्रकाश व्यवस्था कार्य" },
+      { id: "sub-fire-alarm-electrical-safety", name: "Fire Alarm & Electrical Safety", nameHindi: "फायर अलार्म एवं सुरक्षा" },
+    ],
+  },
+  {
+    id: "plumbing-sanitation",
+    name: "Plumbing & Sanitation",
+    hi: "प्लंबिंग एवं सैनिटेशन कार्य",
+    subcategories: [
+      { id: "sub-water-supply-systems", name: "Water Supply Systems", nameHindi: "जल आपूर्ति प्रणालियां" },
+      { id: "sub-sewerage-drainage", name: "Sewerage & Drainage", nameHindi: "सीवरेज एवं जल निकासी" },
+      { id: "sub-sanitary-installation", name: "Sanitary Installation", nameHindi: "सैनिटरी फिटिंग कार्य" },
+      { id: "sub-industrial-plumbing", name: "Industrial Plumbing", nameHindi: "औद्योगिक प्लंबिंग" },
+      { id: "sub-pumping-systems", name: "Pumping Systems", nameHindi: "पंपिंग प्रणालियां" },
+    ],
+  },
+  {
+    id: "fabrication-peb",
+    name: "Fabrication & PEB",
+    hi: "फैब्रिकेशन एवं स्टील कार्य",
+    subcategories: [
+      { id: "sub-structural-steel-fabrication", name: "Structural Steel Fabrication", nameHindi: "संरचनात्मक स्टील फैब्रिकेशन" },
+      { id: "sub-pre-engineered-buildings", name: "Pre-Engineered Buildings", nameHindi: "प्री-इंजीनियर्ड भवन (PEB)" },
+      { id: "sub-industrial-sheds", name: "Industrial Sheds", nameHindi: "औद्योगिक शेड कार्य" },
+      { id: "sub-steel-erection-installation", name: "Steel Erection & Installation", nameHindi: "स्टील निर्माण एवं स्थापना" },
+      { id: "sub-welding-metal-works", name: "Welding & Metal Works", nameHindi: "वेल्डिंग एवं मेटल कार्य" },
+    ],
+  },
+  {
+    id: "flooring-finishing",
+    name: "Flooring & Finishing",
+    hi: "फ्लोरिंग, टाइल्स एवं फिनिशिंग",
+    subcategories: [
+      { id: "sub-industrial-flooring", name: "Industrial Flooring", nameHindi: "औद्योगिक फ्लोरिंग कार्य" },
+      { id: "sub-tile-stone-flooring", name: "Tile & Stone Flooring", nameHindi: "टाइल्स एवं पत्थर फ्लोरिंग" },
+      { id: "sub-waterproofing", name: "Waterproofing", nameHindi: "वाटरप्रूफिंग कार्य" },
+      { id: "sub-painting-coating", name: "Painting & Coating", nameHindi: "पेंटिंग एवं कोटिंग" },
+      { id: "sub-interior-exterior-finishing", name: "Interior & Exterior Finishing", nameHindi: "आंतरिक एवं बाहरी फिनिशिंग" },
+    ],
+  },
+  {
+    id: "material-supply",
+    name: "Material Supply",
+    hi: "निर्माण सामग्री सप्लाई",
+    subcategories: [
+      { id: "sub-cement-concrete-materials", name: "Cement & Concrete Materials", nameHindi: "सीमेंट एवं कंक्रीट सामग्री" },
+      { id: "sub-steel-tmt-supply", name: "Steel & TMT Supply", nameHindi: "स्टील एवं टीएमटी सरिया" },
+      { id: "sub-bricks-blocks", name: "Bricks & Blocks", nameHindi: "ईंटें एवं ब्लॉक आपूर्ति" },
+      { id: "sub-sand-aggregates", name: "Sand & Aggregates", nameHindi: "रेत एवं बजरी/गिट्टी" },
+      { id: "sub-electrical-plumbing-materials", name: "Electrical & Plumbing Materials", nameHindi: "विद्युत एवं प्लंबिंग सामग्री" },
+    ],
+  },
 ];
 
 const SLUG_TO_CATEGORY: Record<string, string> = {
@@ -168,6 +234,10 @@ const COPY = {
     panNumber: "PAN Number",
     panPhoto: "PAN Card Photo / PDF",
     uploadPan: "Tap to Upload PAN Card",
+    uploadLaterLabel: "I will upload documents later",
+    uploadLaterSub: "You can submit registration now and upload your Aadhaar & PAN anytime from the Vendor Portal.",
+    uploadLaterBadge: "Upload Later",
+    uploadLaterBanner: "Documents can be uploaded anytime from your Vendor Portal dashboard. Click Next to continue.",
     nextPreview: "Next: Preview Form",
     t5Tag: "Step 5 • Preview & User Consent",
     t5Title: "Review Your Details Before Submitting",
@@ -241,6 +311,10 @@ const COPY = {
     panNumber: "पैन नंबर",
     panPhoto: "पैन कार्ड फोटो / PDF",
     uploadPan: "पैन कार्ड अपलोड करें",
+    uploadLaterLabel: "दस्तावेज़ बाद में अपलोड करेंगे",
+    uploadLaterSub: "आप अभी रजिस्ट्रेशन जमा कर सकते हैं और लॉगिन के बाद वेंडर पोर्टल से आधार/पैन अपलोड कर सकते हैं।",
+    uploadLaterBadge: "बाद में अपलोड करेंगे",
+    uploadLaterBanner: "आप लॉगिन के बाद वेंडर पोर्टल से कभी भी दस्तावेज़ अपलोड कर सकते हैं। आगे बढ़ने के लिए 'आगे: फॉर्म प्रीव्यू देखें' दबाएं।",
     nextPreview: "आगे: फॉर्म प्रीव्यू देखें",
     t5Tag: "स्टेप 5 • प्रीव्यू और सहमति",
     t5Title: "सबमिट करने से पहले जानकारी जांचें",
@@ -365,6 +439,7 @@ function VendorRegistrationWizardContent() {
   const [projectScale, setProjectScale] = useState<string[]>([]);
 
   // Tab 4: Upload Documents
+  const [uploadLater, setUploadLater] = useState(false);
   const [aadharFrontUrl, setAadharFrontUrl] = useState("");
   const [aadharBackUrl, setAadharBackUrl] = useState("");
   const [hasPan, setHasPan] = useState(true);
@@ -662,34 +737,50 @@ function VendorRegistrationWizardContent() {
       return;
     }
     if (currentStep === 4) {
-      if (!aadharFrontUrl || !aadharBackUrl) {
-        setError(
-          lang === "hi"
-            ? "कृपया आधार कार्ड की आगे और पीछे दोनों फोटो अपलोड करें।"
-            : "Please upload both Front and Back sides of your Aadhaar Card."
-        );
-        return;
-      }
-      if (hasPan) {
-        const cleanPan = pan.trim().toUpperCase();
-        if (!PAN_REGEX.test(cleanPan)) {
+      if (!uploadLater) {
+        if (!aadharFrontUrl || !aadharBackUrl) {
           setError(
             lang === "hi"
-              ? "कृपया सही 10-अक्षरों का पैन नंबर डालें (या पैन नहीं है पर टिक करें)।"
-              : "Please enter a valid 10-character PAN number (e.g. ABCDE1234F), or check 'I don't have a PAN Card'."
+              ? "कृपया आधार कार्ड की आगे और पीछे दोनों फोटो अपलोड करें (या 'दस्तावेज़ बाद में अपलोड करेंगे' चुनें)।"
+              : "Please upload both Front and Back sides of your Aadhaar Card (or check 'I will upload documents later')."
           );
           return;
         }
-        if (!panCardUrl) {
-          setError(
-            lang === "hi"
-              ? "कृपया पैन कार्ड अपलोड करें या 'मेरे पास पैन कार्ड नहीं है' चुनें।"
-              : "Please upload your PAN Card photo or PDF, or check 'I don't have a PAN Card'."
-          );
-          return;
+        if (hasPan) {
+          const cleanPan = pan.trim().toUpperCase();
+          if (!PAN_REGEX.test(cleanPan)) {
+            setError(
+              lang === "hi"
+                ? "कृपया सही 10-अक्षरों का पैन नंबर डालें (या पैन नहीं है पर टिक करें)।"
+                : "Please enter a valid 10-character PAN number (e.g. ABCDE1234F), or check 'I don't have a PAN Card'."
+            );
+            return;
+          }
+          if (!panCardUrl) {
+            setError(
+              lang === "hi"
+                ? "कृपया पैन कार्ड अपलोड करें या 'मेरे पास पैन कार्ड नहीं है' चुनें।"
+                : "Please upload your PAN Card photo or PDF, or check 'I don't have a PAN Card'."
+            );
+            return;
+          }
+        }
+      } else {
+        // When uploading later, validate PAN syntax only if vendor specifically filled in a PAN number
+        if (hasPan && pan.trim().length > 0) {
+          const cleanPan = pan.trim().toUpperCase();
+          if (!PAN_REGEX.test(cleanPan)) {
+            setError(
+              lang === "hi"
+                ? "यदि आप पैन नंबर डाल रहे हैं तो कृपया सही 10-अक्षरों का फॉर्मेट दर्ज करें।"
+                : "Please enter a valid 10-character PAN format if providing a PAN number."
+            );
+            return;
+          }
         }
       }
       setStep(5);
+      return;
     }
   };
 
@@ -733,11 +824,12 @@ function VendorRegistrationWizardContent() {
           experienceYears,
           teamSize,
           projectScale,
-          aadharFrontUrl,
-          aadharBackUrl,
-          hasPan,
-          pan: hasPan ? pan.trim().toUpperCase() : "NOT_PROVIDED",
-          panCardUrl: hasPan ? panCardUrl : undefined,
+          aadharFrontUrl: aadharFrontUrl || undefined,
+          aadharBackUrl: aadharBackUrl || undefined,
+          hasPan: uploadLater && !pan.trim() ? false : hasPan,
+          pan: (uploadLater && !pan.trim()) || !hasPan ? "NOT_PROVIDED" : pan.trim().toUpperCase(),
+          panCardUrl: hasPan && panCardUrl ? panCardUrl : undefined,
+          uploadLater,
           termsAgreed: true,
         }),
       });
@@ -1423,13 +1515,54 @@ function VendorRegistrationWizardContent() {
               <p className="text-xs text-slate-500">{t.t4Sub}</p>
             </div>
 
+            {/* Upload Later Toggle Card */}
+            <div
+              onClick={() => setUploadLater(!uploadLater)}
+              className={`p-3.5 sm:p-4 rounded-2xl border cursor-pointer transition-all ${
+                uploadLater
+                  ? "bg-amber-50/90 border-amber-300 ring-2 ring-amber-400"
+                  : "bg-slate-50/70 border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="uploadLaterCheckbox"
+                  checked={uploadLater}
+                  onChange={(e) => setUploadLater(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[#dc2626] rounded shrink-0 cursor-pointer"
+                  onClick={(e) => e.stopPropagation()}
+                />
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-slate-900">
+                      {t.uploadLaterLabel}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      {t.uploadLaterBadge}
+                    </span>
+                  </div>
+                  <p className="text-[11px] sm:text-xs text-slate-600">
+                    {t.uploadLaterSub}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {uploadLater && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>{t.uploadLaterBanner}</span>
+              </div>
+            )}
+
             {/* Aadhaar Front & Back */}
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               {/* Aadhaar Front */}
               <div className="p-2.5 sm:p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[11px] sm:text-xs font-bold text-slate-800 truncate">
-                    {t.aadharFront} <span className="text-rose-600">*</span>
+                    {t.aadharFront} {!uploadLater && <span className="text-rose-600">*</span>}
                   </span>
                   {aadharFrontUrl && (
                     <button
@@ -1475,7 +1608,7 @@ function VendorRegistrationWizardContent() {
               <div className="p-2.5 sm:p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[11px] sm:text-xs font-bold text-slate-800 truncate">
-                    {t.aadharBack} <span className="text-rose-600">*</span>
+                    {t.aadharBack} {!uploadLater && <span className="text-rose-600">*</span>}
                   </span>
                   {aadharBackUrl && (
                     <button
@@ -1537,7 +1670,7 @@ function VendorRegistrationWizardContent() {
                       <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
                         <CreditCard className="w-3.5 h-3.5 text-slate-400" />
                         <span>
-                          {t.panNumber} <span className="text-rose-600">*</span>
+                          {t.panNumber} {!uploadLater && <span className="text-rose-600">*</span>}
                         </span>
                       </label>
                       {pan.length > 0 && (
@@ -1565,7 +1698,7 @@ function VendorRegistrationWizardContent() {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-slate-800">
-                        {t.panPhoto} <span className="text-rose-600">*</span>
+                        {t.panPhoto} {!uploadLater && <span className="text-rose-600">*</span>}
                       </span>
                       {panCardUrl && (
                         <button
@@ -1744,7 +1877,7 @@ function VendorRegistrationWizardContent() {
               <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {t.tabs[3]} (PAN: {hasPan ? pan : "Not Provided"})
+                    {t.tabs[3]} (PAN: {hasPan && pan.trim() ? pan.trim() : "Not Provided"})
                   </div>
                   <button
                     type="button"
@@ -1756,18 +1889,49 @@ function VendorRegistrationWizardContent() {
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-2 text-[11px] font-bold">
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">
-                    {t.aadharFront} ✓
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">
-                    {t.aadharBack} ✓
-                  </span>
+                  {uploadLater && !aadharFrontUrl && !aadharBackUrl ? (
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{t.uploadLaterBadge} (Portal Vault)</span>
+                    </span>
+                  ) : (
+                    <>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg ${
+                          aadharFrontUrl ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {t.aadharFront} {aadharFrontUrl ? "✓" : "Pending"}
+                      </span>
+                      <span
+                        className={`px-2.5 py-1 rounded-lg ${
+                          aadharBackUrl ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {t.aadharBack} {aadharBackUrl ? "✓" : "Pending"}
+                      </span>
+                    </>
+                  )}
                   <span
                     className={`px-2.5 py-1 rounded-lg ${
-                      hasPan ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                      hasPan
+                        ? panCardUrl
+                          ? "bg-emerald-100 text-emerald-800"
+                          : pan.trim()
+                          ? "bg-amber-100 text-amber-800"
+                          : uploadLater
+                          ? "bg-amber-100 text-amber-800"
+                          : "bg-slate-100 text-slate-700"
+                        : "bg-slate-100 text-slate-700"
                     }`}
                   >
-                    {hasPan ? "PAN ✓" : "PAN Skipped"}
+                    {!hasPan
+                      ? "PAN Skipped"
+                      : panCardUrl
+                      ? "PAN Card ✓"
+                      : uploadLater
+                      ? "PAN (Upload Later)"
+                      : "PAN Pending"}
                   </span>
                 </div>
               </div>

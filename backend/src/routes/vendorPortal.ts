@@ -82,11 +82,20 @@ router.get("/dashboard", async (req: Request, res: Response) => {
       ...lightApplication
     } = application;
 
+    const hasAadhar = Boolean(application.aadharFrontUrl && application.aadharBackUrl);
+    const hasPanCard = Boolean(application.panCardUrl || application.pan === "NOT_PROVIDED");
+    const documentsPending = Boolean(!application.aadharFrontUrl || !application.aadharBackUrl);
+
     return res.json({
       success: true,
       data: {
         gatePassEnabled,
-        application: lightApplication,
+        application: {
+          ...lightApplication,
+          hasAadhar,
+          hasPanCard,
+          documentsPending,
+        },
         account,
         companyName: application.companyName,
         contactName: application.contactName,

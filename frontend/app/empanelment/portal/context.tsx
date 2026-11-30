@@ -22,6 +22,9 @@ export interface VendorPortalUser {
     contactName: string;
     passportPhotoUrl?: string | null;
     adminRemarks?: string | null;
+    hasAadhar?: boolean;
+    hasPanCard?: boolean;
+    documentsPending?: boolean;
   };
 }
 
