@@ -2663,12 +2663,87 @@ router.get("/content", async (_req: Request, res: Response) => {
  * Admin: Update Empanelment Portal CMS Content
  * PUT /api/empanelment/admin/content
  */
+const ALLOWED_EMPANELMENT_CMS_FIELDS = new Set([
+  "portalName",
+  "tagline",
+  "phone",
+  "email",
+  "address",
+  "supportWhatsapp",
+  "socialLinks",
+  "heroBadge",
+  "heroTitlePrefix",
+  "heroTitleHighlight",
+  "heroSubtitle",
+  "heroRegisterBtnText",
+  "heroLoginBtnText",
+  "heroImageUrl",
+  "heroOverlayBadge",
+  "heroPills",
+  "stats",
+  "categoriesBadge",
+  "categoriesTitle",
+  "categoriesSubtitle",
+  "categoriesList",
+  "processBadge",
+  "processTitle",
+  "processSubtitle",
+  "processSteps",
+  "benefitsBadge",
+  "benefitsTitle",
+  "benefitsSubtitle",
+  "benefitsList",
+  "impactBadge",
+  "impactTitle",
+  "impactSubtitle",
+  "impactBtnText",
+  "impactPillars",
+  "impactImageUrl",
+  "docsBadge",
+  "docsTitle",
+  "docsSubtitle",
+  "docsList",
+  "faqBadge",
+  "faqTitle",
+  "faqSubtitle",
+  "faqsList",
+  "ctaBadge",
+  "ctaTitle",
+  "ctaSubtitle",
+  "ctaBtnText",
+  "guidelinesBadge",
+  "guidelinesTitle",
+  "guidelinesSubtitle",
+  "guidelinesTiers",
+  "guidelinesStatutoryDocs",
+  "guidelinesSafetyStandards",
+  "tendersNoticeBadge",
+  "tendersNoticeTitle",
+  "tendersNoticeText",
+  "tendersSubmissionRules",
+  "tendersHelplinePhone",
+  "tendersHelplineEmail",
+  "gatePassInstructions",
+  "gatePassTerms",
+  "noticeAlertBanner",
+  "noticeAlertActive",
+  "gatePassEnabled",
+  "sectionVisibility",
+  "metaTitle",
+  "metaDescription",
+  "metaKeywords",
+  "ogImageUrl",
+]);
+
 router.put("/admin/content", async (req: Request, res: Response) => {
   try {
-    const data = req.body;
-    delete data.id;
-    delete data.createdAt;
-    delete data.updatedAt;
+    const raw = req.body && typeof req.body === "object" ? req.body : {};
+    const data: Record<string, any> = {};
+    for (const [key, value] of Object.entries(raw)) {
+      if (ALLOWED_EMPANELMENT_CMS_FIELDS.has(key) && value !== undefined) {
+        data[key] = value;
+      }
+    }
 
     const updated = await prisma.empanelmentContent.upsert({
       where: { id: "singleton" },
