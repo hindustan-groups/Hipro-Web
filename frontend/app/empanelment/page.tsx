@@ -426,30 +426,30 @@ export default function EmpanelmentPortalHomePage() {
       {/* ================================================================ */}
       {/* 1. HERO SECTION (Unboxed, full-bleed graphic with seamless fade) */}
       {/* ================================================================ */}
-      <section className="relative bg-white overflow-hidden min-h-[580px] lg:min-h-[620px] flex flex-col justify-between">
+      <section className="relative bg-white overflow-hidden min-h-[580px] lg:min-h-[640px] xl:min-h-[680px] flex flex-col justify-between">
         {/* Right Side Background Graphic - Full Bleed to Edge without any card box */}
-        <div className="absolute right-0 top-0 bottom-0 w-full lg:w-[68%] xl:w-[65%] h-full z-0 pointer-events-none overflow-hidden">
+        <div className="absolute right-0 top-0 bottom-0 w-full lg:w-[56%] xl:w-[54%] 2xl:w-[52%] h-full z-0 pointer-events-none overflow-hidden">
           <Image
             src={content.heroImageUrl || "/images/empanelment/hero-engineers-perfect.jpg"}
             alt="Hindustan Projects Engineers on Construction Site"
             fill
             priority
             unoptimized
-            className="object-cover object-[80%_bottom] lg:object-[82%_bottom] opacity-15 sm:opacity-25 lg:opacity-100 transition-opacity"
+            className="object-cover object-[75%_15%] lg:object-[80%_15%] opacity-15 sm:opacity-25 lg:opacity-100 transition-opacity"
           />
           {/* Mobile soft white veil so background graphics never collide with text */}
           <div className="lg:hidden absolute inset-0 bg-white/80 z-[1] pointer-events-none" />
           {/* Smooth horizontal gradient fade on left side close to text */}
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-24 sm:w-36 lg:w-44 bg-gradient-to-r from-white via-white/50 to-transparent z-10 pointer-events-none" />
+          <div className="hidden lg:block absolute inset-y-0 left-0 w-40 lg:w-56 xl:w-64 bg-gradient-to-r from-white via-white/85 to-transparent z-10 pointer-events-none" />
           {/* Smooth bottom gradient fade into floating stats card */}
-          <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-white/90 to-transparent z-10 pointer-events-none" />
+          <div className="absolute bottom-0 inset-x-0 h-20 bg-gradient-to-t from-white via-white/75 to-transparent z-10 pointer-events-none" />
         </div>
 
 
 
         {/* Hero Content on Left (Over clean white canvas) */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-20 sm:pb-28 w-full">
-          <div className="max-w-xl lg:max-w-[48%] space-y-6">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-28 w-full">
+          <div className="max-w-xl lg:max-w-[46%] space-y-6">
             {/* Badge */}
             <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#dc2626] uppercase">
               <span className="w-5 h-0.5 bg-[#dc2626]"></span>
