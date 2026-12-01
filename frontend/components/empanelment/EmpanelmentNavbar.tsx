@@ -24,6 +24,9 @@ import {
 
 export default function EmpanelmentNavbar() {
   const pathname = usePathname();
+  const normalizedPathname = pathname?.startsWith("/empanelment")
+    ? pathname
+    : `/empanelment${pathname === "/" ? "" : pathname || ""}`;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [content, setContent] = useState<EmpanelmentContent>(DEFAULT_EMPANELMENT_CONTENT);
 
@@ -84,7 +87,7 @@ export default function EmpanelmentNavbar() {
             HINDUSTAN&nbsp;<span className="text-[#dc2626]">PROJECTS</span>
           </div>
           <span className="text-[9px] sm:text-[11px] font-medium tracking-wide text-slate-500 uppercase mt-0.5">
-            Engineering · Construction · Infrastructure
+            {content.tagline || "Engineering · Construction · Infrastructure"}
           </span>
         </Link>
 
@@ -93,8 +96,8 @@ export default function EmpanelmentNavbar() {
           {navLinks.map((link) => {
             const isHome = link.href === "/empanelment";
             const active = isHome
-              ? pathname === "/empanelment"
-              : pathname.startsWith(link.href) && link.href !== "/empanelment";
+              ? normalizedPathname === "/empanelment"
+              : !link.href.includes("#") && normalizedPathname.startsWith(link.href);
             return (
               <Link
                 key={link.label}
