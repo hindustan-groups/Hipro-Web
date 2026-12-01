@@ -162,6 +162,10 @@ export async function middleware(req: NextRequest) {
 
   // Empanelment subdomain handling
   if (isEmpanelmentSubdomain) {
+    if (pathname === "/privacy-policy" || pathname === "/terms") {
+      const primaryOrigin = process.env.NEXT_PUBLIC_SITE_URL || "https://www.hindustanprojects.in";
+      return NextResponse.redirect(new URL(`${pathname}${search}`, primaryOrigin), 307);
+    }
     if (pathname === "/empanelment") {
       return NextResponse.redirect(new URL(`/${search}`, req.url), 307);
     }
