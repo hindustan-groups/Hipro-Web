@@ -15,6 +15,8 @@ import {
   FileText,
   Search,
   QrCode,
+  Globe,
+  ExternalLink,
 } from "lucide-react";
 import {
   EmpanelmentContent,
@@ -209,6 +211,18 @@ export default function EmpanelmentFooter() {
                   {content.email || "procurement@hindustanprojects.in"}
                 </a>
               </div>
+              <div className="flex items-center gap-2.5">
+                <Globe className="w-4 h-4 text-[#dc2626] flex-shrink-0" />
+                <a
+                  href="https://www.hindustanprojects.in"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors font-mono inline-flex items-center gap-1"
+                >
+                  <span>www.hindustanprojects.in</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500" />
+                </a>
+              </div>
             </div>
 
             <div className="pt-2">
@@ -224,11 +238,33 @@ export default function EmpanelmentFooter() {
         </div>
 
         {/* Bottom Copyright Strip */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div>
-            © 2026 {content.portalName || "Hindustan Projects"}. All Rights Reserved.
+        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1 text-center md:text-left">
+            <span suppressHydrationWarning>
+              © {new Date().getFullYear()} {content.portalName || "Hindustan Projects"}. All Rights Reserved.
+            </span>
+            <span className="text-slate-700 hidden sm:inline">|</span>
+            <span>
+              Designed &amp; Developed by{" "}
+              <a
+                href="https://www.snaptech.digital/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-300 hover:text-white font-semibold hover:underline underline-offset-4 transition-colors"
+              >
+                SnapTech.Digital
+              </a>
+            </span>
           </div>
           <div className="flex items-center gap-5 text-[11px]">
+            <a
+              href="https://www.hindustanprojects.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-300 transition-colors"
+            >
+              Official Website
+            </a>
             <a
               href="https://www.hindustanprojects.in/privacy-policy"
               target="_blank"
@@ -243,7 +279,7 @@ export default function EmpanelmentFooter() {
               rel="noopener noreferrer"
               className="hover:text-slate-400 transition-colors"
             >
-              Terms & Conditions
+              Terms &amp; Conditions
             </a>
           </div>
         </div>
