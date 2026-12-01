@@ -55,10 +55,21 @@ export default function EmpanelmentNavbar() {
   const phoneClean = (content.phone || "+919876543210").replace(/\s+/g, "");
   const whatsappClean = (content.supportWhatsapp || "+919876543210").replace(/[^0-9]/g, "");
 
+  const showTicker = (() => {
+    if (!content.noticeAlertActive || !content.noticeAlertBanner) return false;
+    if (!content.sectionVisibility) return true;
+    try {
+      const vis = JSON.parse(content.sectionVisibility);
+      return vis?.showAnnouncementTicker !== false;
+    } catch {
+      return true;
+    }
+  })();
+
   return (
     <>
       {/* Live Announcement Ticker Banner from CMS */}
-      {content.noticeAlertActive && content.noticeAlertBanner && (
+      {showTicker && (
         <div className="bg-amber-400 text-slate-950 px-4 py-1.5 text-center text-[11px] sm:text-xs font-bold tracking-tight border-b border-amber-500/30 flex items-center justify-center gap-2">
           <span>{content.noticeAlertBanner}</span>
         </div>

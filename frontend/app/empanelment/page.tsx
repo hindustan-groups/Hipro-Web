@@ -421,6 +421,24 @@ export default function EmpanelmentPortalHomePage() {
   const faqs: EmpanelmentFAQ[] =
     Array.isArray(parsedFaqs) && parsedFaqs.length > 0 ? parsedFaqs : fallbackFaqs;
 
+  const defaultVisibility: Record<string, boolean> = {
+    showHeroPills: true,
+    showStats: true,
+    showCategories: true,
+    showProcess: true,
+    showBenefits: true,
+    showImpact: true,
+    showDocs: true,
+    showFaqs: true,
+    showCta: true,
+  };
+  const visibility: Record<string, boolean> = {
+    ...defaultVisibility,
+    ...parseJsonField<Record<string, boolean>>(content.sectionVisibility, defaultVisibility),
+  };
+  const heroHighlightText = (content.heroTitleHighlight || "Hindustan Projects").trim();
+  const hasHindustanPrefix = /^hindustan\s+/i.test(heroHighlightText);
+
   return (
     <div className="bg-white text-slate-900 font-sans antialiased flex flex-col selection:bg-red-100 selection:text-red-900">
       {/* ================================================================ */}
@@ -460,10 +478,16 @@ export default function EmpanelmentPortalHomePage() {
             <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-black text-slate-950 tracking-tight leading-[1.08]">
               <span>{content.heroTitlePrefix || "Partner with"}</span>
               <br />
-              <span>Hindustan </span>
-              <span className="text-[#dc2626]">
-                {content.heroTitleHighlight?.replace(/hindustan\s*/i, "") || "Projects"}
-              </span>
+              {hasHindustanPrefix ? (
+                <>
+                  <span>Hindustan </span>
+                  <span className="text-[#dc2626]">
+                    {heroHighlightText.replace(/^hindustan\s+/i, "")}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[#dc2626]">{heroHighlightText}</span>
+              )}
             </h1>
 
             {/* Subtitle */}
@@ -501,18 +525,20 @@ export default function EmpanelmentPortalHomePage() {
             </div>
 
             {/* 4 Feature Pills Below CTAs (Pure red outline icons, responsive 2x2 on mobile) */}
-            <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 border-t border-slate-100">
-              {heroPills.map((pill) => (
-                <div key={pill.id} className="flex items-start gap-2 sm:gap-2.5">
-                  <div className="text-[#dc2626] shrink-0 mt-0.5">
-                    {renderIcon(pill.iconName, "w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]")}
+            {visibility.showHeroPills !== false && (
+              <div className="pt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 border-t border-slate-100">
+                {heroPills.map((pill) => (
+                  <div key={pill.id} className="flex items-start gap-2 sm:gap-2.5">
+                    <div className="text-[#dc2626] shrink-0 mt-0.5">
+                      {renderIcon(pill.iconName, "w-5 h-5 sm:w-6 sm:h-6 stroke-[1.8]")}
+                    </div>
+                    <div className="text-[11px] sm:text-[12px] font-bold text-slate-800 leading-[1.25] whitespace-pre-line">
+                      {pill.title}
+                    </div>
                   </div>
-                  <div className="text-[11px] sm:text-[12px] font-bold text-slate-800 leading-[1.25] whitespace-pre-line">
-                    {pill.title}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -520,34 +546,37 @@ export default function EmpanelmentPortalHomePage() {
       {/* ================================================================ */}
       {/* 2. STATS COUNTER BAR (Floats over hero bottom edge, responsive grid) */}
       {/* ================================================================ */}
-      <section className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 lg:-mt-14 w-full">
-        <div className="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200/90 shadow-xl shadow-slate-200/50 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          {stats.map((stat, idx) => (
-            <div
-              key={stat.id}
-              className={`flex items-center gap-3 sm:gap-4 ${idx % 2 === 1 ? "pl-2 sm:pl-0" : ""} ${idx > 0 ? "lg:border-l lg:border-slate-100 lg:pl-6" : ""}`}
-            >
-              {/* Pure red outline icon */}
-              <div className="text-[#dc2626] shrink-0">
-                {renderIcon(stat.iconName, "w-7 h-7 sm:w-9 sm:h-9 stroke-[1.8]")}
-              </div>
-              <div>
-                <div className="text-xl sm:text-3xl font-black text-slate-950 tracking-tight">
-                  {stat.value}
+      {visibility.showStats !== false && (
+        <section className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 lg:-mt-14 w-full">
+          <div className="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200/90 shadow-xl shadow-slate-200/50 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            {stats.map((stat, idx) => (
+              <div
+                key={stat.id}
+                className={`flex items-center gap-3 sm:gap-4 ${idx % 2 === 1 ? "pl-2 sm:pl-0" : ""} ${idx > 0 ? "lg:border-l lg:border-slate-100 lg:pl-6" : ""}`}
+              >
+                {/* Pure red outline icon */}
+                <div className="text-[#dc2626] shrink-0">
+                  {renderIcon(stat.iconName, "w-7 h-7 sm:w-9 sm:h-9 stroke-[1.8]")}
                 </div>
-                <div className="text-[11px] sm:text-[13px] font-semibold text-slate-500 mt-0.5 leading-tight">
-                  {stat.label}
+                <div>
+                  <div className="text-xl sm:text-3xl font-black text-slate-950 tracking-tight">
+                    {stat.value}
+                  </div>
+                  <div className="text-[11px] sm:text-[13px] font-semibold text-slate-500 mt-0.5 leading-tight">
+                    {stat.label}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* ================================================================ */}
       {/* 3. CATEGORIES SECTION */}
       {/* ================================================================ */}
-      <section className="bg-slate-50/70 pt-20 pb-20 sm:pb-24">
+      {visibility.showCategories !== false && (
+        <section className="bg-slate-50/70 pt-20 pb-20 sm:pb-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
@@ -652,10 +681,12 @@ export default function EmpanelmentPortalHomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ================================================================ */}
       {/* 3B. ACTIVE CONSTRUCTION TENDERS RADAR (चालू टेंडर) */}
       {/* ================================================================ */}
+      {visibility.showTendersNotice !== false && (
       <section className="bg-white py-16 sm:py-20 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
@@ -713,10 +744,12 @@ export default function EmpanelmentPortalHomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ================================================================ */}
       {/* 4. HOW IT WORKS / VENDOR REGISTRATION PROCESS */}
       {/* ================================================================ */}
+      {visibility.showProcess !== false && (
       <section className="bg-white py-16 sm:py-20 relative overflow-hidden bg-[radial-gradient(#f1f5f9_1px,transparent_1px)] [background-size:20px_20px]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Header */}
@@ -775,10 +808,12 @@ export default function EmpanelmentPortalHomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ================================================================ */}
       {/* 5. BENEFITS FOR OUR VENDORS */}
       {/* ================================================================ */}
+      {visibility.showBenefits !== false && (
       <section className="bg-slate-50/70 py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
@@ -820,10 +855,12 @@ export default function EmpanelmentPortalHomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ================================================================ */}
       {/* 6. OUR IMPACT (Full-width dark container with skyline) */}
       {/* ================================================================ */}
+      {visibility.showImpact !== false && (
       <section className="bg-[#0c1829] text-white py-16 sm:py-20 relative overflow-hidden">
         {/* Background Skyline Image with dark overlay */}
         <div className="absolute inset-0 z-0 opacity-25 mix-blend-luminosity">
@@ -882,15 +919,18 @@ export default function EmpanelmentPortalHomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ================================================================ */}
       {/* 7. DOCUMENTS REQUIRED + FAQS (2-COLUMN SECTION) */}
       {/* ================================================================ */}
+      {(visibility.showDocs !== false || visibility.showFaqs !== false) && (
       <section id="faqs" className="bg-white py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
             {/* Left Column: Documents Required */}
-            <div className="lg:col-span-6 space-y-6">
+            {visibility.showDocs !== false && (
+            <div className={`${visibility.showFaqs === false ? "lg:col-span-12" : "lg:col-span-6"} space-y-6`}>
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#dc2626] uppercase">
                   <span className="w-5 h-0.5 bg-[#dc2626]"></span>
@@ -927,9 +967,11 @@ export default function EmpanelmentPortalHomePage() {
                 ))}
               </div>
             </div>
+            )}
 
             {/* Right Column: Frequently Asked Questions */}
-            <div className="lg:col-span-6 space-y-6">
+            {visibility.showFaqs !== false && (
+            <div className={`${visibility.showDocs === false ? "lg:col-span-12" : "lg:col-span-6"} space-y-6`}>
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#dc2626] uppercase">
                   <span className="w-5 h-0.5 bg-[#dc2626]"></span>
@@ -982,13 +1024,16 @@ export default function EmpanelmentPortalHomePage() {
                 </Link>
               </div>
             </div>
+            )}
           </div>
         </div>
       </section>
+      )}
 
       {/* ================================================================ */}
       {/* 8. RED CALLOUT BANNER */}
       {/* ================================================================ */}
+      {visibility.showCta !== false && (
       <section className="bg-[#dc2626] text-white py-10 sm:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
@@ -1021,6 +1066,7 @@ export default function EmpanelmentPortalHomePage() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }
