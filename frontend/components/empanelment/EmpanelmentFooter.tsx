@@ -229,12 +229,22 @@ export default function EmpanelmentFooter() {
             © 2026 {content.portalName || "Hindustan Projects"}. All Rights Reserved.
           </div>
           <div className="flex items-center gap-5 text-[11px]">
-            <Link href="/privacy-policy" className="hover:text-slate-400 transition-colors">
+            <a
+              href="https://www.hindustanprojects.in/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-400 transition-colors"
+            >
               Privacy Policy
-            </Link>
-            <Link href="/terms" className="hover:text-slate-400 transition-colors">
+            </a>
+            <a
+              href="https://www.hindustanprojects.in/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-400 transition-colors"
+            >
               Terms & Conditions
-            </Link>
+            </a>
           </div>
         </div>
       </div>
