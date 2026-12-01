@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 import {
   EmpanelmentContent,
+  EmpanelmentCategory,
   DEFAULT_EMPANELMENT_CONTENT,
+  mergeEmpanelmentContent,
+  parseJsonField,
 } from "@/lib/empanelmentContent";
 
 export default function EmpanelmentFooter() {
@@ -29,13 +32,14 @@ export default function EmpanelmentFooter() {
   useEffect(() => {
     async function loadCms() {
       try {
-        const rawUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-        const cleanUrl = rawUrl.replace(/\/+$/, "");
-        const res = await fetch(`${cleanUrl}/api/empanelment/content`, { cache: "no-store" });
+        const prefix = process.env.NEXT_PUBLIC_BACKEND_URL
+          ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")
+          : "";
+        const res = await fetch(`${prefix}/api/empanelment/content`, { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.content) {
-            setContent({ ...DEFAULT_EMPANELMENT_CONTENT, ...json.content });
+            setContent(mergeEmpanelmentContent(json.content));
           }
         }
       } catch (_e) {}
@@ -44,6 +48,16 @@ export default function EmpanelmentFooter() {
   }, []);
 
   const phoneClean = (content.phone || "+919876543210").replace(/\s+/g, "");
+  const socialLinks = parseJsonField<Record<string, string>>(content.socialLinks, {
+    linkedin: "https://linkedin.com/company/hindustanprojects",
+    facebook: "https://facebook.com/hindustanprojects",
+    instagram: "https://instagram.com/hindustan_projects",
+    youtube: "https://youtube.com/@hindustanprojects",
+  });
+  const footerCategories = parseJsonField<EmpanelmentCategory[]>(
+    content.categoriesList,
+    parseJsonField<EmpanelmentCategory[]>(DEFAULT_EMPANELMENT_CONTENT.categoriesList, [])
+  ).slice(0, 6);
 
   return (
     <footer id="contact" className="bg-[#0b101b] text-slate-300 pt-12 sm:pt-16 pb-10 border-t border-slate-900">
@@ -63,44 +77,52 @@ export default function EmpanelmentFooter() {
               Partnering with local suppliers, specialized contractors and MSMEs to build robust industrial and civil infrastructure across Rajasthan and North India.
             </p>
 
-            {/* Social Icons */}
+            {/* Social Icons (CMS-driven) */}
             <div className="flex items-center gap-3 pt-2">
-              <a
-                href="https://linkedin.com/company/hindustanprojects"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-                aria-label="LinkedIn"
-              >
-                <Linkedin className="w-4 h-4" />
-              </a>
-              <a
-                href="https://facebook.com/hindustanprojects"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-                aria-label="Facebook"
-              >
-                <Facebook className="w-4 h-4" />
-              </a>
-              <a
-                href="https://instagram.com/hindustan_projects"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-                aria-label="Instagram"
-              >
-                <Instagram className="w-4 h-4" />
-              </a>
-              <a
-                href="https://youtube.com/@hindustanprojects"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
-                aria-label="YouTube"
-              >
-                <Youtube className="w-4 h-4" />
-              </a>
+              {socialLinks.linkedin && (
+                <a
+                  href={socialLinks.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                  aria-label="LinkedIn"
+                >
+                  <Linkedin className="w-4 h-4" />
+                </a>
+              )}
+              {socialLinks.facebook && (
+                <a
+                  href={socialLinks.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                  aria-label="Facebook"
+                >
+                  <Facebook className="w-4 h-4" />
+                </a>
+              )}
+              {socialLinks.instagram && (
+                <a
+                  href={socialLinks.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                  aria-label="Instagram"
+                >
+                  <Instagram className="w-4 h-4" />
+                </a>
+              )}
+              {socialLinks.youtube && (
+                <a
+                  href={socialLinks.youtube}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-8 h-8 rounded-full bg-slate-900 hover:bg-[#dc2626] text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                  aria-label="YouTube"
+                >
+                  <Youtube className="w-4 h-4" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -150,42 +172,22 @@ export default function EmpanelmentFooter() {
             </ul>
           </div>
 
-          {/* Column 3: Sourcing Categories */}
+          {/* Column 3: Sourcing Categories (CMS-driven) */}
           <div className="lg:col-span-2 space-y-3 sm:space-y-4">
             <h4 className="text-xs font-bold text-white uppercase tracking-wider">
               Core Categories
             </h4>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-400 font-medium">
-              <li>
-                <Link href="/empanelment/apply" className="hover:text-white transition-colors">
-                  Civil Construction
-                </Link>
-              </li>
-              <li>
-                <Link href="/empanelment/apply" className="hover:text-white transition-colors">
-                  Structural Steel & PEB
-                </Link>
-              </li>
-              <li>
-                <Link href="/empanelment/apply" className="hover:text-white transition-colors">
-                  Cement & TMT Supplies
-                </Link>
-              </li>
-              <li>
-                <Link href="/empanelment/apply" className="hover:text-white transition-colors">
-                  Electrical & MEP Works
-                </Link>
-              </li>
-              <li>
-                <Link href="/empanelment/apply" className="hover:text-white transition-colors">
-                  Plant & Machinery
-                </Link>
-              </li>
-              <li>
-                <Link href="/empanelment/apply" className="hover:text-white transition-colors">
-                  Finishing & Flooring
-                </Link>
-              </li>
+              {footerCategories.map((cat) => (
+                <li key={cat.id || cat.title}>
+                  <Link
+                    href={cat.linkUrl || "/empanelment/apply"}
+                    className="hover:text-white transition-colors"
+                  >
+                    {cat.title}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
