@@ -12,8 +12,14 @@ export default function EmpanelmentShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isPortalRoute = pathname?.startsWith("/empanelment/portal");
-  const isApplyRoute = pathname?.startsWith("/empanelment/apply") || pathname === "/apply";
+  const isPortalRoute =
+    pathname?.startsWith("/empanelment/portal") ||
+    pathname === "/portal" ||
+    pathname?.startsWith("/portal/");
+  const isApplyRoute =
+    pathname?.startsWith("/empanelment/apply") ||
+    pathname === "/apply" ||
+    pathname?.startsWith("/apply/");
 
   useEffect(() => {
     if (typeof window === "undefined") return;

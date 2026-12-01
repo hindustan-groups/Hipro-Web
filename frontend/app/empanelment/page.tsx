@@ -162,9 +162,10 @@ export default function EmpanelmentPortalHomePage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const rawUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-        const cleanUrl = rawUrl.replace(/\/+$/, "");
-        const contentRes = await fetch(`${cleanUrl}/api/empanelment/content`);
+        const prefix = process.env.NEXT_PUBLIC_BACKEND_URL
+          ? process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/+$/, "")
+          : "";
+        const contentRes = await fetch(`${prefix}/api/empanelment/content`, { cache: "no-store" });
 
         if (contentRes.ok) {
           const json = await contentRes.json();

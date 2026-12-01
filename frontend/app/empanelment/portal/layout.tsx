@@ -44,6 +44,9 @@ export default function VendorPortalLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const normalizedPathname = pathname?.startsWith("/empanelment")
+    ? pathname
+    : `/empanelment${pathname === "/" ? "" : pathname}`;
   const router = useRouter();
 
   const [vendor, setVendor] = useState<VendorPortalUser | null>(null);
@@ -374,8 +377,8 @@ export default function VendorPortalLayout({
                 <nav className="space-y-1">
                   {navItems.map((item) => {
                     const active = item.exact
-                      ? pathname === item.href
-                      : pathname.startsWith(item.href);
+                      ? normalizedPathname === item.href
+                      : normalizedPathname.startsWith(item.href);
                     const Icon = item.icon;
                     return (
                       <Link
@@ -501,8 +504,8 @@ export default function VendorPortalLayout({
             <nav className="space-y-1.5">
               {navItems.map((item) => {
                 const active = item.exact
-                  ? pathname === item.href
-                  : pathname.startsWith(item.href);
+                  ? normalizedPathname === item.href
+                  : normalizedPathname.startsWith(item.href);
                 const Icon = item.icon;
                 return (
                   <Link
@@ -601,8 +604,8 @@ export default function VendorPortalLayout({
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
           {mobileBottomItems.map((item) => {
             const active = item.exact
-              ? pathname === item.href
-              : pathname.startsWith(item.href);
+              ? normalizedPathname === item.href
+              : normalizedPathname.startsWith(item.href);
             const Icon = item.icon;
             return (
               <Link
