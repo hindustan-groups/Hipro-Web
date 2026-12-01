@@ -29,7 +29,62 @@ import {
   Zap,
   Activity,
   XCircle,
+  Plus,
+  Trash2,
+  ChevronUp,
+  ChevronDown,
+  Eye,
+  EyeOff,
 } from "lucide-react";
+
+export interface GroupCompanyConfig {
+  name: string;
+  category?: string;
+  description: string;
+  website: string;
+  status: string;
+  active: boolean;
+  order: number;
+}
+
+const DEFAULT_GROUP_COMPANIES: GroupCompanyConfig[] = [
+  {
+    name: "Hindustan Projects",
+    category: "Architecture & Infrastructure",
+    description: "Core Architecture, Turnkey Civil Construction & Infrastructure Execution.",
+    website: "https://www.hindustanprojects.in/",
+    status: "Flagship",
+    active: true,
+    order: 1,
+  },
+  {
+    name: "Hindustan Empanelment",
+    category: "Institutional Empanelment",
+    description: "Contractor, Vendor & Institutional Empanelment Services.",
+    website: "https://empanelment.hindustanprojects.in/",
+    status: "Live Portal",
+    active: true,
+    order: 2,
+  },
+  {
+    name: "SnapTech - Digital",
+    category: "Digital & Technology",
+    description: "Technology solutions and IT services for businesses.",
+    website: "https://www.snaptech.digital/",
+    status: "Live Portal",
+    active: true,
+    order: 3,
+  },
+  {
+    name: "HIND BUILD SOLUTIONS",
+    category: "Building Repair & Protection",
+    description: "Building Repair, Maintenance & Protection Services.",
+    website: "https://hindbuilding.hindustanprojects.in",
+    status: "Live Portal",
+    active: true,
+    order: 4,
+  },
+];
 
 export interface MasterHqSettings {
   holdingName: string;
@@ -95,12 +150,18 @@ export default function MasterHqSettingsPage() {
   const [pingingDomain, setPingingDomain] = useState<string | null>(null);
   const [pingResults, setPingResults] = useState<Record<string, { online: boolean; latencyMs: number; statusText: string }>>({});
 
-  // Fetch real settings from backend API
+  // Group Companies & Ecosystem Portals (synced to Home Page, Services Mega Menu & Footer)
+  const [groupCompanies, setGroupCompanies] = useState<GroupCompanyConfig[]>(DEFAULT_GROUP_COMPANIES);
+
+  // Fetch real settings from backend API (HQ + Global pageContent.groupCompanies)
   const fetchSettings = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/settings/hq", { credentials: "include" });
-      const json = await res.json();
+      const [hqRes, siteRes] = await Promise.all([
+        fetch("/api/settings/hq", { credentials: "include" }),
+        fetch("/api/settings", { credentials: "include" }),
+      ]);
+      const json = await hqRes.json();
       if (json.success && json.data) {
         const d: MasterHqSettings = json.data;
         setHoldingName(d.holdingName || "Hindustan Projects Group");
@@ -135,6 +196,33 @@ export default function MasterHqSettingsPage() {
           setLastUpdated(d.updatedAt);
         }
       }
+
+      if (siteRes.ok) {
+        const siteJson = await siteRes.json();
+        if (siteJson.success && siteJson.data?.pageContent) {
+          try {
+            const pc =
+              typeof siteJson.data.pageContent === "string"
+                ? JSON.parse(siteJson.data.pageContent)
+                : siteJson.data.pageContent;
+            if (Array.isArray(pc?.groupCompanies) && pc.groupCompanies.length > 0) {
+              setGroupCompanies(
+                pc.groupCompanies.map((c: any, idx: number) => ({
+                  name: c.name || "",
+                  category: c.category || "Architecture & Infrastructure",
+                  description: c.description || "",
+                  website: c.website || c.url || "",
+                  status: c.status || c.statusText || (c.website || c.url ? "Live Portal" : "Coming Soon"),
+                  active: c.active !== false,
+                  order: typeof c.order === "number" ? c.order : idx + 1,
+                }))
+              );
+            }
+          } catch {
+            /* keep default groupCompanies */
+          }
+        }
+      }
     } catch {
       setToast({ message: "Failed to load HQ settings from server", type: "error" });
     } finally {
@@ -145,6 +233,45 @@ export default function MasterHqSettingsPage() {
   useEffect(() => {
     fetchSettings();
   }, []);
+
+  const handleGroupCompanyChange = (index: number, field: keyof GroupCompanyConfig, value: any) => {
+    setGroupCompanies((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
+  };
+
+  const handleAddGroupCompany = () => {
+    setGroupCompanies((prev) => [
+      ...prev,
+      {
+        name: "",
+        category: "Architecture & Infrastructure",
+        description: "",
+        website: "",
+        status: "Live Portal",
+        active: true,
+        order: prev.length + 1,
+      },
+    ]);
+  };
+
+  const handleRemoveGroupCompany = (index: number) => {
+    setGroupCompanies((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleMoveGroupCompany = (index: number, direction: "up" | "down") => {
+    setGroupCompanies((prev) => {
+      const targetIndex = direction === "up" ? index - 1 : index + 1;
+      if (targetIndex < 0 || targetIndex >= prev.length) return prev;
+      const updated = [...prev];
+      const temp = updated[index];
+      updated[index] = updated[targetIndex];
+      updated[targetIndex] = temp;
+      return updated.map((item, idx) => ({ ...item, order: idx + 1 }));
+    });
+  };
 
   // Save Settings to Database
   const handleSave = async (e: React.FormEvent) => {
@@ -188,13 +315,76 @@ export default function MasterHqSettingsPage() {
       });
 
       const json = await res.json();
-      if (json.success) {
-        setToast({ message: "✓ Master HQ Corporate Settings saved permanently to database!", type: "success" });
-        if (json.data?.updatedAt) {
-          setLastUpdated(json.data.updatedAt);
-        }
-      } else {
+      if (!json.success) {
         setToast({ message: json.error || "Failed to save HQ settings", type: "error" });
+        setSaving(false);
+        return;
+      }
+
+      // Sync Group Ecosystem & Portals into global settings.pageContent (preserving all other keys)
+      const currentSiteRes = await fetch("/api/settings", { credentials: "include" });
+      const currentSiteJson = await currentSiteRes.json();
+      let currentPageContent: any = {};
+      if (currentSiteJson?.success && currentSiteJson.data?.pageContent) {
+        try {
+          currentPageContent =
+            typeof currentSiteJson.data.pageContent === "string"
+              ? JSON.parse(currentSiteJson.data.pageContent)
+              : currentSiteJson.data.pageContent;
+        } catch {
+          currentPageContent = {};
+        }
+      }
+
+      const normalizedCompanies = groupCompanies
+        .filter((c) => c.name.trim().length > 0)
+        .map((c, idx) => ({
+          name: c.name.trim(),
+          category: (c.category || "Architecture & Infrastructure").trim(),
+          description: c.description.trim(),
+          website: c.website.trim(),
+          url: c.website.trim(),
+          status: (c.status || (c.website.trim() ? "Live Portal" : "Coming Soon")).trim(),
+          statusText: (c.status || (c.website.trim() ? "Live Portal" : "Coming Soon")).trim(),
+          active: c.active !== false,
+          order: idx + 1,
+        }));
+
+      const updatedPageContent = {
+        ...currentPageContent,
+        groupCompanies: normalizedCompanies,
+      };
+
+      const sitePatchRes = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ pageContent: JSON.stringify(updatedPageContent) }),
+      });
+
+      if (!sitePatchRes.ok) {
+        setToast({ message: "HQ settings saved, but failed to sync Group Ecosystem portals.", type: "error" });
+        setSaving(false);
+        return;
+      }
+
+      // Revalidate live pages so Home Page, Services Mega Menu & Footer update immediately
+      try {
+        await fetch("/api/revalidate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tag: "settings", paths: ["/", "/about", "/services"] }),
+        });
+      } catch {
+        /* silent */
+      }
+
+      setToast({
+        message: "✓ Master HQ Settings & Group Ecosystem Portals saved and synced to live website!",
+        type: "success",
+      });
+      if (json.data?.updatedAt) {
+        setLastUpdated(json.data.updatedAt);
       }
     } catch {
       setToast({ message: "Network error saving settings to server", type: "error" });
@@ -659,13 +849,193 @@ export default function MasterHqSettingsPage() {
             </div>
           </div>
 
-          {/* ── Section 3: Independent Portal Maintenance Mode & Kill-Switches ── */}
+          {/* ── Section 3: Hindustan Group Ecosystem & Live Portals ── */}
+          <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="flex items-center gap-2.5">
+                <Layers className="w-5 h-5 text-indigo-600" />
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
+                    3. Hindustan Group Ecosystem &amp; Live Portals
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Controls the <strong>Home Page (Hindustan Group)</strong>, <strong>Services Menu (Portals &amp; Ecosystem)</strong>, and <strong>Footer Ecosystem</strong> cards.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddGroupCompany}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0 self-start sm:self-auto"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Portal / Company</span>
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {groupCompanies.map((company, index) => (
+                <div
+                  key={index}
+                  className={`p-5 rounded-2xl border transition-all space-y-4 ${
+                    company.active !== false
+                      ? "bg-slate-50/70 border-slate-200/90"
+                      : "bg-slate-100/60 border-slate-200/60 opacity-70"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-7 h-7 rounded-lg bg-slate-900 text-white text-[11px] font-black flex items-center justify-center font-mono">
+                        #{index + 1}
+                      </span>
+                      <span className="text-xs font-bold text-slate-900">
+                        {company.name || "Untitled Portal / Company"}
+                      </span>
+                      {company.status && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80 font-mono">
+                          {company.status}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleGroupCompanyChange(index, "active", company.active === false)}
+                        title={company.active !== false ? "Visible on website (click to hide)" : "Hidden on website (click to show)"}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                          company.active !== false
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                            : "bg-slate-200 text-slate-600 border-slate-300 hover:bg-slate-300"
+                        }`}
+                      >
+                        {company.active !== false ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                        <span>{company.active !== false ? "Visible" : "Hidden"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={index === 0}
+                        onClick={() => handleMoveGroupCompany(index, "up")}
+                        title="Move Up"
+                        className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={index === groupCompanies.length - 1}
+                        onClick={() => handleMoveGroupCompany(index, "down")}
+                        title="Move Down"
+                        className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGroupCompany(index)}
+                        title="Remove Company / Portal"
+                        className="p-1.5 rounded-lg bg-white border border-red-200 text-red-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+                    <div>
+                      <label className="block text-slate-500 font-bold uppercase tracking-wider mb-1 text-[10px]">
+                        Company / Portal Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={company.name}
+                        onChange={(e) => handleGroupCompanyChange(index, "name", e.target.value)}
+                        placeholder="e.g. Hindustan Empanelment"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-500 font-bold uppercase tracking-wider mb-1 text-[10px]">
+                        Category / Domain
+                      </label>
+                      <input
+                        type="text"
+                        value={company.category || ""}
+                        onChange={(e) => handleGroupCompanyChange(index, "category", e.target.value)}
+                        placeholder="e.g. Institutional Empanelment"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-500 font-bold uppercase tracking-wider mb-1 text-[10px]">
+                        Status Badge
+                      </label>
+                      <input
+                        type="text"
+                        value={company.status}
+                        onChange={(e) => handleGroupCompanyChange(index, "status", e.target.value)}
+                        placeholder="Live Portal / Flagship / Coming Soon"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-slate-500 font-bold uppercase tracking-wider mb-1 text-[10px]">
+                        Portal Website URL
+                      </label>
+                      <input
+                        type="url"
+                        value={company.website}
+                        onChange={(e) => handleGroupCompanyChange(index, "website", e.target.value)}
+                        placeholder="https://..."
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-mono text-[11px] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      />
+                    </div>
+
+                    <div className="md:col-span-2 lg:col-span-4">
+                      <label className="block text-slate-500 font-bold uppercase tracking-wider mb-1 text-[10px]">
+                        Short Description / Tagline (shown on Home Page &amp; Services Menu)
+                      </label>
+                      <input
+                        type="text"
+                        value={company.description}
+                        onChange={(e) => handleGroupCompanyChange(index, "description", e.target.value)}
+                        placeholder="e.g. Contractor, Vendor & Institutional Empanelment Services."
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {groupCompanies.length === 0 && (
+                <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+                  <p className="text-xs text-slate-500 mb-3">No group companies or ecosystem portals configured.</p>
+                  <button
+                    type="button"
+                    onClick={handleAddGroupCompany}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add First Portal</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ── Section 4: Independent Portal Maintenance Mode & Kill-Switches ── */}
           <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
               <Sliders className="w-5 h-5 text-red-600" />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
-                  3. Maintenance Mode & Emergency Isolation Switches
+                  4. Maintenance Mode &amp; Emergency Isolation Switches
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Independently isolate any portal during code deployment or database migrations without affecting the other web properties.
@@ -745,13 +1115,13 @@ export default function MasterHqSettingsPage() {
             </div>
           </div>
 
-          {/* ── Section 4: Brand Assets & Corporate Letterheads ── */}
+          {/* ── Section 5: Brand Assets & Corporate Letterheads ── */}
           <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
             <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
               <Sparkles className="w-5 h-5 text-indigo-600" />
               <div>
                 <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
-                  4. Brand Assets, Letterhead & Legal Disclaimers
+                  5. Brand Assets, Letterhead &amp; Legal Disclaimers
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Corporate assets used across PDF quote generation, automated emails, and browser identity.
@@ -810,7 +1180,7 @@ export default function MasterHqSettingsPage() {
             </div>
           </div>
 
-          {/* ── Section 5: Stealth Admin Gateway URL & Key Protection ── */}
+          {/* ── Section 6: Stealth Admin Gateway URL & Key Protection ── */}
           <div className="rounded-3xl bg-white border border-slate-200 p-6 md:p-8 shadow-xs">
             <AdminGatewayKeyCard />
           </div>
