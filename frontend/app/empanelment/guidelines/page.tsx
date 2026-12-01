@@ -31,6 +31,7 @@ import {
 import {
   EmpanelmentContent,
   DEFAULT_EMPANELMENT_CONTENT,
+  mergeEmpanelmentContent,
 } from "@/lib/empanelmentContent";
 
 interface FaqItem {
@@ -136,7 +137,7 @@ export default function EmpanelmentGuidelinesPage() {
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.content) {
-            setContent({ ...DEFAULT_EMPANELMENT_CONTENT, ...json.content });
+            setContent(mergeEmpanelmentContent(json.content));
           }
         }
       } catch (_e) {
