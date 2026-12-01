@@ -483,83 +483,102 @@ export default async function Footer({
                 Ecosystem
               </h3>
               <div className="space-y-3">
-                {/* 1. Hindustan Empanelment */}
-                <a
-                  href="https://empanelment.hindustanprojects.in/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block p-3 bg-white border border-slate-200/90 rounded-xl shadow-xs hover:shadow-md hover:border-slate-300 transition-all cursor-pointer"
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                        <Building2 className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs font-bold text-slate-900 group-hover:text-construction-red transition-colors">
-                        Hindustan Empanelment
-                      </span>
-                    </div>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-construction-red group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-normal leading-tight mb-2">
-                    Contractor, Vendor &amp; Institutional Empanelment Services
-                  </p>
-                  <span className="inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                    Live Portal ↗
-                  </span>
-                </a>
+                {(() => {
+                  const isCurrentSite = (c: any) => {
+                    const name = (c.name || "").toLowerCase().trim();
+                    const url = (c.website || c.url || "").trim();
+                    const status = (c.status || c.statusText || "").toLowerCase().trim();
+                    return (
+                      status === "flagship" ||
+                      name === "hindustan projects" ||
+                      url === "https://www.hindustanprojects.in" ||
+                      url === "https://www.hindustanprojects.in/" ||
+                      url === "/"
+                    );
+                  };
 
-                {/* 2. Snaptech Digital */}
-                <a
-                  href="https://www.snaptech.digital/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block p-3 bg-white border border-slate-200/90 rounded-xl shadow-xs hover:shadow-md hover:border-slate-300 transition-all cursor-pointer"
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                        <Laptop className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
-                        Snaptech Digital
-                      </span>
-                    </div>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-normal leading-tight mb-2">
-                    Technology solutions and IT services for businesses
-                  </p>
-                  <span className="inline-block text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded-full">
-                    Live Portal ↗
-                  </span>
-                </a>
+                  const rawGroup = resolvedPageContent?.groupCompanies;
+                  const dynamicItems = Array.isArray(rawGroup)
+                    ? rawGroup
+                        .filter((c: any) => c && c.active !== false && (c.website || c.url) && !isCurrentSite(c))
+                        .sort((a: any, b: any) => (a.order || 0) - (b.order || 0))
+                    : [];
 
-                {/* 3. Hind Build Solutions */}
-                <a
-                  href="https://hindbuilding.hindustanprojects.in"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group block p-3 bg-white border border-slate-200/90 rounded-xl shadow-xs hover:shadow-md hover:border-slate-300 transition-all cursor-pointer"
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                        <Wrench className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="text-xs font-bold text-slate-900 group-hover:text-construction-red transition-colors">
-                        Hind Build Solutions
-                      </span>
-                    </div>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-construction-red group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                  </div>
-                  <p className="text-[11px] text-slate-500 font-normal leading-tight mb-2">
-                    Building Repair, Maintenance &amp; Protection Services
-                  </p>
-                  <span className="inline-block text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full">
-                    Live Portal ↗
-                  </span>
-                </a>
+                  const ecosystemItems =
+                    dynamicItems.length > 0
+                      ? dynamicItems.map((c: any) => ({
+                          name: c.name || "Ecosystem Portal",
+                          url: (c.website || c.url || "").trim(),
+                          description: c.description || c.category || "Group Company Portal",
+                          badge: c.status || c.statusText || "Live Portal",
+                          category: c.category || "",
+                        }))
+                      : [
+                          {
+                            name: "Hindustan Empanelment",
+                            url: "https://empanelment.hindustanprojects.in/",
+                            description: "Contractor, Vendor & Institutional Empanelment Services",
+                            badge: "Live Portal",
+                            category: "Institutional Empanelment",
+                          },
+                          {
+                            name: "Snaptech Digital",
+                            url: "https://www.snaptech.digital/",
+                            description: "Technology solutions and IT services for businesses",
+                            badge: "Live Portal",
+                            category: "Digital & Technology",
+                          },
+                          {
+                            name: "Hind Build Solutions",
+                            url: "https://hindbuilding.hindustanprojects.in",
+                            description: "Building Repair, Maintenance & Protection Services",
+                            badge: "Live Portal",
+                            category: "Building Repair & Protection",
+                          },
+                        ];
+
+                  return ecosystemItems.map((item, idx) => {
+                    const combined = `${item.name} ${item.category}`.toLowerCase();
+                    const isTech = combined.includes("it") || combined.includes("tech") || combined.includes("digital") || combined.includes("snaptech");
+                    const isHbs = combined.includes("hind build") || combined.includes("hbs") || combined.includes("repair") || combined.includes("waterproof");
+                    const IconComp = isTech ? Laptop : isHbs ? Wrench : Building2;
+                    const iconWrapClass = isTech ? "bg-blue-50 text-blue-600" : "bg-orange-50 text-orange-600";
+                    const hoverTextClass = isTech ? "group-hover:text-blue-600" : "group-hover:text-construction-red";
+                    const badgeClass = isTech
+                      ? "text-blue-700 bg-blue-50 border-blue-200/70"
+                      : isHbs
+                      ? "text-amber-700 bg-amber-50 border-amber-200/70"
+                      : "text-emerald-700 bg-emerald-50 border-emerald-200/70";
+
+                    return (
+                      <a
+                        key={`${item.name}-${idx}`}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group block p-3 bg-white border border-slate-200/90 rounded-xl shadow-xs hover:shadow-md hover:border-slate-300 transition-all cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-7 h-7 rounded-lg ${iconWrapClass} flex items-center justify-center shrink-0`}>
+                              <IconComp className="w-3.5 h-3.5" />
+                            </div>
+                            <span className={`text-xs font-bold text-slate-900 ${hoverTextClass} transition-colors`}>
+                              {item.name}
+                            </span>
+                          </div>
+                          <ArrowUpRight className={`w-3.5 h-3.5 text-slate-400 ${hoverTextClass} group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform`} />
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-normal leading-tight mb-2">
+                          {item.description}
+                        </p>
+                        <span className={`inline-block text-[10px] font-bold border px-2 py-0.5 rounded-full ${badgeClass}`}>
+                          {item.badge} ↗
+                        </span>
+                      </a>
+                    );
+                  });
+                })()}
               </div>
             </div>
 
