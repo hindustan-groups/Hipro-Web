@@ -603,12 +603,58 @@ export const DEFAULT_EMPANELMENT_CONTENT: EmpanelmentContent = {
   ogImageUrl: "/images/empanelment/hero-engineers-perfect.jpg",
 };
 
+const JSON_COLLECTION_KEYS = new Set<keyof EmpanelmentContent>([
+  "socialLinks",
+  "heroPills",
+  "stats",
+  "categoriesList",
+  "processSteps",
+  "benefitsList",
+  "impactPillars",
+  "docsList",
+  "faqsList",
+  "guidelinesTiers",
+  "guidelinesStatutoryDocs",
+  "guidelinesSafetyStandards",
+  "tendersSubmissionRules",
+  "sectionVisibility",
+]);
+
+/**
+ * Safely merges database EmpanelmentContent with DEFAULT_EMPANELMENT_CONTENT
+ * so that `null`, `undefined`, `""`, or `"[]"` values in DB never wipe out
+ * live default sections in either Public pages or Admin CMS Studio.
+ */
+export function mergeEmpanelmentContent(
+  raw: Partial<EmpanelmentContent> | null | undefined
+): EmpanelmentContent {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_EMPANELMENT_CONTENT };
+  }
+
+  const merged: Record<string, any> = { ...DEFAULT_EMPANELMENT_CONTENT };
+  for (const [key, val] of Object.entries(raw)) {
+    if (val === null || val === undefined) continue;
+    if (typeof val === "string") {
+      const trimmed = val.trim();
+      if (trimmed === "" || trimmed === "null") continue;
+      if (JSON_COLLECTION_KEYS.has(key as keyof EmpanelmentContent) && (trimmed === "[]" || trimmed === "{}")) {
+        continue;
+      }
+    }
+    merged[key] = val;
+  }
+  return merged as EmpanelmentContent;
+}
+
 export async function fetchEmpanelmentContent(): Promise<EmpanelmentContent> {
   try {
-    const rawUrl = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000";
-    const cleanUrl = rawUrl.replace(/\/+$/, "");
-    const res = await fetch(`${cleanUrl}/api/empanelment/content`, {
-      next: { revalidate: 60 },
+    const isServer = typeof window === "undefined";
+    const base = isServer
+      ? (process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000").replace(/\/+$/, "")
+      : "";
+    const res = await fetch(`${base}/api/empanelment/content`, {
+      cache: "no-store",
       headers: { "Content-Type": "application/json" },
     });
     if (!res.ok) {
@@ -616,7 +662,7 @@ export async function fetchEmpanelmentContent(): Promise<EmpanelmentContent> {
     }
     const data = await res.json();
     if (data.success && data.content) {
-      return { ...DEFAULT_EMPANELMENT_CONTENT, ...data.content };
+      return mergeEmpanelmentContent(data.content);
     }
   } catch (_e) {
     // Fallback to default

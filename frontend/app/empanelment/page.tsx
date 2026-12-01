@@ -45,6 +45,7 @@ import {
   EmpanelmentImpactPillar,
   EmpanelmentHeroPill,
   DEFAULT_EMPANELMENT_CONTENT,
+  mergeEmpanelmentContent,
   parseJsonField,
 } from "@/lib/empanelmentContent";
 
@@ -170,42 +171,7 @@ export default function EmpanelmentPortalHomePage() {
         if (contentRes.ok) {
           const json = await contentRes.json();
           if (json.success && json.content) {
-            const c = json.content;
-            const isInvalidJsonArray = (val: any) =>
-              !val ||
-              val === "[]" ||
-              val === "null" ||
-              (typeof val === "string" && val.trim() === "");
-
-            setContent((prev) => ({
-              ...DEFAULT_EMPANELMENT_CONTENT,
-              ...prev,
-              ...c,
-              categoriesList: isInvalidJsonArray(c.categoriesList)
-                ? DEFAULT_EMPANELMENT_CONTENT.categoriesList
-                : c.categoriesList,
-              heroPills: isInvalidJsonArray(c.heroPills)
-                ? DEFAULT_EMPANELMENT_CONTENT.heroPills
-                : c.heroPills,
-              stats: isInvalidJsonArray(c.stats)
-                ? DEFAULT_EMPANELMENT_CONTENT.stats
-                : c.stats,
-              processSteps: isInvalidJsonArray(c.processSteps)
-                ? DEFAULT_EMPANELMENT_CONTENT.processSteps
-                : c.processSteps,
-              benefitsList: isInvalidJsonArray(c.benefitsList)
-                ? DEFAULT_EMPANELMENT_CONTENT.benefitsList
-                : c.benefitsList,
-              impactPillars: isInvalidJsonArray(c.impactPillars)
-                ? DEFAULT_EMPANELMENT_CONTENT.impactPillars
-                : c.impactPillars,
-              docsList: isInvalidJsonArray(c.docsList)
-                ? DEFAULT_EMPANELMENT_CONTENT.docsList
-                : c.docsList,
-              faqsList: isInvalidJsonArray(c.faqsList)
-                ? DEFAULT_EMPANELMENT_CONTENT.faqsList
-                : c.faqsList,
-            }));
+            setContent(mergeEmpanelmentContent(json.content));
           }
         }
       } catch (_e) {

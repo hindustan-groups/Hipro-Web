@@ -62,6 +62,7 @@ import {
   EmpanelmentStatutoryDoc,
   EmpanelmentSafetyStandard,
   DEFAULT_EMPANELMENT_CONTENT,
+  mergeEmpanelmentContent,
   parseJsonField,
 } from "@/lib/empanelmentContent";
 
@@ -363,31 +364,50 @@ export default function EmpanelmentContentCmsPage() {
   };
 
   // Fetch CMS Content
+  const [needsDbSeed, setNeedsDbSeed] = useState(false);
+
   const fetchContent = async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/empanelment/content", { cache: "no-store" });
       const data = await res.json();
       if (data.success && data.content) {
-        const c = { ...DEFAULT_EMPANELMENT_CONTENT, ...data.content };
+        const raw = data.content;
+        const missingFields =
+          !raw.heroPills ||
+          !raw.stats ||
+          !raw.processSteps ||
+          !raw.benefitsList ||
+          !raw.docsList ||
+          !raw.faqsList ||
+          !raw.guidelinesTiers;
+        setNeedsDbSeed(Boolean(missingFields));
+
+        const c = mergeEmpanelmentContent(raw);
         setFormData(c);
-        setHeroPills(parseJsonField(c.heroPills, []));
-        setStats(parseJsonField(c.stats, []));
-        setCategories(parseJsonField(c.categoriesList, []));
-        setSteps(parseJsonField(c.processSteps, []));
-        setBenefits(parseJsonField(c.benefitsList, []));
-        setImpactPillars(parseJsonField(c.impactPillars, []));
-        setDocsList(parseJsonField(c.docsList, []));
-        setFaqsList(parseJsonField(c.faqsList, []));
-        setGuidelinesTiers(parseJsonField(c.guidelinesTiers, []));
-        setGuidelinesStatutoryDocs(parseJsonField(c.guidelinesStatutoryDocs, []));
-        setGuidelinesSafetyStandards(parseJsonField(c.guidelinesSafetyStandards, []));
-        if (c.sectionVisibility) {
-          setVisibility(parseJsonField(c.sectionVisibility, visibility));
-        }
+        setHeroPills(parseJsonField(c.heroPills, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.heroPills, [])));
+        setStats(parseJsonField(c.stats, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.stats, [])));
+        setCategories(parseJsonField(c.categoriesList, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.categoriesList, [])));
+        setSteps(parseJsonField(c.processSteps, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.processSteps, [])));
+        setBenefits(parseJsonField(c.benefitsList, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.benefitsList, [])));
+        setImpactPillars(parseJsonField(c.impactPillars, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.impactPillars, [])));
+        setDocsList(parseJsonField(c.docsList, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.docsList, [])));
+        setFaqsList(parseJsonField(c.faqsList, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.faqsList, [])));
+        setGuidelinesTiers(parseJsonField(c.guidelinesTiers, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.guidelinesTiers, [])));
+        setGuidelinesStatutoryDocs(
+          parseJsonField(c.guidelinesStatutoryDocs, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.guidelinesStatutoryDocs, []))
+        );
+        setGuidelinesSafetyStandards(
+          parseJsonField(c.guidelinesSafetyStandards, parseJsonField(DEFAULT_EMPANELMENT_CONTENT.guidelinesSafetyStandards, []))
+        );
+        setVisibility({
+          ...visibility,
+          ...parseJsonField(c.sectionVisibility, {}),
+        });
       }
     } catch (_err) {
       // Fallback to reference defaults
+      setFormData(DEFAULT_EMPANELMENT_CONTENT);
       setHeroPills(parseJsonField(DEFAULT_EMPANELMENT_CONTENT.heroPills, []));
       setStats(parseJsonField(DEFAULT_EMPANELMENT_CONTENT.stats, []));
       setCategories(parseJsonField(DEFAULT_EMPANELMENT_CONTENT.categoriesList, []));
@@ -471,7 +491,8 @@ export default function EmpanelmentContentCmsPage() {
           type: "success",
           message: "✓ All public pages updated and published live across the portal successfully!",
         });
-        setFormData({ ...formData, ...data.content });
+        setFormData(mergeEmpanelmentContent(data.content));
+        setNeedsDbSeed(false);
         setHasUnsavedChanges(false);
       } else {
         setNotification({
@@ -552,6 +573,30 @@ export default function EmpanelmentContentCmsPage() {
           </button>
         </div>
       </EmpanelmentAdminPageHeader>
+
+      {/* Auto-Seed / Sync Banner when DB had empty CMS collections */}
+      {!loading && needsDbSeed && (
+        <div className="p-4 rounded-2xl bg-amber-50/95 border border-amber-300 text-amber-950 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 font-bold text-amber-900">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Public Reference Content Loaded in Studio (Not Yet Saved to Database)</span>
+            </div>
+            <p className="text-amber-700 text-[11px]">
+              Your database had blank sections for Hero Pills, Stats, Process Steps, Benefits, Docs, or FAQs. Click below to seed all public content into the database right now.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-xs disabled:opacity-50"
+          >
+            <Sparkles className={`w-3.5 h-3.5 ${saving ? "animate-spin" : ""}`} />
+            <span>{saving ? "Syncing..." : "Seed All Public Data to DB"}</span>
+          </button>
+        </div>
+      )}
 
       {/* Notification Toast */}
       {notification && (
