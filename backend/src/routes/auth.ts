@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
-import { hashPassword, verifyPassword, createSession, logout, getSessionUser } from "../lib/auth";
+import { hashPassword, verifyPassword, createSession, logout, getSessionUser, verifyStaffInviteToken } from "../lib/auth";
 import { authLoginLimiter } from "../middleware/rateLimiter";
 import {
   generateTotpSetup,
@@ -198,6 +198,10 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
 
     // If 2FA not enabled, create session cookie directly
     await createSession(user.id, res);
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    }).catch(() => {});
 
     void dispatchAdminSecurityEmail({
       to: user.email,
@@ -210,11 +214,61 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
     return res.json({
       success: true,
       requires2FA: false,
+      role: user.role,
       message: "Logged in successfully",
     });
   } catch (error) {
     console.error("Login error:", error);
     return res.status(500).json({ success: false, error: "Internal server error" });
+  }
+});
+
+// POST /api/auth/staff-invite-login — 1-click auto-login from staff welcome email
+router.post("/staff-invite-login", authLoginLimiter, async (req: Request, res: Response) => {
+  try {
+    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    const verified = verifyStaffInviteToken(token);
+    if (!verified) {
+      return res.status(401).json({
+        success: false,
+        error: "Invite link is invalid or expired. Please sign in with your email and password.",
+      });
+    }
+
+    const user = await prisma.adminUser.findUnique({
+      where: { id: verified.uid },
+    });
+
+    if (!user || user.status === "INACTIVE") {
+      return res.status(403).json({
+        success: false,
+        error: "This staff account is inactive or no longer exists.",
+      });
+    }
+
+    // Security: Never auto-login Master Admin via email link
+    if (user.role === "admin") {
+      return res.status(403).json({
+        success: false,
+        error: "Master Admin accounts must sign in through the Admin Gateway.",
+      });
+    }
+
+    await createSession(user.id, res);
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      role: user.role,
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      message: "Staff account activated and logged in!",
+    });
+  } catch (err) {
+    console.error("Staff invite login error:", err);
+    return res.status(500).json({ success: false, error: "Failed to process invite login" });
   }
 });
 
