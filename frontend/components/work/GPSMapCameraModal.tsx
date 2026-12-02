@@ -16,6 +16,7 @@ import {
   User,
   Phone,
   FileText,
+  Upload,
 } from "lucide-react";
 
 interface GPSMapCameraModalProps {
@@ -161,19 +162,15 @@ export default function GPSMapCameraModal({
     startCamera(next);
   };
 
-  const handleCapture = () => {
-    const video = videoRef.current;
+  const stampGpsWatermark = (source: CanvasImageSource, w: number, h: number): string | null => {
     const canvas = canvasRef.current;
-    if (!video || !canvas) return;
-
-    const w = video.videoWidth || 1280;
-    const h = video.videoHeight || 720;
+    if (!canvas) return null;
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return null;
 
-    ctx.drawImage(video, 0, 0, w, h);
+    ctx.drawImage(source, 0, 0, w, h);
 
     // Draw GPS Watermark Overlay
     const barHeight = Math.max(96, Math.round(h * 0.16));
@@ -200,9 +197,42 @@ export default function GPSMapCameraModal({
       h - barHeight + 78
     );
 
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
-    setCapturedPhoto(dataUrl);
-    stopCamera();
+    return canvas.toDataURL("image/jpeg", 0.78);
+  };
+
+  const handleCapture = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const w = video.videoWidth || 1280;
+    const h = video.videoHeight || 720;
+    const dataUrl = stampGpsWatermark(video, w, h);
+    if (dataUrl) {
+      setCapturedPhoto(dataUrl);
+      stopCamera();
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1280;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const dataUrl = stampGpsWatermark(img, w, h);
+        if (dataUrl) {
+          setCapturedPhoto(dataUrl);
+          setCameraError("");
+          stopCamera();
+        }
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -316,9 +346,24 @@ export default function GPSMapCameraModal({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={capturedPhoto} alt="Captured GPS Proof" className="w-full h-full object-cover" />
           ) : cameraError ? (
-            <div className="p-6 text-center text-xs text-red-300 space-y-2">
+            <div className="p-6 text-center text-xs text-red-300 space-y-3">
               <AlertCircle className="w-7 h-7 mx-auto text-red-400" />
               <p>{cameraError}</p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => startCamera(facingMode)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry Camera</span>
+                </button>
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload / Take Photo</span>
+                  <input type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
+                </label>
+              </div>
             </div>
           ) : (
             <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
@@ -358,6 +403,11 @@ export default function GPSMapCameraModal({
                 <Camera className="w-3.5 h-3.5" />
                 <span>Capture GPS Photo</span>
               </button>
+              <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Photo</span>
+                <input type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
+              </label>
             </>
           )}
         </div>
