@@ -34,6 +34,15 @@ function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(2)} km`;
 }
 
+function formatDuration(ms: number): string {
+  if (ms <= 0) return "0m";
+  const totalMins = Math.floor(ms / 60000);
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hrs === 0) return `${mins}m`;
+  return `${hrs}h ${mins}m`;
+}
+
 export default function FieldRouteMap({
   stops,
   selectedStopId,
@@ -75,6 +84,29 @@ export default function FieldRouteMap({
     return total;
   }, [orderedStops]);
 
+  const timeSummary = useMemo(() => {
+    const firstCheckIn = orderedStops.find((s) => s.kind === "CHECK_IN") || orderedStops[0];
+    const checkOuts = orderedStops.filter((s) => s.kind === "CHECK_OUT");
+    const lastCheckOut = checkOuts.length > 0 ? checkOuts[checkOuts.length - 1] : null;
+    const endStop = lastCheckOut || orderedStops[orderedStops.length - 1];
+    const shiftMs =
+      firstCheckIn && endStop
+        ? new Date(endStop.timestamp).getTime() - new Date(firstCheckIn.timestamp).getTime()
+        : 0;
+    const siteVisitCount = orderedStops.filter((s) => s.kind === "SITE_VISIT").length;
+
+    return {
+      firstInTime: firstCheckIn
+        ? new Date(firstCheckIn.timestamp).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true })
+        : "--",
+      lastOutTime: lastCheckOut
+        ? new Date(lastCheckOut.timestamp).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true })
+        : "On Duty",
+      shiftDuration: formatDuration(shiftMs),
+      siteVisitCount,
+    };
+  }, [orderedStops]);
+
   if (orderedStops.length === 0) {
     return (
       <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center text-xs text-slate-500">
@@ -88,7 +120,32 @@ export default function FieldRouteMap({
     : "";
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div className="space-y-4">
+      {/* Daily Time, Shift & Distance Summary Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">First Check-In</p>
+          <p className="text-sm font-black text-emerald-700 mt-0.5 font-mono">{timeSummary.firstInTime}</p>
+        </div>
+        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Last Check-Out</p>
+          <p className="text-sm font-black text-amber-700 mt-0.5 font-mono">{timeSummary.lastOutTime}</p>
+        </div>
+        <div className="rounded-2xl bg-blue-50/60 border border-blue-200/80 p-3.5 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700 font-mono">Total Shift Time</p>
+          <p className="text-sm font-black text-blue-900 mt-0.5 font-mono">{timeSummary.shiftDuration}</p>
+        </div>
+        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Site Visits</p>
+          <p className="text-sm font-black text-slate-900 mt-0.5 font-mono">{timeSummary.siteVisitCount} Stops</p>
+        </div>
+        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 shadow-2xs col-span-2 sm:col-span-1">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Route Distance</p>
+          <p className="text-sm font-black text-slate-900 mt-0.5 font-mono">{formatDistance(totalDistanceMeters)}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
       {/* Left: Daily Route Timeline */}
       <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-5 space-y-4 max-h-[640px] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -114,6 +171,10 @@ export default function FieldRouteMap({
                     stop.latitude,
                     stop.longitude
                   )
+                : 0;
+            const timeDiffMs =
+              idx > 0
+                ? new Date(stop.timestamp).getTime() - new Date(orderedStops[idx - 1].timestamp).getTime()
                 : 0;
             const isHighPrecision = stop.accuracy <= 20;
             const isCoarse = stop.accuracy > 60;
@@ -164,7 +225,9 @@ export default function FieldRouteMap({
                     ±{Math.round(stop.accuracy || 0)}m
                   </span>
                   {idx > 0 && (
-                    <span className="text-slate-500 font-bold">+{formatDistance(distFromPrev)}</span>
+                    <span className="text-slate-500 font-bold">
+                      +{formatDistance(distFromPrev)} · +{formatDuration(timeDiffMs)}
+                    </span>
                   )}
                 </div>
               </button>
@@ -232,6 +295,7 @@ export default function FieldRouteMap({
             </div>
           </>
         )}
+      </div>
       </div>
     </div>
   );

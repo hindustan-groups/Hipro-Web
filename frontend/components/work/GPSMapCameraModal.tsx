@@ -71,6 +71,28 @@ export default function GPSMapCameraModal({
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [liveTimeIst, setLiveTimeIst] = useState<string>("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const updateClock = () => {
+      setLiveTimeIst(
+        new Date().toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+        }) + " IST"
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, [isOpen]);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -311,8 +333,19 @@ export default function GPSMapCameraModal({
       20,
       h - barHeight + 54
     );
+    const istStamp =
+      new Date().toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+      }) + " IST";
     ctx.fillText(
-      `${geoData.address.slice(0, 78)} | ${new Date().toLocaleString("en-IN")}`,
+      `${geoData.address.slice(0, 56)} | ${istStamp}`,
       20,
       h - barHeight + 78
     );
@@ -402,7 +435,9 @@ export default function GPSMapCameraModal({
               <h2 className="text-base font-black text-slate-900">
                 {isDestinationMode ? `Live Site Visit (Stop #${nextStopNumber})` : "Live GPS Camera Check-In / Out"}
               </h2>
-              <p className="text-[11px] text-slate-500">Live camera + real-time GPS watermark verification</p>
+              <p className="text-[11px] text-slate-500">
+                Live camera + GPS watermark · <span className="font-mono font-bold text-slate-700">{liveTimeIst || "Syncing IST..."}</span>
+              </p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
