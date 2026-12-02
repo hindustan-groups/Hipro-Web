@@ -36,6 +36,7 @@ import crmMailRouter from "./routes/crmMail";
 import empanelmentRouter from "./routes/empanelment";
 import vendorAuthRouter from "./routes/vendorAuth";
 import vendorPortalRouter from "./routes/vendorPortal";
+import workRouter from "./routes/work";
 import { securityHeaders } from "./middleware/securityHeaders";
 
 const app = express();
@@ -105,6 +106,7 @@ app.use("/api/mail", crmMailRouter);
 app.use("/api/empanelment", empanelmentRouter);
 app.use("/api/vendor/auth", vendorAuthRouter);
 app.use("/api/vendor/portal", vendorPortalRouter);
+app.use("/api/work", workRouter);
 
 // Health check endpoints (for Render/Railway & Keep-Alive pings)
 app.get("/health", (req, res) => {

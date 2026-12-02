@@ -1,0 +1,766 @@
+import { Router, Request, Response } from "express";
+import { prisma } from "../lib/db";
+import { authGuard, hasPermission } from "../middleware/authGuard";
+
+const router = Router();
+
+router.use(authGuard);
+
+function isWorkManager(user: any): boolean {
+  return user?.role === "admin" || hasPermission(user, "work-manage");
+}
+
+function getParam(val: unknown): string {
+  if (Array.isArray(val)) return String(val[0] || "");
+  return typeof val === "string" ? val : "";
+}
+
+async function logWorkActivity(
+  userId: string,
+  action: string,
+  entityType: string,
+  entityId: string | null,
+  description: string
+) {
+  try {
+    await prisma.workActivityLog.create({
+      data: { userId, action, entityType, entityId, description },
+    });
+  } catch (err) {
+    console.warn("[WORK ACTIVITY LOG] Failed:", err);
+  }
+}
+
+async function notifyUser(
+  userId: string,
+  title: string,
+  message: string,
+  relatedEntityType?: string,
+  relatedEntityId?: string
+) {
+  try {
+    await prisma.workNotification.create({
+      data: { userId, title, message, relatedEntityType, relatedEntityId },
+    });
+  } catch (err) {
+    console.warn("[WORK NOTIFICATION] Failed:", err);
+  }
+}
+
+// GET /api/work/dashboard — Summary KPIs for Admin or Staff Workspace
+router.get("/dashboard", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isWorkManager(user);
+    const now = new Date();
+
+    const taskWhere = manager ? {} : { assignedToId: user.id };
+    const projectWhere = manager
+      ? {}
+      : {
+          OR: [{ managerId: user.id }, { tasks: { some: { assignedToId: user.id } } }],
+        };
+
+    const [
+      totalProjects,
+      activeProjects,
+      completedProjects,
+      totalTasks,
+      pendingTasks,
+      inProgressTasks,
+      completedTasks,
+      overdueTasks,
+      myPendingTasks,
+      recentActivity,
+      unreadNotifications,
+    ] = await Promise.all([
+      prisma.workProject.count({ where: projectWhere }),
+      prisma.workProject.count({ where: { ...projectWhere, status: "ACTIVE" } }),
+      prisma.workProject.count({ where: { ...projectWhere, status: "COMPLETED" } }),
+      prisma.workTask.count({ where: taskWhere }),
+      prisma.workTask.count({ where: { ...taskWhere, status: "PENDING" } }),
+      prisma.workTask.count({ where: { ...taskWhere, status: "IN_PROGRESS" } }),
+      prisma.workTask.count({ where: { ...taskWhere, status: "COMPLETED" } }),
+      prisma.workTask.count({
+        where: { ...taskWhere, status: { not: "COMPLETED" }, deadline: { lt: now } },
+      }),
+      prisma.workTask.count({
+        where: { assignedToId: user.id, status: { not: "COMPLETED" } },
+      }),
+      prisma.workActivityLog.findMany({
+        where: manager ? {} : { userId: user.id },
+        include: { user: { select: { id: true, name: true, designation: true } } },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      }),
+      prisma.workNotification.count({
+        where: { userId: user.id, isRead: false },
+      }),
+    ]);
+
+    return res.json({
+      success: true,
+      isManager: manager,
+      stats: {
+        totalProjects,
+        activeProjects,
+        completedProjects,
+        totalTasks,
+        pendingTasks,
+        inProgressTasks,
+        completedTasks,
+        overdueTasks,
+        myPendingTasks,
+        unreadNotifications,
+        completionRate: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+      },
+      recentActivity,
+    });
+  } catch (err) {
+    console.error("Work dashboard error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load work dashboard" });
+  }
+});
+
+// GET /api/work/staff-options — Active staff list for assigning projects & tasks
+router.get("/staff-options", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.json({
+        success: true,
+        staff: [
+          {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            designation: user.designation || "Staff Officer",
+            department: user.department || "General",
+            role: user.role,
+          },
+        ],
+      });
+    }
+
+    const staff = await prisma.adminUser.findMany({
+      where: { status: "ACTIVE" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        designation: true,
+        department: true,
+        role: true,
+      },
+      orderBy: { name: "asc" },
+    });
+
+    return res.json({ success: true, staff });
+  } catch (err) {
+    console.error("Fetch staff options error:", err);
+    return res.status(500).json({ success: false, error: "Failed to fetch staff options" });
+  }
+});
+
+// ==================================================
+// PROJECTS CRUD
+// ==================================================
+
+// GET /api/work/projects
+router.get("/projects", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isWorkManager(user);
+    const status = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
+    const portal = typeof req.query.portal === "string" ? req.query.portal.trim().toLowerCase() : "";
+    const managerId = typeof req.query.managerId === "string" ? req.query.managerId.trim() : "";
+    const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+    const where: any = {};
+    if (!manager) {
+      where.OR = [{ managerId: user.id }, { tasks: { some: { assignedToId: user.id } } }];
+    }
+    if (status && status !== "ALL") where.status = status;
+    if (portal && portal !== "all") where.portal = portal;
+    if (managerId && managerId !== "ALL") where.managerId = managerId;
+
+    const projects = await prisma.workProject.findMany({
+      where,
+      include: {
+        manager: { select: { id: true, name: true, email: true, designation: true, department: true } },
+        createdBy: { select: { id: true, name: true } },
+        tasks: { select: { id: true, status: true, deadline: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const now = new Date();
+    const enriched = projects
+      .filter((p) => {
+        if (!search) return true;
+        return (
+          p.title.toLowerCase().includes(search) ||
+          p.description.toLowerCase().includes(search) ||
+          (p.manager?.name || "").toLowerCase().includes(search)
+        );
+      })
+      .map((p) => {
+        const totalTasks = p.tasks.length;
+        const completedTasks = p.tasks.filter((t) => t.status === "COMPLETED").length;
+        const overdueTasks = p.tasks.filter((t) => t.status !== "COMPLETED" && new Date(t.deadline) < now).length;
+        const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+        const { tasks: _tasks, ...rest } = p;
+        return {
+          ...rest,
+          totalTasks,
+          completedTasks,
+          overdueTasks,
+          progressPercentage,
+        };
+      });
+
+    return res.json({ success: true, count: enriched.length, projects: enriched });
+  } catch (err) {
+    console.error("Fetch work projects error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load work projects" });
+  }
+});
+
+// POST /api/work/projects
+router.post("/projects", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+
+    const { title, description, portal, status, startDate, deadline, managerId } = req.body;
+    if (!title?.trim() || !description?.trim() || !deadline || !managerId) {
+      return res.status(400).json({
+        success: false,
+        error: "Title, description, manager, and deadline are required",
+      });
+    }
+
+    const project = await prisma.workProject.create({
+      data: {
+        title: title.trim(),
+        description: description.trim(),
+        portal: ["hipro", "hbs", "vendor", "general"].includes(portal) ? portal : "general",
+        status: ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"].includes(status) ? status : "PLANNING",
+        startDate: startDate ? new Date(startDate) : new Date(),
+        deadline: new Date(deadline),
+        managerId,
+        createdById: user.id,
+      },
+      include: {
+        manager: { select: { id: true, name: true, email: true, designation: true, department: true } },
+      },
+    });
+
+    await logWorkActivity(user.id, "PROJECT_CREATED", "PROJECT", project.id, `Created project "${project.title}"`);
+    if (managerId !== user.id) {
+      await notifyUser(managerId, "New Project Assigned", `You are assigned as manager for "${project.title}".`, "PROJECT", project.id);
+    }
+
+    return res.status(201).json({ success: true, project });
+  } catch (err) {
+    console.error("Create work project error:", err);
+    return res.status(500).json({ success: false, error: "Failed to create project" });
+  }
+});
+
+// PUT /api/work/projects/:id
+router.put("/projects/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+
+    const id = getParam(req.params.id);
+    const existing = await prisma.workProject.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Project not found" });
+    }
+
+    const { title, description, portal, status, startDate, deadline, managerId } = req.body;
+    const project = await prisma.workProject.update({
+      where: { id },
+      data: {
+        ...(typeof title === "string" && title.trim() ? { title: title.trim() } : {}),
+        ...(typeof description === "string" && description.trim() ? { description: description.trim() } : {}),
+        ...(portal && ["hipro", "hbs", "vendor", "general"].includes(portal) ? { portal } : {}),
+        ...(status && ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"].includes(status) ? { status } : {}),
+        ...(startDate ? { startDate: new Date(startDate) } : {}),
+        ...(deadline ? { deadline: new Date(deadline) } : {}),
+        ...(managerId ? { managerId } : {}),
+      },
+      include: {
+        manager: { select: { id: true, name: true, email: true, designation: true, department: true } },
+      },
+    });
+
+    await logWorkActivity(user.id, "PROJECT_UPDATED", "PROJECT", project.id, `Updated project "${project.title}"`);
+    return res.json({ success: true, project });
+  } catch (err) {
+    console.error("Update work project error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update project" });
+  }
+});
+
+// DELETE /api/work/projects/:id
+router.delete("/projects/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+    const id = getParam(req.params.id);
+    const existing = await prisma.workProject.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Project not found" });
+    }
+
+    await prisma.workProject.delete({ where: { id } });
+    await logWorkActivity(user.id, "PROJECT_DELETED", "PROJECT", id, `Deleted project "${existing.title}"`);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Delete work project error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete project" });
+  }
+});
+
+// ==================================================
+// TASKS, SUBTASKS & COMMENTS
+// ==================================================
+
+// GET /api/work/tasks
+router.get("/tasks", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isWorkManager(user);
+    const status = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
+    const priority = typeof req.query.priority === "string" ? req.query.priority.trim().toUpperCase() : "";
+    const projectId = typeof req.query.projectId === "string" ? req.query.projectId.trim() : "";
+    const assignedToId = typeof req.query.assignedToId === "string" ? req.query.assignedToId.trim() : "";
+    const scope = typeof req.query.scope === "string" ? req.query.scope.trim().toLowerCase() : "";
+    const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+    const where: any = {};
+    if (!manager || scope === "mine") {
+      where.assignedToId = user.id;
+    } else if (assignedToId && assignedToId !== "ALL") {
+      where.assignedToId = assignedToId;
+    }
+
+    if (projectId && projectId !== "ALL") where.projectId = projectId;
+    if (priority && priority !== "ALL") where.priority = priority;
+
+    const now = new Date();
+    if (status && status !== "ALL") {
+      if (status === "OVERDUE") {
+        where.status = { not: "COMPLETED" };
+        where.deadline = { lt: now };
+      } else {
+        where.status = status;
+      }
+    }
+
+    const tasks = await prisma.workTask.findMany({
+      where,
+      include: {
+        project: { select: { id: true, title: true, status: true, portal: true, deadline: true } },
+        assignedTo: { select: { id: true, name: true, email: true, designation: true, department: true } },
+        createdBy: { select: { id: true, name: true } },
+        subtasks: { orderBy: { createdAt: "asc" } },
+        _count: { select: { comments: true } },
+      },
+      orderBy: [{ deadline: "asc" }, { createdAt: "desc" }],
+    });
+
+    const filtered = tasks
+      .filter((t) => {
+        if (!search) return true;
+        return (
+          t.title.toLowerCase().includes(search) ||
+          t.description.toLowerCase().includes(search) ||
+          (t.project?.title || "").toLowerCase().includes(search) ||
+          (t.assignedTo?.name || "").toLowerCase().includes(search)
+        );
+      })
+      .map((t) => ({
+        ...t,
+        isOverdue: t.status !== "COMPLETED" && new Date(t.deadline) < now,
+      }));
+
+    return res.json({ success: true, count: filtered.length, tasks: filtered });
+  } catch (err) {
+    console.error("Fetch work tasks error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load tasks" });
+  }
+});
+
+// GET /api/work/tasks/:id
+router.get("/tasks/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+
+    const task = await prisma.workTask.findUnique({
+      where: { id },
+      include: {
+        project: { select: { id: true, title: true, status: true, portal: true, deadline: true } },
+        assignedTo: { select: { id: true, name: true, email: true, designation: true, department: true } },
+        createdBy: { select: { id: true, name: true } },
+        subtasks: { orderBy: { createdAt: "asc" } },
+        comments: {
+          include: { user: { select: { id: true, name: true, designation: true, role: true } } },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+    });
+
+    if (!task) {
+      return res.status(404).json({ success: false, error: "Task not found" });
+    }
+    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+      return res.status(403).json({ success: false, error: "Forbidden" });
+    }
+
+    return res.json({
+      success: true,
+      task: {
+        ...task,
+        isOverdue: task.status !== "COMPLETED" && new Date(task.deadline) < new Date(),
+      },
+    });
+  } catch (err) {
+    console.error("Fetch task detail error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load task details" });
+  }
+});
+
+// POST /api/work/tasks
+router.post("/tasks", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+
+    const { title, description, projectId, assignedToId, priority, status, startDate, deadline } = req.body;
+    if (!title?.trim() || !description?.trim() || !projectId || !assignedToId || !deadline) {
+      return res.status(400).json({
+        success: false,
+        error: "Title, description, project, assigned staff, and deadline are required",
+      });
+    }
+
+    const task = await prisma.workTask.create({
+      data: {
+        title: title.trim(),
+        description: description.trim(),
+        projectId,
+        assignedToId,
+        createdById: user.id,
+        priority: ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) ? priority : "MEDIUM",
+        status: ["PENDING", "IN_PROGRESS", "COMPLETED"].includes(status) ? status : "PENDING",
+        startDate: startDate ? new Date(startDate) : new Date(),
+        deadline: new Date(deadline),
+        completedAt: status === "COMPLETED" ? new Date() : null,
+      },
+      include: {
+        project: { select: { id: true, title: true } },
+        assignedTo: { select: { id: true, name: true, email: true } },
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "TASK_CREATED",
+      "TASK",
+      task.id,
+      `Assigned task "${task.title}" to ${task.assignedTo?.name || "staff"}`
+    );
+
+    if (assignedToId !== user.id) {
+      await notifyUser(
+        assignedToId,
+        "New Task Assigned",
+        `You have been assigned "${task.title}" under ${task.project?.title || "project"}.`,
+        "TASK",
+        task.id
+      );
+    }
+
+    return res.status(201).json({ success: true, task });
+  } catch (err) {
+    console.error("Create work task error:", err);
+    return res.status(500).json({ success: false, error: "Failed to create task" });
+  }
+});
+
+// PUT /api/work/tasks/:id
+router.put("/tasks/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+
+    const id = getParam(req.params.id);
+    const existing = await prisma.workTask.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Task not found" });
+    }
+
+    const { title, description, projectId, assignedToId, priority, status, startDate, deadline } = req.body;
+    const task = await prisma.workTask.update({
+      where: { id },
+      data: {
+        ...(typeof title === "string" && title.trim() ? { title: title.trim() } : {}),
+        ...(typeof description === "string" && description.trim() ? { description: description.trim() } : {}),
+        ...(projectId ? { projectId } : {}),
+        ...(assignedToId ? { assignedToId } : {}),
+        ...(priority && ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) ? { priority } : {}),
+        ...(status && ["PENDING", "IN_PROGRESS", "COMPLETED"].includes(status)
+          ? { status, completedAt: status === "COMPLETED" ? new Date() : null }
+          : {}),
+        ...(startDate ? { startDate: new Date(startDate) } : {}),
+        ...(deadline ? { deadline: new Date(deadline) } : {}),
+      },
+    });
+
+    await logWorkActivity(user.id, "TASK_UPDATED", "TASK", task.id, `Updated task "${task.title}"`);
+    return res.json({ success: true, task });
+  } catch (err) {
+    console.error("Update work task error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update task" });
+  }
+});
+
+// PATCH /api/work/tasks/:id/status — Staff or Admin status update
+router.patch("/tasks/:id/status", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+    const { status } = req.body;
+
+    if (!["PENDING", "IN_PROGRESS", "COMPLETED"].includes(status)) {
+      return res.status(400).json({ success: false, error: "Invalid status" });
+    }
+
+    const existing = await prisma.workTask.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Task not found" });
+    }
+    if (!isWorkManager(user) && existing.assignedToId !== user.id) {
+      return res.status(403).json({ success: false, error: "Forbidden — You can only update your own tasks" });
+    }
+
+    const updated = await prisma.workTask.update({
+      where: { id },
+      data: {
+        status,
+        completedAt: status === "COMPLETED" ? new Date() : null,
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "TASK_STATUS_CHANGED",
+      "TASK",
+      id,
+      `${user.name} marked "${existing.title}" as ${status}`
+    );
+
+    if (existing.createdById !== user.id) {
+      await notifyUser(
+        existing.createdById,
+        "Task Status Updated",
+        `${user.name} updated "${existing.title}" to ${status}.`,
+        "TASK",
+        id
+      );
+    }
+
+    return res.json({ success: true, task: updated });
+  } catch (err) {
+    console.error("Update task status error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update task status" });
+  }
+});
+
+// DELETE /api/work/tasks/:id
+router.delete("/tasks/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+
+    const id = getParam(req.params.id);
+    const existing = await prisma.workTask.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Task not found" });
+    }
+
+    await prisma.workTask.delete({ where: { id } });
+    await logWorkActivity(user.id, "TASK_DELETED", "TASK", id, `Deleted task "${existing.title}"`);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Delete work task error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete task" });
+  }
+});
+
+// POST /api/work/tasks/:id/comments
+router.post("/tasks/:id/comments", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+
+    if (!text) {
+      return res.status(400).json({ success: false, error: "Comment text is required" });
+    }
+
+    const task = await prisma.workTask.findUnique({ where: { id } });
+    if (!task) {
+      return res.status(404).json({ success: false, error: "Task not found" });
+    }
+    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+      return res.status(403).json({ success: false, error: "Forbidden" });
+    }
+
+    const comment = await prisma.workTaskComment.create({
+      data: { taskId: id, userId: user.id, text },
+      include: { user: { select: { id: true, name: true, designation: true, role: true } } },
+    });
+
+    await logWorkActivity(user.id, "COMMENT_ADDED", "TASK", id, `${user.name} commented on "${task.title}"`);
+    return res.status(201).json({ success: true, comment });
+  } catch (err) {
+    console.error("Add task comment error:", err);
+    return res.status(500).json({ success: false, error: "Failed to add comment" });
+  }
+});
+
+// POST /api/work/tasks/:id/subtasks
+router.post("/tasks/:id/subtasks", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    if (!title) {
+      return res.status(400).json({ success: false, error: "Subtask title is required" });
+    }
+
+    const task = await prisma.workTask.findUnique({ where: { id } });
+    if (!task) return res.status(404).json({ success: false, error: "Task not found" });
+    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+      return res.status(403).json({ success: false, error: "Forbidden" });
+    }
+
+    const subtask = await prisma.workSubtask.create({
+      data: {
+        taskId: id,
+        title,
+        createdById: user.id,
+        deadline: req.body?.deadline ? new Date(req.body.deadline) : null,
+      },
+    });
+    return res.status(201).json({ success: true, subtask });
+  } catch (err) {
+    console.error("Add subtask error:", err);
+    return res.status(500).json({ success: false, error: "Failed to add subtask" });
+  }
+});
+
+// PATCH /api/work/tasks/:id/subtasks/:subtaskId
+router.patch("/tasks/:id/subtasks/:subtaskId", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+    const subtaskId = getParam(req.params.subtaskId);
+
+    const task = await prisma.workTask.findUnique({ where: { id } });
+    if (!task) return res.status(404).json({ success: false, error: "Task not found" });
+    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+      return res.status(403).json({ success: false, error: "Forbidden" });
+    }
+
+    const existing = await prisma.workSubtask.findFirst({ where: { id: subtaskId, taskId: id } });
+    if (!existing) return res.status(404).json({ success: false, error: "Subtask not found" });
+
+    const nextCompleted = !existing.isCompleted;
+    const subtask = await prisma.workSubtask.update({
+      where: { id: subtaskId },
+      data: {
+        isCompleted: nextCompleted,
+        completedAt: nextCompleted ? new Date() : null,
+        completedById: nextCompleted ? user.id : null,
+      },
+    });
+
+    return res.json({ success: true, subtask });
+  } catch (err) {
+    console.error("Toggle subtask error:", err);
+    return res.status(500).json({ success: false, error: "Failed to toggle subtask" });
+  }
+});
+
+// DELETE /api/work/tasks/:id/subtasks/:subtaskId
+router.delete("/tasks/:id/subtasks/:subtaskId", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+    const subtaskId = getParam(req.params.subtaskId);
+
+    const task = await prisma.workTask.findUnique({ where: { id } });
+    if (!task) return res.status(404).json({ success: false, error: "Task not found" });
+    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+      return res.status(403).json({ success: false, error: "Forbidden" });
+    }
+
+    await prisma.workSubtask.deleteMany({ where: { id: subtaskId, taskId: id } });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Delete subtask error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete subtask" });
+  }
+});
+
+// GET /api/work/notifications & PATCH /api/work/notifications/:id/read
+router.get("/notifications", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const notifications = await prisma.workNotification.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+    });
+    return res.json({ success: true, notifications });
+  } catch (err) {
+    console.error("Fetch notifications error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load notifications" });
+  }
+});
+
+router.patch("/notifications/:id/read", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+    await prisma.workNotification.updateMany({
+      where: { id, userId: user.id },
+      data: { isRead: true },
+    });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Mark notification read error:", err);
+    return res.status(500).json({ success: false, error: "Failed to mark notification read" });
+  }
+});
+
+export default router;

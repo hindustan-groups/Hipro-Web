@@ -115,6 +115,7 @@ const AVAILABLE_SECTIONS = [
   { key: "empanelment-tickets", label: "Vendor · Support Desk", group: "Vendor Hub" },
 
   // Global Operations
+  { key: "work-manage", label: "WorkSphere · Project & Task Manager", group: "Global Operations" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
   { key: "users", label: "Staff & Roles (RBAC)", group: "Global Operations" },
   { key: "security", label: "Security & 2FA Vault", group: "Global Operations" },
