@@ -84,7 +84,6 @@ const AVAILABLE_SECTIONS = [
   { key: "stats", label: "HiPRO · KPI Counters", group: "HiPRO Civil" },
   { key: "image-showcase", label: "HiPRO · Image Showcase", group: "HiPRO Civil" },
   { key: "navigation", label: "HiPRO · Navigation Menus", group: "HiPRO Civil" },
-  { key: "settings", label: "HiPRO · Site Settings", group: "HiPRO Civil" },
   { key: "hbs", label: "HBS · Full Portal & CMS", group: "Hind Building" },
   { key: "empanelment", label: "Vendor · Empanelment Hub", group: "Vendor Hub" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
