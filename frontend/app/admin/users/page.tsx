@@ -26,6 +26,8 @@ import {
   XCircle,
   Sparkles,
   KeyRound,
+  Download,
+  Copy,
 } from "lucide-react";
 
 interface StaffUser {
@@ -54,7 +56,7 @@ interface UsersSummary {
   departments: string[];
 }
 
-const DEPARTMENTS = [
+const DEFAULT_DEPARTMENTS = [
   "General",
   "Engineering",
   "Operations",
@@ -67,6 +69,7 @@ const DEPARTMENTS = [
 ];
 
 const AVAILABLE_SECTIONS = [
+  // HiPRO Civil
   { key: "hipro", label: "HiPRO · Control Center", group: "HiPRO Civil" },
   { key: "hero", label: "HiPRO · Hero Banner CMS", group: "HiPRO Civil" },
   { key: "about", label: "HiPRO · About Page CMS", group: "HiPRO Civil" },
@@ -84,12 +87,40 @@ const AVAILABLE_SECTIONS = [
   { key: "stats", label: "HiPRO · KPI Counters", group: "HiPRO Civil" },
   { key: "image-showcase", label: "HiPRO · Image Showcase", group: "HiPRO Civil" },
   { key: "navigation", label: "HiPRO · Navigation Menus", group: "HiPRO Civil" },
-  { key: "hbs", label: "HBS · Full Portal & CMS", group: "Hind Building" },
-  { key: "empanelment", label: "Vendor · Empanelment Hub", group: "Vendor Hub" },
+
+  // Hind Building (HBS) — Granular + Full Access
+  { key: "hbs", label: "HBS · Full Portal Access (All)", group: "Hind Building (HBS)" },
+  { key: "hbs-overview", label: "HBS · Control Center", group: "Hind Building (HBS)" },
+  { key: "hbs-leads", label: "HBS · Customer Leads", group: "Hind Building (HBS)" },
+  { key: "hbs-services", label: "HBS · Waterproofing Specs", group: "Hind Building (HBS)" },
+  { key: "hbs-projects", label: "HBS · Repair Case Studies", group: "Hind Building (HBS)" },
+  { key: "hbs-testimonials", label: "HBS · Client Reviews", group: "Hind Building (HBS)" },
+  { key: "hbs-home", label: "HBS · Homepage CMS", group: "Hind Building (HBS)" },
+  { key: "hbs-about", label: "HBS · About Page CMS", group: "Hind Building (HBS)" },
+  { key: "hbs-why-choose-us", label: "HBS · Why Choose Us & FAQs", group: "Hind Building (HBS)" },
+  { key: "hbs-branding", label: "HBS · Brand & Logos", group: "Hind Building (HBS)" },
+  { key: "hbs-seo", label: "HBS · SEO & Metadata", group: "Hind Building (HBS)" },
+  { key: "hbs-settings", label: "HBS · Settings & Hotlines", group: "Hind Building (HBS)" },
+
+  // Vendor Hub (Empanelment) — Granular + Full Access
+  { key: "empanelment", label: "Vendor · Full Hub Access (All)", group: "Vendor Hub" },
+  { key: "empanelment-overview", label: "Vendor · Hub Overview", group: "Vendor Hub" },
+  { key: "empanelment-applications", label: "Vendor · Applications & KYC", group: "Vendor Hub" },
+  { key: "empanelment-directory", label: "Vendor · Partner Directory & PVC", group: "Vendor Hub" },
+  { key: "empanelment-categories", label: "Vendor · Trade Categories", group: "Vendor Hub" },
+  { key: "empanelment-tenders", label: "Vendor · Tenders & Bids", group: "Vendor Hub" },
+  { key: "empanelment-work-orders", label: "Vendor · Work Orders & Billing", group: "Vendor Hub" },
+  { key: "empanelment-gate-passes", label: "Vendor · Site Gate Passes", group: "Vendor Hub" },
+  { key: "empanelment-content", label: "Vendor · Portal CMS", group: "Vendor Hub" },
+  { key: "empanelment-tickets", label: "Vendor · Support Desk", group: "Vendor Hub" },
+
+  // Global Operations
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
   { key: "users", label: "Staff & Roles (RBAC)", group: "Global Operations" },
   { key: "security", label: "Security & 2FA Vault", group: "Global Operations" },
   { key: "hq-settings", label: "Master HQ Settings", group: "Global Operations" },
+
+  // Holding Tools
   { key: "backup", label: "Database Backup Vault", group: "Holding Tools" },
   { key: "data-tools", label: "Data Import & Export", group: "Holding Tools" },
   { key: "api-keys", label: "API Keys & Secrets", group: "Holding Tools" },
@@ -103,22 +134,28 @@ const ROLE_PRESETS: Array<{ label: string; department: string; designation: stri
     permissions: ["hipro", "hero", "about", "projects", "services", "blogs", "testimonials", "team", "stats", "image-showcase", "navigation"],
   },
   {
-    label: "Leads & AutoMail Exec",
-    department: "Sales & Leads",
-    designation: "Lead Coordinator",
-    permissions: ["hipro", "quotes", "cost-estimator", "contacts", "leads", "newsletter", "automail"],
-  },
-  {
-    label: "HBS Operations",
+    label: "HBS Leads & Catalog",
     department: "Operations",
     designation: "HBS Coordinator",
-    permissions: ["hbs", "leads", "automail"],
+    permissions: ["hbs-overview", "hbs-leads", "hbs-services", "hbs-projects", "hbs-testimonials"],
   },
   {
-    label: "Vendor Procurement Officer",
+    label: "Vendor KYC & Tenders",
     department: "Procurement",
     designation: "Procurement Officer",
-    permissions: ["empanelment", "automail"],
+    permissions: ["empanelment-overview", "empanelment-applications", "empanelment-directory", "empanelment-tenders"],
+  },
+  {
+    label: "Gate Pass & Site Desk",
+    department: "Operations",
+    designation: "Site Coordinator",
+    permissions: ["empanelment-overview", "empanelment-gate-passes", "empanelment-tickets"],
+  },
+  {
+    label: "AutoMail & Leads Exec",
+    department: "Sales & Leads",
+    designation: "Lead Executive",
+    permissions: ["quotes", "contacts", "leads", "hbs-leads", "newsletter", "automail"],
   },
 ];
 
@@ -153,7 +190,14 @@ export default function UsersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [permSearch, setPermSearch] = useState("");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  // Add Department inline state
+  const [showAddDept, setShowAddDept] = useState(false);
+  const [newDeptName, setNewDeptName] = useState("");
+  const [addingDept, setAddingDept] = useState(false);
+  const [customDepartments, setCustomDepartments] = useState<string[]>(DEFAULT_DEPARTMENTS);
 
   // Super Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -176,13 +220,17 @@ export default function UsersPage() {
   });
 
   const groupedSections = useMemo(() => {
+    const q = permSearch.trim().toLowerCase();
     const groups: Record<string, typeof AVAILABLE_SECTIONS> = {};
     for (const sec of AVAILABLE_SECTIONS) {
+      if (q && !sec.label.toLowerCase().includes(q) && !sec.key.toLowerCase().includes(q) && !sec.group.toLowerCase().includes(q)) {
+        continue;
+      }
       if (!groups[sec.group]) groups[sec.group] = [];
       groups[sec.group].push(sec);
     }
     return groups;
-  }, []);
+  }, [permSearch]);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -200,7 +248,12 @@ export default function UsersPage() {
         setUsers(data);
       } else if (data?.users) {
         setUsers(data.users);
-        if (data.summary) setSummary(data.summary);
+        if (data.summary) {
+          setSummary(data.summary);
+          if (Array.isArray(data.summary.departments) && data.summary.departments.length > 0) {
+            setCustomDepartments((prev) => Array.from(new Set([...prev, ...data.summary.departments])).sort());
+          }
+        }
       } else {
         setUsers([]);
       }
@@ -239,6 +292,9 @@ export default function UsersPage() {
 
   const resetForm = () => {
     setEditingUserId(null);
+    setPermSearch("");
+    setShowAddDept(false);
+    setNewDeptName("");
     setFormData({
       name: "",
       email: "",
@@ -261,6 +317,7 @@ export default function UsersPage() {
 
   const openEditForm = (user: StaffUser) => {
     setEditingUserId(user.id);
+    setPermSearch("");
     setFormData({
       name: user.name || "",
       email: user.email || "",
@@ -276,6 +333,82 @@ export default function UsersPage() {
     setShowPassword(false);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCloneStaff = (user: StaffUser) => {
+    setEditingUserId(null);
+    setPermSearch("");
+    setFormData({
+      name: "",
+      email: "",
+      phone: "",
+      designation: user.designation || "Staff Officer",
+      department: user.department || "General",
+      joiningDate: new Date().toISOString().split("T")[0],
+      status: "ACTIVE",
+      password: "",
+      role: user.role === "admin" ? "employee" : user.role || "employee",
+      permissions: parsePerms(user.permissions),
+    });
+    setShowForm(true);
+    setToast({ message: `Cloned role & permissions from "${user.name}". Enter new name, email & password.`, type: "success" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleAddDepartment = async () => {
+    const trimmed = newDeptName.trim();
+    if (trimmed.length < 2) {
+      setToast({ message: "Department name must be at least 2 characters", type: "error" });
+      return;
+    }
+    setAddingDept(true);
+    try {
+      const res = await fetch("/api/admin-users/departments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: trimmed }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setCustomDepartments((prev) => Array.from(new Set([...prev, ...(json.departments || [trimmed])])).sort());
+        setFormData((prev) => ({ ...prev, department: trimmed }));
+        setNewDeptName("");
+        setShowAddDept(false);
+        setToast({ message: `Department "${trimmed}" added and selected!`, type: "success" });
+      } else {
+        setToast({ message: json.error || "Failed to add department", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error while adding department", type: "error" });
+    } finally {
+      setAddingDept(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const headers = ["Name", "Email", "Phone", "Role", "Designation", "Department", "Status", "2FA", "Permissions"];
+    const rows = users.map((u) => [
+      u.name,
+      u.email,
+      u.phone || "",
+      u.role,
+      u.designation || "Staff Officer",
+      u.department || "General",
+      u.status || "ACTIVE",
+      u.isTwoFactorEnabled ? "Enabled" : "Disabled",
+      u.role === "admin" ? "ALL" : parsePerms(u.permissions).join("; "),
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `hipro-staff-rbac-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleTogglePermission = (key: string) => {
@@ -388,8 +521,8 @@ export default function UsersPage() {
   };
 
   const departmentOptions = useMemo(() => {
-    return Array.from(new Set([...DEPARTMENTS, ...summary.departments])).sort();
-  }, [summary.departments]);
+    return Array.from(new Set([...DEFAULT_DEPARTMENTS, ...customDepartments, ...summary.departments])).sort();
+  }, [customDepartments, summary.departments]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
@@ -420,19 +553,30 @@ export default function UsersPage() {
                 Staff Directory, Roles &amp; Access Control
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Manage staff profiles, departments, active/inactive status, and granular portal-level RBAC permissions.
+                Granular module-by-module RBAC across HiPRO, Hind Building (HBS), Vendor Hub &amp; Global Operations.
               </p>
             </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => (showForm ? (setShowForm(false), resetForm()) : openCreateForm())}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 self-start sm:self-auto cursor-pointer"
-        >
-          {showForm ? "Close Form" : <><Plus className="w-4 h-4" /> <span>Add Staff / Admin</span></>}
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={users.length === 0}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => (showForm ? (setShowForm(false), resetForm()) : openCreateForm())}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+          >
+            {showForm ? "Close Form" : <><Plus className="w-4 h-4" /> <span>Add Staff / Admin</span></>}
+          </button>
+        </div>
       </div>
 
       {/* ── KPI Summary Strip ── */}
@@ -454,8 +598,8 @@ export default function UsersPage() {
           <p className="text-2xl font-black text-amber-800 mt-1">{summary.admins}</p>
         </div>
         <div className="rounded-2xl bg-blue-50/60 border border-blue-200/80 p-4 shadow-2xs col-span-2 sm:col-span-1">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700 font-mono">2FA Protected</p>
-          <p className="text-2xl font-black text-blue-800 mt-1">{summary.twoFactorEnabled}</p>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700 font-mono">Departments</p>
+          <p className="text-2xl font-black text-blue-800 mt-1">{departmentOptions.length}</p>
         </div>
       </div>
 
@@ -473,7 +617,7 @@ export default function UsersPage() {
         </div>
       )}
 
-      {/* ── Create / Edit Staff Modal Form ── */}
+      {/* ── Create / Edit Staff Form ── */}
       {showForm && (
         <form onSubmit={handleSubmit} className="rounded-3xl bg-white border border-slate-200/90 shadow-lg p-6 md:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -553,23 +697,53 @@ export default function UsersPage() {
             </div>
 
             <div>
-              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
-                Department
-              </label>
-              <div className="relative">
-                <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
-                <select
-                  value={formData.department}
-                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+                  Department
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowAddDept(!showAddDept)}
+                  className="text-[10px] font-bold text-blue-600 hover:text-blue-800 inline-flex items-center gap-0.5 cursor-pointer"
                 >
-                  {departmentOptions.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                </select>
+                  <Plus className="w-3 h-3" />
+                  <span>{showAddDept ? "Cancel" : "Add Department"}</span>
+                </button>
               </div>
+              {showAddDept ? (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={newDeptName}
+                    onChange={(e) => setNewDeptName(e.target.value)}
+                    placeholder="New department name..."
+                    className="flex-1 bg-white border border-blue-300 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500/20 outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={addingDept}
+                    onClick={handleAddDepartment}
+                    className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] disabled:opacity-50 cursor-pointer"
+                  >
+                    {addingDept ? "..." : "Save"}
+                  </button>
+                </div>
+              ) : (
+                <div className="relative">
+                  <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                  <select
+                    value={formData.department}
+                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  >
+                    {departmentOptions.map((dept) => (
+                      <option key={dept} value={dept}>
+                        {dept}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             <div>
@@ -656,28 +830,39 @@ export default function UsersPage() {
             </div>
           </div>
 
-          {/* Granular Grouped Permissions */}
+          {/* Granular Grouped Permissions with Search */}
           {formData.role === "employee" && (
             <div className="space-y-4 pt-2">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
                   <label className="text-slate-800 text-xs font-bold uppercase tracking-wider block">
                     Assigned Portal Permissions ({formData.permissions.length} selected)
                   </label>
                   <p className="text-[11px] text-slate-500">
-                    Select exactly which portals and modules this staff member is authorized to view and manage.
+                    Granular module permissions across HiPRO Civil, Hind Building (HBS), Vendor Hub &amp; Global Operations.
                   </p>
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={permSearch}
+                    onChange={(e) => setPermSearch(e.target.value)}
+                    placeholder="Filter permissions..."
+                    className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white outline-none"
+                  />
                 </div>
               </div>
 
               <div className="space-y-4">
                 {Object.entries(groupedSections).map(([groupName, items]) => {
-                  const allGroupChecked = items.every((i) => formData.permissions.includes(i.key));
+                  const fullGroupItems = AVAILABLE_SECTIONS.filter((s) => s.group === groupName);
+                  const allGroupChecked = fullGroupItems.every((i) => formData.permissions.includes(i.key));
                   return (
                     <div key={groupName} className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-4 space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
-                          {groupName}
+                          {groupName} ({items.filter((i) => formData.permissions.includes(i.key)).length}/{items.length})
                         </span>
                         <button
                           type="button"
@@ -875,6 +1060,8 @@ export default function UsersPage() {
                   const isRoot = user.email === "admin@hindustanprojects.in";
                   const isActive = (user.status || "ACTIVE") === "ACTIVE";
                   const perms = parsePerms(user.permissions);
+                  const visiblePerms = perms.slice(0, 6);
+                  const extraCount = perms.length - visiblePerms.length;
 
                   return (
                     <tr key={user.id} className="hover:bg-slate-50/60 transition-colors">
@@ -964,14 +1151,24 @@ export default function UsersPage() {
                             {perms.length === 0 ? (
                               <span className="text-slate-400">No scoped permissions</span>
                             ) : (
-                              perms.map((p) => (
-                                <span
-                                  key={p}
-                                  className="bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] rounded font-mono border border-slate-200"
-                                >
-                                  {p}
-                                </span>
-                              ))
+                              <>
+                                {visiblePerms.map((p) => (
+                                  <span
+                                    key={p}
+                                    className="bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] rounded font-mono border border-slate-200"
+                                  >
+                                    {p}
+                                  </span>
+                                ))}
+                                {extraCount > 0 && (
+                                  <span
+                                    title={perms.join(", ")}
+                                    className="bg-blue-50 text-blue-700 px-2 py-0.5 text-[10px] rounded font-mono border border-blue-200 font-bold"
+                                  >
+                                    +{extraCount} more
+                                  </span>
+                                )}
+                              </>
                             )}
                           </div>
                         )}
@@ -980,14 +1177,24 @@ export default function UsersPage() {
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-1">
                           {!isRoot && (
-                            <button
-                              type="button"
-                              onClick={() => openEditForm(user)}
-                              title="Edit staff & permissions"
-                              className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditForm(user)}
+                                title="Edit staff & permissions"
+                                className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleCloneStaff(user)}
+                                title="Clone role & permissions to new staff"
+                                className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer"
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
+                            </>
                           )}
                           {!isRoot && user.role !== "admin" ? (
                             <button

@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
 import { hashPassword } from "../lib/auth";
 import { adminGuard, getUserPermissions } from "../middleware/authGuard";
+import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 
 const router = Router();
 
@@ -107,8 +108,13 @@ router.get("/", async (req: Request, res: Response) => {
       return res.json(filteredUsers);
     }
 
+    const hq = await getHqSettingsAsync();
+    const customDepartments = Array.isArray(hq.customDepartments) ? hq.customDepartments : [];
     const departments = Array.from(
-      new Set(allUsers.map((u) => (u.department || "General").trim()).filter(Boolean))
+      new Set([
+        ...customDepartments,
+        ...allUsers.map((u) => (u.department || "General").trim()).filter(Boolean),
+      ])
     ).sort();
 
     const summary = {
@@ -369,6 +375,48 @@ router.patch("/:id/status", async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Toggle status error:", error);
     return res.status(500).json({ error: "Failed to toggle user status" });
+  }
+});
+
+// GET /api/admin-users/departments — List all configured + in-use departments
+router.get("/departments", async (_req: Request, res: Response) => {
+  try {
+    const [hq, users] = await Promise.all([
+      getHqSettingsAsync(),
+      prisma.adminUser.findMany({ select: { department: true } }),
+    ]);
+    const custom = Array.isArray(hq.customDepartments) ? hq.customDepartments : ["General"];
+    const departments = Array.from(
+      new Set([...custom, ...users.map((u) => (u.department || "General").trim()).filter(Boolean)])
+    ).sort();
+    return res.json({ success: true, departments });
+  } catch (error) {
+    console.error("Fetch departments error:", error);
+    return res.status(500).json({ error: "Failed to fetch departments" });
+  }
+});
+
+// POST /api/admin-users/departments — Add a new department persistently
+router.post("/departments", async (req: Request, res: Response) => {
+  try {
+    const rawName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    if (!rawName || rawName.length < 2) {
+      return res.status(400).json({ error: "Department name must be at least 2 characters" });
+    }
+
+    const hq = await getHqSettingsAsync();
+    const existing = Array.isArray(hq.customDepartments) ? hq.customDepartments : ["General"];
+    const alreadyExists = existing.some((d) => d.toLowerCase() === rawName.toLowerCase());
+    if (alreadyExists) {
+      return res.status(400).json({ error: `Department "${rawName}" already exists` });
+    }
+
+    const nextDepartments = [...existing, rawName].sort();
+    await saveHqSettings({ customDepartments: nextDepartments });
+    return res.json({ success: true, department: rawName, departments: nextDepartments });
+  } catch (error) {
+    console.error("Add department error:", error);
+    return res.status(500).json({ error: "Failed to add department" });
   }
 });
 
