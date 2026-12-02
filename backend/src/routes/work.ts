@@ -1,10 +1,29 @@
-import { Router, Request, Response } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/db";
-import { authGuard, hasPermission } from "../middleware/authGuard";
+import { hasPermission } from "../middleware/authGuard";
+import { getSessionUser, getStaffSessionUser } from "../lib/auth";
 
 const router = Router();
 
-router.use(authGuard);
+async function workAuthGuard(req: Request, res: Response, next: NextFunction) {
+  try {
+    const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
+    const user =
+      portalHeader === "staff"
+        ? await getStaffSessionUser(req, res)
+        : (await getSessionUser(req, res)) || (await getStaffSessionUser(req, res));
+
+    if (!user) {
+      return res.status(401).json({ success: false, error: "Unauthorized" });
+    }
+    (req as any).user = user;
+    return next();
+  } catch {
+    return res.status(401).json({ success: false, error: "Unauthorized" });
+  }
+}
+
+router.use(workAuthGuard);
 
 function isWorkManager(user: any): boolean {
   return user?.role === "admin" || hasPermission(user, "work-manage");

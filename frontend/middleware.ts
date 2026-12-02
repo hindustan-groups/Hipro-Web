@@ -161,6 +161,16 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/", req.url), 307);
   }
 
+  // 4B. Guard /staff and /staff/* using isolated staff_session cookie
+  const isStaffRoute = pathname === "/staff" || pathname.startsWith("/staff/");
+  if (isStaffRoute) {
+    const hasStaffSession = Boolean(req.cookies.get("staff_session")?.value?.trim());
+    if (!hasStaffSession) {
+      return NextResponse.redirect(new URL("/staff-login", req.url), 307);
+    }
+    return NextResponse.next();
+  }
+
   if (!isHbsSubdomain && !isEmpanelmentSubdomain) {
     const isPrimaryDomain =
       hostHeader === "www.hindustanprojects.in" ||
@@ -197,6 +207,7 @@ export async function middleware(req: NextRequest) {
         if (
           !pathname.startsWith("/empanelment") &&
           !pathname.startsWith("/hbs") &&
+          !pathname.startsWith("/staff") &&
           !controls.hipro.webEnabled
         ) {
           return NextResponse.rewrite(new URL("/portal-offline?portal=hipro", req.url));

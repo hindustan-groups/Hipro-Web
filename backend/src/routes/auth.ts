@@ -1,6 +1,16 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
-import { hashPassword, verifyPassword, createSession, logout, getSessionUser, verifyStaffInviteToken } from "../lib/auth";
+import {
+  hashPassword,
+  verifyPassword,
+  createSession,
+  createStaffSession,
+  logout,
+  logoutStaff,
+  getSessionUser,
+  getStaffSessionUser,
+  verifyStaffInviteToken,
+} from "../lib/auth";
 import { authLoginLimiter } from "../middleware/rateLimiter";
 import {
   generateTotpSetup,
@@ -197,7 +207,7 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
     }
 
     // If 2FA not enabled, create session cookie directly
-    await createSession(user.id, res);
+    await createStaffSession(user.id, res);
     await prisma.adminUser.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
@@ -221,6 +231,78 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
     console.error("Login error:", error);
     return res.status(500).json({ success: false, error: "Internal server error" });
   }
+});
+
+// POST /api/auth/staff-login — Isolated Staff Portal login (sets staff_session cookie)
+router.post("/staff-login", authLoginLimiter, async (req: Request, res: Response) => {
+  try {
+    const email = (req.body?.email || "").trim().toLowerCase();
+    const password = (req.body?.password || "").trim();
+    if (!email || !password) {
+      return res.status(400).json({ success: false, error: "Email and password required" });
+    }
+
+    const user = await prisma.adminUser.findFirst({ where: { email: { equals: email } } });
+    if (!user || !verifyPassword(password, user.password)) {
+      return res.status(401).json({ success: false, error: "Invalid credentials" });
+    }
+    if (user.status === "INACTIVE") {
+      return res.status(403).json({ success: false, error: "Your staff account is inactive. Contact Master HQ." });
+    }
+    if (user.role === "admin") {
+      return res.status(403).json({
+        success: false,
+        error: "Master Admin accounts must sign in via the Master Admin Gateway.",
+      });
+    }
+
+    await createStaffSession(user.id, res);
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    }).catch(() => {});
+
+    return res.json({
+      success: true,
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      message: "Signed in to Staff Portal",
+    });
+  } catch (err) {
+    console.error("Staff login error:", err);
+    return res.status(500).json({ success: false, error: "Failed to sign in" });
+  }
+});
+
+// GET /api/auth/staff-me — Current staff user from staff_session cookie
+router.get("/staff-me", async (req: Request, res: Response) => {
+  try {
+    const user = await getStaffSessionUser(req, res);
+    if (!user) {
+      return res.status(401).json({ success: false, error: "Unauthorized" });
+    }
+    return res.json({
+      success: true,
+      data: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        phone: user.phone,
+        designation: user.designation,
+        department: user.department,
+        role: user.role,
+        status: user.status,
+        permissions: user.permissions,
+      },
+    });
+  } catch {
+    return res.status(401).json({ success: false, error: "Unauthorized" });
+  }
+});
+
+// POST /api/auth/staff-logout — Logout staff_session only
+router.post("/staff-logout", async (req: Request, res: Response) => {
+  await logoutStaff(req, res);
+  return res.json({ success: true });
 });
 
 // POST /api/auth/staff-invite-login — 1-click auto-login from staff welcome email
@@ -254,7 +336,7 @@ router.post("/staff-invite-login", authLoginLimiter, async (req: Request, res: R
       });
     }
 
-    await createSession(user.id, res);
+    await createStaffSession(user.id, res);
     await prisma.adminUser.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },

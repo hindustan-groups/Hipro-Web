@@ -1,0 +1,148 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  ListTodo,
+  FolderKanban,
+  MapPin,
+  LogOut,
+  Menu,
+  X,
+  Briefcase,
+} from "lucide-react";
+
+const STAFF_NAV = [
+  { href: "/staff", label: "My Dashboard", icon: LayoutDashboard },
+  { href: "/staff/tasks", label: "My Tasks", icon: ListTodo },
+  { href: "/staff/projects", label: "My Projects", icon: FolderKanban },
+  { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },
+];
+
+export default function StaffShell({
+  user,
+  children,
+}: {
+  user: any;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/staff-logout", { method: "POST", credentials: "include" });
+    } finally {
+      window.location.href = "/staff-login";
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex text-slate-900">
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`fixed md:static inset-y-0 left-0 z-50 w-68 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        }`}
+      >
+        <div>
+          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <Briefcase className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-black uppercase tracking-wider text-slate-900 truncate">
+                  Staff Workspace
+                </p>
+                <p className="text-[10px] font-mono text-indigo-600 font-bold truncate">
+                  Hindustan Projects
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="md:hidden p-1.5 rounded-lg text-slate-500"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <nav className="p-3 space-y-1">
+            {STAFF_NAV.map((item) => {
+              const active =
+                item.href === "/staff"
+                  ? pathname === "/staff"
+                  : pathname?.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                    active
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="p-4 border-t border-slate-100 space-y-3">
+          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
+            <p className="text-xs font-black text-slate-900 truncate">{user?.name}</p>
+            <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+            <p className="text-[10px] font-mono text-indigo-700 font-bold mt-1">
+              {user?.designation || "Staff Officer"} · {user?.department || "General"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-14 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between sticky top-0 z-30">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="text-xs font-bold text-slate-700">
+              Welcome, <strong className="text-slate-900">{user?.name}</strong>
+            </span>
+          </div>
+          <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Staff Portal Active
+          </span>
+        </header>
+
+        <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">{children}</main>
+      </div>
+    </div>
+  );
+}

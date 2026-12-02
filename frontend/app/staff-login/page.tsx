@@ -37,7 +37,7 @@ function StaffLoginInner() {
 
         if (res.ok && json.success) {
           setStatusMsg("Account activated! Opening your Staff Dashboard...");
-          window.location.href = "/admin/work";
+          window.location.href = "/staff";
           return;
         }
         setError(json.error || "Invite link expired. Please sign in with your email and password.");
@@ -65,7 +65,7 @@ function StaffLoginInner() {
     setError("");
 
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch("/api/auth/staff-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -79,14 +79,7 @@ function StaffLoginInner() {
         return;
       }
 
-      if (json.requires2FA) {
-        setRequires2FA(true);
-        setTempToken(json.tempToken);
-        setLoading(false);
-        return;
-      }
-
-      window.location.href = json.role === "admin" ? "/admin" : "/admin/work";
+      window.location.href = "/staff";
     } catch {
       setError("Network error while signing in.");
       setLoading(false);

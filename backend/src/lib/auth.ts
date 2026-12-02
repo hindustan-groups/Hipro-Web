@@ -73,14 +73,14 @@ export function getSessionCreatedAt(session: { id: string; expiresAt: Date }): D
   return null;
 }
 
-export async function createSession(userId: string, res: Response) {
+export async function createSessionWithCookie(userId: string, res: Response, cookieName: "admin_session" | "staff_session") {
   const expiresAt = new Date(Date.now() + SLIDING_SESSION_TTL_MS);
 
   const session = await prisma.adminSession.create({
     data: { userId, expiresAt },
   });
 
-  res.cookie("admin_session", session.id, {
+  res.cookie(cookieName, session.id, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     expires: expiresAt,
@@ -91,8 +91,20 @@ export async function createSession(userId: string, res: Response) {
   return session;
 }
 
-export async function getSessionUser(req: Request, res?: Response) {
-  const sessionId = req.cookies?.admin_session;
+export async function createSession(userId: string, res: Response) {
+  return createSessionWithCookie(userId, res, "admin_session");
+}
+
+export async function createStaffSession(userId: string, res: Response) {
+  return createSessionWithCookie(userId, res, "staff_session");
+}
+
+export async function getSessionUserFromCookie(
+  req: Request,
+  cookieName: "admin_session" | "staff_session",
+  res?: Response
+) {
+  const sessionId = req.cookies?.[cookieName];
   if (!sessionId) return null;
 
   const session = await prisma.adminSession.findUnique({
@@ -105,10 +117,9 @@ export async function getSessionUser(req: Request, res?: Response) {
 
   // 1. Expired session check: Do not allow expired sessions to become valid again
   if (session.expiresAt.getTime() <= now) {
-    // Asynchronously delete expired session record
     prisma.adminSession.deleteMany({ where: { id: sessionId } }).catch(() => {});
     if (res && !res.headersSent) {
-      res.clearCookie("admin_session", { path: "/" });
+      res.clearCookie(cookieName, { path: "/" });
     }
     return null;
   }
@@ -116,21 +127,18 @@ export async function getSessionUser(req: Request, res?: Response) {
   // 2. Absolute maximum lifetime check: Prevent indefinite sliding extension (SEC-01)
   const createdAt = getSessionCreatedAt(session);
   if (!createdAt) {
-    // Non-CUID or malformed session ID cannot be safely validated against absolute lifetime ceiling:
-    // Fail closed to prevent unlimited sliding renewals
     await prisma.adminSession.deleteMany({ where: { id: sessionId } }).catch(() => {});
     if (res && !res.headersSent) {
-      res.clearCookie("admin_session", { path: "/" });
+      res.clearCookie(cookieName, { path: "/" });
     }
     return null;
   }
 
   const absoluteExpiryTime = createdAt.getTime() + ABSOLUTE_MAX_SESSION_TTL_MS;
   if (now >= absoluteExpiryTime) {
-    // Reached absolute lifetime limit: delete and clear
     await prisma.adminSession.deleteMany({ where: { id: sessionId } }).catch(() => {});
     if (res && !res.headersSent) {
-      res.clearCookie("admin_session", { path: "/" });
+      res.clearCookie(cookieName, { path: "/" });
     }
     return null;
   }
@@ -143,27 +151,21 @@ export async function getSessionUser(req: Request, res?: Response) {
   if (!user || user.status === "INACTIVE") {
     await prisma.adminSession.deleteMany({ where: { id: sessionId } }).catch(() => {});
     if (res && !res.headersSent) {
-      res.clearCookie("admin_session", { path: "/" });
+      res.clearCookie(cookieName, { path: "/" });
     }
     return null;
   }
 
   // 4. Sliding Renewal with Throttle Check & Atomic Conditional Update (SEC-02)
-  // Only slide if session remaining time is less than (SLIDING_SESSION_TTL_MS - RENEWAL_THRESHOLD_MS)
   const remainingMs = session.expiresAt.getTime() - now;
   const isEligibleForRenewal = remainingMs < (SLIDING_SESSION_TTL_MS - RENEWAL_THRESHOLD_MS);
 
   if (isEligibleForRenewal) {
     const proposedExpiryTime = now + SLIDING_SESSION_TTL_MS;
-    // Cap proposed expiry at absolute maximum lifetime
     const newExpiresAt = new Date(Math.min(proposedExpiryTime, absoluteExpiryTime));
 
-    // Only update if it pushes expiration forward
     if (newExpiresAt.getTime() > session.expiresAt.getTime()) {
       try {
-        // Atomic conditional update (SEC-02): matches both ID and current expiresAt.
-        // If concurrent requests attempt renewal simultaneously, exactly one succeeds (count === 1),
-        // and subsequent requests update 0 rows without conflict or redundant writes.
         const updateResult = await prisma.adminSession.updateMany({
           where: {
             id: sessionId,
@@ -175,9 +177,8 @@ export async function getSessionUser(req: Request, res?: Response) {
         });
 
         if (updateResult.count > 0) {
-          // Winning request: issue refreshed cookie
           if (res && !res.headersSent) {
-            res.cookie("admin_session", sessionId, {
+            res.cookie(cookieName, sessionId, {
               httpOnly: true,
               secure: process.env.NODE_ENV === "production",
               expires: newExpiresAt,
@@ -186,49 +187,50 @@ export async function getSessionUser(req: Request, res?: Response) {
             });
           }
         } else {
-          // Losing request (zero-row update):
-          // A concurrent request modified or deleted the session.
-          // Re-read session to verify it was renewed and not concurrently logged out or expired.
           const latestSession = await prisma.adminSession.findUnique({
             where: { id: sessionId },
           });
 
-          // 1. Confirm session still exists (not concurrently logged out/deleted)
           if (!latestSession) {
             if (res && !res.headersSent) {
-              res.clearCookie("admin_session", { path: "/" });
+              res.clearCookie(cookieName, { path: "/" });
             }
             return null;
           }
 
-          // 2. Confirm expiresAt is in the future
           if (latestSession.expiresAt.getTime() <= now) {
             await prisma.adminSession.deleteMany({ where: { id: sessionId } }).catch(() => {});
             if (res && !res.headersSent) {
-              res.clearCookie("admin_session", { path: "/" });
+              res.clearCookie(cookieName, { path: "/" });
             }
             return null;
           }
 
-          // 3. Revalidate CUID-derived creation time and 30-day absolute ceiling
           const latestCreatedAt = getSessionCreatedAt(latestSession);
           if (!latestCreatedAt || now >= latestCreatedAt.getTime() + ABSOLUTE_MAX_SESSION_TTL_MS) {
             await prisma.adminSession.deleteMany({ where: { id: sessionId } }).catch(() => {});
             if (res && !res.headersSent) {
-              res.clearCookie("admin_session", { path: "/" });
+              res.clearCookie(cookieName, { path: "/" });
             }
             return null;
           }
-
-          // Do NOT issue refreshed cookie from the losing request (handled by winning request)
         }
       } catch (err) {
-        // Safe logging without exposing session tokens or sensitive values
         console.error("[Session Renewal] Sliding renewal skipped or encountered conflict");
       }
     }
   }
 
+  return user;
+}
+
+export async function getSessionUser(req: Request, res?: Response) {
+  return getSessionUserFromCookie(req, "admin_session", res);
+}
+
+export async function getStaffSessionUser(req: Request, res?: Response) {
+  const user = await getSessionUserFromCookie(req, "staff_session", res);
+  if (!user || user.role !== "employee") return null;
   return user;
 }
 
@@ -240,4 +242,14 @@ export async function logout(req: Request, res: Response) {
     }).catch(() => {});
   }
   res.clearCookie("admin_session", { path: "/" });
+}
+
+export async function logoutStaff(req: Request, res: Response) {
+  const sessionId = req.cookies?.staff_session;
+  if (sessionId) {
+    await prisma.adminSession.deleteMany({
+      where: { id: sessionId },
+    }).catch(() => {});
+  }
+  res.clearCookie("staff_session", { path: "/" });
 }

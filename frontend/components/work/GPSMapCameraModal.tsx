@@ -36,6 +36,7 @@ interface GPSMapCameraModalProps {
   mode?: "ATTENDANCE" | "DESTINATION";
   initialType?: "CHECK_IN" | "CHECK_OUT";
   nextStopNumber?: number;
+  portal?: "admin" | "staff";
 }
 
 export default function GPSMapCameraModal({
@@ -45,6 +46,7 @@ export default function GPSMapCameraModal({
   mode = "ATTENDANCE",
   initialType = "CHECK_IN",
   nextStopNumber = 1,
+  portal = "admin",
 }: GPSMapCameraModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -405,7 +407,10 @@ export default function GPSMapCameraModal({
 
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(portal === "staff" ? { "x-work-portal": "staff" } : {}),
+        },
         credentials: "include",
         body: JSON.stringify(payload),
       });
