@@ -38,6 +38,7 @@ import {
   HardDrive,
 } from "lucide-react";
 import { getAdminCache, setAdminCache } from "@/lib/adminCache";
+import PortalKillSwitchBar from "@/components/admin/PortalKillSwitchBar";
 
 interface ExecutiveData {
   executive: {
@@ -650,6 +651,9 @@ export default function MasterCompanyDashboard() {
           </div>
         </div>
       </div>
+
+      {/* ── 2B. MASTER PORTAL & VENDOR ON/OFF CONTROL CENTER ── */}
+      <PortalKillSwitchBar />
 
       {/* ── 3. THE 3 CORE DIGITAL WEB PROPERTIES (Apple Showcase Bento) ── */}
       <div>

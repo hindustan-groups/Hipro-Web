@@ -4,18 +4,60 @@ import type { NextRequest } from "next/server";
 // Admin Gateway Secret Key (Configurable via environment variable or default secure key)
 const ADMIN_SECRET_KEY = (process.env.ADMIN_SECRET_KEY || "hp-admin-gateway-key-2026").trim();
 
+function getBackendBaseUrl(): string {
+  return (
+    process.env.BACKEND_API_URL ||
+    (process.env.NODE_ENV === "production"
+      ? "https://hipro-backend-749v.onrender.com"
+      : "http://localhost:5000")
+  );
+}
+
+interface PublicPortalControls {
+  hipro: { webEnabled: boolean; adminEnabled: boolean };
+  hbs: { webEnabled: boolean; adminEnabled: boolean };
+  vendor: { webEnabled: boolean; adminEnabled: boolean };
+}
+
+async function getPublicPortalControls(): Promise<PublicPortalControls | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    const res = await fetch(`${getBackendBaseUrl()}/api/settings/hq/public`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const json = await res.json();
+    const pc = json?.data?.portalControls;
+    const mm = json?.data?.maintenanceMode;
+    return {
+      hipro: {
+        webEnabled: typeof pc?.hipro?.webEnabled === "boolean" ? pc.hipro.webEnabled : !mm?.hipro,
+        adminEnabled: typeof pc?.hipro?.adminEnabled === "boolean" ? pc.hipro.adminEnabled : true,
+      },
+      hbs: {
+        webEnabled: typeof pc?.hbs?.webEnabled === "boolean" ? pc.hbs.webEnabled : !mm?.hbs,
+        adminEnabled: typeof pc?.hbs?.adminEnabled === "boolean" ? pc.hbs.adminEnabled : true,
+      },
+      vendor: {
+        webEnabled: typeof pc?.vendor?.webEnabled === "boolean" ? pc.vendor.webEnabled : !mm?.vendor,
+        adminEnabled: typeof pc?.vendor?.adminEnabled === "boolean" ? pc.vendor.adminEnabled : true,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function isValidAdminSecretKey(candidate: string | null | undefined): Promise<boolean> {
   if (!candidate) return false;
   const clean = candidate.trim().toLowerCase();
   if (clean === ADMIN_SECRET_KEY.toLowerCase()) return true;
 
   try {
-    const rawBackendUrl =
-      process.env.BACKEND_API_URL ||
-      (process.env.NODE_ENV === "production"
-        ? "https://hipro-backend-749v.onrender.com"
-        : "http://localhost:5000");
-    const res = await fetch(`${rawBackendUrl}/api/settings/gateway-verify?key=${encodeURIComponent(clean)}`, {
+    const res = await fetch(`${getBackendBaseUrl()}/api/settings/gateway-verify?key=${encodeURIComponent(clean)}`, {
       cache: "no-store",
     });
     if (!res.ok) return false;
@@ -136,6 +178,32 @@ export async function middleware(req: NextRequest) {
       }
     }
 
+    // Enforce Master HQ Web ON/OFF controls for public pages (never block /api, /portal-offline, /_next, or static files)
+    const isBypassPath =
+      pathname.startsWith("/api") ||
+      pathname.startsWith("/portal-offline") ||
+      pathname.startsWith("/_next") ||
+      pathname.includes(".");
+
+    if (!isBypassPath) {
+      const controls = await getPublicPortalControls();
+      if (controls) {
+        if ((pathname === "/empanelment" || pathname.startsWith("/empanelment/")) && !controls.vendor.webEnabled) {
+          return NextResponse.rewrite(new URL("/portal-offline?portal=vendor", req.url));
+        }
+        if ((pathname === "/hbs" || pathname.startsWith("/hbs/")) && !controls.hbs.webEnabled) {
+          return NextResponse.rewrite(new URL("/portal-offline?portal=hbs", req.url));
+        }
+        if (
+          !pathname.startsWith("/empanelment") &&
+          !pathname.startsWith("/hbs") &&
+          !controls.hipro.webEnabled
+        ) {
+          return NextResponse.rewrite(new URL("/portal-offline?portal=hipro", req.url));
+        }
+      }
+    }
+
     return NextResponse.next();
   }
 
@@ -154,10 +222,22 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith("/api") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/admin-login") ||
+    pathname.startsWith("/portal-offline") ||
     pathname.startsWith("/_next") ||
     pathname.includes(".")
   ) {
     return NextResponse.next();
+  }
+
+  // Enforce Master HQ Web ON/OFF controls on tenant subdomains
+  const subdomainControls = await getPublicPortalControls();
+  if (subdomainControls) {
+    if (isEmpanelmentSubdomain && !subdomainControls.vendor.webEnabled) {
+      return NextResponse.rewrite(new URL("/portal-offline?portal=vendor", req.url));
+    }
+    if (isHbsSubdomain && !subdomainControls.hbs.webEnabled) {
+      return NextResponse.rewrite(new URL("/portal-offline?portal=hbs", req.url));
+    }
   }
 
   // Empanelment subdomain handling

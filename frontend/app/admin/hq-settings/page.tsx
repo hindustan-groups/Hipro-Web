@@ -105,6 +105,11 @@ export interface MasterHqSettings {
     vendor: boolean;
     maintenanceNotice: string;
   };
+  portalControls?: {
+    hipro?: { webEnabled: boolean; adminEnabled: boolean; notice?: string };
+    hbs?: { webEnabled: boolean; adminEnabled: boolean; notice?: string };
+    vendor?: { webEnabled: boolean; adminEnabled: boolean; notice?: string };
+  };
   brandAssets: {
     logoUrl: string;
     faviconUrl: string;
@@ -133,10 +138,13 @@ export default function MasterHqSettingsPage() {
   const [hbsDomain, setHbsDomain] = useState("https://hindbuilding.hindustanprojects.in");
   const [vendorDomain, setVendorDomain] = useState("https://empanelment.hindustanprojects.in");
 
-  // Maintenance flags
+  // Maintenance & Portal Control flags
   const [hiproMaint, setHiproMaint] = useState(false);
   const [hbsMaint, setHbsMaint] = useState(false);
   const [vendorMaint, setVendorMaint] = useState(false);
+  const [hiproAdminEnabled, setHiproAdminEnabled] = useState(true);
+  const [hbsAdminEnabled, setHbsAdminEnabled] = useState(true);
+  const [vendorAdminEnabled, setVendorAdminEnabled] = useState(true);
   const [maintNotice, setMaintNotice] = useState("This portal is currently undergoing scheduled infrastructure maintenance. Normal operations will resume shortly.");
 
   // Brand assets
@@ -178,7 +186,19 @@ export default function MasterHqSettingsPage() {
           setVendorDomain(d.portalRouting.vendorDomain || "https://empanelment.hindustanprojects.in");
         }
 
-        if (d.maintenanceMode) {
+        if (d.portalControls) {
+          setHiproMaint(d.portalControls.hipro?.webEnabled === false);
+          setHbsMaint(d.portalControls.hbs?.webEnabled === false);
+          setVendorMaint(d.portalControls.vendor?.webEnabled === false);
+          setHiproAdminEnabled(d.portalControls.hipro?.adminEnabled !== false);
+          setHbsAdminEnabled(d.portalControls.hbs?.adminEnabled !== false);
+          setVendorAdminEnabled(d.portalControls.vendor?.adminEnabled !== false);
+          setMaintNotice(
+            d.maintenanceMode?.maintenanceNotice ||
+              d.portalControls.vendor?.notice ||
+              "This portal is currently undergoing scheduled infrastructure maintenance. Normal operations will resume shortly."
+          );
+        } else if (d.maintenanceMode) {
           setHiproMaint(Boolean(d.maintenanceMode.hipro));
           setHbsMaint(Boolean(d.maintenanceMode.hbs));
           setVendorMaint(Boolean(d.maintenanceMode.vendor));
@@ -298,6 +318,23 @@ export default function MasterHqSettingsPage() {
         vendor: vendorMaint,
         maintenanceNotice: maintNotice.trim(),
       },
+      portalControls: {
+        hipro: {
+          webEnabled: !hiproMaint,
+          adminEnabled: hiproAdminEnabled,
+          notice: maintNotice.trim(),
+        },
+        hbs: {
+          webEnabled: !hbsMaint,
+          adminEnabled: hbsAdminEnabled,
+          notice: maintNotice.trim(),
+        },
+        vendor: {
+          webEnabled: !vendorMaint,
+          adminEnabled: vendorAdminEnabled,
+          notice: maintNotice.trim(),
+        },
+      },
       brandAssets: {
         logoUrl: logoUrl.trim(),
         faviconUrl: faviconUrl.trim(),
@@ -319,6 +356,10 @@ export default function MasterHqSettingsPage() {
         setToast({ message: json.error || "Failed to save HQ settings", type: "error" });
         setSaving(false);
         return;
+      }
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("portal-controls-updated"));
       }
 
       // Sync Group Ecosystem & Portals into global settings.pageContent (preserving all other keys)
@@ -1045,60 +1086,105 @@ export default function MasterHqSettingsPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {/* HiPRO Switch */}
-              <div className={`p-4 rounded-2xl border transition-all ${hiproMaint ? "bg-amber-50/60 border-amber-300" : "bg-slate-50 border-slate-200"}`}>
-                <div className="flex items-center justify-between">
+              <div className={`p-4 rounded-2xl border transition-all space-y-3 ${hiproMaint || !hiproAdminEnabled ? "bg-amber-50/60 border-amber-300" : "bg-slate-50 border-slate-200"}`}>
+                <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
                   <span className="font-bold text-xs text-slate-900">HiPRO Civil Web</span>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full font-mono ${!hiproMaint && hiproAdminEnabled ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                    {!hiproMaint && hiproAdminEnabled ? "All Live" : "Restricted"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-700">Live Website</span>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={hiproMaint}
-                      onChange={(e) => setHiproMaint(e.target.checked)}
+                      checked={!hiproMaint}
+                      onChange={(e) => setHiproMaint(!e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                   </label>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-2">
-                  Status: <strong className={hiproMaint ? "text-amber-800" : "text-emerald-700"}>{hiproMaint ? "Maintenance Mode Active" : "Normal Live Operations"}</strong>
-                </p>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-700">Admin Console</span>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hiproAdminEnabled}
+                      onChange={(e) => setHiproAdminEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
+                </div>
               </div>
 
               {/* HBS Switch */}
-              <div className={`p-4 rounded-2xl border transition-all ${hbsMaint ? "bg-amber-50/60 border-amber-300" : "bg-slate-50 border-slate-200"}`}>
-                <div className="flex items-center justify-between">
+              <div className={`p-4 rounded-2xl border transition-all space-y-3 ${hbsMaint || !hbsAdminEnabled ? "bg-amber-50/60 border-amber-300" : "bg-slate-50 border-slate-200"}`}>
+                <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
                   <span className="font-bold text-xs text-slate-900">Hind Building (HBS)</span>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full font-mono ${!hbsMaint && hbsAdminEnabled ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                    {!hbsMaint && hbsAdminEnabled ? "All Live" : "Restricted"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-700">Live Website</span>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={hbsMaint}
-                      onChange={(e) => setHbsMaint(e.target.checked)}
+                      checked={!hbsMaint}
+                      onChange={(e) => setHbsMaint(!e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                   </label>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-2">
-                  Status: <strong className={hbsMaint ? "text-amber-800" : "text-emerald-700"}>{hbsMaint ? "Maintenance Mode Active" : "Normal Live Operations"}</strong>
-                </p>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-700">Admin Console</span>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hbsAdminEnabled}
+                      onChange={(e) => setHbsAdminEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
+                </div>
               </div>
 
               {/* Vendor Hub Switch */}
-              <div className={`p-4 rounded-2xl border transition-all ${vendorMaint ? "bg-amber-50/60 border-amber-300" : "bg-slate-50 border-slate-200"}`}>
+              <div className={`p-4 rounded-2xl border transition-all space-y-3 ${vendorMaint || !vendorAdminEnabled ? "bg-amber-50/60 border-amber-300" : "bg-slate-50 border-slate-200"}`}>
+                <div className="flex items-center justify-between border-b border-slate-200/70 pb-2">
+                  <span className="font-bold text-xs text-slate-900">Vendor Hub &amp; Portal</span>
+                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full font-mono ${!vendorMaint && vendorAdminEnabled ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                    {!vendorMaint && vendorAdminEnabled ? "All Live" : "Restricted"}
+                  </span>
+                </div>
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-slate-900">Vendor Hub & Portal</span>
+                  <span className="text-[11px] font-semibold text-slate-700">Live Web &amp; Portal</span>
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={vendorMaint}
-                      onChange={(e) => setVendorMaint(e.target.checked)}
+                      checked={!vendorMaint}
+                      onChange={(e) => setVendorMaint(!e.target.checked)}
                       className="sr-only peer"
                     />
-                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
                   </label>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-2">
-                  Status: <strong className={vendorMaint ? "text-amber-800" : "text-emerald-700"}>{vendorMaint ? "Maintenance Mode Active" : "Normal Live Operations"}</strong>
-                </p>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-700">Admin Console</span>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={vendorAdminEnabled}
+                      onChange={(e) => setVendorAdminEnabled(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
+                </div>
               </div>
             </div>
 
