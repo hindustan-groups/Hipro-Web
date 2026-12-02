@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
 import { isGatePassEnabled } from "../lib/empanelmentFlags";
 import { requirePermission } from "../middleware/authGuard";
+import { requirePortalEnabled } from "../middleware/portalGuard";
 import crypto from "crypto";
 import {
   sendApplicationReceivedEmail,
@@ -358,7 +359,7 @@ router.post("/otp/verify-widget", async (req: Request, res: Response) => {
  * 2. Submit New Vendor Empanelment Application (5-Step Wizard)
  * POST /api/empanelment/apply
  */
-router.post("/apply", async (req: Request, res: Response) => {
+router.post("/apply", requirePortalEnabled("vendor", "web"), async (req: Request, res: Response) => {
   try {
     const data = req.body;
 
@@ -1094,7 +1095,7 @@ router.get("/gate-pass/verify/:passCode", async (req: Request, res: Response) =>
  * 8. Submit Support Query / Ticket
  * POST /api/empanelment/tickets
  */
-router.post("/tickets", async (req: Request, res: Response) => {
+router.post("/tickets", requirePortalEnabled("vendor", "web"), async (req: Request, res: Response) => {
   try {
     const { trackingId, subject, category, priority, message } = req.body;
 

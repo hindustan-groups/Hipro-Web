@@ -7,6 +7,8 @@ import {
   getHqSettingsAsync,
   saveHqSettings,
   pingDomainUrl,
+  togglePortalControl,
+  type PortalKey,
 } from "../services/hqSettingsService";
 
 const router = Router();
@@ -103,6 +105,32 @@ router.get("/gateway-verify", async (req: Request, res: Response) => {
   }
 });
 
+// PATCH /api/settings/hq/portal-toggle — Instant 1-click Web or Admin ON/OFF toggle
+router.patch("/hq/portal-toggle", adminGuard, async (req: Request, res: Response) => {
+  try {
+    const { portal, target, enabled, notice } = req.body;
+    const validPortals: PortalKey[] = ["hipro", "hbs", "vendor"];
+    if (!validPortals.includes(portal)) {
+      return res.status(400).json({ success: false, error: "Invalid portal key (hipro | hbs | vendor)" });
+    }
+    if (target !== "web" && target !== "admin") {
+      return res.status(400).json({ success: false, error: "Invalid target (web | admin)" });
+    }
+    if (typeof enabled !== "boolean") {
+      return res.status(400).json({ success: false, error: "enabled must be a boolean" });
+    }
+
+    const updated = await togglePortalControl(portal, target, enabled, notice);
+    return res.json({
+      success: true,
+      message: `${portal.toUpperCase()} ${target === "web" ? "Live Web" : "Admin Console"} ${enabled ? "enabled" : "disabled"}!`,
+      data: updated,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message || "Failed to toggle portal control" });
+  }
+});
+
 // GET /api/settings/hq/public — Public portal status & maintenance mode checks
 router.get("/hq/public", async (req: Request, res: Response) => {
   try {
@@ -116,6 +144,7 @@ router.get("/hq/public", async (req: Request, res: Response) => {
         supportPhone: hq.supportPhone,
         emergencyHelpline: hq.emergencyHelpline,
         maintenanceMode: hq.maintenanceMode,
+        portalControls: hq.portalControls,
         portalRouting: hq.portalRouting,
       },
     });

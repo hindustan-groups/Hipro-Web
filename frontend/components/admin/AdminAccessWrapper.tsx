@@ -1,11 +1,65 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, PowerOff, Settings, ArrowLeft } from "lucide-react";
+
+interface PortalControlsState {
+  hipro?: { webEnabled: boolean; adminEnabled: boolean; notice?: string };
+  hbs?: { webEnabled: boolean; adminEnabled: boolean; notice?: string };
+  vendor?: { webEnabled: boolean; adminEnabled: boolean; notice?: string };
+}
+
+const HIPRO_ADMIN_PREFIXES = [
+  "/admin/hipro",
+  "/admin/projects",
+  "/admin/services",
+  "/admin/quotes",
+  "/admin/contacts",
+  "/admin/applications",
+  "/admin/blogs",
+  "/admin/hero",
+  "/admin/about",
+  "/admin/contact-page",
+  "/admin/cost-estimator",
+  "/admin/image-showcase",
+  "/admin/projects-hero",
+  "/admin/blogs-hero",
+  "/admin/jobs",
+  "/admin/cta-management",
+  "/admin/navigation",
+  "/admin/testimonials",
+  "/admin/team",
+  "/admin/newsletter",
+  "/admin/leads",
+  "/admin/stats",
+  "/admin/settings",
+];
 
 export default function AdminAccessWrapper({ user, children }: { user: any, children: React.ReactNode }) {
   const pathname = usePathname();
+  const [portalControls, setPortalControls] = useState<PortalControlsState | null>(null);
+
+  const fetchPortalControls = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings/hq/public", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json?.data?.portalControls) {
+        setPortalControls(json.data.portalControls);
+      }
+    } catch {
+      // Fail open on transient network error
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPortalControls();
+    const onUpdated = () => fetchPortalControls();
+    window.addEventListener("portal-controls-updated", onUpdated);
+    return () => window.removeEventListener("portal-controls-updated", onUpdated);
+  }, [fetchPortalControls]);
 
   useEffect(() => {
     // Prevent browser from restoring scrolled-down position on refresh
@@ -85,6 +139,65 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
     }
   }, [pathname]);
   
+  const pausedPortal = (() => {
+    if (!portalControls) return null;
+    if (pathname?.startsWith("/admin/empanelment") && portalControls.vendor?.adminEnabled === false) {
+      return { name: "Vendor Empanelment & Procurement", key: "vendor" };
+    }
+    if (pathname?.startsWith("/admin/hbs") && portalControls.hbs?.adminEnabled === false) {
+      return { name: "Hind Building Solutions (HBS)", key: "hbs" };
+    }
+    const isHiproRoute = HIPRO_ADMIN_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname?.startsWith(`${prefix}/`)
+    );
+    if (isHiproRoute && portalControls.hipro?.adminEnabled === false) {
+      return { name: "HiPRO Corporate Web", key: "hipro" };
+    }
+    return null;
+  })();
+
+  if (pausedPortal) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center">
+        <div className="max-w-md w-full rounded-3xl bg-white border border-amber-200 shadow-lg p-8 space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
+            <PowerOff className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 font-mono">
+              Admin Console Paused
+            </span>
+            <h2 className="text-xl font-black text-slate-900">{pausedPortal.name} Admin is OFF</h2>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              This portal&apos;s admin console has been turned off from Master HQ Controls.
+              {user?.role === "admin"
+                ? " You can re-enable it anytime from Master Cockpit or Master HQ Settings."
+                : " Please contact your Master Administrator to re-enable access."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Master Cockpit</span>
+            </Link>
+            {user?.role === "admin" && (
+              <Link
+                href="/admin/hq-settings"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span>Master HQ Controls</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (user?.role === "admin") {
     return <>{children}</>;
   }

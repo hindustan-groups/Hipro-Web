@@ -3,6 +3,14 @@ import path from "path";
 import { findAll, updateOne, insertOne } from "../lib/db";
 import type { Settings } from "../lib/types";
 
+export type PortalKey = "hipro" | "hbs" | "vendor";
+
+export interface PortalControlState {
+  webEnabled: boolean;
+  adminEnabled: boolean;
+  notice: string;
+}
+
 export interface MasterHqSettings {
   holdingName: string;
   holdingCin: string;
@@ -21,6 +29,11 @@ export interface MasterHqSettings {
     hbs: boolean;
     vendor: boolean;
     maintenanceNotice: string;
+  };
+  portalControls: {
+    hipro: PortalControlState;
+    hbs: PortalControlState;
+    vendor: PortalControlState;
   };
   brandAssets: {
     logoUrl: string;
@@ -60,6 +73,23 @@ export function getDefaultHqSettings(): MasterHqSettings {
       vendor: false,
       maintenanceNotice: "This portal is currently undergoing scheduled infrastructure maintenance. Normal operations will resume shortly.",
     },
+    portalControls: {
+      hipro: {
+        webEnabled: true,
+        adminEnabled: true,
+        notice: "Hindustan Projects corporate portal is currently undergoing scheduled maintenance. Normal operations will resume shortly.",
+      },
+      hbs: {
+        webEnabled: true,
+        adminEnabled: true,
+        notice: "Hind Building Solutions (HBS) portal is temporarily offline for scheduled maintenance. Please check back shortly.",
+      },
+      vendor: {
+        webEnabled: true,
+        adminEnabled: true,
+        notice: "Vendor & Contractor Empanelment Portal is temporarily paused by Master HQ. Normal operations will resume shortly.",
+      },
+    },
     brandAssets: {
       logoUrl: "/logo.jpg",
       faviconUrl: "/favicon.ico",
@@ -71,6 +101,35 @@ export function getDefaultHqSettings(): MasterHqSettings {
   };
 }
 
+function mergePortalControls(
+  defaults: MasterHqSettings,
+  incomingPortalControls: any,
+  incomingMaintenanceMode: any
+): MasterHqSettings["portalControls"] {
+  const keys: PortalKey[] = ["hipro", "hbs", "vendor"];
+  const result = { ...defaults.portalControls };
+
+  for (const key of keys) {
+    const def = defaults.portalControls[key];
+    const inc = incomingPortalControls?.[key];
+    const hasExplicitWeb = typeof inc?.webEnabled === "boolean";
+    const hasMaint = typeof incomingMaintenanceMode?.[key] === "boolean";
+
+    result[key] = {
+      webEnabled: hasExplicitWeb ? inc.webEnabled : hasMaint ? !incomingMaintenanceMode[key] : def.webEnabled,
+      adminEnabled: typeof inc?.adminEnabled === "boolean" ? inc.adminEnabled : def.adminEnabled,
+      notice:
+        typeof inc?.notice === "string" && inc.notice.trim()
+          ? inc.notice.trim()
+          : typeof incomingMaintenanceMode?.maintenanceNotice === "string" && incomingMaintenanceMode.maintenanceNotice.trim()
+          ? incomingMaintenanceMode.maintenanceNotice.trim()
+          : def.notice,
+    };
+  }
+
+  return result;
+}
+
 export function getHqSettingsFromFile(): MasterHqSettings {
   const defaults = getDefaultHqSettings();
   for (const p of HQ_SETTINGS_FILE_PATHS) {
@@ -78,11 +137,19 @@ export function getHqSettingsFromFile(): MasterHqSettings {
       if (fs.existsSync(p)) {
         const raw = fs.readFileSync(p, "utf-8");
         const parsed = JSON.parse(raw);
+        const maintenanceMode = { ...defaults.maintenanceMode, ...(parsed.maintenanceMode || {}) };
+        const portalControls = mergePortalControls(defaults, parsed.portalControls, parsed.maintenanceMode);
         return {
           ...defaults,
           ...parsed,
           portalRouting: { ...defaults.portalRouting, ...(parsed.portalRouting || {}) },
-          maintenanceMode: { ...defaults.maintenanceMode, ...(parsed.maintenanceMode || {}) },
+          maintenanceMode: {
+            ...maintenanceMode,
+            hipro: !portalControls.hipro.webEnabled,
+            hbs: !portalControls.hbs.webEnabled,
+            vendor: !portalControls.vendor.webEnabled,
+          },
+          portalControls,
           brandAssets: { ...defaults.brandAssets, ...(parsed.brandAssets || {}) },
         };
       }
@@ -101,15 +168,24 @@ export async function getHqSettingsAsync(): Promise<MasterHqSettings> {
       try {
         const parsedContent = JSON.parse(data[0].pageContent);
         if (parsedContent?.hqSettings) {
+          const hqRaw = parsedContent.hqSettings;
+          const maintenanceMode = { ...defaults.maintenanceMode, ...(hqRaw.maintenanceMode || {}) };
+          const portalControls = mergePortalControls(defaults, hqRaw.portalControls, hqRaw.maintenanceMode);
           const merged: MasterHqSettings = {
             ...defaults,
-            ...parsedContent.hqSettings,
-            headOffice: data[0].companyAddress || parsedContent.hqSettings.headOffice || defaults.headOffice,
-            centralEmail: data[0].companyEmail || parsedContent.hqSettings.centralEmail || defaults.centralEmail,
-            supportPhone: data[0].companyPhone || parsedContent.hqSettings.supportPhone || defaults.supportPhone,
-            portalRouting: { ...defaults.portalRouting, ...(parsedContent.hqSettings.portalRouting || {}) },
-            maintenanceMode: { ...defaults.maintenanceMode, ...(parsedContent.hqSettings.maintenanceMode || {}) },
-            brandAssets: { ...defaults.brandAssets, ...(parsedContent.hqSettings.brandAssets || {}) },
+            ...hqRaw,
+            headOffice: data[0].companyAddress || hqRaw.headOffice || defaults.headOffice,
+            centralEmail: data[0].companyEmail || hqRaw.centralEmail || defaults.centralEmail,
+            supportPhone: data[0].companyPhone || hqRaw.supportPhone || defaults.supportPhone,
+            portalRouting: { ...defaults.portalRouting, ...(hqRaw.portalRouting || {}) },
+            maintenanceMode: {
+              ...maintenanceMode,
+              hipro: !portalControls.hipro.webEnabled,
+              hbs: !portalControls.hbs.webEnabled,
+              vendor: !portalControls.vendor.webEnabled,
+            },
+            portalControls,
+            brandAssets: { ...defaults.brandAssets, ...(hqRaw.brandAssets || {}) },
           };
           cachedHqSettings = merged;
           return merged;
@@ -131,6 +207,17 @@ export async function getHqSettingsAsync(): Promise<MasterHqSettings> {
 
 export async function saveHqSettings(incoming: Partial<MasterHqSettings>): Promise<MasterHqSettings> {
   const current = await getHqSettingsAsync();
+  const defaults = getDefaultHqSettings();
+  const nextMaint = {
+    ...current.maintenanceMode,
+    ...(incoming.maintenanceMode || {}),
+  };
+  const nextControls = mergePortalControls(
+    { ...defaults, portalControls: current.portalControls },
+    incoming.portalControls,
+    incoming.portalControls ? undefined : incoming.maintenanceMode
+  );
+
   const merged: MasterHqSettings = {
     ...current,
     ...incoming,
@@ -139,9 +226,12 @@ export async function saveHqSettings(incoming: Partial<MasterHqSettings>): Promi
       ...(incoming.portalRouting || {}),
     },
     maintenanceMode: {
-      ...current.maintenanceMode,
-      ...(incoming.maintenanceMode || {}),
+      ...nextMaint,
+      hipro: !nextControls.hipro.webEnabled,
+      hbs: !nextControls.hbs.webEnabled,
+      vendor: !nextControls.vendor.webEnabled,
     },
+    portalControls: nextControls,
     brandAssets: {
       ...current.brandAssets,
       ...(incoming.brandAssets || {}),
@@ -252,5 +342,37 @@ export async function pingDomainUrl(targetUrl: string): Promise<{
       url: cleanUrl,
       timestamp: new Date().toISOString(),
     };
+  }
+}
+
+export async function togglePortalControl(
+  portal: PortalKey,
+  target: "web" | "admin",
+  enabled: boolean,
+  notice?: string
+): Promise<MasterHqSettings> {
+  const current = await getHqSettingsAsync();
+  const prevPortal = current.portalControls[portal];
+  const updatedPortal: PortalControlState = {
+    ...prevPortal,
+    webEnabled: target === "web" ? enabled : prevPortal.webEnabled,
+    adminEnabled: target === "admin" ? enabled : prevPortal.adminEnabled,
+    notice: typeof notice === "string" && notice.trim() ? notice.trim() : prevPortal.notice,
+  };
+
+  return saveHqSettings({
+    portalControls: {
+      ...current.portalControls,
+      [portal]: updatedPortal,
+    },
+  });
+}
+
+export async function getPortalControlStatus(portal: PortalKey): Promise<PortalControlState> {
+  try {
+    const hq = await getHqSettingsAsync();
+    return hq.portalControls[portal];
+  } catch {
+    return getDefaultHqSettings().portalControls[portal];
   }
 }

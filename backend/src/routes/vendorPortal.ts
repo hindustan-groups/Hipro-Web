@@ -4,8 +4,12 @@ import { logVendorActivity, getVendorActivityLogs } from "../services/vendorActi
 import { sendBidConfirmationEmail, sendSiteGatePassEmail } from "../services/empanelmentMailer";
 import { prisma } from "../lib/db";
 import { isGatePassEnabled } from "../lib/empanelmentFlags";
+import { requirePortalEnabled } from "../middleware/portalGuard";
 
 const router = Router();
+
+// Enforce Master HQ Vendor Portal ON/OFF switch
+router.use(requirePortalEnabled("vendor", "web"));
 
 // Middleware: Require Authenticated Vendor
 async function requireVendorAuth(req: Request, res: Response, next: Function) {

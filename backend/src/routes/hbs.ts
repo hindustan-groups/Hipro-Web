@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import crypto from "crypto";
 import { prisma } from "../lib/db";
 import { authGuard, adminGuard, requirePermission } from "../middleware/authGuard";
+import { requirePortalEnabled } from "../middleware/portalGuard";
 import { contactLimiter } from "../middleware/rateLimiter";
 import { getSessionUser } from "../lib/auth";
 import { seedHbsServicesIfEmpty, seedHbsServicesAlways } from "../lib/hbsSeedData";
@@ -579,7 +580,7 @@ router.delete("/testimonials/:id", requirePermission("hbs"), async (req: Request
 // ==================================================
 
 // POST /api/hbs/leads — Public (Rate-Limited)
-router.post("/leads", contactLimiter, async (req: Request, res: Response) => {
+router.post("/leads", requirePortalEnabled("hbs", "web"), contactLimiter, async (req: Request, res: Response) => {
   try {
     const {
       name,

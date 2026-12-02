@@ -19,6 +19,7 @@ import {
   normalizeIndianPhone,
 } from "../services/vendorOtpService";
 import { prisma } from "../lib/db";
+import { requirePortalEnabled } from "../middleware/portalGuard";
 
 const router = Router();
 
@@ -27,6 +28,9 @@ router.use((_req: Request, res: Response, next) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   next();
 });
+
+// Enforce Master HQ Vendor Portal ON/OFF switch
+router.use(requirePortalEnabled("vendor", "web"));
 
 /**
  * GET /api/vendor/auth/check-registered?phone=...
