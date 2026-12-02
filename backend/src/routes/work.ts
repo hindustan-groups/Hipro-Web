@@ -763,4 +763,295 @@ router.patch("/notifications/:id/read", async (req: Request, res: Response) => {
   }
 });
 
+// ==================================================
+// FIELD OPERATIONS: GPS CHECK-INS & SITE VISITS
+// ==================================================
+
+// POST /api/work/field-checkins
+router.post("/field-checkins", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const {
+      type,
+      photo,
+      latitude,
+      longitude,
+      accuracy,
+      address,
+      city,
+      state,
+      country,
+      purpose,
+      notes,
+      projectId,
+      taskId,
+    } = req.body;
+
+    if (!photo || latitude === undefined || longitude === undefined) {
+      return res.status(400).json({
+        success: false,
+        error: "Photo and live GPS coordinates (latitude, longitude) are required",
+      });
+    }
+
+    const checkType = type === "CHECK_OUT" ? "CHECK_OUT" : "CHECK_IN";
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    if (isNaN(lat) || isNaN(lng)) {
+      return res.status(400).json({ success: false, error: "Invalid GPS coordinates" });
+    }
+
+    const checkIn = await prisma.fieldCheckIn.create({
+      data: {
+        employeeId: user.id,
+        type: checkType,
+        photo: String(photo),
+        latitude: lat,
+        longitude: lng,
+        accuracy: accuracy ? Number(accuracy) : 0,
+        address: typeof address === "string" && address.trim() ? address.trim() : "Remote Field Location",
+        city: typeof city === "string" ? city.trim() : "",
+        state: typeof state === "string" ? state.trim() : "",
+        country: typeof country === "string" && country.trim() ? country.trim() : "India",
+        purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : checkType === "CHECK_OUT" ? "SHIFT_END" : "CLIENT_VISIT",
+        notes: typeof notes === "string" ? notes.trim() : "",
+        projectId: projectId || null,
+        taskId: taskId || null,
+      },
+      include: {
+        employee: { select: { id: true, name: true, email: true, designation: true, department: true, phone: true } },
+      },
+    });
+
+    const locDesc = checkIn.city ? `${checkIn.city}${checkIn.state ? `, ${checkIn.state}` : ""}` : `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
+    const actionLabel = checkType === "CHECK_OUT" ? "Check-out" : "Check-in";
+
+    await logWorkActivity(
+      user.id,
+      checkType === "CHECK_OUT" ? "FIELD_CHECKOUT" : "FIELD_CHECKIN",
+      "FIELD",
+      checkIn.id,
+      `${user.name} logged field ${actionLabel.toLowerCase()} at ${locDesc}`
+    );
+
+    const admins = await prisma.adminUser.findMany({ where: { role: "admin", status: "ACTIVE" }, select: { id: true } });
+    for (const admin of admins) {
+      if (admin.id !== user.id) {
+        await notifyUser(
+          admin.id,
+          `Field ${actionLabel} Logged`,
+          `${user.name} ${actionLabel.toLowerCase()} at ${locDesc}.`,
+          "FIELD",
+          checkIn.id
+        );
+      }
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Field ${actionLabel.toLowerCase()} recorded with GPS watermark`,
+      checkIn,
+    });
+  } catch (err) {
+    console.error("Create field check-in error:", err);
+    return res.status(500).json({ success: false, error: "Failed to save field check-in" });
+  }
+});
+
+// GET /api/work/field-checkins
+router.get("/field-checkins", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isWorkManager(user);
+    const employeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
+    const type = typeof req.query.type === "string" ? req.query.type.trim().toUpperCase() : "";
+    const date = typeof req.query.date === "string" ? req.query.date.trim() : "";
+    const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+    const where: any = {};
+    if (!manager) {
+      where.employeeId = user.id;
+    } else if (employeeId && employeeId !== "ALL") {
+      where.employeeId = employeeId;
+    }
+
+    if (type && type !== "ALL") where.type = type;
+    if (date) {
+      const start = new Date(`${date}T00:00:00.000Z`);
+      const end = new Date(`${date}T23:59:59.999Z`);
+      if (!isNaN(start.getTime())) {
+        where.timestamp = { gte: start, lte: end };
+      }
+    }
+
+    const checkIns = await prisma.fieldCheckIn.findMany({
+      where,
+      include: {
+        employee: { select: { id: true, name: true, email: true, designation: true, department: true, phone: true } },
+      },
+      orderBy: { timestamp: "desc" },
+      take: 100,
+    });
+
+    const filtered = checkIns.filter((c) => {
+      if (!search) return true;
+      return (
+        (c.employee?.name || "").toLowerCase().includes(search) ||
+        c.address.toLowerCase().includes(search) ||
+        c.city.toLowerCase().includes(search) ||
+        c.purpose.toLowerCase().includes(search) ||
+        c.notes.toLowerCase().includes(search)
+      );
+    });
+
+    return res.json({ success: true, count: filtered.length, checkIns: filtered });
+  } catch (err) {
+    console.error("Fetch field check-ins error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load field check-ins" });
+  }
+});
+
+// POST /api/work/site-visits
+router.post("/site-visits", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const {
+      destinationName,
+      contactPerson,
+      contactPhone,
+      purpose,
+      workDone,
+      photo,
+      latitude,
+      longitude,
+      accuracy,
+      address,
+      city,
+      state,
+      projectId,
+      taskId,
+    } = req.body;
+
+    if (!destinationName?.trim() || !workDone?.trim() || !photo || latitude === undefined || longitude === undefined) {
+      return res.status(400).json({
+        success: false,
+        error: "Destination name, work summary, photo, and GPS coordinates are required",
+      });
+    }
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const todayVisitsCount = await prisma.siteVisit.count({
+      where: { employeeId: user.id, timestamp: { gte: startOfToday } },
+    });
+    const stopNumber = todayVisitsCount + 1;
+
+    const siteVisit = await prisma.siteVisit.create({
+      data: {
+        employeeId: user.id,
+        destinationName: destinationName.trim(),
+        contactPerson: typeof contactPerson === "string" ? contactPerson.trim() : "",
+        contactPhone: typeof contactPhone === "string" ? contactPhone.trim() : "",
+        purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : "CLIENT_MEETING",
+        workDone: workDone.trim(),
+        photo: String(photo),
+        latitude: Number(latitude),
+        longitude: Number(longitude),
+        accuracy: accuracy ? Number(accuracy) : 0,
+        address: typeof address === "string" ? address.trim() : "",
+        city: typeof city === "string" ? city.trim() : "",
+        state: typeof state === "string" ? state.trim() : "",
+        stopNumber,
+        projectId: projectId || null,
+        taskId: taskId || null,
+      },
+      include: {
+        employee: { select: { id: true, name: true, email: true, designation: true, department: true, phone: true } },
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "SITE_VISIT_LOGGED",
+      "SITE_VISIT",
+      siteVisit.id,
+      `${user.name} logged Stop #${stopNumber}: ${siteVisit.destinationName}`
+    );
+
+    const admins = await prisma.adminUser.findMany({ where: { role: "admin", status: "ACTIVE" }, select: { id: true } });
+    for (const admin of admins) {
+      if (admin.id !== user.id) {
+        await notifyUser(
+          admin.id,
+          `Site Visit Logged: ${siteVisit.destinationName}`,
+          `${user.name} recorded Stop #${stopNumber} at ${siteVisit.destinationName}.`,
+          "SITE_VISIT",
+          siteVisit.id
+        );
+      }
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: `Stop #${stopNumber} at "${siteVisit.destinationName}" saved`,
+      siteVisit,
+    });
+  } catch (err) {
+    console.error("Create site visit error:", err);
+    return res.status(500).json({ success: false, error: "Failed to save site visit" });
+  }
+});
+
+// GET /api/work/site-visits
+router.get("/site-visits", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isWorkManager(user);
+    const employeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
+    const purpose = typeof req.query.purpose === "string" ? req.query.purpose.trim().toUpperCase() : "";
+    const date = typeof req.query.date === "string" ? req.query.date.trim() : "";
+    const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+    const where: any = {};
+    if (!manager) {
+      where.employeeId = user.id;
+    } else if (employeeId && employeeId !== "ALL") {
+      where.employeeId = employeeId;
+    }
+
+    if (purpose && purpose !== "ALL") where.purpose = purpose;
+    if (date) {
+      const start = new Date(`${date}T00:00:00.000Z`);
+      const end = new Date(`${date}T23:59:59.999Z`);
+      if (!isNaN(start.getTime())) {
+        where.timestamp = { gte: start, lte: end };
+      }
+    }
+
+    const visits = await prisma.siteVisit.findMany({
+      where,
+      include: {
+        employee: { select: { id: true, name: true, email: true, designation: true, department: true, phone: true } },
+      },
+      orderBy: { timestamp: "desc" },
+      take: 100,
+    });
+
+    const filtered = visits.filter((v) => {
+      if (!search) return true;
+      return (
+        v.destinationName.toLowerCase().includes(search) ||
+        v.workDone.toLowerCase().includes(search) ||
+        (v.employee?.name || "").toLowerCase().includes(search) ||
+        v.city.toLowerCase().includes(search)
+      );
+    });
+
+    return res.json({ success: true, count: filtered.length, siteVisits: filtered });
+  } catch (err) {
+    console.error("Fetch site visits error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load site visits" });
+  }
+});
+
 export default router;
