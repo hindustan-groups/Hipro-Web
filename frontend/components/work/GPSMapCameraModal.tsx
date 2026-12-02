@@ -16,8 +16,17 @@ import {
   User,
   Phone,
   FileText,
-  Upload,
 } from "lucide-react";
+
+interface GeoData {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+}
 
 interface GPSMapCameraModalProps {
   isOpen: boolean;
@@ -51,17 +60,12 @@ export default function GPSMapCameraModal({
 
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraLoading, setCameraLoading] = useState(false);
   const [cameraError, setCameraError] = useState("");
-  const [locationLoading, setLocationLoading] = useState(true);
-  const [geoData, setGeoData] = useState({
-    latitude: 25.351463,
-    longitude: 74.632922,
-    accuracy: 15,
-    address: "Bhilwara, Rajasthan, India",
-    city: "Bhilwara",
-    state: "Rajasthan",
-    country: "India",
-  });
+
+  const [gpsStatus, setGpsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [gpsError, setGpsError] = useState("");
+  const [geoData, setGeoData] = useState<GeoData | null>(null);
 
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -72,35 +76,87 @@ export default function GPSMapCameraModal({
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     setCameraActive(false);
   }, []);
 
   const startCamera = useCallback(
     async (facing: "user" | "environment" = facingMode) => {
       setCameraError("");
+      setCameraLoading(true);
       stopCamera();
+
+      if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+        setCameraLoading(false);
+        setCameraError("Live camera API is only available over HTTPS or localhost.");
+        return;
+      }
+
+      let mediaStream: MediaStream | null = null;
       try {
-        const mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facing },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
           audio: false,
         });
-        streamRef.current = mediaStream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream;
-          await videoRef.current.play().catch(() => {});
+      } catch (primaryErr: any) {
+        // Fallback to basic video: true if facingMode/resolution constraints are not supported by webcam
+        if (primaryErr?.name === "OverconstrainedError" || primaryErr?.name === "ConstraintNotSatisfiedError") {
+          try {
+            mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } catch (fallbackErr: any) {
+            setCameraLoading(false);
+            setCameraError(
+              `Camera error (${fallbackErr?.name || "AccessFailed"}): ${fallbackErr?.message || "Please allow camera permission in browser."}`
+            );
+            return;
+          }
+        } else {
+          setCameraLoading(false);
+          const errName = primaryErr?.name || "CameraError";
+          if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+            setCameraError("Camera permission blocked. Click the lock/site-settings icon in your browser address bar, allow Camera, and click Retry Camera.");
+          } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+            setCameraError("No camera device detected on this system.");
+          } else if (errName === "NotReadableError" || errName === "TrackStartError") {
+            setCameraError("Camera is currently in use by another application (Zoom/Meet/Camera app). Close it and click Retry Camera.");
+          } else {
+            setCameraError(`Unable to start live camera (${errName}): ${primaryErr?.message || "Check browser permissions."}`);
+          }
+          return;
         }
-        setCameraActive(true);
-      } catch {
-        setCameraError("Unable to access camera. Allow camera permission in browser settings.");
       }
+
+      streamRef.current = mediaStream;
+      if (videoRef.current && mediaStream) {
+        const video = videoRef.current;
+        video.srcObject = mediaStream;
+        video.setAttribute("playsinline", "true");
+        video.muted = true;
+        try {
+          await video.play();
+        } catch {
+          // Will play on loadedmetadata
+        }
+      }
+      setCameraActive(true);
+      setCameraLoading(false);
     },
     [facingMode, stopCamera]
   );
 
   const fetchLocation = useCallback(() => {
-    setLocationLoading(true);
-    if (!navigator.geolocation) {
-      setLocationLoading(false);
+    setGpsStatus("loading");
+    setGpsError("");
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsStatus("error");
+      setGpsError("Geolocation is not supported by this browser.");
       return;
     }
 
@@ -121,21 +177,28 @@ export default function GPSMapCameraModal({
           if (resp.ok) {
             const data = await resp.json();
             if (data?.display_name) address = data.display_name;
-            city = data?.address?.city || data?.address?.town || data?.address?.village || "";
+            city = data?.address?.city || data?.address?.town || data?.address?.village || data?.address?.county || "";
             state = data?.address?.state || "";
             country = data?.address?.country || "India";
           }
         } catch {
-          // fallback to coordinates
+          // Reverse geocode failed; coordinates are still valid
         }
 
         setGeoData({ latitude: lat, longitude: lng, accuracy: acc, address, city, state, country });
-        setLocationLoading(false);
+        setGpsStatus("ready");
       },
-      () => {
-        setLocationLoading(false);
+      (err) => {
+        setGpsStatus("error");
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsError("Location permission denied. Allow Location access in browser site settings and click Retry GPS.");
+        } else if (err.code === err.TIMEOUT) {
+          setGpsError("GPS signal timed out. Click Retry GPS to fetch live coordinates.");
+        } else {
+          setGpsError("Unable to fetch live GPS coordinates. Ensure location services are ON and click Retry GPS.");
+        }
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   }, []);
 
@@ -162,26 +225,30 @@ export default function GPSMapCameraModal({
     startCamera(next);
   };
 
-  const stampGpsWatermark = (source: CanvasImageSource, w: number, h: number): string | null => {
+  const handleCapture = () => {
+    const video = videoRef.current;
     const canvas = canvasRef.current;
-    if (!canvas) return null;
+    if (!video || !canvas || !geoData) return;
+
+    const w = video.videoWidth || 1280;
+    const h = video.videoHeight || 720;
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
+    if (!ctx) return;
 
-    ctx.drawImage(source, 0, 0, w, h);
+    ctx.drawImage(video, 0, 0, w, h);
 
-    // Draw GPS Watermark Overlay
+    // Draw Live GPS Watermark Overlay
     const barHeight = Math.max(96, Math.round(h * 0.16));
-    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
     ctx.fillRect(0, h - barHeight, w, barHeight);
 
     ctx.fillStyle = "#38bdf8";
     ctx.font = `bold ${Math.max(16, Math.round(w * 0.018))}px monospace`;
     const tag = isDestinationMode
       ? `SITE VISIT STOP #${nextStopNumber} · ${destinationName || "FIELD SITE"}`
-      : `FIELD ${checkType} · HINDUSTAN PROJECTS`;
+      : `LIVE FIELD ${checkType} · HINDUSTAN PROJECTS`;
     ctx.fillText(tag, 20, h - barHeight + 28);
 
     ctx.fillStyle = "#ffffff";
@@ -197,46 +264,17 @@ export default function GPSMapCameraModal({
       h - barHeight + 78
     );
 
-    return canvas.toDataURL("image/jpeg", 0.78);
-  };
-
-  const handleCapture = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    const w = video.videoWidth || 1280;
-    const h = video.videoHeight || 720;
-    const dataUrl = stampGpsWatermark(video, w, h);
-    if (dataUrl) {
-      setCapturedPhoto(dataUrl);
-      stopCamera();
-    }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxW = 1280;
-        const scale = img.width > maxW ? maxW / img.width : 1;
-        const w = Math.round(img.width * scale);
-        const h = Math.round(img.height * scale);
-        const dataUrl = stampGpsWatermark(img, w, h);
-        if (dataUrl) {
-          setCapturedPhoto(dataUrl);
-          setCameraError("");
-          stopCamera();
-        }
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+    setCapturedPhoto(dataUrl);
+    stopCamera();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!geoData || gpsStatus !== "ready") {
+      setSubmitError("Live GPS coordinates are required. Please allow Location access and click Retry GPS.");
+      return;
+    }
     if (!capturedPhoto) {
       setSubmitError("Please capture a live GPS verification photo first.");
       return;
@@ -309,9 +347,9 @@ export default function GPSMapCameraModal({
             </div>
             <div>
               <h2 className="text-base font-black text-slate-900">
-                {isDestinationMode ? `Log Site Visit (Stop #${nextStopNumber})` : "GPS Map Camera Check-In / Out"}
+                {isDestinationMode ? `Live Site Visit (Stop #${nextStopNumber})` : "Live GPS Camera Check-In / Out"}
               </h2>
-              <p className="text-[11px] text-slate-500">Live camera + GPS watermark verification</p>
+              <p className="text-[11px] text-slate-500">Live camera + real-time GPS watermark verification</p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
@@ -319,15 +357,35 @@ export default function GPSMapCameraModal({
           </button>
         </div>
 
-        {/* GPS Status Banner */}
-        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-3 text-xs">
+        {/* Live GPS Status Banner */}
+        <div
+          className={`rounded-2xl border p-3 flex items-center justify-between gap-3 text-xs ${
+            gpsStatus === "error"
+              ? "bg-red-50 border-red-200"
+              : gpsStatus === "ready"
+              ? "bg-emerald-50/70 border-emerald-200"
+              : "bg-slate-50 border-slate-200"
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0">
-            <MapPin className="w-4 h-4 text-blue-600 shrink-0" />
+            <MapPin
+              className={`w-4 h-4 shrink-0 ${
+                gpsStatus === "error" ? "text-red-600" : gpsStatus === "ready" ? "text-emerald-600" : "text-blue-600"
+              }`}
+            />
             <div className="min-w-0">
-              <p className="font-bold text-slate-800 truncate">{geoData.address}</p>
-              <p className="text-[10px] font-mono text-slate-500">
-                {geoData.latitude.toFixed(5)}°, {geoData.longitude.toFixed(5)}° (±{geoData.accuracy}m)
-              </p>
+              {gpsStatus === "loading" ? (
+                <p className="font-bold text-slate-700">Fetching live GPS coordinates...</p>
+              ) : gpsStatus === "error" ? (
+                <p className="font-bold text-red-700">{gpsError}</p>
+              ) : geoData ? (
+                <>
+                  <p className="font-bold text-slate-800 truncate">{geoData.address}</p>
+                  <p className="text-[10px] font-mono text-emerald-700">
+                    LIVE GPS: {geoData.latitude.toFixed(5)}°, {geoData.longitude.toFixed(5)}° (±{geoData.accuracy}m)
+                  </p>
+                </>
+              ) : null}
             </div>
           </div>
           <button
@@ -335,38 +393,38 @@ export default function GPSMapCameraModal({
             onClick={fetchLocation}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700 shrink-0 cursor-pointer"
           >
-            <RefreshCw className={`w-3 h-3 ${locationLoading ? "animate-spin" : ""}`} />
-            <span>GPS</span>
+            <RefreshCw className={`w-3 h-3 ${gpsStatus === "loading" ? "animate-spin" : ""}`} />
+            <span>Retry GPS</span>
           </button>
         </div>
 
-        {/* Camera / Captured Preview */}
+        {/* Live Camera / Captured Preview */}
         <div className="rounded-2xl overflow-hidden bg-slate-950 relative aspect-video flex items-center justify-center">
           {capturedPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={capturedPhoto} alt="Captured GPS Proof" className="w-full h-full object-cover" />
           ) : cameraError ? (
-            <div className="p-6 text-center text-xs text-red-300 space-y-3">
+            <div className="p-6 text-center text-xs text-red-300 space-y-3 max-w-md">
               <AlertCircle className="w-7 h-7 mx-auto text-red-400" />
               <p>{cameraError}</p>
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => startCamera(facingMode)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Retry Camera</span>
-                </button>
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload / Take Photo</span>
-                  <input type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
-                </label>
-              </div>
+              <button
+                type="button"
+                onClick={() => startCamera(facingMode)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry Camera</span>
+              </button>
             </div>
           ) : (
-            <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
+            <>
+              <video ref={videoRef} playsInline muted autoPlay className="w-full h-full object-cover" />
+              {cameraLoading && (
+                <div className="absolute inset-0 bg-slate-950/70 flex items-center justify-center text-xs text-slate-200 font-bold">
+                  Starting live camera...
+                </div>
+              )}
+            </>
           )}
           <canvas ref={canvasRef} className="hidden" />
         </div>
@@ -382,7 +440,7 @@ export default function GPSMapCameraModal({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Retake Photo</span>
+              <span>Retake Live Photo</span>
             </button>
           ) : (
             <>
@@ -396,18 +454,14 @@ export default function GPSMapCameraModal({
               </button>
               <button
                 type="button"
-                disabled={!cameraActive}
+                disabled={!cameraActive || gpsStatus !== "ready"}
                 onClick={handleCapture}
+                title={gpsStatus !== "ready" ? "Waiting for live GPS lock" : "Capture live GPS photo"}
                 className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
               >
                 <Camera className="w-3.5 h-3.5" />
-                <span>Capture GPS Photo</span>
+                <span>{gpsStatus !== "ready" ? "Waiting for GPS..." : "Capture Live GPS Photo"}</span>
               </button>
-              <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload Photo</span>
-                <input type="file" accept="image/*" capture="environment" onChange={handleFileUpload} className="hidden" />
-              </label>
             </>
           )}
         </div>
@@ -549,7 +603,7 @@ export default function GPSMapCameraModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || !capturedPhoto}
+              disabled={submitting || !capturedPhoto || gpsStatus !== "ready"}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
