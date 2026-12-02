@@ -10,15 +10,17 @@ import {
   Building2,
   Search,
   ArrowLeft,
-  ExternalLink,
   Loader2,
   Calendar,
   X,
+  Map,
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
+import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
 
 export default function WorkFieldOpsPage() {
-  const [tab, setTab] = useState<"checkins" | "visits">("checkins");
+  const [tab, setTab] = useState<"map" | "checkins" | "visits">("checkins");
+  const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const [checkIns, setCheckIns] = useState<any[]>([]);
   const [siteVisits, setSiteVisits] = useState<any[]>([]);
   const [staff, setStaff] = useState<Array<{ id: string; name: string }>>([]);
@@ -86,6 +88,42 @@ export default function WorkFieldOpsPage() {
     setModalMode("DESTINATION");
     setModalOpen(true);
   };
+
+  const openOnInBuiltMap = (id: string) => {
+    setSelectedStopId(id);
+    setTab("map");
+  };
+
+  const combinedRouteStops: RouteStopItem[] = [
+    ...checkIns.map((ci) => ({
+      id: ci.id,
+      kind: (ci.type === "CHECK_OUT" ? "CHECK_OUT" : "CHECK_IN") as "CHECK_IN" | "CHECK_OUT",
+      label: ci.type,
+      employeeName: ci.employee?.name || "Staff",
+      latitude: ci.latitude,
+      longitude: ci.longitude,
+      accuracy: ci.accuracy || 0,
+      address: ci.address || "",
+      purpose: ci.purpose || "",
+      photo: ci.photo,
+      timestamp: ci.timestamp,
+      notes: ci.notes || "",
+    })),
+    ...siteVisits.map((sv) => ({
+      id: sv.id,
+      kind: "SITE_VISIT" as const,
+      label: `STOP #${sv.stopNumber} · ${sv.destinationName}`,
+      employeeName: sv.employee?.name || "Staff",
+      latitude: sv.latitude,
+      longitude: sv.longitude,
+      accuracy: sv.accuracy || 0,
+      address: sv.address || sv.destinationName,
+      purpose: sv.purpose || "",
+      photo: sv.photo,
+      timestamp: sv.timestamp,
+      notes: sv.workDone || "",
+    })),
+  ];
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
@@ -157,6 +195,16 @@ export default function WorkFieldOpsPage() {
           >
             Site Visits ({siteVisits.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setTab("map")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold cursor-pointer ${
+              tab === "map" ? "bg-blue-600 text-white" : "bg-blue-50 text-blue-800 border border-blue-200"
+            }`}
+          >
+            <Map className="w-3.5 h-3.5" />
+            <span>In-Built Route Map ({combinedRouteStops.length})</span>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -204,9 +252,16 @@ export default function WorkFieldOpsPage() {
         </div>
       </div>
 
-      {/* Records Grid */}
+      {/* Records Grid / In-Built Map */}
       {loading ? (
         <div className="py-14 text-center"><Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto" /></div>
+      ) : tab === "map" ? (
+        <FieldRouteMap
+          stops={combinedRouteStops}
+          selectedStopId={selectedStopId}
+          onSelectStop={(id) => setSelectedStopId(id)}
+          onZoomPhoto={(photo) => setZoomedPhoto(photo)}
+        />
       ) : tab === "checkins" ? (
         checkIns.length === 0 ? (
           <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center text-xs text-slate-500">
@@ -235,16 +290,17 @@ export default function WorkFieldOpsPage() {
                     {ci.notes && <p className="text-[11px] text-slate-500 italic">&ldquo;{ci.notes}&rdquo;</p>}
                   </div>
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                    <span className="font-mono text-slate-500">{ci.purpose}</span>
-                    <a
-                      href={`https://www.google.com/maps?q=${ci.latitude},${ci.longitude}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline"
+                    <span className="font-mono text-slate-500">
+                      {ci.purpose} · ±{Math.round(ci.accuracy || 0)}m
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openOnInBuiltMap(ci.id)}
+                      className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline cursor-pointer"
                     >
-                      <span>View Map</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
+                      <Map className="w-3 h-3" />
+                      <span>View on Map</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -280,16 +336,17 @@ export default function WorkFieldOpsPage() {
                   <p className="text-[11px] text-slate-600 line-clamp-2">{sv.workDone}</p>
                 </div>
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                  <span className="font-mono text-slate-500">{sv.purpose}</span>
-                  <a
-                    href={`https://www.google.com/maps?q=${sv.latitude},${sv.longitude}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline"
+                  <span className="font-mono text-slate-500">
+                    {sv.purpose} · ±{Math.round(sv.accuracy || 0)}m
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openOnInBuiltMap(sv.id)}
+                    className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline cursor-pointer"
                   >
-                    <span>View Map</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                    <Map className="w-3 h-3" />
+                    <span>View on Map</span>
+                  </button>
                 </div>
               </div>
             </div>
