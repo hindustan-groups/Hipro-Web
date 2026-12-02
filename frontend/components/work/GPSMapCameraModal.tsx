@@ -22,6 +22,7 @@ interface GeoData {
   latitude: number;
   longitude: number;
   accuracy: number;
+  placeName: string;
   address: string;
   city: string;
   state: string;
@@ -70,6 +71,28 @@ export default function GPSMapCameraModal({
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [liveTimeIst, setLiveTimeIst] = useState<string>("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const updateClock = () => {
+      setLiveTimeIst(
+        new Date().toLocaleString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true,
+        }) + " IST"
+      );
+    };
+    updateClock();
+    const timer = setInterval(updateClock, 1000);
+    return () => clearInterval(timer);
+  }, [isOpen]);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -160,35 +183,87 @@ export default function GPSMapCameraModal({
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        const acc = Math.round(pos.coords.accuracy || 10);
-        let address = `${lat.toFixed(5)}°, ${lng.toFixed(5)}°`;
-        let city = "";
-        let state = "";
-        let country = "India";
+    let bestPos: GeolocationPosition | null = null;
+    let watchId: number | null = null;
+    let settled = false;
 
-        try {
-          const resp = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`
-          );
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data?.display_name) address = data.display_name;
-            city = data?.address?.city || data?.address?.town || data?.address?.village || data?.address?.county || "";
-            state = data?.address?.state || "";
-            country = data?.address?.country || "India";
+    const finalizePosition = async (pos: GeolocationPosition) => {
+      if (settled) return;
+      settled = true;
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+      }
+
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const acc = Math.round(pos.coords.accuracy || 10);
+      let placeName = "";
+      let address = `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`;
+      let city = "";
+      let state = "";
+      let country = "India";
+
+      try {
+        const resp = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&namedetails=1`
+        );
+        if (resp.ok) {
+          const data = await resp.json();
+          const addr = data?.address || {};
+          placeName =
+            data?.name ||
+            addr.shop ||
+            addr.amenity ||
+            addr.office ||
+            addr.building ||
+            addr.commercial ||
+            addr.industrial ||
+            addr.hospital ||
+            addr.school ||
+            addr.mall ||
+            "";
+          if (data?.display_name) {
+            address = placeName && !data.display_name.startsWith(placeName)
+              ? `${placeName} — ${data.display_name}`
+              : data.display_name;
           }
-        } catch {
-          // Reverse geocode failed; coordinates are still valid
+          city = addr.city || addr.town || addr.village || addr.county || "";
+          state = addr.state || "";
+          country = addr.country || "India";
         }
+      } catch {
+        // Reverse geocode failed; coordinates are still valid
+      }
 
-        setGeoData({ latitude: lat, longitude: lng, accuracy: acc, address, city, state, country });
-        setGpsStatus("ready");
+      setGeoData({ latitude: lat, longitude: lng, accuracy: acc, placeName, address, city, state, country });
+      setGpsStatus("ready");
+    };
+
+    // Refine GPS for up to 5 seconds using watchPosition to lock onto <= 10m (ideally <= 5m)
+    const fallbackTimer = setTimeout(() => {
+      if (bestPos) {
+        finalizePosition(bestPos);
+      }
+    }, 5000);
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
+          bestPos = pos;
+        }
+        // Immediately lock if ultra-high precision (<= 10m) is achieved
+        if (pos.coords.accuracy <= 10) {
+          clearTimeout(fallbackTimer);
+          finalizePosition(pos);
+        }
       },
       (err) => {
+        clearTimeout(fallbackTimer);
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        if (bestPos) {
+          finalizePosition(bestPos);
+          return;
+        }
         setGpsStatus("error");
         if (err.code === err.PERMISSION_DENIED) {
           setGpsError("Location permission denied. Allow Location access in browser site settings and click Retry GPS.");
@@ -258,8 +333,19 @@ export default function GPSMapCameraModal({
       20,
       h - barHeight + 54
     );
+    const istStamp =
+      new Date().toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+      }) + " IST";
     ctx.fillText(
-      `${geoData.address.slice(0, 78)} | ${new Date().toLocaleString("en-IN")}`,
+      `${geoData.address.slice(0, 56)} | ${istStamp}`,
       20,
       h - barHeight + 78
     );
@@ -349,7 +435,9 @@ export default function GPSMapCameraModal({
               <h2 className="text-base font-black text-slate-900">
                 {isDestinationMode ? `Live Site Visit (Stop #${nextStopNumber})` : "Live GPS Camera Check-In / Out"}
               </h2>
-              <p className="text-[11px] text-slate-500">Live camera + real-time GPS watermark verification</p>
+              <p className="text-[11px] text-slate-500">
+                Live camera + GPS watermark · <span className="font-mono font-bold text-slate-700">{liveTimeIst || "Syncing IST..."}</span>
+              </p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
@@ -380,10 +468,26 @@ export default function GPSMapCameraModal({
                 <p className="font-bold text-red-700">{gpsError}</p>
               ) : geoData ? (
                 <>
-                  <p className="font-bold text-slate-800 truncate">{geoData.address}</p>
-                  <p className="text-[10px] font-mono text-emerald-700">
-                    LIVE GPS: {geoData.latitude.toFixed(5)}°, {geoData.longitude.toFixed(5)}° (±{geoData.accuracy}m)
+                  <p className="font-bold text-slate-800 truncate">
+                    {geoData.placeName ? `📍 ${geoData.placeName} — ` : ""}
+                    {geoData.address}
                   </p>
+                  <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                    <span className="text-[10px] font-mono text-emerald-700">
+                      LIVE GPS: {geoData.latitude.toFixed(6)}°, {geoData.longitude.toFixed(6)}°
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold font-mono ${
+                        geoData.accuracy <= 15
+                          ? "bg-emerald-100 text-emerald-800"
+                          : geoData.accuracy <= 50
+                          ? "bg-blue-100 text-blue-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      ±{geoData.accuracy}m {geoData.accuracy <= 15 ? "(HIGH PRECISION)" : geoData.accuracy <= 50 ? "(GOOD)" : "(COARSE/WIFI)"}
+                    </span>
+                  </div>
                 </>
               ) : null}
             </div>
