@@ -171,6 +171,13 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, error: "Invalid credentials" });
     }
 
+    if (user.status === "INACTIVE") {
+      return res.status(403).json({
+        success: false,
+        error: "Your account has been deactivated by Master Admin. Please contact HQ.",
+      });
+    }
+
     // Verify password against stored hash
     const isValid = verifyPassword(cleanPassword, user.password);
     if (!isValid) {

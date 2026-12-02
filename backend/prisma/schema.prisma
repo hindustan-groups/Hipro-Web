@@ -304,7 +304,12 @@ model AdminUser {
   email                 String    @unique
   password              String
   name                  String
+  phone                 String    @default("")
+  designation           String    @default("Staff Officer")
+  department            String    @default("General")
   role                  String    @default("employee")
+  status                String    @default("ACTIVE")
+  joiningDate           DateTime  @default(now())
   permissions           String?
   twoFactorSecret       String?
   twoFactorTempSecret   String?

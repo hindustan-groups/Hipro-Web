@@ -221,6 +221,12 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
   const hasAccess =
     sectionKey === "dashboard" ||
     sectionKey === "snaptech" ||
+    (sectionKey === "hipro" && (
+      userPermissions.includes("hipro") ||
+      userPermissions.some((p) =>
+        ["hero", "about", "projects", "services", "quotes", "cost-estimator", "contacts", "blogs", "testimonials", "team", "applications", "newsletter", "stats", "image-showcase", "navigation", "settings"].includes(p)
+      )
+    )) ||
     (sectionKey === "hbs" && (
       userPermissions.includes("hbs") ||
       (subKey && userPermissions.includes(subKey))
@@ -234,6 +240,15 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
       userPermissions.includes("projects-hero") ||
       userPermissions.includes("projects") ||
       userPermissions.includes("hero")
+    )) ||
+    (sectionKey === "blogs-hero" && (
+      userPermissions.includes("blogs-hero") ||
+      userPermissions.includes("blogs") ||
+      userPermissions.includes("hero")
+    )) ||
+    (sectionKey === "jobs" && (
+      userPermissions.includes("jobs") ||
+      userPermissions.includes("applications")
     )) ||
     (sectionKey === "cost-estimator" && (
       userPermissions.includes("cost-estimator")
