@@ -49,6 +49,8 @@ export default function GPSMapCameraModal({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const watchIdRef = useRef<number | null>(null);
+  const bestAccuracyRef = useRef<number>(Infinity);
 
   const isDestinationMode = mode === "DESTINATION";
   const [checkType, setCheckType] = useState<"CHECK_IN" | "CHECK_OUT">(initialType);
@@ -173,7 +175,16 @@ export default function GPSMapCameraModal({
     [facingMode, stopCamera]
   );
 
+  const stopGpsWatch = useCallback(() => {
+    if (watchIdRef.current !== null && typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+  }, []);
+
   const fetchLocation = useCallback(() => {
+    stopGpsWatch();
+    bestAccuracyRef.current = Infinity;
     setGpsStatus("loading");
     setGpsError("");
 
@@ -183,20 +194,17 @@ export default function GPSMapCameraModal({
       return;
     }
 
-    let bestPos: GeolocationPosition | null = null;
-    let watchId: number | null = null;
-    let settled = false;
-
-    const finalizePosition = async (pos: GeolocationPosition) => {
-      if (settled) return;
-      settled = true;
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-      }
-
+    const updateWithPosition = async (pos: GeolocationPosition) => {
       const lat = pos.coords.latitude;
       const lng = pos.coords.longitude;
       const acc = Math.round(pos.coords.accuracy || 10);
+
+      // Accept first reading immediately, then only update if accuracy improves or is already <= 15m
+      if (acc > bestAccuracyRef.current && acc > 15 && bestAccuracyRef.current !== Infinity) {
+        return;
+      }
+      bestAccuracyRef.current = acc;
+
       let placeName = "";
       let address = `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`;
       let city = "";
@@ -223,47 +231,35 @@ export default function GPSMapCameraModal({
             addr.mall ||
             "";
           if (data?.display_name) {
-            address = placeName && !data.display_name.startsWith(placeName)
-              ? `${placeName} — ${data.display_name}`
-              : data.display_name;
+            address =
+              placeName && !data.display_name.startsWith(placeName)
+                ? `${placeName} — ${data.display_name}`
+                : data.display_name;
           }
           city = addr.city || addr.town || addr.village || addr.county || "";
           state = addr.state || "";
           country = addr.country || "India";
         }
       } catch {
-        // Reverse geocode failed; coordinates are still valid
+        // Reverse geocode failed; coordinates are still exact
       }
 
       setGeoData({ latitude: lat, longitude: lng, accuracy: acc, placeName, address, city, state, country });
       setGpsStatus("ready");
+
+      // Stop watching once we achieve ultra-high precision (<= 5m)
+      if (acc <= 5) {
+        stopGpsWatch();
+      }
     };
 
-    // Refine GPS for up to 5 seconds using watchPosition to lock onto <= 10m (ideally <= 5m)
-    const fallbackTimer = setTimeout(() => {
-      if (bestPos) {
-        finalizePosition(bestPos);
-      }
-    }, 5000);
-
-    watchId = navigator.geolocation.watchPosition(
+    // Continuous watchPosition keeps refining accuracy from 70m -> 15m -> 5m while user prepares photo
+    watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        if (!bestPos || pos.coords.accuracy < bestPos.coords.accuracy) {
-          bestPos = pos;
-        }
-        // Immediately lock if ultra-high precision (<= 10m) is achieved
-        if (pos.coords.accuracy <= 10) {
-          clearTimeout(fallbackTimer);
-          finalizePosition(pos);
-        }
+        updateWithPosition(pos);
       },
       (err) => {
-        clearTimeout(fallbackTimer);
-        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-        if (bestPos) {
-          finalizePosition(bestPos);
-          return;
-        }
+        if (bestAccuracyRef.current !== Infinity) return; // Already have a fix
         setGpsStatus("error");
         if (err.code === err.PERMISSION_DENIED) {
           setGpsError("Location permission denied. Allow Location access in browser site settings and click Retry GPS.");
@@ -273,9 +269,9 @@ export default function GPSMapCameraModal({
           setGpsError("Unable to fetch live GPS coordinates. Ensure location services are ON and click Retry GPS.");
         }
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
     );
-  }, []);
+  }, [stopGpsWatch]);
 
   useEffect(() => {
     if (isOpen) {
@@ -287,8 +283,12 @@ export default function GPSMapCameraModal({
       startCamera(facingMode);
     } else {
       stopCamera();
+      stopGpsWatch();
     }
-    return () => stopCamera();
+    return () => {
+      stopCamera();
+      stopGpsWatch();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
@@ -485,7 +485,12 @@ export default function GPSMapCameraModal({
                           : "bg-amber-100 text-amber-800"
                       }`}
                     >
-                      ±{geoData.accuracy}m {geoData.accuracy <= 15 ? "(HIGH PRECISION)" : geoData.accuracy <= 50 ? "(GOOD)" : "(COARSE/WIFI)"}
+                      ±{geoData.accuracy}m{" "}
+                      {geoData.accuracy <= 10
+                        ? "(5m–10m EXACT GPS)"
+                        : geoData.accuracy <= 30
+                        ? "(HIGH ACCURACY · Refining...)"
+                        : "(COARSE/WIFI · Refining... Use Mobile GPS for 5m)"}
                     </span>
                   </div>
                 </>
