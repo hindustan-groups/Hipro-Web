@@ -157,6 +157,7 @@ export default function AdminServices() {
   const [services, setServices] = useState<Service[]>([]);
   const [guarantees, setGuarantees] = useState<Guarantee[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [guaranteeSearchQuery, setGuaranteeSearchQuery] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -164,6 +165,8 @@ export default function AdminServices() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [editingGuaranteeId, setEditingGuaranteeId] = useState<string | null>(null);
+  const [viewingGuarantee, setViewingGuarantee] = useState<Guarantee | null>(null);
 
   // Sub-tabs for the rich service editor
   const [editorSubTab, setEditorSubTab] = useState<
@@ -182,7 +185,7 @@ export default function AdminServices() {
     try {
       const [resS, resG] = await Promise.all([
         fetch("/api/services?all=true", { credentials: "include", cache: "no-store" }),
-        fetch("/api/guarantees", { credentials: "include", cache: "no-store" })
+        fetch("/api/guarantees?all=true", { credentials: "include", cache: "no-store" })
       ]);
       const [jsonS, jsonG] = await Promise.all([resS.json(), resG.json()]);
 
@@ -220,6 +223,18 @@ export default function AdminServices() {
         (s.badge && s.badge.toLowerCase().includes(q))
     );
   }, [services, searchQuery]);
+
+  const filteredGuarantees = useMemo(() => {
+    const sorted = [...guarantees].sort((a, b) => (a.order ?? 1) - (b.order ?? 1));
+    if (!guaranteeSearchQuery.trim()) return sorted;
+    const q = guaranteeSearchQuery.toLowerCase();
+    return sorted.filter(
+      (g) =>
+        g.title.toLowerCase().includes(q) ||
+        (g.badge && g.badge.toLowerCase().includes(q)) ||
+        (g.description && g.description.toLowerCase().includes(q))
+    );
+  }, [guarantees, guaranteeSearchQuery]);
 
   // Handlers
   const handleServiceSubmit = async (e: React.FormEvent) => {
@@ -335,57 +350,113 @@ export default function AdminServices() {
     window.scrollTo({ top: 120, behavior: "smooth" });
   };
 
+  const startEditGuarantee = (g: Guarantee) => {
+    setEditingGuaranteeId(g.id || null);
+    setGuaranteeForm({
+      badge: g.badge || "",
+      title: g.title || "",
+      description: g.description || "",
+      bg: g.bg || "bg-construction-navy",
+      accent: g.accent || "text-blue-200",
+      image: g.image || "",
+      hasShield: !!g.hasShield,
+      order: g.order ?? 1,
+      active: g.active !== false
+    });
+    setShowForm(true);
+    setError("");
+    setSuccessMsg("");
+    window.scrollTo({ top: 120, behavior: "smooth" });
+  };
+
   const handleGuaranteeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError("");
+    setSuccessMsg("");
     try {
+      const payload = editingGuaranteeId
+        ? { id: editingGuaranteeId, ...guaranteeForm }
+        : guaranteeForm;
+
       const res = await fetch("/api/guarantees", {
-        method: "POST",
+        method: editingGuaranteeId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(guaranteeForm)
+        body: JSON.stringify(payload)
       });
       const json = await res.json();
       if (json.success) {
         setShowForm(false);
+        setSuccessMsg(
+          editingGuaranteeId
+            ? "Company guarantee updated successfully!"
+            : "Company guarantee added successfully!"
+        );
+        setEditingGuaranteeId(null);
         setGuaranteeForm(EMPTY_GUARANTEE);
+        invalidateAdminCache("admin:guarantees");
         fetchData();
       } else {
         setError(json.error || "Failed to save guarantee");
       }
     } catch {
-      setError("Network error");
+      setError("Network error while saving guarantee");
     }
     setSaving(false);
   };
 
   const deleteItem = async (type: "services" | "guarantees", id: string) => {
     if (!confirm("Are you sure you want to permanently delete this item?")) return;
+    setError("");
+    setSuccessMsg("");
     try {
-      await fetch(`/api/${type}`, {
+      const res = await fetch(`/api/${type}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({ id })
       });
-      fetchData();
+      const json = await res.json();
+      if (json.success) {
+        invalidateAdminCache(`admin:${type}`);
+        setSuccessMsg(type === "guarantees" ? "Company guarantee deleted." : "Service deleted.");
+        fetchData();
+      } else {
+        setError(json.error || "Failed to delete item");
+      }
     } catch {
-      /* silent */
+      setError("Network error while deleting item");
     }
   };
 
   const toggleActive = async (type: "services" | "guarantees", item: any) => {
+    setError("");
+    setSuccessMsg("");
+    const nextActive = item.active === false;
     try {
-      await fetch(`/api/${type}`, {
+      const res = await fetch(`/api/${type}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ id: item.id, active: !item.active })
+        body: JSON.stringify({ id: item.id, active: nextActive })
       });
-      fetchData();
+      const json = await res.json();
+      if (json.success) {
+        invalidateAdminCache(`admin:${type}`);
+        if (type === "guarantees") {
+          setSuccessMsg(
+            nextActive
+              ? `"${item.title}" is now Published on the website.`
+              : `"${item.title}" is now Hidden (Draft) from the website.`
+          );
+        }
+        fetchData();
+      } else {
+        setError(json.error || "Failed to update visibility status");
+      }
     } catch {
-      /* silent */
+      setError("Network error while updating visibility status");
     }
   };
 
@@ -420,10 +491,16 @@ export default function AdminServices() {
           </button>
           <button
             onClick={() => {
-              setEditingServiceId(null);
-              setServiceForm(EMPTY_SERVICE);
-              setEditorSubTab("basics");
-              setShowForm(!showForm || editingServiceId !== null);
+              if (activeTab === "services") {
+                setEditingServiceId(null);
+                setServiceForm(EMPTY_SERVICE);
+                setEditorSubTab("basics");
+                setShowForm(!showForm || editingServiceId !== null);
+              } else {
+                setEditingGuaranteeId(null);
+                setGuaranteeForm({ ...EMPTY_GUARANTEE, order: guarantees.length + 1 });
+                setShowForm(!showForm || editingGuaranteeId !== null);
+              }
             }}
             className="flex items-center gap-2 bg-[#0F2C59] hover:bg-blue-900 text-white px-5 py-2.5 text-xs font-semibold rounded-2xl transition-all shadow-sm cursor-pointer"
           >
@@ -439,6 +516,7 @@ export default function AdminServices() {
           onClick={() => {
             setActiveTab("services");
             setShowForm(false);
+            setEditingGuaranteeId(null);
             setError("");
           }}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -453,6 +531,8 @@ export default function AdminServices() {
           onClick={() => {
             setActiveTab("guarantees");
             setShowForm(false);
+            setEditingServiceId(null);
+            setEditingGuaranteeId(null);
             setError("");
           }}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -1601,86 +1681,205 @@ export default function AdminServices() {
 
       {/* GUARANTEE FORM */}
       {showForm && activeTab === "guarantees" && (
-        <form onSubmit={handleGuaranteeSubmit} className="bg-white border-2 border-construction-navy shadow-sm p-6 space-y-4">
-          <h3 className="text-slate-900 font-bold text-lg">New Company Guarantee</h3>
-          <div className="grid md:grid-cols-2 gap-4">
-            {(["title", "badge", "bg", "accent"] as const).map((field) => (
-              <div key={field}>
-                <label className="text-slate-500 text-xs uppercase tracking-wider block mb-1 font-medium">{field}</label>
-                <input
-                  required
-                  value={guaranteeForm[field as keyof typeof guaranteeForm] as string}
-                  onChange={(e) => setGuaranteeForm((p) => ({ ...p, [field]: e.target.value }))}
-                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy transition-all"
-                />
-              </div>
-            ))}
-            <div>
-              <label className="text-slate-500 text-xs uppercase tracking-wider block mb-1 font-medium">Has Shield Icon</label>
-              <select
-                value={guaranteeForm.hasShield ? "yes" : "no"}
-                onChange={(e) => setGuaranteeForm((p) => ({ ...p, hasShield: e.target.value === "yes" }))}
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy transition-all"
-              >
-                <option value="no">No</option>
-                <option value="yes">Yes</option>
-              </select>
+        <div className="bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-xl rounded-3xl overflow-hidden">
+          <div className="bg-[#0F2C59] px-6 py-4 flex items-center justify-between text-white">
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="w-5 h-5 text-blue-300" />
+              <h3 className="font-bold text-base font-display">
+                {editingGuaranteeId ? "Edit Company Guarantee" : "New Company Guarantee"}
+              </h3>
             </div>
-            <div>
-              <label className="text-slate-500 text-xs uppercase tracking-wider block mb-1 font-medium">Order Index</label>
-              <input
-                type="number"
-                min="1"
-                required
-                value={guaranteeForm.order ?? 1}
-                onChange={(e) =>
-                  setGuaranteeForm((p) => ({
-                    ...p,
-                    order: e.target.value === "" ? 1 : parseInt(e.target.value) || 1
-                  }))
-                }
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy transition-all"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="text-slate-500 text-xs uppercase tracking-wider block mb-1 font-medium">Image</label>
-              <ImageUpload
-                value={guaranteeForm.image}
-                onChange={(url) => setGuaranteeForm((p) => ({ ...p, image: url }))}
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="text-slate-500 text-xs uppercase tracking-wider block mb-1 font-medium">Description</label>
-              <textarea
-                required
-                rows={3}
-                value={guaranteeForm.description}
-                onChange={(e) => setGuaranteeForm((p) => ({ ...p, description: e.target.value }))}
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy resize-none transition-all"
-              />
-            </div>
-          </div>
-          <div className="flex gap-3 pt-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="bg-construction-navy hover:bg-blue-800 text-white px-6 py-2 text-sm font-semibold disabled:opacity-50"
-            >
-              Save Guarantee
-            </button>
             <button
               type="button"
-              onClick={() => setShowForm(false)}
-              className="bg-white border border-slate-200 text-slate-600 px-6 py-2 text-sm font-semibold"
+              onClick={() => {
+                setShowForm(false);
+                setEditingGuaranteeId(null);
+                setGuaranteeForm(EMPTY_GUARANTEE);
+              }}
+              className="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
             >
-              Cancel
+              <X className="w-5 h-5" />
             </button>
           </div>
-        </form>
+          <form onSubmit={handleGuaranteeSubmit} className="p-6 space-y-5">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                  Guarantee Title *
+                </label>
+                <input
+                  required
+                  placeholder="e.g. On-Time Delivery"
+                  value={guaranteeForm.title}
+                  onChange={(e) => setGuaranteeForm((p) => ({ ...p, title: e.target.value }))}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                />
+              </div>
+              <div>
+                <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                  Badge Label *
+                </label>
+                <input
+                  required
+                  placeholder="e.g. Timely Execution"
+                  value={guaranteeForm.badge}
+                  onChange={(e) => setGuaranteeForm((p) => ({ ...p, badge: e.target.value }))}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                />
+              </div>
+              <div>
+                <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                  Card Background Class (bg)
+                </label>
+                <input
+                  placeholder="bg-construction-navy"
+                  value={guaranteeForm.bg}
+                  onChange={(e) => setGuaranteeForm((p) => ({ ...p, bg: e.target.value }))}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                />
+                <div className="flex items-center gap-1.5 mt-1.5">
+                  <span className="text-[10px] text-slate-400">Presets:</span>
+                  {[
+                    { label: "Navy", bg: "bg-construction-navy", accent: "text-blue-200" },
+                    { label: "Red", bg: "bg-construction-red", accent: "text-red-100" },
+                    { label: "Black", bg: "bg-black", accent: "text-slate-300" }
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        setGuaranteeForm((p) => ({ ...p, bg: preset.bg, accent: preset.accent }))
+                      }
+                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-md border transition-colors cursor-pointer ${
+                        guaranteeForm.bg === preset.bg
+                          ? "bg-[#0F2C59] text-white border-[#0F2C59]"
+                          : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                  Accent Text Class (accent)
+                </label>
+                <input
+                  placeholder="text-blue-200"
+                  value={guaranteeForm.accent}
+                  onChange={(e) => setGuaranteeForm((p) => ({ ...p, accent: e.target.value }))}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-3 md:col-span-2">
+                <div>
+                  <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                    Shield Overlay
+                  </label>
+                  <select
+                    value={guaranteeForm.hasShield ? "yes" : "no"}
+                    onChange={(e) =>
+                      setGuaranteeForm((p) => ({ ...p, hasShield: e.target.value === "yes" }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  >
+                    <option value="no">No</option>
+                    <option value="yes">Yes (Assured Quality)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                    Display Order *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={guaranteeForm.order ?? 1}
+                    onChange={(e) =>
+                      setGuaranteeForm((p) => ({
+                        ...p,
+                        order: e.target.value === "" ? 1 : parseInt(e.target.value) || 1
+                      }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                    Visibility Status
+                  </label>
+                  <select
+                    value={guaranteeForm.active !== false ? "active" : "hidden"}
+                    onChange={(e) =>
+                      setGuaranteeForm((p) => ({ ...p, active: e.target.value === "active" }))
+                    }
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  >
+                    <option value="active">Published (Visible)</option>
+                    <option value="hidden">Draft / Hidden</option>
+                  </select>
+                </div>
+              </div>
+              <div className="md:col-span-2">
+                <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                  Guarantee Image
+                </label>
+                <ImageUpload
+                  value={guaranteeForm.image}
+                  onChange={(url) => setGuaranteeForm((p) => ({ ...p, image: url }))}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
+                  Description *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Describe this company guarantee for clients..."
+                  value={guaranteeForm.description}
+                  onChange={(e) => setGuaranteeForm((p) => ({ ...p, description: e.target.value }))}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 resize-none transition-all"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingGuaranteeId(null);
+                  setGuaranteeForm(EMPTY_GUARANTEE);
+                }}
+                className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-5 py-2.5 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="flex items-center gap-2 bg-[#0F2C59] hover:bg-blue-900 text-white px-6 py-2.5 text-xs font-semibold rounded-xl disabled:opacity-50 transition-all shadow-sm cursor-pointer"
+              >
+                {saving ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-3.5 h-3.5" />
+                    {editingGuaranteeId ? "Update Guarantee" : "Save Guarantee"}
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* SEARCH BAR & SUMMARY */}
-      {activeTab === "services" && (
+      {activeTab === "services" ? (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/85 backdrop-blur-md p-4 rounded-3xl border border-slate-200/70 shadow-2xs">
           <div className="relative w-full sm:w-80">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -1694,6 +1893,22 @@ export default function AdminServices() {
           </div>
           <div className="text-xs text-slate-500 font-medium self-end sm:self-center">
             Showing <strong className="text-slate-800">{filteredServices.length}</strong> of {services.length} services
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/85 backdrop-blur-md p-4 rounded-3xl border border-slate-200/70 shadow-2xs">
+          <div className="relative w-full sm:w-80">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={guaranteeSearchQuery}
+              onChange={(e) => setGuaranteeSearchQuery(e.target.value)}
+              placeholder="Filter guarantees by title or badge..."
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200/80 rounded-2xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+            />
+          </div>
+          <div className="text-xs text-slate-500 font-medium self-end sm:self-center">
+            Showing <strong className="text-slate-800">{filteredGuarantees.length}</strong> of {guarantees.length} guarantees
           </div>
         </div>
       )}
@@ -1829,12 +2044,12 @@ export default function AdminServices() {
           ) : (
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase tracking-wider font-bold">
-                  <th className="text-left px-5 py-3.5">Guarantee</th>
-                  <th className="text-left px-5 py-3.5">Badge</th>
-                  <th className="text-left px-5 py-3.5">Order</th>
-                  <th className="text-left px-5 py-3.5">Active</th>
-                  <th className="text-right px-5 py-3.5">Actions</th>
+                <tr className="border-b border-slate-200/80 bg-slate-50/70 text-slate-500 text-[10px] font-mono uppercase tracking-widest">
+                  <th className="text-left px-5 py-3.5 font-semibold">Guarantee</th>
+                  <th className="text-left px-5 py-3.5 font-semibold">Badge</th>
+                  <th className="text-left px-5 py-3.5 font-semibold">Order</th>
+                  <th className="text-left px-5 py-3.5 font-semibold">Status</th>
+                  <th className="text-right px-5 py-3.5 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1842,50 +2057,115 @@ export default function AdminServices() {
                   [...Array(3)].map((_, i) => (
                     <tr key={i} className="animate-pulse">
                       <td colSpan={5} className="px-5 py-4">
-                        <div className="h-10 bg-slate-100" />
+                        <div className="h-10 bg-slate-100 rounded-xl" />
                       </td>
                     </tr>
                   ))
-                ) : guarantees.length === 0 ? (
+                ) : filteredGuarantees.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center text-slate-500 py-16">
-                      No guarantees yet.
+                    <td colSpan={5} className="text-center text-slate-500 py-16 text-xs font-mono">
+                      {guaranteeSearchQuery ? "No guarantees match your search filter." : "No guarantees yet."}
                     </td>
                   </tr>
                 ) : (
-                  guarantees.map((g) => (
+                  filteredGuarantees.map((g) => (
                     <tr
                       key={g.id}
                       className={`transition-colors ${
-                        g.active === false ? "opacity-50 bg-slate-50/50" : "hover:bg-slate-50"
+                        g.active === false ? "opacity-60 bg-slate-50/50" : "hover:bg-blue-50/30"
                       }`}
                     >
                       <td className="px-5 py-4">
-                        <p className="text-slate-900 font-semibold">{g.title}</p>
+                        <div className="flex items-center gap-3">
+                          {g.image ? (
+                            <img
+                              src={g.image}
+                              alt={g.title}
+                              className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0 bg-slate-100"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 shrink-0 bg-blue-50 text-blue-600 border border-blue-100/80 flex items-center justify-center rounded-2xl shadow-2xs">
+                              <ShieldCheck className="w-5 h-5" />
+                            </div>
+                          )}
+                          <div className="min-w-0 max-w-md">
+                            <div className="flex items-center gap-2">
+                              <p className="text-slate-900 font-bold leading-snug font-display truncate">
+                                {g.title}
+                              </p>
+                              {g.hasShield && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-[10px] font-semibold shrink-0">
+                                  <ShieldCheck className="w-3 h-3" /> Shield
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                              {g.description}
+                            </p>
+                          </div>
+                        </div>
                       </td>
-                      <td className="px-5 py-4">
-                        <span className="text-xs bg-slate-100 px-2 py-1">{g.badge}</span>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <span className="text-xs px-3 py-1 bg-slate-100 text-slate-800 font-medium rounded-full border border-slate-200/60">
+                          {g.badge}
+                        </span>
                       </td>
-                      <td className="px-5 py-4 text-slate-600 whitespace-nowrap">#{g.order}</td>
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4 text-slate-700 font-bold whitespace-nowrap font-mono">
+                        #{g.order ?? 1}
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => toggleActive("guarantees", g)}
-                          className={`w-8 h-8 flex items-center justify-center ${
-                            g.active !== false ? "bg-green-100 text-green-700" : "bg-slate-50 text-slate-400"
+                          title={
+                            g.active !== false
+                              ? "Click to hide from website (Draft)"
+                              : "Click to publish on website"
+                          }
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full transition-all cursor-pointer ${
+                            g.active !== false
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs hover:bg-emerald-100"
+                              : "bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200"
                           }`}
                         >
-                          {g.active !== false ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                          {g.active !== false ? (
+                            <>
+                              <Eye className="w-3 h-3" /> Published
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3 h-3" /> Draft / Hidden
+                            </>
+                          )}
                         </button>
                       </td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => deleteItem("guarantees", g.id as string)}
-                          className="w-8 h-8 text-slate-400 hover:text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                      <td className="px-5 py-4 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setViewingGuarantee(g)}
+                            className="w-8 h-8 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl flex items-center justify-center transition-all shadow-2xs cursor-pointer"
+                            title="View Guarantee Details"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => startEditGuarantee(g)}
+                            className="px-3.5 h-8 bg-[#0F2C59] hover:bg-blue-900 text-white flex items-center gap-1.5 text-xs font-semibold rounded-xl transition-all shadow-2xs cursor-pointer"
+                            title="Edit Guarantee"
+                          >
+                            <Edit className="w-3.5 h-3.5 text-blue-300" /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteItem("guarantees", g.id as string)}
+                            className="w-8 h-8 text-slate-400 hover:text-red-600 border border-slate-200 hover:border-red-200 hover:bg-red-50 rounded-xl flex items-center justify-center transition-all cursor-pointer"
+                            title="Delete Guarantee"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -1899,6 +2179,98 @@ export default function AdminServices() {
           <span className="text-slate-400 font-mono text-[11px]">Hindustan Projects CMS</span>
         </div>
       </div>
+
+      {/* GUARANTEE PREVIEW MODAL */}
+      {viewingGuarantee && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setViewingGuarantee(null)}
+        >
+          <div
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#0F2C59] px-6 py-4 flex items-center justify-between text-white">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-5 h-5 text-blue-300" />
+                <span className="font-bold text-sm font-display">Guarantee Preview</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingGuarantee(null)}
+                className="text-slate-300 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {viewingGuarantee.image && (
+                <div className="relative h-48 w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+                  <img
+                    src={viewingGuarantee.image}
+                    alt={viewingGuarantee.title}
+                    className="w-full h-full object-cover"
+                  />
+                  {viewingGuarantee.hasShield && (
+                    <div className="absolute inset-0 bg-slate-900/35 flex items-center justify-center">
+                      <div className="px-3 py-1.5 rounded-full bg-[#0F2C59]/90 border border-red-400 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg">
+                        <ShieldCheck className="w-4 h-4 text-red-300" /> Assured Quality Shield
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="inline-block bg-slate-900 text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">
+                  {viewingGuarantee.badge}
+                </span>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-mono font-bold text-slate-600">
+                    Order #{viewingGuarantee.order ?? 1}
+                  </span>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full font-bold ${
+                      viewingGuarantee.active !== false
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-slate-100 text-slate-500 border border-slate-200"
+                    }`}
+                  >
+                    {viewingGuarantee.active !== false ? "Published" : "Draft / Hidden"}
+                  </span>
+                </div>
+              </div>
+              <div>
+                <h4 className="text-xl font-bold text-slate-900 font-display">
+                  {viewingGuarantee.title}
+                </h4>
+                <p className="text-slate-600 text-sm leading-relaxed mt-2">
+                  {viewingGuarantee.description}
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setViewingGuarantee(null)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewingGuarantee;
+                    setViewingGuarantee(null);
+                    startEditGuarantee(target);
+                  }}
+                  className="px-4 py-2 text-xs font-semibold text-white bg-[#0F2C59] hover:bg-blue-900 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Edit className="w-3.5 h-3.5 text-blue-300" /> Edit Guarantee
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
