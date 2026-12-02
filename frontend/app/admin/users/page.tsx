@@ -190,6 +190,8 @@ export default function UsersPage() {
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [invitingId, setInvitingId] = useState<string | null>(null);
+  const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [permSearch, setPermSearch] = useState("");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -456,17 +458,20 @@ export default function UsersPage() {
         method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, sendWelcomeEmail }),
       });
 
       const json = await res.json();
       if (res.ok && json.success !== false) {
         setShowForm(false);
         resetForm();
+        const createMsg = json.emailSent
+          ? "New staff account created & login credentials email sent!"
+          : sendWelcomeEmail && !isEdit
+          ? `Staff account created (email not sent: ${json.emailError || "check AutoMail SMTP"}).`
+          : "New staff account created successfully in database!";
         setToast({
-          message: isEdit
-            ? "Staff profile & RBAC permissions updated successfully!"
-            : "New staff account created successfully in database!",
+          message: isEdit ? "Staff profile & RBAC permissions updated successfully!" : createMsg,
           type: "success",
         });
         fetchUsers();
@@ -477,6 +482,27 @@ export default function UsersPage() {
       setToast({ message: "Network error occurred while saving user", type: "error" });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSendInvite = async (user: StaffUser) => {
+    setInvitingId(user.id);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/admin-users/${user.id}/send-invite`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast({ message: `Login gateway email sent to ${user.email}`, type: "success" });
+      } else {
+        setToast({ message: json.error || "Failed to send login email", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error while sending login email", type: "error" });
+    } finally {
+      setInvitingId(null);
     }
   };
 
@@ -904,7 +930,21 @@ export default function UsersPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100">
+            {!editingUserId ? (
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sendWelcomeEmail}
+                  onChange={(e) => setSendWelcomeEmail(e.target.checked)}
+                  className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                />
+                <span>Send Welcome Login Email (from <span className="font-mono text-blue-700">admin@hindustanprojects.in</span>)</span>
+              </label>
+            ) : (
+              <div />
+            )}
+            <div className="flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={() => {
@@ -923,6 +963,7 @@ export default function UsersPage() {
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               <span>{submitting ? "Saving..." : editingUserId ? "Save Changes" : "Create Staff Account"}</span>
             </button>
+          </div>
           </div>
         </form>
       )}
@@ -1179,6 +1220,15 @@ export default function UsersPage() {
                         <div className="inline-flex items-center gap-1">
                           {!isRoot && (
                             <>
+                              <button
+                                type="button"
+                                disabled={invitingId === user.id}
+                                onClick={() => handleSendInvite(user)}
+                                title="Send official login link email"
+                                className="p-1.5 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all cursor-pointer disabled:opacity-40"
+                              >
+                                {invitingId === user.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => openEditForm(user)}

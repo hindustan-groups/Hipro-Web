@@ -3,6 +3,12 @@ import { prisma } from "../lib/db";
 import { hashPassword } from "../lib/auth";
 import { adminGuard, getUserPermissions } from "../middleware/authGuard";
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
+import {
+  sendOneEmail,
+  resolveEffectiveMailboxConfig,
+  recordDirectDispatch,
+} from "../services/automail/emailSender";
+import { escapeHtml } from "../services/automail/emailTemplateWrapper";
 
 const router = Router();
 
@@ -10,6 +16,124 @@ const router = Router();
 router.use(adminGuard);
 
 const ROOT_ADMIN_EMAIL = "admin@hindustanprojects.in";
+
+async function sendStaffWelcomeEmail(params: {
+  toEmail: string;
+  name: string;
+  role: string;
+  designation: string;
+  department: string;
+  permissions: string[];
+  plainPassword?: string;
+  isResend?: boolean;
+}): Promise<{ sent: boolean; error?: string }> {
+  try {
+    const hq = await getHqSettingsAsync();
+    const baseUrl = (hq.portalRouting?.hiproDomain || "https://www.hindustanprojects.in").replace(/\/+$/, "");
+    const gatewayKey = (hq.adminSecretKey || process.env.ADMIN_SECRET_KEY || "hp-admin-gateway-key-2026").trim();
+    const loginUrl = `${baseUrl}/admin-login?key=${encodeURIComponent(gatewayKey)}`;
+
+    const resolved = await resolveEffectiveMailboxConfig({
+      senderEmail: "admin@hindustanprojects.in",
+      senderName: "Hindustan Projects Master HQ",
+      triggerKey: "security_alerts",
+      brand: "hipro",
+    });
+
+    const roleLabel = params.role === "admin" ? "Master Admin (Full Access)" : "Staff / Officer";
+    const permsSummary =
+      params.role === "admin"
+        ? "All Portals & Modules (Unrestricted)"
+        : params.permissions.length > 0
+        ? params.permissions.join(", ")
+        : "WorkSphere Workspace (Projects, Tasks & Field GPS)";
+
+    const subject = params.isResend
+      ? `Portal Login Link — ${hq.holdingName || "Hindustan Projects"}`
+      : `Welcome to ${hq.holdingName || "Hindustan Projects"} — Your Staff Login Credentials`;
+
+    const htmlBody = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; color: #0f172a;">
+        <div style="background: #0f172a; color: #ffffff; padding: 24px 28px; border-radius: 14px 14px 0 0;">
+          <p style="margin: 0; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #93c5fd; font-weight: 700;">
+            ${escapeHtml(hq.holdingName || "Hindustan Projects Group")} · Staff Access
+          </p>
+          <h1 style="margin: 8px 0 0; font-size: 20px; font-weight: 800;">
+            Welcome, ${escapeHtml(params.name)}
+          </h1>
+        </div>
+
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-top: 0; padding: 26px 28px; border-radius: 0 0 14px 14px;">
+          <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #334155;">
+            Your official staff account has been ${params.isResend ? "updated/shared" : "created"} by Master Headquarters. Use the secure portal link and credentials below to sign in:
+          </p>
+
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 13px; margin-bottom: 20px;">
+            <tr>
+              <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0; width: 38%;">Login Email</td>
+              <td style="padding: 10px 14px; font-weight: 700; color: #0f172a; border-bottom: 1px solid #e2e8f0; font-family: monospace;">${escapeHtml(params.toEmail)}</td>
+            </tr>
+            ${
+              params.plainPassword
+                ? `<tr>
+              <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0;">Initial Password</td>
+              <td style="padding: 10px 14px; font-weight: 800; color: #1d4ed8; border-bottom: 1px solid #e2e8f0; font-family: monospace;">${escapeHtml(params.plainPassword)}</td>
+            </tr>`
+                : ""
+            }
+            <tr>
+              <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0;">Role &amp; Dept</td>
+              <td style="padding: 10px 14px; color: #0f172a; border-bottom: 1px solid #e2e8f0;">${escapeHtml(roleLabel)} · ${escapeHtml(params.designation)} (${escapeHtml(params.department)})</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 14px; font-weight: 700; color: #64748b;">Assigned Access</td>
+              <td style="padding: 10px 14px; color: #334155; font-size: 12px;">${escapeHtml(permsSummary)}</td>
+            </tr>
+          </table>
+
+          <div style="text-align: center; margin: 24px 0;">
+            <a href="${escapeHtml(loginUrl)}" style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 26px; border-radius: 10px;">
+              Open Official Login Portal →
+            </a>
+          </div>
+
+          <p style="margin: 0 0 10px; font-size: 11px; color: #64748b; word-break: break-all;">
+            Direct Gateway URL: <a href="${escapeHtml(loginUrl)}" style="color: #2563eb;">${escapeHtml(loginUrl)}</a>
+          </p>
+          <p style="margin: 0; font-size: 11px; color: #94a3b8;">
+            Security Tip: Please keep your gateway link confidential and update your password / enable 2FA after logging in.
+          </p>
+        </div>
+      </div>
+    `;
+
+    await sendOneEmail({
+      to: params.toEmail,
+      subject,
+      htmlBody,
+      senderName: resolved.senderName,
+      senderEmail: resolved.senderEmail,
+      brand: "hipro",
+      customConfig: resolved.customConfig,
+    });
+
+    await recordDirectDispatch({
+      to: params.toEmail,
+      name: params.name,
+      subject,
+      brand: "hipro",
+      senderName: resolved.senderName,
+      senderEmail: resolved.senderEmail,
+      source: "staff-invite",
+      success: true,
+    }).catch(() => {});
+
+    return { sent: true };
+  } catch (err: any) {
+    console.warn("[STAFF WELCOME EMAIL] Failed:", err?.message || err);
+    return { sent: false, error: err?.message || "Email dispatch error" };
+  }
+}
 
 function normalizePermissionsInput(permissions: unknown): string[] {
   if (Array.isArray(permissions)) {
@@ -149,6 +273,7 @@ router.post("/", async (req: Request, res: Response) => {
       status,
       joiningDate,
       permissions,
+      sendWelcomeEmail,
     } = req.body;
 
     const normalizedEmail = (email || "").trim().toLowerCase();
@@ -201,7 +326,25 @@ router.post("/", async (req: Request, res: Response) => {
       },
     });
 
-    return res.json({ success: true, user: newUser });
+    let emailResult: { sent: boolean; error?: string } = { sent: false };
+    if (sendWelcomeEmail !== false) {
+      emailResult = await sendStaffWelcomeEmail({
+        toEmail: normalizedEmail,
+        name: cleanName,
+        role: cleanRole,
+        designation: newUser.designation,
+        department: newUser.department,
+        permissions: cleanPerms,
+        plainPassword: cleanPassword,
+      });
+    }
+
+    return res.json({
+      success: true,
+      user: newUser,
+      emailSent: emailResult.sent,
+      emailError: emailResult.error,
+    });
   } catch (error) {
     console.error("Create user error:", error);
     return res.status(500).json({ error: "Failed to create user" });
@@ -238,6 +381,7 @@ router.put("/:id", async (req: Request, res: Response) => {
       status,
       joiningDate,
       permissions,
+      sendWelcomeEmail,
     } = req.body;
 
     const updateData: Record<string, any> = {};
@@ -417,6 +561,47 @@ router.post("/departments", async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Add department error:", error);
     return res.status(500).json({ error: "Failed to add department" });
+  }
+});
+
+// POST /api/admin-users/:id/send-invite — Resend official login gateway email to staff
+router.post("/:id/send-invite", async (req: Request, res: Response) => {
+  try {
+    const id = typeof req.params.id === "string" ? req.params.id : "";
+    if (!id) {
+      return res.status(400).json({ error: "User ID is required" });
+    }
+
+    const targetUser = await prisma.adminUser.findUnique({ where: { id } });
+    if (!targetUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    const perms = getUserPermissions(targetUser);
+    const emailResult = await sendStaffWelcomeEmail({
+      toEmail: targetUser.email,
+      name: targetUser.name,
+      role: targetUser.role,
+      designation: targetUser.designation,
+      department: targetUser.department,
+      permissions: perms,
+      isResend: true,
+    });
+
+    if (!emailResult.sent) {
+      return res.status(502).json({
+        success: false,
+        error: emailResult.error || "Failed to send login invite email",
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: `Login portal link sent to ${targetUser.email}`,
+    });
+  } catch (error) {
+    console.error("Send invite error:", error);
+    return res.status(500).json({ error: "Failed to send login invite" });
   }
 });
 
