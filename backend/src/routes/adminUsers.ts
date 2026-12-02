@@ -8,6 +8,7 @@ import {
   resolveEffectiveMailboxConfig,
   recordDirectDispatch,
 } from "../services/automail/emailSender";
+import { getAutomailSettingsAsync, resolveSenderForTrigger } from "../services/automail/settingsService";
 import { escapeHtml } from "../services/automail/emailTemplateWrapper";
 
 const router = Router();
@@ -33,8 +34,20 @@ async function sendStaffWelcomeEmail(params: {
     const gatewayKey = (hq.adminSecretKey || process.env.ADMIN_SECRET_KEY || "hp-admin-gateway-key-2026").trim();
     const loginUrl = `${baseUrl}/admin-login?key=${encodeURIComponent(gatewayKey)}`;
 
+    const automailSettings = await getAutomailSettingsAsync().catch(() => null);
+    const activeBoxes = (automailSettings?.mailboxes || []).filter((m: any) => m.status === "active");
+    const hasAdminMailbox = activeBoxes.some(
+      (m: any) =>
+        m.email?.toLowerCase().trim() === "admin@hindustanprojects.in" ||
+        (m.aliases || []).some((a: string) => a.toLowerCase().trim() === "admin@hindustanprojects.in")
+    );
+
+    const routed = resolveSenderForTrigger("security_alerts");
     const resolved = await resolveEffectiveMailboxConfig({
-      senderEmail: "admin@hindustanprojects.in",
+      mailboxId: hasAdminMailbox ? undefined : routed.mailbox?.id,
+      senderEmail: hasAdminMailbox
+        ? "admin@hindustanprojects.in"
+        : (routed as any).senderEmail || routed.mailbox?.email,
       senderName: "Hindustan Projects Master HQ",
       triggerKey: "security_alerts",
       brand: "hipro",
@@ -107,15 +120,31 @@ async function sendStaffWelcomeEmail(params: {
       </div>
     `;
 
-    await sendOneEmail({
-      to: params.toEmail,
-      subject,
-      htmlBody,
-      senderName: resolved.senderName,
-      senderEmail: resolved.senderEmail,
-      brand: "hipro",
-      customConfig: resolved.customConfig,
-    });
+    try {
+      await sendOneEmail({
+        to: params.toEmail,
+        subject,
+        htmlBody,
+        senderName: resolved.senderName,
+        senderEmail: resolved.senderEmail,
+        brand: "hipro",
+        customConfig: resolved.customConfig,
+      });
+    } catch (firstErr: any) {
+      const msg = String(firstErr?.message || "");
+      const isTransient = msg.includes("503") || msg.includes("502") || msg.includes("504") || msg.includes("ETIMEDOUT");
+      if (!isTransient) throw firstErr;
+      await new Promise((r) => setTimeout(r, 1500));
+      await sendOneEmail({
+        to: params.toEmail,
+        subject,
+        htmlBody,
+        senderName: resolved.senderName,
+        senderEmail: resolved.senderEmail,
+        brand: "hipro",
+        customConfig: resolved.customConfig,
+      });
+    }
 
     await recordDirectDispatch({
       to: params.toEmail,
