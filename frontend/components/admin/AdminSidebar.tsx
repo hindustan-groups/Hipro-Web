@@ -405,7 +405,7 @@ export default function AdminSidebar({ user }: { user: any }) {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
-      window.location.href = "/admin-login";
+      window.location.href = isAdmin ? "/admin-login" : "/staff-login";
     }
   };
 

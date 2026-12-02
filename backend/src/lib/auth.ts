@@ -1,6 +1,39 @@
-import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { randomBytes, scryptSync, timingSafeEqual, createHmac } from "crypto";
 import { Request, Response } from "express";
 import { prisma } from "./db";
+
+const INVITE_TOKEN_SECRET =
+  process.env.SESSION_SECRET ||
+  process.env.ADMIN_SECRET_KEY ||
+  "hp-staff-invite-hmac-secret-2026";
+
+export function signStaffInviteToken(userId: string, ttlDays = 7): string {
+  const exp = Date.now() + ttlDays * 24 * 60 * 60 * 1000;
+  const payload = Buffer.from(JSON.stringify({ uid: userId, exp })).toString("base64url");
+  const sig = createHmac("sha256", INVITE_TOKEN_SECRET).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyStaffInviteToken(token: string): { uid: string } | null {
+  try {
+    const parts = (token || "").trim().split(".");
+    if (parts.length !== 2) return null;
+    const [payload, sig] = parts;
+    const expectedSig = createHmac("sha256", INVITE_TOKEN_SECRET).update(payload).digest("base64url");
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) {
+      return null;
+    }
+    const decoded = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!decoded?.uid || typeof decoded.exp !== "number" || Date.now() > decoded.exp) {
+      return null;
+    }
+    return { uid: String(decoded.uid) };
+  } catch {
+    return null;
+  }
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");

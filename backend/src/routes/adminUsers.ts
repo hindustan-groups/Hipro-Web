@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
-import { hashPassword } from "../lib/auth";
+import { hashPassword, signStaffInviteToken } from "../lib/auth";
 import { adminGuard, getUserPermissions } from "../middleware/authGuard";
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 import {
@@ -19,6 +19,7 @@ router.use(adminGuard);
 const ROOT_ADMIN_EMAIL = "admin@hindustanprojects.in";
 
 async function sendStaffWelcomeEmail(params: {
+  userId: string;
   toEmail: string;
   name: string;
   role: string;
@@ -32,7 +33,10 @@ async function sendStaffWelcomeEmail(params: {
     const hq = await getHqSettingsAsync();
     const baseUrl = (hq.portalRouting?.hiproDomain || "https://www.hindustanprojects.in").replace(/\/+$/, "");
     const gatewayKey = (hq.adminSecretKey || process.env.ADMIN_SECRET_KEY || "hp-admin-gateway-key-2026").trim();
-    const loginUrl = `${baseUrl}/admin-login?key=${encodeURIComponent(gatewayKey)}`;
+    const loginUrl =
+      params.role === "admin"
+        ? `${baseUrl}/admin-login?key=${encodeURIComponent(gatewayKey)}`
+        : `${baseUrl}/staff-login?invite=${encodeURIComponent(signStaffInviteToken(params.userId))}`;
 
     const automailSettings = await getAutomailSettingsAsync().catch(() => null);
     const activeBoxes = (automailSettings?.mailboxes || []).filter((m: any) => m.status === "active");
@@ -208,6 +212,7 @@ router.get("/", async (req: Request, res: Response) => {
         role: true,
         status: true,
         joiningDate: true,
+        lastLoginAt: true,
         permissions: true,
         isTwoFactorEnabled: true,
         createdAt: true,
@@ -350,6 +355,7 @@ router.post("/", async (req: Request, res: Response) => {
         role: true,
         status: true,
         joiningDate: true,
+        lastLoginAt: true,
         permissions: true,
         createdAt: true,
       },
@@ -358,6 +364,7 @@ router.post("/", async (req: Request, res: Response) => {
     let emailResult: { sent: boolean; error?: string } = { sent: false };
     if (sendWelcomeEmail !== false) {
       emailResult = await sendStaffWelcomeEmail({
+        userId: newUser.id,
         toEmail: normalizedEmail,
         name: cleanName,
         role: cleanRole,
@@ -496,6 +503,7 @@ router.put("/:id", async (req: Request, res: Response) => {
         role: true,
         status: true,
         joiningDate: true,
+        lastLoginAt: true,
         permissions: true,
         createdAt: true,
       },
@@ -608,6 +616,7 @@ router.post("/:id/send-invite", async (req: Request, res: Response) => {
 
     const perms = getUserPermissions(targetUser);
     const emailResult = await sendStaffWelcomeEmail({
+      userId: targetUser.id,
       toEmail: targetUser.email,
       name: targetUser.name,
       role: targetUser.role,

@@ -310,6 +310,7 @@ model AdminUser {
   role                  String    @default("employee")
   status                String    @default("ACTIVE")
   joiningDate           DateTime  @default(now())
+  lastLoginAt           DateTime?
   permissions           String?
   twoFactorSecret       String?
   twoFactorTempSecret   String?

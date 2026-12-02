@@ -40,6 +40,7 @@ interface StaffUser {
   role: "admin" | "employee" | string;
   status?: "ACTIVE" | "INACTIVE" | string;
   joiningDate?: string;
+  lastLoginAt?: string | null;
   permissions?: string | string[];
   isTwoFactorEnabled?: boolean;
   createdAt?: string;
@@ -1153,7 +1154,7 @@ export default function UsersPage() {
                         </p>
                       </td>
 
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4 space-y-1.5">
                         {isRoot || user.role === "admin" ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
                             <CheckCircle2 className="w-3 h-3" />
@@ -1181,6 +1182,17 @@ export default function UsersPage() {
                             <span>{isActive ? "ACTIVE" : "INACTIVE"}</span>
                           </button>
                         )}
+                        <div>
+                          {user.lastLoginAt ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold font-mono">
+                              ✓ Activated · {new Date(user.lastLoginAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold font-mono">
+                              ⏳ Pending First Login
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-5 py-4">
