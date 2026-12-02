@@ -316,6 +316,14 @@ model AdminUser {
   isTwoFactorEnabled    Boolean   @default(false)
   twoFactorBackupCodes  String?   // JSON array of hashed or plain emergency backup recovery codes
   createdAt             DateTime  @default(now())
+
+  managedWorkProjects   WorkProject[]      @relation("WorkProjectManager")
+  createdWorkProjects   WorkProject[]      @relation("WorkProjectCreator")
+  assignedWorkTasks     WorkTask[]         @relation("WorkTaskAssignee")
+  createdWorkTasks      WorkTask[]         @relation("WorkTaskCreator")
+  workTaskComments      WorkTaskComment[]
+  workActivityLogs      WorkActivityLog[]
+  workNotifications     WorkNotification[]
 }
 
 model AdminSession {
@@ -1110,5 +1118,119 @@ model EmpanelmentContent {
 
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
+}
+
+// ==================================================
+// WORKSPHERE CORE: INTERNAL PROJECTS, TASKS, LOGS & NOTIFICATIONS
+// ==================================================
+
+model WorkProject {
+  id          String     @id @default(cuid())
+  title       String
+  description String     @db.Text
+  portal      String     @default("general") // "general" | "hipro" | "hbs" | "vendor"
+  status      String     @default("PLANNING") // "PLANNING" | "ACTIVE" | "ON_HOLD" | "COMPLETED"
+  startDate   DateTime   @default(now())
+  deadline    DateTime
+  managerId   String
+  createdById String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  manager     AdminUser  @relation("WorkProjectManager", fields: [managerId], references: [id])
+  createdBy   AdminUser  @relation("WorkProjectCreator", fields: [createdById], references: [id])
+  tasks       WorkTask[]
+
+  @@index([status])
+  @@index([managerId])
+  @@index([deadline])
+}
+
+model WorkTask {
+  id           String            @id @default(cuid())
+  title        String
+  description  String            @db.Text
+  projectId    String
+  assignedToId String
+  createdById  String
+  priority     String            @default("MEDIUM") // "LOW" | "MEDIUM" | "HIGH" | "URGENT"
+  status       String            @default("PENDING") // "PENDING" | "IN_PROGRESS" | "COMPLETED"
+  startDate    DateTime          @default(now())
+  deadline     DateTime
+  completedAt  DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  project      WorkProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignedTo   AdminUser         @relation("WorkTaskAssignee", fields: [assignedToId], references: [id])
+  createdBy    AdminUser         @relation("WorkTaskCreator", fields: [createdById], references: [id])
+  subtasks     WorkSubtask[]
+  comments     WorkTaskComment[]
+
+  @@index([projectId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([priority])
+  @@index([deadline])
+}
+
+model WorkSubtask {
+  id            String    @id @default(cuid())
+  taskId        String
+  title         String
+  isCompleted   Boolean   @default(false)
+  completedAt   DateTime?
+  createdById   String?
+  completedById String?
+  deadline      DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  task          WorkTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model WorkTaskComment {
+  id        String    @id @default(cuid())
+  taskId    String
+  userId    String
+  text      String    @db.Text
+  createdAt DateTime  @default(now())
+
+  task      WorkTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      AdminUser @relation(fields: [userId], references: [id])
+
+  @@index([taskId])
+}
+
+model WorkActivityLog {
+  id          String    @id @default(cuid())
+  userId      String
+  action      String
+  entityType  String
+  entityId    String?
+  description String    @db.Text
+  createdAt   DateTime  @default(now())
+
+  user        AdminUser @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model WorkNotification {
+  id                String    @id @default(cuid())
+  userId            String
+  title             String
+  message           String    @db.Text
+  isRead            Boolean   @default(false)
+  relatedEntityType String?
+  relatedEntityId   String?
+  createdAt         DateTime  @default(now())
+
+  user              AdminUser @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
 }
 

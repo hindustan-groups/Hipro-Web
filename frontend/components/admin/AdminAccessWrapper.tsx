@@ -220,6 +220,7 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
 
   const hasAccess =
     sectionKey === "dashboard" ||
+    sectionKey === "work" ||
     sectionKey === "snaptech" ||
     (sectionKey === "hipro" && (
       userPermissions.includes("hipro") ||

@@ -93,6 +93,7 @@ export const MASTER_HQ_NAV_SECTIONS: NavSection[] = [
   {
     title: "GLOBAL OPERATIONS",
     items: [
+      { href: "/admin/work", label: "WorkSphere Projects & Tasks", icon: Briefcase, badge: "Work", sectionKey: "work" },
       { href: "/admin/automail", label: "AutoMail Studio", icon: Send, badge: "Global", sectionKey: "automail" },
       { href: "/admin/security", label: "Security & 2FA Vault", icon: ShieldCheck, badge: "2FA", sectionKey: "security" },
       { href: "/admin/users", label: "Staff & Roles (RBAC)", icon: Users, badge: "RBAC", sectionKey: "users" },
@@ -217,6 +218,20 @@ export const EMPANELMENT_NAV_SECTIONS: NavSection[] = [
   },
 ];
 
+// =========================================================================
+// 5. WORKSPHERE OPERATIONS NAVIGATION (Projects, Tasks & Staff Workspace)
+// =========================================================================
+export const WORK_NAV_SECTIONS: NavSection[] = [
+  {
+    title: "WORKSPHERE WORKSPACE",
+    items: [
+      { href: "/admin/work", label: "Work Overview", icon: LayoutDashboard, badge: "Work", sectionKey: "work" },
+      { href: "/admin/work/projects", label: "Work Projects", icon: FolderOpen, sectionKey: "work" },
+      { href: "/admin/work/tasks", label: "Task Board", icon: Briefcase, badge: "Live", sectionKey: "work" },
+    ],
+  },
+];
+
 export default function AdminSidebar({ user }: { user: any }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -255,7 +270,7 @@ export default function AdminSidebar({ user }: { user: any }) {
     (href: string, sectionKey?: string) => {
       if (isAdmin) return true;
       const key = sectionKey || href.split("/")[2] || "dashboard";
-      if (key === "dashboard") return true;
+      if (key === "dashboard" || key === "work") return true;
       if (key === "leads") return userPermissions.includes("leads");
       if (key === "automail") return userPermissions.includes("automail");
       if (key === "hipro") {
@@ -327,6 +342,7 @@ export default function AdminSidebar({ user }: { user: any }) {
   // Determine Active Mode with Strict Separation
   const isEmpanelment = pathname?.startsWith("/admin/empanelment");
   const isHbs = pathname?.startsWith("/admin/hbs");
+  const isWork = pathname?.startsWith("/admin/work");
   const isHipro =
     !isEmpanelment &&
     !isHbs &&
@@ -364,9 +380,10 @@ export default function AdminSidebar({ user }: { user: any }) {
   const activeSections = useMemo(() => {
     if (isEmpanelment) return EMPANELMENT_NAV_SECTIONS;
     if (isHbs) return HBS_NAV_SECTIONS;
+    if (isWork) return WORK_NAV_SECTIONS;
     if (isHipro) return HIPRO_NAV_SECTIONS;
     return MASTER_HQ_NAV_SECTIONS; // Default for /admin, /admin/automail, /admin/users, /admin/security
-  }, [isEmpanelment, isHbs, isHipro]);
+  }, [isEmpanelment, isHbs, isWork, isHipro]);
 
   // Filter items by search query and permissions
   const filteredSections = useMemo(() => {
@@ -499,6 +516,36 @@ export default function AdminSidebar({ user }: { user: any }) {
               <div className="min-w-0">
                 <p className="text-xs font-black uppercase tracking-tight text-slate-900 font-display truncate">HiPRO Corporate</p>
                 <p className="text-[10px] text-blue-700 font-bold font-mono">Site & CMS Studio</p>
+              </div>
+            </div>
+          </div>
+        ) : isWork ? (
+          // Mode: WorkSphere Projects & Tasks Workspace
+          <div className="p-4 border-b border-slate-200/60 bg-gradient-to-b from-indigo-50/70 to-transparent">
+            <div className="flex items-center justify-between mb-3">
+              <Link
+                href="/admin"
+                scroll={false}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-indigo-200/80 text-[11px] font-bold text-indigo-900 hover:bg-white hover:shadow-2xs transition-all group shadow-2xs"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                <span>← Back to Master HQ</span>
+              </Link>
+              <button
+                onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
+                className="p-1 rounded-lg text-indigo-700 hover:bg-indigo-100/60 transition-colors cursor-pointer"
+                title="Collapse Sidebar (Ctrl + B)"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center font-bold text-xs shadow-sm ring-1 ring-indigo-700/20">
+                <Briefcase className="w-5 h-5 text-white" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-black uppercase tracking-tight text-slate-900 font-display truncate">WorkSphere</p>
+                <p className="text-[10px] text-indigo-700 font-bold font-mono">Projects &amp; Task Hub</p>
               </div>
             </div>
           </div>
