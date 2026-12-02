@@ -1,97 +1,311 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   Plus,
   Trash2,
   Shield,
-  User,
   Loader2,
   ArrowLeft,
   Users as UsersIcon,
-  CheckCircle2,
   Lock,
   Mail,
-  KeyRound,
   ShieldCheck,
   Eye,
   EyeOff,
+  Search,
+  Filter,
+  RotateCcw,
+  Pencil,
+  Phone,
+  Briefcase,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  XCircle,
   Sparkles,
+  KeyRound,
 } from "lucide-react";
 
+interface StaffUser {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  designation?: string;
+  department?: string;
+  role: "admin" | "employee" | string;
+  status?: "ACTIVE" | "INACTIVE" | string;
+  joiningDate?: string;
+  permissions?: string | string[];
+  isTwoFactorEnabled?: boolean;
+  createdAt?: string;
+}
+
+interface UsersSummary {
+  total: number;
+  filtered: number;
+  active: number;
+  inactive: number;
+  admins: number;
+  staff: number;
+  twoFactorEnabled: number;
+  departments: string[];
+}
+
+const DEPARTMENTS = [
+  "General",
+  "Engineering",
+  "Operations",
+  "Procurement",
+  "Marketing & CMS",
+  "Sales & Leads",
+  "Finance & Billing",
+  "IT & Digital",
+  "HR & Admin",
+];
+
+const AVAILABLE_SECTIONS = [
+  { key: "hipro", label: "HiPRO · Control Center", group: "HiPRO Civil" },
+  { key: "hero", label: "HiPRO · Hero Banner CMS", group: "HiPRO Civil" },
+  { key: "about", label: "HiPRO · About Page CMS", group: "HiPRO Civil" },
+  { key: "projects", label: "HiPRO · Projects Portfolio", group: "HiPRO Civil" },
+  { key: "services", label: "HiPRO · Civil Services", group: "HiPRO Civil" },
+  { key: "quotes", label: "HiPRO · Quotes Pipeline", group: "HiPRO Civil" },
+  { key: "cost-estimator", label: "HiPRO · Cost Estimator", group: "HiPRO Civil" },
+  { key: "contacts", label: "HiPRO · Direct Inquiries", group: "HiPRO Civil" },
+  { key: "leads", label: "HiPRO · All Leads", group: "HiPRO Civil" },
+  { key: "blogs", label: "HiPRO · Blogs & Articles", group: "HiPRO Civil" },
+  { key: "testimonials", label: "HiPRO · Client Reviews", group: "HiPRO Civil" },
+  { key: "team", label: "HiPRO · Leadership Team", group: "HiPRO Civil" },
+  { key: "applications", label: "HiPRO · Job Applications", group: "HiPRO Civil" },
+  { key: "newsletter", label: "HiPRO · Newsletter", group: "HiPRO Civil" },
+  { key: "stats", label: "HiPRO · KPI Counters", group: "HiPRO Civil" },
+  { key: "image-showcase", label: "HiPRO · Image Showcase", group: "HiPRO Civil" },
+  { key: "navigation", label: "HiPRO · Navigation Menus", group: "HiPRO Civil" },
+  { key: "settings", label: "HiPRO · Site Settings", group: "HiPRO Civil" },
+  { key: "hbs", label: "HBS · Full Portal & CMS", group: "Hind Building" },
+  { key: "empanelment", label: "Vendor · Empanelment Hub", group: "Vendor Hub" },
+  { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
+  { key: "users", label: "Staff & Roles (RBAC)", group: "Global Operations" },
+  { key: "security", label: "Security & 2FA Vault", group: "Global Operations" },
+  { key: "hq-settings", label: "Master HQ Settings", group: "Global Operations" },
+  { key: "backup", label: "Database Backup Vault", group: "Holding Tools" },
+  { key: "data-tools", label: "Data Import & Export", group: "Holding Tools" },
+  { key: "api-keys", label: "API Keys & Secrets", group: "Holding Tools" },
+];
+
+const ROLE_PRESETS: Array<{ label: string; department: string; designation: string; permissions: string[] }> = [
+  {
+    label: "HiPRO CMS Manager",
+    department: "Marketing & CMS",
+    designation: "CMS Manager",
+    permissions: ["hipro", "hero", "about", "projects", "services", "blogs", "testimonials", "team", "stats", "image-showcase", "navigation"],
+  },
+  {
+    label: "Leads & AutoMail Exec",
+    department: "Sales & Leads",
+    designation: "Lead Coordinator",
+    permissions: ["hipro", "quotes", "cost-estimator", "contacts", "leads", "newsletter", "automail"],
+  },
+  {
+    label: "HBS Operations",
+    department: "Operations",
+    designation: "HBS Coordinator",
+    permissions: ["hbs", "leads", "automail"],
+  },
+  {
+    label: "Vendor Procurement Officer",
+    department: "Procurement",
+    designation: "Procurement Officer",
+    permissions: ["empanelment", "automail"],
+  },
+];
+
+function parsePerms(raw: string | string[] | undefined): string[] {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 export default function UsersPage() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<StaffUser[]>([]);
+  const [summary, setSummary] = useState<UsersSummary>({
+    total: 0,
+    filtered: 0,
+    active: 0,
+    inactive: 0,
+    admins: 0,
+    staff: 0,
+    twoFactorEnabled: 0,
+    departments: [],
+  });
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  // Super Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [departmentFilter, setDepartmentFilter] = useState("ALL");
+  const [permissionFilter, setPermissionFilter] = useState("ALL");
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phone: "",
+    designation: "Staff Officer",
+    department: "General",
+    joiningDate: new Date().toISOString().split("T")[0],
+    status: "ACTIVE",
     password: "",
     role: "employee",
     permissions: [] as string[],
   });
 
-  const availableSections = [
-    { key: "hero", label: "HiPRO · Hero CMS", group: "HiPRO Civil" },
-    { key: "about", label: "HiPRO · About Page CMS", group: "HiPRO Civil" },
-    { key: "projects", label: "HiPRO · Projects Portfolio", group: "HiPRO Civil" },
-    { key: "services", label: "HiPRO · Services Catalog", group: "HiPRO Civil" },
-    { key: "quotes", label: "HiPRO · Turnkey Quotes Hub", group: "HiPRO Civil" },
-    { key: "cost-estimator", label: "HiPRO · Cost Estimator", group: "HiPRO Civil" },
-    { key: "contacts", label: "HiPRO · Contact Inquiries", group: "HiPRO Civil" },
-    { key: "blogs", label: "HiPRO · Blogs & Articles", group: "HiPRO Civil" },
-    { key: "testimonials", label: "HiPRO · Client Reviews", group: "HiPRO Civil" },
-    { key: "team", label: "HiPRO · Leadership Team", group: "HiPRO Civil" },
-    { key: "applications", label: "HiPRO · Job Applications", group: "HiPRO Civil" },
-    { key: "hbs", label: "HBS Portal CMS", group: "Hind Building" },
-    { key: "empanelment", label: "Vendor Empanelment", group: "Vendor Hub" },
-    { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
-    { key: "backup", label: "Database Backup Vault", group: "Holding Tools" },
-    { key: "data-tools", label: "Data Import & Export", group: "Holding Tools" },
-    { key: "api-keys", label: "API Keys & Secrets", group: "Holding Tools" },
-  ];
+  const groupedSections = useMemo(() => {
+    const groups: Record<string, typeof AVAILABLE_SECTIONS> = {};
+    for (const sec of AVAILABLE_SECTIONS) {
+      if (!groups[sec.group]) groups[sec.group] = [];
+      groups[sec.group].push(sec);
+    }
+    return groups;
+  }, []);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await fetch("/api/admin-users", { credentials: "include" });
+      const params = new URLSearchParams({ includeMeta: "true" });
+      if (searchQuery.trim()) params.set("search", searchQuery.trim());
+      if (roleFilter !== "all") params.set("role", roleFilter);
+      if (statusFilter !== "ALL") params.set("status", statusFilter);
+      if (departmentFilter !== "ALL") params.set("department", departmentFilter);
+      if (permissionFilter !== "ALL") params.set("permission", permissionFilter);
+
+      const res = await fetch(`/api/admin-users?${params.toString()}`, { credentials: "include" });
       const data = await res.json();
-      setUsers(Array.isArray(data) ? data : []);
+      if (Array.isArray(data)) {
+        setUsers(data);
+      } else if (data?.users) {
+        setUsers(data.users);
+        if (data.summary) setSummary(data.summary);
+      } else {
+        setUsers([]);
+      }
     } catch (e) {
       console.error(e);
-      setToast({ message: "Failed to load admin users", type: "error" });
+      setToast({ message: "Failed to load staff & roles from database", type: "error" });
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery, roleFilter, statusFilter, departmentFilter, permissionFilter]);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
+    const timer = setTimeout(() => {
+      fetchUsers();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [fetchUsers]);
+
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (searchQuery.trim()) count++;
+    if (roleFilter !== "all") count++;
+    if (statusFilter !== "ALL") count++;
+    if (departmentFilter !== "ALL") count++;
+    if (permissionFilter !== "ALL") count++;
+    return count;
+  }, [searchQuery, roleFilter, statusFilter, departmentFilter, permissionFilter]);
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setRoleFilter("all");
+    setStatusFilter("ALL");
+    setDepartmentFilter("ALL");
+    setPermissionFilter("ALL");
+  };
+
+  const resetForm = () => {
+    setEditingUserId(null);
+    setFormData({
+      name: "",
+      email: "",
+      phone: "",
+      designation: "Staff Officer",
+      department: "General",
+      joiningDate: new Date().toISOString().split("T")[0],
+      status: "ACTIVE",
+      password: "",
+      role: "employee",
+      permissions: [],
+    });
+    setShowPassword(false);
+  };
+
+  const openCreateForm = () => {
+    resetForm();
+    setShowForm(true);
+  };
+
+  const openEditForm = (user: StaffUser) => {
+    setEditingUserId(user.id);
+    setFormData({
+      name: user.name || "",
+      email: user.email || "",
+      phone: user.phone || "",
+      designation: user.designation || "Staff Officer",
+      department: user.department || "General",
+      joiningDate: user.joiningDate ? new Date(user.joiningDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
+      status: user.status || "ACTIVE",
+      password: "",
+      role: user.role || "employee",
+      permissions: parsePerms(user.permissions),
+    });
+    setShowPassword(false);
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const handleTogglePermission = (key: string) => {
-    setFormData((prev) => {
-      if (prev.permissions.includes(key)) {
-        return { ...prev, permissions: prev.permissions.filter((p) => p !== key) };
-      } else {
-        return { ...prev, permissions: [...prev.permissions, key] };
-      }
-    });
+    setFormData((prev) => ({
+      ...prev,
+      permissions: prev.permissions.includes(key)
+        ? prev.permissions.filter((p) => p !== key)
+        : [...prev.permissions, key],
+    }));
   };
 
   const handleSelectAllGroup = (group: string) => {
-    const groupKeys = availableSections.filter((s) => s.group === group).map((s) => s.key);
+    const groupKeys = AVAILABLE_SECTIONS.filter((s) => s.group === group).map((s) => s.key);
     const allSelected = groupKeys.every((k) => formData.permissions.includes(k));
-
     setFormData((prev) => ({
       ...prev,
       permissions: allSelected
         ? prev.permissions.filter((p) => !groupKeys.includes(p))
         : Array.from(new Set([...prev.permissions, ...groupKeys])),
+    }));
+  };
+
+  const applyPreset = (preset: (typeof ROLE_PRESETS)[number]) => {
+    setFormData((prev) => ({
+      ...prev,
+      role: "employee",
+      department: preset.department,
+      designation: preset.designation,
+      permissions: preset.permissions,
     }));
   };
 
@@ -101,26 +315,60 @@ export default function UsersPage() {
     setToast(null);
 
     try {
-      const res = await fetch("/api/admin-users", {
-        method: "POST",
+      const isEdit = Boolean(editingUserId);
+      const url = isEdit ? `/api/admin-users/${editingUserId}` : "/api/admin-users";
+      const method = isEdit ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(formData),
       });
 
-      if (res.ok) {
+      const json = await res.json();
+      if (res.ok && json.success !== false) {
         setShowForm(false);
-        setFormData({ name: "", email: "", password: "", role: "employee", permissions: [] });
-        setToast({ message: "✓ New user created successfully in database!", type: "success" });
+        resetForm();
+        setToast({
+          message: isEdit
+            ? "Staff profile & RBAC permissions updated successfully!"
+            : "New staff account created successfully in database!",
+          type: "success",
+        });
         fetchUsers();
       } else {
-        const err = await res.json();
-        setToast({ message: err.error || "Failed to create user", type: "error" });
+        setToast({ message: json.error || "Failed to save user account", type: "error" });
       }
     } catch {
-      setToast({ message: "Network error occurred while creating user", type: "error" });
+      setToast({ message: "Network error occurred while saving user", type: "error" });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleToggleStatus = async (user: StaffUser) => {
+    setTogglingId(user.id);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/admin-users/${user.id}/status`, {
+        method: "PATCH",
+        credentials: "include",
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast({
+          message: `${user.name} is now ${json.user?.status || "updated"}.`,
+          type: "success",
+        });
+        fetchUsers();
+      } else {
+        setToast({ message: json.error || "Failed to update status", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error occurred while updating status", type: "error" });
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -140,8 +388,12 @@ export default function UsersPage() {
     }
   };
 
+  const departmentOptions = useMemo(() => {
+    return Array.from(new Set([...DEPARTMENTS, ...summary.departments])).sort();
+  }, [summary.departments]);
+
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-20 px-4 sm:px-6">
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
       {/* ── Top Header Banner ── */}
       <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -150,26 +402,26 @@ export default function UsersPage() {
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
           >
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>← Back to Master Cockpit</span>
+            <span>Back to Master Cockpit</span>
           </Link>
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
               <UsersIcon className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
-                  RBAC Security Matrix
+                  Super RBAC Matrix
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 font-mono">
-                  {users.length} Active Accounts
+                  {summary.active} Active · {summary.total} Total
                 </span>
               </div>
               <h1 className="text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-0.5">
-                Staff & Roles (RBAC)
+                Staff Directory, Roles &amp; Access Control
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Manage administrative user accounts, portal-level permissions, and security roles.
+                Manage staff profiles, departments, active/inactive status, and granular portal-level RBAC permissions.
               </p>
             </div>
           </div>
@@ -177,11 +429,35 @@ export default function UsersPage() {
 
         <button
           type="button"
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => (showForm ? (setShowForm(false), resetForm()) : openCreateForm())}
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 self-start sm:self-auto cursor-pointer"
         >
-          {showForm ? "Cancel" : <><Plus className="w-4 h-4" /> <span>Add User Account</span></>}
+          {showForm ? "Close Form" : <><Plus className="w-4 h-4" /> <span>Add Staff / Admin</span></>}
         </button>
+      </div>
+
+      {/* ── KPI Summary Strip ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Total Accounts</p>
+          <p className="text-2xl font-black text-slate-900 mt-1">{summary.total}</p>
+        </div>
+        <div className="rounded-2xl bg-emerald-50/60 border border-emerald-200/80 p-4 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 font-mono">Active Staff</p>
+          <p className="text-2xl font-black text-emerald-800 mt-1">{summary.active}</p>
+        </div>
+        <div className="rounded-2xl bg-red-50/60 border border-red-200/80 p-4 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-red-700 font-mono">Inactive / Paused</p>
+          <p className="text-2xl font-black text-red-800 mt-1">{summary.inactive}</p>
+        </div>
+        <div className="rounded-2xl bg-amber-50/60 border border-amber-200/80 p-4 shadow-2xs">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 font-mono">Master Admins</p>
+          <p className="text-2xl font-black text-amber-800 mt-1">{summary.admins}</p>
+        </div>
+        <div className="rounded-2xl bg-blue-50/60 border border-blue-200/80 p-4 shadow-2xs col-span-2 sm:col-span-1">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700 font-mono">2FA Protected</p>
+          <p className="text-2xl font-black text-blue-800 mt-1">{summary.twoFactorEnabled}</p>
+        </div>
       </div>
 
       {/* Toast Alert */}
@@ -194,25 +470,43 @@ export default function UsersPage() {
           }`}
         >
           <span>{toast.message}</span>
-          <button onClick={() => setToast(null)} className="text-slate-400 hover:text-slate-700">✕</button>
+          <button onClick={() => setToast(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
         </div>
       )}
 
-      {/* ── Add User Modal / Expandable Form ── */}
+      {/* ── Create / Edit Staff Modal Form ── */}
       {showForm && (
         <form onSubmit={handleSubmit} className="rounded-3xl bg-white border border-slate-200/90 shadow-lg p-6 md:p-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
-                New User Account
+                {editingUserId ? "Edit Staff & Permissions" : "New Staff Account"}
               </span>
               <h3 className="text-base font-bold text-slate-900 mt-1">
-                Configure Administrative User & Role
+                {editingUserId ? "Update Profile, Department & Scoped RBAC" : "Configure Staff Profile, Role & Permissions"}
               </h3>
             </div>
+
+            {formData.role === "employee" && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase text-slate-400 mr-1 inline-flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-blue-500" /> Presets:
+                </span>
+                {ROLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[10px] font-bold text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
             <div>
               <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
                 Full Name *
@@ -221,7 +515,7 @@ export default function UsersPage() {
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 placeholder="e.g. Ramesh Sharma"
               />
             </div>
@@ -237,7 +531,7 @@ export default function UsersPage() {
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   placeholder="ramesh@hindustanprojects.in"
                 />
               </div>
@@ -245,22 +539,89 @@ export default function UsersPage() {
 
             <div>
               <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
-                Initial Password *
+                Phone Number
+              </label>
+              <div className="relative">
+                <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  placeholder="+91 98765 43210"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Department
+              </label>
+              <div className="relative">
+                <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <select
+                  value={formData.department}
+                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                >
+                  {departmentOptions.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Designation
+              </label>
+              <div className="relative">
+                <Briefcase className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  value={formData.designation}
+                  onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  placeholder="e.g. Site Engineer / Manager"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Joining Date
+              </label>
+              <div className="relative">
+                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="date"
+                  value={formData.joiningDate}
+                  onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                {editingUserId ? "Reset Password (Optional)" : "Initial Password *"}
               </label>
               <div className="relative">
                 <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
                 <input
-                  required
+                  required={!editingUserId}
                   type={showPassword ? "text" : "password"}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full pl-9 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
-                  placeholder="••••••••••••"
+                  className="w-full pl-9 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  placeholder={editingUserId ? "Leave blank to keep existing" : "Min 6 characters"}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-700"
+                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 </button>
@@ -274,51 +635,84 @@ export default function UsersPage() {
               <select
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               >
                 <option value="employee">Staff / Officer (Scoped Permission Access)</option>
                 <option value="admin">Super Admin (Unrestricted Full Holding Access)</option>
               </select>
             </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Account Status
+              </label>
+              <select
+                value={formData.status}
+                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+              >
+                <option value="ACTIVE">ACTIVE (Login Allowed)</option>
+                <option value="INACTIVE">INACTIVE (Suspended)</option>
+              </select>
+            </div>
           </div>
 
-          {/* Granular Section Permissions */}
+          {/* Granular Grouped Permissions */}
           {formData.role === "employee" && (
             <div className="space-y-4 pt-2">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <div>
                   <label className="text-slate-800 text-xs font-bold uppercase tracking-wider block">
-                    Assigned Portal Permissions (Scoped Access)
+                    Assigned Portal Permissions ({formData.permissions.length} selected)
                   </label>
                   <p className="text-[11px] text-slate-500">
-                    Select exactly which portals and modules this employee is authorized to view and modify.
+                    Select exactly which portals and modules this staff member is authorized to view and manage.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {availableSections.map((section) => {
-                  const isChecked = formData.permissions.includes(section.key);
+              <div className="space-y-4">
+                {Object.entries(groupedSections).map(([groupName, items]) => {
+                  const allGroupChecked = items.every((i) => formData.permissions.includes(i.key));
                   return (
-                    <label
-                      key={section.key}
-                      className={`p-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all ${
-                        isChecked
-                          ? "bg-blue-50/70 border-blue-300 ring-1 ring-blue-500/20 text-blue-950 font-bold"
-                          : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100/70"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleTogglePermission(section.key)}
-                        className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
-                      />
-                      <div className="min-w-0">
-                        <span className="text-xs truncate block">{section.label}</span>
-                        <span className="text-[10px] text-slate-400 font-mono block">{section.group}</span>
+                    <div key={groupName} className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
+                          {groupName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectAllGroup(groupName)}
+                          className="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
+                        >
+                          {allGroupChecked ? "Clear Group" : "Select All in Group"}
+                        </button>
                       </div>
-                    </label>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {items.map((section) => {
+                          const isChecked = formData.permissions.includes(section.key);
+                          return (
+                            <label
+                              key={section.key}
+                              className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all ${
+                                isChecked
+                                  ? "bg-blue-50 border-blue-300 ring-1 ring-blue-500/20 text-blue-950 font-bold"
+                                  : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100/70"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => handleTogglePermission(section.key)}
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                              />
+                              <span className="text-xs truncate">{section.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -328,32 +722,121 @@ export default function UsersPage() {
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => setShowForm(false)}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              onClick={() => {
+                setShowForm(false);
+                resetForm();
+              }}
+              className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
             >
               Cancel
             </button>
             <button
               disabled={submitting}
               type="submit"
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-xs disabled:opacity-50 inline-flex items-center gap-2"
+              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-xs disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-              <span>{submitting ? "Saving..." : "Create User Account"}</span>
+              <span>{submitting ? "Saving..." : editingUserId ? "Save Changes" : "Create Staff Account"}</span>
             </button>
           </div>
         </form>
       )}
+
+      {/* ── Super Filter Bar ── */}
+      <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 md:p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Filter className="w-4 h-4 text-blue-600" />
+            <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
+              Super Staff &amp; Role Filters
+            </span>
+            {activeFiltersCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold font-mono">
+                {activeFiltersCount} active
+              </span>
+            )}
+          </div>
+          {activeFiltersCount > 0 && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Filters</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div className="relative lg:col-span-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, email, phone..."
+              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+            />
+          </div>
+
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+          >
+            <option value="all">All Role Tiers</option>
+            <option value="admin">Master Admin</option>
+            <option value="employee">Staff / Officer</option>
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+          >
+            <option value="ALL">All Status</option>
+            <option value="ACTIVE">Active Only</option>
+            <option value="INACTIVE">Inactive / Suspended</option>
+          </select>
+
+          <select
+            value={departmentFilter}
+            onChange={(e) => setDepartmentFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+          >
+            <option value="ALL">All Departments</option>
+            {departmentOptions.map((dept) => (
+              <option key={dept} value={dept}>
+                {dept}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={permissionFilter}
+            onChange={(e) => setPermissionFilter(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+          >
+            <option value="ALL">All Portal Permissions</option>
+            {AVAILABLE_SECTIONS.map((sec) => (
+              <option key={sec.key} value={sec.key}>
+                {sec.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {/* ── Active User Accounts Table ── */}
       <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="p-5 md:p-6 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
-              Registered Administrative Accounts
+              Registered Staff &amp; Admin Accounts ({users.length})
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Current database records authorized to access company administrative portals.
+              Showing {users.length} of {summary.total || users.length} accounts.
             </p>
           </div>
         </div>
@@ -361,92 +844,169 @@ export default function UsersPage() {
         {loading ? (
           <div className="p-12 text-center">
             <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
-            <p className="text-xs text-slate-500 font-bold">Loading users from database...</p>
+            <p className="text-xs text-slate-500 font-bold">Loading staff directory...</p>
+          </div>
+        ) : users.length === 0 ? (
+          <div className="p-12 text-center space-y-2">
+            <p className="text-sm font-bold text-slate-700">No staff accounts match your current filters.</p>
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+              >
+                Clear All Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 uppercase tracking-wider font-mono">
-                  <th className="px-6 py-3.5 font-bold">User Identity</th>
-                  <th className="px-6 py-3.5 font-bold">Role Tier</th>
-                  <th className="px-6 py-3.5 font-bold">Assigned Permissions</th>
-                  <th className="px-6 py-3.5 font-bold text-right">Actions</th>
+                  <th className="px-5 py-3.5 font-bold">Staff Identity</th>
+                  <th className="px-5 py-3.5 font-bold">Department &amp; Role</th>
+                  <th className="px-5 py-3.5 font-bold">Status</th>
+                  <th className="px-5 py-3.5 font-bold">Assigned Permissions</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {users.map((user) => (
-                  <tr key={user.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shrink-0 shadow-2xs">
-                          {user.name?.charAt(0) || "U"}
+                {users.map((user) => {
+                  const isRoot = user.email === "admin@hindustanprojects.in";
+                  const isActive = (user.status || "ACTIVE") === "ACTIVE";
+                  const perms = parsePerms(user.permissions);
+
+                  return (
+                    <tr key={user.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                            {user.name?.charAt(0) || "U"}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-bold text-slate-900 text-xs">{user.name}</p>
+                              {user.isTwoFactorEnabled && (
+                                <span
+                                  title="2FA Enabled"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold font-mono"
+                                >
+                                  <KeyRound className="w-2.5 h-2.5" /> 2FA
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-slate-500 font-mono text-[11px]">{user.email}</p>
+                            {user.phone && (
+                              <p className="text-slate-400 font-mono text-[10px]">{user.phone}</p>
+                            )}
+                          </div>
                         </div>
+                      </td>
+
+                      <td className="px-5 py-4 space-y-1">
                         <div>
-                          <p className="font-bold text-slate-900 text-xs">{user.name}</p>
-                          <p className="text-slate-500 font-mono text-[11px]">{user.email}</p>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-md border ${
+                              user.role === "admin"
+                                ? "bg-amber-50 text-amber-800 border-amber-200"
+                                : "bg-blue-50 text-blue-800 border-blue-200"
+                            }`}
+                          >
+                            {user.role === "admin" && <Shield className="w-3 h-3 text-amber-600" />}
+                            <span>{user.role === "admin" ? "Master Admin" : "Staff"}</span>
+                          </span>
                         </div>
-                      </div>
-                    </td>
+                        <p className="text-[11px] font-semibold text-slate-700">
+                          {user.designation || "Staff Officer"}
+                        </p>
+                        <p className="text-[10px] font-mono text-slate-400">
+                          {user.department || "General"}
+                        </p>
+                      </td>
 
-                    <td className="px-6 py-4">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md border ${
-                          user.role === "admin"
-                            ? "bg-amber-50 text-amber-800 border-amber-200"
-                            : "bg-blue-50 text-blue-800 border-blue-200"
-                        }`}
-                      >
-                        {user.role === "admin" && <Shield className="w-3 h-3 text-amber-600" />}
-                        <span>{user.role === "admin" ? "Master Admin" : "Staff"}</span>
-                      </span>
-                    </td>
+                      <td className="px-5 py-4">
+                        {isRoot || user.role === "admin" ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>ACTIVE</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={togglingId === user.id}
+                            onClick={() => handleToggleStatus(user)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border font-mono transition-all cursor-pointer disabled:opacity-50 ${
+                              isActive
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                : "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+                            }`}
+                            title="Click to toggle ACTIVE / INACTIVE"
+                          >
+                            {togglingId === user.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : isActive ? (
+                              <CheckCircle2 className="w-3 h-3" />
+                            ) : (
+                              <XCircle className="w-3 h-3" />
+                            )}
+                            <span>{isActive ? "ACTIVE" : "INACTIVE"}</span>
+                          </button>
+                        )}
+                      </td>
 
-                    <td className="px-6 py-4">
-                      {user.role === "admin" ? (
-                        <span className="text-slate-500 font-semibold font-mono text-[11px] bg-slate-100 px-2.5 py-1 rounded-md">
-                          Full Unrestricted Access (All Portals)
-                        </span>
-                      ) : (
-                        <div className="flex flex-wrap gap-1.5 max-w-md">
-                          {(() => {
-                            try {
-                              const perms = Array.isArray(user.permissions)
-                                ? user.permissions
-                                : JSON.parse(user.permissions || "[]");
-                              if (!perms.length) return <span className="text-slate-400">No scoped permissions</span>;
-                              return perms.map((p: string) => (
+                      <td className="px-5 py-4">
+                        {user.role === "admin" ? (
+                          <span className="text-slate-600 font-semibold font-mono text-[11px] bg-slate-100 px-2.5 py-1 rounded-md">
+                            Full Unrestricted Access (All Portals)
+                          </span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1 max-w-sm">
+                            {perms.length === 0 ? (
+                              <span className="text-slate-400">No scoped permissions</span>
+                            ) : (
+                              perms.map((p) => (
                                 <span
                                   key={p}
-                                  className="bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] rounded font-mono border border-slate-200 capitalize"
+                                  className="bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] rounded font-mono border border-slate-200"
                                 >
                                   {p}
                                 </span>
-                              ));
-                            } catch {
-                              return <span className="text-slate-400">Custom</span>;
-                            }
-                          })()}
-                        </div>
-                      )}
-                    </td>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </td>
 
-                    <td className="px-6 py-4 text-right">
-                      {user.email !== "admin@hindustanprojects.in" ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(user.id, user.name)}
-                          title="Delete user"
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      ) : (
-                        <span className="text-[10px] text-slate-400 font-mono">Protected Root</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      <td className="px-5 py-4 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          {!isRoot && (
+                            <button
+                              type="button"
+                              onClick={() => openEditForm(user)}
+                              title="Edit staff & permissions"
+                              className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {!isRoot && user.role !== "admin" ? (
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(user.id, user.name)}
+                              title="Delete user"
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          ) : isRoot ? (
+                            <span className="text-[10px] text-slate-400 font-mono px-2">Protected Root</span>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

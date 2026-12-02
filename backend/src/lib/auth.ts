@@ -107,7 +107,7 @@ export async function getSessionUser(req: Request, res?: Response) {
     where: { id: session.userId },
   });
 
-  if (!user) {
+  if (!user || user.status === "INACTIVE") {
     await prisma.adminSession.deleteMany({ where: { id: sessionId } }).catch(() => {});
     if (res && !res.headersSent) {
       res.clearCookie("admin_session", { path: "/" });

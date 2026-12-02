@@ -258,6 +258,23 @@ export default function AdminSidebar({ user }: { user: any }) {
       if (key === "dashboard") return true;
       if (key === "leads") return userPermissions.includes("leads");
       if (key === "automail") return userPermissions.includes("automail");
+      if (key === "hipro") {
+        return (
+          userPermissions.includes("hipro") ||
+          userPermissions.some((p) =>
+            ["hero", "about", "projects", "services", "quotes", "cost-estimator", "contacts", "blogs", "testimonials", "team", "applications", "newsletter", "stats", "image-showcase", "navigation", "settings"].includes(p)
+          )
+        );
+      }
+      if (key === "projects-hero") {
+        return userPermissions.includes("projects-hero") || userPermissions.includes("projects") || userPermissions.includes("hero");
+      }
+      if (key === "blogs-hero") {
+        return userPermissions.includes("blogs-hero") || userPermissions.includes("blogs") || userPermissions.includes("hero");
+      }
+      if (key === "jobs") {
+        return userPermissions.includes("jobs") || userPermissions.includes("applications");
+      }
       if (key.startsWith("hbs") && (userPermissions.includes("hbs") || userPermissions.includes(key))) return true;
       if (key.startsWith("empanelment") && (userPermissions.includes("empanelment") || userPermissions.includes(key))) return true;
       if (userPermissions.includes(key)) return true;

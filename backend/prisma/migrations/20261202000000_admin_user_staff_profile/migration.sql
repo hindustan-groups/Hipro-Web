@@ -1,0 +1,7 @@
+-- AlterTable: Add WorkSphere-aligned staff profile & status fields to AdminUser
+ALTER TABLE "AdminUser"
+  ADD COLUMN IF NOT EXISTS "phone" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS "designation" TEXT NOT NULL DEFAULT 'Staff Officer',
+  ADD COLUMN IF NOT EXISTS "department" TEXT NOT NULL DEFAULT 'General',
+  ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'ACTIVE',
+  ADD COLUMN IF NOT EXISTS "joiningDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
