@@ -229,11 +229,11 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
     )) ||
     (sectionKey === "hbs" && (
       userPermissions.includes("hbs") ||
-      (subKey && userPermissions.includes(subKey))
+      (subKey ? userPermissions.includes(subKey) : userPermissions.includes("hbs-overview") || userPermissions.some((p) => p.startsWith("hbs-")))
     )) ||
     (sectionKey === "empanelment" && (
       userPermissions.includes("empanelment") ||
-      (empanelmentSubKey && userPermissions.includes(empanelmentSubKey))
+      (empanelmentSubKey ? userPermissions.includes(empanelmentSubKey) : userPermissions.includes("empanelment-overview") || userPermissions.some((p) => p.startsWith("empanelment-")))
     )) ||
     userPermissions.includes(sectionKey) ||
     (sectionKey === "projects-hero" && (

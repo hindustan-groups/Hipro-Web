@@ -152,32 +152,32 @@ export const HBS_NAV_SECTIONS: NavSection[] = [
   {
     title: "HBS OVERVIEW",
     items: [
-      { href: "/admin/hbs", label: "HBS Control Center", icon: LayoutDashboard, sectionKey: "hbs" },
+      { href: "/admin/hbs", label: "HBS Control Center", icon: LayoutDashboard, sectionKey: "hbs-overview" },
     ],
   },
   {
     title: "INQUIRIES & LEADS",
     items: [
-      { href: "/admin/hbs/leads", label: "Customer Leads", icon: Inbox, badge: "Live", sectionKey: "hbs" },
+      { href: "/admin/hbs/leads", label: "Customer Leads", icon: Inbox, badge: "Live", sectionKey: "hbs-leads" },
     ],
   },
   {
     title: "CATALOG & REPAIRS",
     items: [
-      { href: "/admin/hbs/services", label: "Waterproofing Specs", icon: HardHat, sectionKey: "hbs" },
-      { href: "/admin/hbs/projects", label: "Repair Case Studies", icon: FolderOpen, sectionKey: "hbs" },
-      { href: "/admin/hbs/testimonials", label: "Client Reviews", icon: Star, sectionKey: "hbs" },
+      { href: "/admin/hbs/services", label: "Waterproofing Specs", icon: HardHat, sectionKey: "hbs-services" },
+      { href: "/admin/hbs/projects", label: "Repair Case Studies", icon: FolderOpen, sectionKey: "hbs-projects" },
+      { href: "/admin/hbs/testimonials", label: "Client Reviews", icon: Star, sectionKey: "hbs-testimonials" },
     ],
   },
   {
     title: "PAGE BUILDER & BRANDING",
     items: [
-      { href: "/admin/hbs/home", label: "HBS Homepage CMS", icon: LayoutTemplate, sectionKey: "hbs" },
-      { href: "/admin/hbs/about", label: "About Page", icon: Info, sectionKey: "hbs" },
-      { href: "/admin/hbs/why-choose-us", label: "Why Choose Us & FAQs", icon: ShieldCheck, sectionKey: "hbs" },
-      { href: "/admin/hbs/branding", label: "Brand & Logos", icon: Palette, sectionKey: "hbs" },
-      { href: "/admin/hbs/seo", label: "SEO & Metadata", icon: Compass, sectionKey: "hbs" },
-      { href: "/admin/hbs/settings", label: "Settings & Hotlines", icon: Settings, sectionKey: "hbs" },
+      { href: "/admin/hbs/home", label: "HBS Homepage CMS", icon: LayoutTemplate, sectionKey: "hbs-home" },
+      { href: "/admin/hbs/about", label: "About Page", icon: Info, sectionKey: "hbs-about" },
+      { href: "/admin/hbs/why-choose-us", label: "Why Choose Us & FAQs", icon: ShieldCheck, sectionKey: "hbs-why-choose-us" },
+      { href: "/admin/hbs/branding", label: "Brand & Logos", icon: Palette, sectionKey: "hbs-branding" },
+      { href: "/admin/hbs/seo", label: "SEO & Metadata", icon: Compass, sectionKey: "hbs-seo" },
+      { href: "/admin/hbs/settings", label: "Settings & Hotlines", icon: Settings, sectionKey: "hbs-settings" },
     ],
   },
 ];
@@ -189,30 +189,30 @@ export const EMPANELMENT_NAV_SECTIONS: NavSection[] = [
   {
     title: "PROCUREMENT OVERVIEW",
     items: [
-      { href: "/admin/empanelment", label: "Vendor Hub Overview", icon: LayoutDashboard, sectionKey: "empanelment" },
+      { href: "/admin/empanelment", label: "Vendor Hub Overview", icon: LayoutDashboard, sectionKey: "empanelment-overview" },
     ],
   },
   {
     title: "CONTRACTORS & KYC",
     items: [
-      { href: "/admin/empanelment/applications", label: "Applications Pipeline", icon: Inbox, badge: "KYC", sectionKey: "empanelment" },
-      { href: "/admin/empanelment/directory", label: "Partner Directory & PVC", icon: Users, sectionKey: "empanelment" },
-      { href: "/admin/empanelment/categories", label: "Trade Categories", icon: Layers, sectionKey: "empanelment" },
+      { href: "/admin/empanelment/applications", label: "Applications Pipeline", icon: Inbox, badge: "KYC", sectionKey: "empanelment-applications" },
+      { href: "/admin/empanelment/directory", label: "Partner Directory & PVC", icon: Users, sectionKey: "empanelment-directory" },
+      { href: "/admin/empanelment/categories", label: "Trade Categories", icon: Layers, sectionKey: "empanelment-categories" },
     ],
   },
   {
     title: "OPERATIONS",
     items: [
-      { href: "/admin/empanelment/tenders", label: "Tenders & Bids", icon: Briefcase, badge: "Live", sectionKey: "empanelment" },
-      { href: "/admin/empanelment/work-orders", label: "Work Orders & Billing", icon: FileText, sectionKey: "empanelment" },
-      { href: "/admin/empanelment/gate-passes", label: "Site Gate Passes", icon: ShieldCheck, sectionKey: "empanelment" },
+      { href: "/admin/empanelment/tenders", label: "Tenders & Bids", icon: Briefcase, badge: "Live", sectionKey: "empanelment-tenders" },
+      { href: "/admin/empanelment/work-orders", label: "Work Orders & Billing", icon: FileText, sectionKey: "empanelment-work-orders" },
+      { href: "/admin/empanelment/gate-passes", label: "Site Gate Passes", icon: ShieldCheck, sectionKey: "empanelment-gate-passes" },
     ],
   },
   {
     title: "STUDIO & DESK",
     items: [
-      { href: "/admin/empanelment/content", label: "Portal CMS", icon: LayoutTemplate, sectionKey: "empanelment" },
-      { href: "/admin/empanelment/tickets", label: "Support Desk", icon: Mail, sectionKey: "empanelment" },
+      { href: "/admin/empanelment/content", label: "Portal CMS", icon: LayoutTemplate, sectionKey: "empanelment-content" },
+      { href: "/admin/empanelment/tickets", label: "Support Desk", icon: Mail, sectionKey: "empanelment-tickets" },
     ],
   },
 ];
@@ -275,8 +275,14 @@ export default function AdminSidebar({ user }: { user: any }) {
       if (key === "jobs") {
         return userPermissions.includes("jobs") || userPermissions.includes("applications");
       }
-      if (key.startsWith("hbs") && (userPermissions.includes("hbs") || userPermissions.includes(key))) return true;
-      if (key.startsWith("empanelment") && (userPermissions.includes("empanelment") || userPermissions.includes(key))) return true;
+      if (key === "hbs" || key === "hbs-overview") {
+        return userPermissions.includes("hbs") || userPermissions.includes("hbs-overview") || userPermissions.some((p) => p.startsWith("hbs-"));
+      }
+      if (key.startsWith("hbs-") && (userPermissions.includes("hbs") || userPermissions.includes(key))) return true;
+      if (key === "empanelment" || key === "empanelment-overview") {
+        return userPermissions.includes("empanelment") || userPermissions.includes("empanelment-overview") || userPermissions.some((p) => p.startsWith("empanelment-"));
+      }
+      if (key.startsWith("empanelment-") && (userPermissions.includes("empanelment") || userPermissions.includes(key))) return true;
       if (userPermissions.includes(key)) return true;
       return false;
     },

@@ -55,7 +55,7 @@ router.get("/content", async (req: Request, res: Response) => {
 });
 
 // PATCH /api/hbs/content — Protected: Staff with hbs permission or Admin
-router.patch("/content", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.patch("/content", requirePermission(["hbs", "hbs-home", "hbs-about", "hbs-why-choose-us", "hbs-branding", "hbs-seo", "hbs-settings"]), async (req: Request, res: Response) => {
   try {
     const data = { ...req.body };
     delete data.id; // protect ID
@@ -193,7 +193,7 @@ router.get("/services/:slug", async (req: Request, res: Response) => {
 });
 
 // POST /api/hbs/services — Protected: Staff with hbs permission or Admin
-router.post("/services", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.post("/services", requirePermission(["hbs", "hbs-services"]), async (req: Request, res: Response) => {
   try {
     const {
       title,
@@ -260,7 +260,7 @@ router.post("/services", requirePermission("hbs"), async (req: Request, res: Res
 });
 
 // PATCH /api/hbs/services/:id — Protected: Staff with hbs permission or Admin
-router.patch("/services/:id", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.patch("/services/:id", requirePermission(["hbs", "hbs-services"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     const data = { ...req.body };
@@ -287,7 +287,7 @@ router.patch("/services/:id", requirePermission("hbs"), async (req: Request, res
 });
 
 // DELETE /api/hbs/services/:id — Protected: Staff with hbs permission or Admin
-router.delete("/services/:id", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.delete("/services/:id", requirePermission(["hbs", "hbs-services"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     await prisma.hbsService.delete({ where: { id } });
@@ -362,7 +362,7 @@ router.get("/projects/:slug", async (req: Request, res: Response) => {
 });
 
 // POST /api/hbs/projects — Protected: Staff with hbs permission or Admin
-router.post("/projects", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.post("/projects", requirePermission(["hbs", "hbs-projects"]), async (req: Request, res: Response) => {
   try {
     const {
       title,
@@ -426,7 +426,7 @@ router.post("/projects", requirePermission("hbs"), async (req: Request, res: Res
 });
 
 // PATCH /api/hbs/projects/:id — Protected: Staff with hbs permission or Admin
-router.patch("/projects/:id", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.patch("/projects/:id", requirePermission(["hbs", "hbs-projects"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     const data = { ...req.body };
@@ -455,7 +455,7 @@ router.patch("/projects/:id", requirePermission("hbs"), async (req: Request, res
 });
 
 // DELETE /api/hbs/projects/:id — Protected: Staff with hbs permission or Admin
-router.delete("/projects/:id", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.delete("/projects/:id", requirePermission(["hbs", "hbs-projects"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     await prisma.hbsProject.delete({ where: { id } });
@@ -497,7 +497,7 @@ router.get("/testimonials", async (req: Request, res: Response) => {
 });
 
 // POST /api/hbs/testimonials — Protected: Staff with hbs permission or Admin
-router.post("/testimonials", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.post("/testimonials", requirePermission(["hbs", "hbs-testimonials"]), async (req: Request, res: Response) => {
   try {
     const {
       name,
@@ -545,7 +545,7 @@ router.post("/testimonials", requirePermission("hbs"), async (req: Request, res:
 });
 
 // PATCH /api/hbs/testimonials/:id — Protected: Staff with hbs permission or Admin
-router.patch("/testimonials/:id", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.patch("/testimonials/:id", requirePermission(["hbs", "hbs-testimonials"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     const data = { ...req.body };
@@ -564,7 +564,7 @@ router.patch("/testimonials/:id", requirePermission("hbs"), async (req: Request,
 });
 
 // DELETE /api/hbs/testimonials/:id — Protected: Staff with hbs permission or Admin
-router.delete("/testimonials/:id", requirePermission("hbs"), async (req: Request, res: Response) => {
+router.delete("/testimonials/:id", requirePermission(["hbs", "hbs-testimonials"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     await prisma.hbsTestimonial.delete({ where: { id } });
@@ -660,7 +660,7 @@ router.post("/leads", requirePortalEnabled("hbs", "web"), contactLimiter, async 
 });
 
 // GET /api/hbs/leads — Protected: Staff with hbs/leads permission or Admin (With Status/Service/Search Filters & Pagination)
-router.get("/leads", requirePermission(["hbs", "leads"]), async (req: Request, res: Response) => {
+router.get("/leads", requirePermission(["hbs", "hbs-leads", "leads"]), async (req: Request, res: Response) => {
   try {
     const { status, service, search, page, limit } = req.query;
 
@@ -750,7 +750,7 @@ router.get("/leads", requirePermission(["hbs", "leads"]), async (req: Request, r
 });
 
 // POST /api/hbs/leads/:id/notes — Protected: Staff with hbs/leads permission or Admin (Add Private Internal Note)
-router.post("/leads/:id/notes", requirePermission(["hbs", "leads"]), async (req: Request, res: Response) => {
+router.post("/leads/:id/notes", requirePermission(["hbs", "hbs-leads", "leads"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     const { note } = req.body;
@@ -799,7 +799,7 @@ router.post("/leads/:id/notes", requirePermission(["hbs", "leads"]), async (req:
 });
 
 // PATCH /api/hbs/leads/:id — Protected: Staff with hbs/leads permission or Admin
-router.patch("/leads/:id", requirePermission(["hbs", "leads"]), async (req: Request, res: Response) => {
+router.patch("/leads/:id", requirePermission(["hbs", "hbs-leads", "leads"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     const { status, message, assignedTo, quotationAmount, priority, name, phone, email, selectedService } = req.body;
@@ -852,7 +852,7 @@ router.patch("/leads/:id", requirePermission(["hbs", "leads"]), async (req: Requ
 });
 
 // DELETE /api/hbs/leads/:id — Protected: Staff with hbs/leads permission or Admin
-router.delete("/leads/:id", requirePermission(["hbs", "leads"]), async (req: Request, res: Response) => {
+router.delete("/leads/:id", requirePermission(["hbs", "hbs-leads", "leads"]), async (req: Request, res: Response) => {
   try {
     const id = getParam(req.params.id);
     await prisma.hbsLead.delete({ where: { id } });

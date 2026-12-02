@@ -1153,10 +1153,21 @@ router.post("/tickets", requirePortalEnabled("vendor", "web"), async (req: Reque
 });
 
 // ===================================================================
-// MASTER ADMIN ENDPOINTS (Protected with requirePermission("empanelment"))
+// MASTER ADMIN ENDPOINTS (Protected with granular empanelment permissions)
 // ===================================================================
-
-router.use("/admin", requirePermission("empanelment"));
+const ALL_EMPANELMENT_PERMS = [
+  "empanelment",
+  "empanelment-overview",
+  "empanelment-applications",
+  "empanelment-directory",
+  "empanelment-categories",
+  "empanelment-tenders",
+  "empanelment-work-orders",
+  "empanelment-gate-passes",
+  "empanelment-content",
+  "empanelment-tickets",
+];
+router.use("/admin", requirePermission(ALL_EMPANELMENT_PERMS));
 
 /**
  * Admin KPI Stats Overview

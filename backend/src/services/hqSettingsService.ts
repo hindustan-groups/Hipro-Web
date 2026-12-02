@@ -42,6 +42,7 @@ export interface MasterHqSettings {
     officialDisclaimer: string;
   };
   adminSecretKey?: string;
+  customDepartments?: string[];
   updatedAt?: string;
 }
 
@@ -97,6 +98,17 @@ export function getDefaultHqSettings(): MasterHqSettings {
       officialDisclaimer: "Confidentiality Notice: This digital transmission and any accompanying credentials are confidential and legally privileged. Strictly governed by Hindustan Projects Group central corporate governance protocols.",
     },
     adminSecretKey: process.env.ADMIN_SECRET_KEY || "hp-admin-gateway-key-2026",
+    customDepartments: [
+      "General",
+      "Engineering",
+      "Operations",
+      "Procurement",
+      "Marketing & CMS",
+      "Sales & Leads",
+      "Finance & Billing",
+      "IT & Digital",
+      "HR & Admin",
+    ],
     updatedAt: new Date().toISOString(),
   };
 }
