@@ -761,14 +761,15 @@ export default function UsersPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
             <div>
               <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
-                Employee No. / Code
+                Employee No. / Code *
               </label>
               <input
+                required
                 type="text"
                 value={formData.employeeCode}
                 onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value.toUpperCase() })}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                placeholder="Auto-generated e.g. HP-EMP-003"
+                placeholder="e.g. HP-EMP-001"
               />
             </div>
 
