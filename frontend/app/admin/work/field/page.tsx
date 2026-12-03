@@ -14,6 +14,9 @@ import {
   Calendar,
   X,
   Map,
+  Trash2,
+  Lock,
+  Download,
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
@@ -38,6 +41,17 @@ export default function WorkFieldOpsPage() {
   const [modalMode, setModalMode] = useState<"ATTENDANCE" | "DESTINATION">("ATTENDANCE");
   const [modalInitialType, setModalInitialType] = useState<"CHECK_IN" | "CHECK_OUT">("CHECK_IN");
   const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
+
+  // Admin password-protected GPS delete modal
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: "checkin" | "visit";
+    id: string;
+    label: string;
+  } | null>(null);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -92,6 +106,78 @@ export default function WorkFieldOpsPage() {
   const openOnInBuiltMap = (id: string) => {
     setSelectedStopId(id);
     setTab("map");
+  };
+
+  const handleExportFieldCsv = () => {
+    const headers = ["Kind", "Staff", "Type/Site", "Purpose", "Latitude", "Longitude", "Accuracy (m)", "Address", "Timestamp"];
+    const ciRows = checkIns.map((c) => [
+      "CHECKIN",
+      c.employee?.name || "",
+      c.type,
+      c.purpose || "",
+      String(c.latitude),
+      String(c.longitude),
+      String(Math.round(c.accuracy || 0)),
+      c.address || "",
+      new Date(c.timestamp).toISOString(),
+    ]);
+    const svRows = siteVisits.map((v) => [
+      "SITE_VISIT",
+      v.employee?.name || "",
+      `STOP #${v.stopNumber} ${v.destinationName}`,
+      v.purpose || "",
+      String(v.latitude),
+      String(v.longitude),
+      String(Math.round(v.accuracy || 0)),
+      v.address || "",
+      new Date(v.timestamp).toISOString(),
+    ]);
+    const csv = [headers, ...ciRows, ...svRows]
+      .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `worksphere-field-gps-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleConfirmDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!deleteTarget) return;
+    if (!deletePassword.trim()) {
+      setDeleteError("Please enter your Master Admin password.");
+      return;
+    }
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      const endpoint =
+        deleteTarget.kind === "checkin"
+          ? `/api/work/field-checkins/${deleteTarget.id}`
+          : `/api/work/site-visits/${deleteTarget.id}`;
+      const res = await fetch(endpoint, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ password: deletePassword }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setDeleteTarget(null);
+        setDeletePassword("");
+        setToast(json.message || "GPS record deleted securely.");
+        loadData();
+      } else {
+        setDeleteError(json.error || "Failed to delete GPS record.");
+      }
+    } catch {
+      setDeleteError("Network error while verifying password.");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const combinedRouteStops: RouteStopItem[] = [
@@ -171,8 +257,23 @@ export default function WorkFieldOpsPage() {
             <Camera className="w-3.5 h-3.5" />
             <span>Log Site Visit</span>
           </button>
+          <button
+            type="button"
+            onClick={handleExportFieldCsv}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export GPS CSV</span>
+          </button>
         </div>
       </div>
+
+      {toast && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
+          <span>{toast}</span>
+          <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
+        </div>
+      )}
 
       {/* Tabs + Filters */}
       <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 text-xs">
@@ -293,14 +394,34 @@ export default function WorkFieldOpsPage() {
                     <span className="font-mono text-slate-500">
                       {ci.purpose} · ±{Math.round(ci.accuracy || 0)}m
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => openOnInBuiltMap(ci.id)}
-                      className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline cursor-pointer"
-                    >
-                      <Map className="w-3 h-3" />
-                      <span>View on Map</span>
-                    </button>
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openOnInBuiltMap(ci.id)}
+                        className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline cursor-pointer"
+                      >
+                        <Map className="w-3 h-3" />
+                        <span>View on Map</span>
+                      </button>
+                      {isManager && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError("");
+                            setDeletePassword("");
+                            setDeleteTarget({
+                              kind: "checkin",
+                              id: ci.id,
+                              label: `${ci.employee?.name || "Staff"} — ${ci.type} (${new Date(ci.timestamp).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })})`,
+                            });
+                          }}
+                          title="Admin Delete GPS Check-In (Password Required)"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -339,18 +460,109 @@ export default function WorkFieldOpsPage() {
                   <span className="font-mono text-slate-500">
                     {sv.purpose} · ±{Math.round(sv.accuracy || 0)}m
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => openOnInBuiltMap(sv.id)}
-                    className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline cursor-pointer"
-                  >
-                    <Map className="w-3 h-3" />
-                    <span>View on Map</span>
-                  </button>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openOnInBuiltMap(sv.id)}
+                      className="inline-flex items-center gap-1 font-bold text-blue-600 hover:underline cursor-pointer"
+                    >
+                      <Map className="w-3 h-3" />
+                      <span>View on Map</span>
+                    </button>
+                    {isManager && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError("");
+                          setDeletePassword("");
+                          setDeleteTarget({
+                            kind: "visit",
+                            id: sv.id,
+                            label: `${sv.employee?.name || "Staff"} — STOP #${sv.stopNumber} (${sv.destinationName})`,
+                          });
+                        }}
+                        title="Admin Delete Site Visit (Password Required)"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Admin Password Confirmation Modal for GPS Delete */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !deleting && setDeleteTarget(null)}
+        >
+          <form
+            onSubmit={handleConfirmDelete}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+          >
+            <div className="bg-red-600 text-white px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4" />
+                <h3 className="text-sm font-black">Admin Password Required to Delete GPS</h3>
+              </div>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="p-1 rounded-lg bg-white/15 hover:bg-white/25 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4 text-xs">
+              <p className="text-slate-600 leading-relaxed">
+                You are permanently deleting: <strong className="text-slate-900">{deleteTarget.label}</strong>. This action is audited and requires your Master Admin password.
+              </p>
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                  Master Admin Password *
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoFocus
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="Enter your admin password..."
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none"
+                />
+              </div>
+              {deleteError && (
+                <p className="text-red-600 font-bold bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                  {deleteError}
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteTarget(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={deleting}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                  <span>{deleting ? "Deleting..." : "Verify & Delete"}</span>
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
 
