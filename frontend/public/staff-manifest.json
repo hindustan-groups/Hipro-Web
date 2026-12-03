@@ -1,0 +1,22 @@
+{
+  "name": "Hindustan Projects Staff Workspace",
+  "short_name": "HiPRO Staff",
+  "description": "Employee Tasks, Projects & Live Field GPS Attendance App",
+  "start_url": "/staff",
+  "scope": "/staff",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/vendor-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/vendor-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
