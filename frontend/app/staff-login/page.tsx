@@ -6,14 +6,17 @@ import { Lock, Mail, Eye, EyeOff, Loader2, ShieldCheck, Briefcase, AlertCircle }
 
 function StaffLoginInner() {
   const searchParams = useSearchParams();
-  const inviteToken = searchParams.get("invite");
+  const prefillEmail = searchParams.get("email") || "";
+  const hasLegacyInvite = Boolean(searchParams.get("invite"));
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(prefillEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(Boolean(inviteToken));
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [statusMsg, setStatusMsg] = useState(inviteToken ? "Activating your Staff Workspace..." : "");
+  const [statusMsg, setStatusMsg] = useState(
+    hasLegacyInvite ? "For your security, please enter your official email and password to sign in." : ""
+  );
 
   // 2FA state
   const [requires2FA, setRequires2FA] = useState(false);
@@ -21,43 +24,10 @@ function StaffLoginInner() {
   const [totpCode, setTotpCode] = useState("");
 
   useEffect(() => {
-    if (!inviteToken) return;
-    let cancelled = false;
-
-    const activateWithToken = async () => {
-      try {
-        const res = await fetch("/api/auth/staff-invite-login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ token: inviteToken }),
-        });
-        const json = await res.json();
-        if (cancelled) return;
-
-        if (res.ok && json.success) {
-          setStatusMsg("Account activated! Opening your Staff Dashboard...");
-          window.location.href = "/staff";
-          return;
-        }
-        setError(json.error || "Invite link expired. Please sign in with your email and password.");
-      } catch {
-        if (!cancelled) {
-          setError("Unable to verify invite link. Please sign in with your email and password.");
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-          setStatusMsg("");
-        }
-      }
-    };
-
-    activateWithToken();
-    return () => {
-      cancelled = true;
-    };
-  }, [inviteToken]);
+    if (prefillEmail && !email) {
+      setEmail(prefillEmail);
+    }
+  }, [prefillEmail, email]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

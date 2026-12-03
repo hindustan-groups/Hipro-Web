@@ -28,6 +28,10 @@ import {
   KeyRound,
   Download,
   Copy,
+  CreditCard,
+  Upload,
+  Printer,
+  X,
 } from "lucide-react";
 
 interface StaffUser {
@@ -35,6 +39,8 @@ interface StaffUser {
   name: string;
   email: string;
   phone?: string;
+  photoUrl?: string;
+  employeeCode?: string;
   designation?: string;
   department?: string;
   role: "admin" | "employee" | string;
@@ -192,6 +198,8 @@ export default function UsersPage() {
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [invitingId, setInvitingId] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [idCardUser, setIdCardUser] = useState<StaffUser | null>(null);
   const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [permSearch, setPermSearch] = useState("");
@@ -214,6 +222,8 @@ export default function UsersPage() {
     name: "",
     email: "",
     phone: "",
+    photoUrl: "",
+    employeeCode: "",
     designation: "Staff Officer",
     department: "General",
     joiningDate: new Date().toISOString().split("T")[0],
@@ -303,6 +313,8 @@ export default function UsersPage() {
       name: "",
       email: "",
       phone: "",
+      photoUrl: "",
+      employeeCode: "",
       designation: "Staff Officer",
       department: "General",
       joiningDate: new Date().toISOString().split("T")[0],
@@ -326,6 +338,8 @@ export default function UsersPage() {
       name: user.name || "",
       email: user.email || "",
       phone: user.phone || "",
+      photoUrl: user.photoUrl || "",
+      employeeCode: user.employeeCode || "",
       designation: user.designation || "Staff Officer",
       department: user.department || "General",
       joiningDate: user.joiningDate ? new Date(user.joiningDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
@@ -346,6 +360,8 @@ export default function UsersPage() {
       name: "",
       email: "",
       phone: "",
+      photoUrl: "",
+      employeeCode: "",
       designation: user.designation || "Staff Officer",
       department: user.department || "General",
       joiningDate: new Date().toISOString().split("T")[0],
@@ -486,17 +502,60 @@ export default function UsersPage() {
     }
   };
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPhoto(true);
+    setToast(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload?folder=staff-photos", {
+        method: "POST",
+        credentials: "include",
+        body: fd,
+      });
+      const json = await res.json();
+      if (res.ok && json.url) {
+        setFormData((prev) => ({ ...prev, photoUrl: json.url }));
+        setToast({ message: "Passport photo (DP) uploaded!", type: "success" });
+      } else {
+        setToast({ message: json.error || "Failed to upload photo", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error while uploading photo", type: "error" });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
   const handleSendInvite = async (user: StaffUser) => {
+    const tempPassInput = window.prompt(
+      `Send /staff-login email to ${user.email} (from admin@hindustanprojects.in).\n\nOptional: Enter a NEW temporary password (min 6 chars) to reset & include it in the email, or leave blank to send the login link + email only:`,
+      ""
+    );
+    if (tempPassInput === null) return;
+    const temporaryPassword = tempPassInput.trim();
+    if (temporaryPassword && temporaryPassword.length < 6) {
+      setToast({ message: "Temporary password must be at least 6 characters", type: "error" });
+      return;
+    }
+
     setInvitingId(user.id);
     setToast(null);
     try {
       const res = await fetch(`/api/admin-users/${user.id}/send-invite`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         credentials: "include",
+        body: JSON.stringify(temporaryPassword ? { temporaryPassword } : {}),
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        setToast({ message: `Login gateway email sent to ${user.email}`, type: "success" });
+        setToast({
+          message: json.message || `Login portal email sent from admin@hindustanprojects.in to ${user.email}`,
+          type: "success",
+        });
       } else {
         setToast({ message: json.error || "Failed to send login email", type: "error" });
       }
@@ -845,6 +904,19 @@ export default function UsersPage() {
 
             <div>
               <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Employee ID Code
+              </label>
+              <input
+                type="text"
+                value={formData.employeeCode}
+                onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value.toUpperCase() })}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                placeholder="Auto-generated e.g. HP-EMP-003"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
                 Account Status
               </label>
               <select
@@ -855,6 +927,52 @@ export default function UsersPage() {
                 <option value="ACTIVE">ACTIVE (Login Allowed)</option>
                 <option value="INACTIVE">INACTIVE (Suspended)</option>
               </select>
+            </div>
+
+            <div className="md:col-span-3 flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div className="w-20 h-24 rounded-xl bg-white border-2 border-dashed border-slate-300 overflow-hidden flex items-center justify-center shrink-0">
+                {formData.photoUrl ? (
+                  <img
+                    src={formData.photoUrl}
+                    alt="Staff DP"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-[10px] font-bold text-slate-400 text-center px-1">
+                    Passport Photo
+                  </span>
+                )}
+              </div>
+              <div className="flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">
+                    {uploadingPhoto ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    <span>{uploadingPhoto ? "Uploading..." : "Upload Passport Photo (DP)"}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  {formData.photoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, photoUrl: "" }))}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-red-600 text-[11px] font-bold cursor-pointer"
+                    >
+                      Remove Photo
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="url"
+                  value={formData.photoUrl}
+                  onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
+                  placeholder="Or paste photo URL (used on Official Employee ID Card & Staff Portal)"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-[11px] text-slate-800 outline-none focus:border-blue-500"
+                />
+              </div>
             </div>
           </div>
 
@@ -1110,12 +1228,21 @@ export default function UsersPage() {
                     <tr key={user.id} className="hover:bg-slate-50/60 transition-colors">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0">
-                            {user.name?.charAt(0) || "U"}
+                          <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 overflow-hidden border border-slate-200">
+                            {user.photoUrl ? (
+                              <img src={user.photoUrl} alt={user.name} className="w-full h-full object-cover" />
+                            ) : (
+                              user.name?.charAt(0) || "U"
+                            )}
                           </div>
                           <div>
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <p className="font-bold text-slate-900 text-xs">{user.name}</p>
+                              {user.employeeCode && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[9px] font-bold font-mono">
+                                  {user.employeeCode}
+                                </span>
+                              )}
                               {user.isTwoFactorEnabled && (
                                 <span
                                   title="2FA Enabled"
@@ -1230,6 +1357,14 @@ export default function UsersPage() {
 
                       <td className="px-5 py-4 text-right">
                         <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setIdCardUser(user)}
+                            title="View Official Employee ID Card"
+                            className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer"
+                          >
+                            <CreditCard className="w-4 h-4" />
+                          </button>
                           {!isRoot && (
                             <>
                               <button
@@ -1281,6 +1416,147 @@ export default function UsersPage() {
           </div>
         )}
       </div>
+
+      {/* Official Employee ID Card Modal */}
+      {idCardUser && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIdCardUser(null)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white px-6 py-5 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-widest text-blue-300 font-bold">
+                  Hindustan Projects Group
+                </p>
+                <h3 className="text-base font-black tracking-tight mt-0.5">
+                  Official Employee ID Card
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIdCardUser(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="flex items-start gap-4">
+                <div className="w-24 h-28 rounded-2xl bg-slate-100 border-2 border-slate-200 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+                  {idCardUser.photoUrl ? (
+                    <img
+                      src={idCardUser.photoUrl}
+                      alt={idCardUser.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-2xl font-black text-slate-400 uppercase">
+                      {idCardUser.name?.charAt(0) || "U"}
+                    </span>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black font-mono">
+                      {idCardUser.employeeCode || (idCardUser.role === "admin" ? "HP-ADM-001" : "HP-EMP")}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono border ${
+                        (idCardUser.status || "ACTIVE") === "ACTIVE"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-red-50 text-red-700 border-red-200"
+                      }`}
+                    >
+                      {(idCardUser.status || "ACTIVE").toUpperCase()}
+                    </span>
+                  </div>
+                  <h4 className="text-lg font-black text-slate-900 truncate">{idCardUser.name}</h4>
+                  <p className="text-xs font-bold text-blue-700">
+                    {idCardUser.designation || "Staff Officer"}
+                  </p>
+                  <p className="text-[11px] font-mono text-slate-500">
+                    Dept: {idCardUser.department || "General"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Official Email</p>
+                  <p className="font-mono font-semibold text-slate-800 truncate">{idCardUser.email}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Phone</p>
+                  <p className="font-mono font-semibold text-slate-800">{idCardUser.phone || "—"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Joining Date</p>
+                  <p className="font-mono font-semibold text-slate-800">
+                    {idCardUser.joiningDate
+                      ? new Date(idCardUser.joiningDate).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Portal Activation</p>
+                  <p className="font-mono font-semibold text-slate-800">
+                    {idCardUser.lastLoginAt ? "✓ Activated" : "⏳ Pending"}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Assigned Portal Access
+                </p>
+                {idCardUser.role === "admin" ? (
+                  <span className="inline-block px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold font-mono">
+                    Master Admin · Full Unrestricted Access
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {parsePerms(idCardUser.permissions).length === 0 ? (
+                      <span className="text-xs text-slate-400">WorkSphere Staff Workspace</span>
+                    ) : (
+                      parsePerms(idCardUser.permissions).map((p) => (
+                        <span
+                          key={p}
+                          className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-mono"
+                        >
+                          {p}
+                        </span>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <p className="text-[10px] font-mono text-slate-400">
+                  Login Portal: /staff-login
+                </p>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print ID Card</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
