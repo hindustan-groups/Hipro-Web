@@ -230,6 +230,27 @@ router.get("/", async (req: Request, res: Response) => {
         permissions: true,
         isTwoFactorEnabled: true,
         createdAt: true,
+        assignedWorkTasks: {
+          select: { id: true, status: true },
+        },
+        fieldCheckIns: {
+          take: 1,
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            address: true,
+            accuracy: true,
+            latitude: true,
+            longitude: true,
+            createdAt: true,
+          },
+        },
+        _count: {
+          select: {
+            fieldCheckIns: true,
+            assignedWorkTasks: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -262,6 +283,7 @@ router.get("/", async (req: Request, res: Response) => {
         const haystack = [
           u.name,
           u.email,
+          u.employeeCode || "",
           u.phone || "",
           u.designation || "",
           u.department || "",
@@ -276,8 +298,28 @@ router.get("/", async (req: Request, res: Response) => {
       return true;
     });
 
+    const mappedUsers = filteredUsers.map(({ assignedWorkTasks, fieldCheckIns, _count, ...rest }) => ({
+      ...rest,
+      tracking: {
+        tasksOpen: (assignedWorkTasks || []).filter((t) => t.status !== "DONE").length,
+        tasksDone: (assignedWorkTasks || []).filter((t) => t.status === "DONE").length,
+        tasksTotal: _count?.assignedWorkTasks || 0,
+        checkInsTotal: _count?.fieldCheckIns || 0,
+        lastCheckIn: fieldCheckIns?.[0]
+          ? {
+              id: fieldCheckIns[0].id,
+              locationLabel: fieldCheckIns[0].address,
+              accuracyMeters: fieldCheckIns[0].accuracy,
+              latitude: fieldCheckIns[0].latitude,
+              longitude: fieldCheckIns[0].longitude,
+              createdAt: fieldCheckIns[0].createdAt,
+            }
+          : null,
+      },
+    }));
+
     if (!includeMeta) {
-      return res.json(filteredUsers);
+      return res.json(mappedUsers);
     }
 
     const hq = await getHqSettingsAsync();
@@ -300,7 +342,7 @@ router.get("/", async (req: Request, res: Response) => {
       departments,
     };
 
-    return res.json({ success: true, users: filteredUsers, summary });
+    return res.json({ success: true, users: mappedUsers, summary });
   } catch (error) {
     console.error("Fetch users error:", error);
     return res.status(500).json({ error: "Failed to fetch users" });
