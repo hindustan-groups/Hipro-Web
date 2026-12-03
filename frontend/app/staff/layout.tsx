@@ -5,6 +5,12 @@ import StaffShell from "@/components/staff/StaffShell";
 
 export const metadata: Metadata = {
   title: "Staff Workspace — Hindustan Projects",
+  manifest: "/staff-manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "HiPRO Staff",
+  },
   robots: "noindex, nofollow",
 };
 

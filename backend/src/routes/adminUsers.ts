@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
-import { hashPassword, signStaffInviteToken } from "../lib/auth";
+import { hashPassword } from "../lib/auth";
 import { adminGuard, getUserPermissions } from "../middleware/authGuard";
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 import {
@@ -22,13 +22,14 @@ async function sendStaffWelcomeEmail(params: {
   userId: string;
   toEmail: string;
   name: string;
+  employeeCode?: string;
   role: string;
   designation: string;
   department: string;
   permissions: string[];
   plainPassword?: string;
   isResend?: boolean;
-}): Promise<{ sent: boolean; error?: string }> {
+}): Promise<{ sent: boolean; senderEmail?: string; error?: string }> {
   try {
     const hq = await getHqSettingsAsync();
     const baseUrl = (hq.portalRouting?.hiproDomain || "https://www.hindustanprojects.in").replace(/\/+$/, "");
@@ -36,7 +37,7 @@ async function sendStaffWelcomeEmail(params: {
     const loginUrl =
       params.role === "admin"
         ? `${baseUrl}/admin-login?key=${encodeURIComponent(gatewayKey)}`
-        : `${baseUrl}/staff-login?invite=${encodeURIComponent(signStaffInviteToken(params.userId))}`;
+        : `${baseUrl}/staff-login`;
 
     const automailSettings = await getAutomailSettingsAsync().catch(() => null);
     const activeBoxes = (automailSettings?.mailboxes || []).filter((m: any) => m.status === "active");
@@ -86,6 +87,14 @@ async function sendStaffWelcomeEmail(params: {
           </p>
 
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 13px; margin-bottom: 20px;">
+            ${
+              params.employeeCode
+                ? `<tr>
+              <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0; width: 38%;">Employee ID</td>
+              <td style="padding: 10px 14px; font-weight: 800; color: #0f172a; border-bottom: 1px solid #e2e8f0; font-family: monospace;">${escapeHtml(params.employeeCode)}</td>
+            </tr>`
+                : ""
+            }
             <tr>
               <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0; width: 38%;">Login Email</td>
               <td style="padding: 10px 14px; font-weight: 700; color: #0f172a; border-bottom: 1px solid #e2e8f0; font-family: monospace;">${escapeHtml(params.toEmail)}</td>
@@ -93,10 +102,13 @@ async function sendStaffWelcomeEmail(params: {
             ${
               params.plainPassword
                 ? `<tr>
-              <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0;">Initial Password</td>
+              <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0;">Password</td>
               <td style="padding: 10px 14px; font-weight: 800; color: #1d4ed8; border-bottom: 1px solid #e2e8f0; font-family: monospace;">${escapeHtml(params.plainPassword)}</td>
             </tr>`
-                : ""
+                : `<tr>
+              <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0;">Password</td>
+              <td style="padding: 10px 14px; color: #475569; border-bottom: 1px solid #e2e8f0;">Use your assigned password (contact Master Admin if reset is needed)</td>
+            </tr>`
             }
             <tr>
               <td style="padding: 10px 14px; font-weight: 700; color: #64748b; border-bottom: 1px solid #e2e8f0;">Role &amp; Dept</td>
@@ -161,7 +173,7 @@ async function sendStaffWelcomeEmail(params: {
       success: true,
     }).catch(() => {});
 
-    return { sent: true };
+    return { sent: true, senderEmail: resolved.senderEmail };
   } catch (err: any) {
     console.warn("[STAFF WELCOME EMAIL] Failed:", err?.message || err);
     return { sent: false, error: err?.message || "Email dispatch error" };
@@ -207,6 +219,8 @@ router.get("/", async (req: Request, res: Response) => {
         email: true,
         name: true,
         phone: true,
+        photoUrl: true,
+        employeeCode: true,
         designation: true,
         department: true,
         role: true,
@@ -216,6 +230,27 @@ router.get("/", async (req: Request, res: Response) => {
         permissions: true,
         isTwoFactorEnabled: true,
         createdAt: true,
+        assignedWorkTasks: {
+          select: { id: true, status: true },
+        },
+        fieldCheckIns: {
+          take: 1,
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            address: true,
+            accuracy: true,
+            latitude: true,
+            longitude: true,
+            createdAt: true,
+          },
+        },
+        _count: {
+          select: {
+            fieldCheckIns: true,
+            assignedWorkTasks: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -248,6 +283,7 @@ router.get("/", async (req: Request, res: Response) => {
         const haystack = [
           u.name,
           u.email,
+          u.employeeCode || "",
           u.phone || "",
           u.designation || "",
           u.department || "",
@@ -262,8 +298,28 @@ router.get("/", async (req: Request, res: Response) => {
       return true;
     });
 
+    const mappedUsers = filteredUsers.map(({ assignedWorkTasks, fieldCheckIns, _count, ...rest }) => ({
+      ...rest,
+      tracking: {
+        tasksOpen: (assignedWorkTasks || []).filter((t) => t.status !== "DONE").length,
+        tasksDone: (assignedWorkTasks || []).filter((t) => t.status === "DONE").length,
+        tasksTotal: _count?.assignedWorkTasks || 0,
+        checkInsTotal: _count?.fieldCheckIns || 0,
+        lastCheckIn: fieldCheckIns?.[0]
+          ? {
+              id: fieldCheckIns[0].id,
+              locationLabel: fieldCheckIns[0].address,
+              accuracyMeters: fieldCheckIns[0].accuracy,
+              latitude: fieldCheckIns[0].latitude,
+              longitude: fieldCheckIns[0].longitude,
+              createdAt: fieldCheckIns[0].createdAt,
+            }
+          : null,
+      },
+    }));
+
     if (!includeMeta) {
-      return res.json(filteredUsers);
+      return res.json(mappedUsers);
     }
 
     const hq = await getHqSettingsAsync();
@@ -286,7 +342,7 @@ router.get("/", async (req: Request, res: Response) => {
       departments,
     };
 
-    return res.json({ success: true, users: filteredUsers, summary });
+    return res.json({ success: true, users: mappedUsers, summary });
   } catch (error) {
     console.error("Fetch users error:", error);
     return res.status(500).json({ error: "Failed to fetch users" });
@@ -301,6 +357,8 @@ router.post("/", async (req: Request, res: Response) => {
       password,
       name,
       phone,
+      photoUrl,
+      employeeCode,
       designation,
       department,
       role,
@@ -331,6 +389,11 @@ router.post("/", async (req: Request, res: Response) => {
     const cleanRole = role === "admin" ? "admin" : "employee";
     const cleanStatus = status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
     const cleanPerms = cleanRole === "admin" ? [] : normalizePermissionsInput(permissions);
+    const totalCount = await prisma.adminUser.count();
+    const resolvedEmployeeCode =
+      typeof employeeCode === "string" && employeeCode.trim()
+        ? employeeCode.trim().toUpperCase()
+        : `${cleanRole === "admin" ? "HP-ADM" : "HP-EMP"}-${String(totalCount + 1).padStart(3, "0")}`;
 
     const newUser = await prisma.adminUser.create({
       data: {
@@ -338,6 +401,8 @@ router.post("/", async (req: Request, res: Response) => {
         password: hashPassword(cleanPassword),
         name: cleanName,
         phone: typeof phone === "string" ? phone.trim() : "",
+        photoUrl: typeof photoUrl === "string" ? photoUrl.trim() : "",
+        employeeCode: resolvedEmployeeCode,
         designation: typeof designation === "string" && designation.trim() ? designation.trim() : "Staff Officer",
         department: typeof department === "string" && department.trim() ? department.trim() : "General",
         role: cleanRole,
@@ -350,6 +415,8 @@ router.post("/", async (req: Request, res: Response) => {
         email: true,
         name: true,
         phone: true,
+        photoUrl: true,
+        employeeCode: true,
         designation: true,
         department: true,
         role: true,
@@ -361,12 +428,13 @@ router.post("/", async (req: Request, res: Response) => {
       },
     });
 
-    let emailResult: { sent: boolean; error?: string } = { sent: false };
+    let emailResult: { sent: boolean; senderEmail?: string; error?: string } = { sent: false };
     if (sendWelcomeEmail !== false) {
       emailResult = await sendStaffWelcomeEmail({
         userId: newUser.id,
         toEmail: normalizedEmail,
         name: cleanName,
+        employeeCode: newUser.employeeCode,
         role: cleanRole,
         designation: newUser.designation,
         department: newUser.department,
@@ -379,6 +447,7 @@ router.post("/", async (req: Request, res: Response) => {
       success: true,
       user: newUser,
       emailSent: emailResult.sent,
+      senderEmail: emailResult.senderEmail,
       emailError: emailResult.error,
     });
   } catch (error) {
@@ -411,6 +480,8 @@ router.put("/:id", async (req: Request, res: Response) => {
       email,
       password,
       phone,
+      photoUrl,
+      employeeCode,
       designation,
       department,
       role,
@@ -442,6 +513,12 @@ router.put("/:id", async (req: Request, res: Response) => {
 
     if (typeof phone === "string") {
       updateData.phone = phone.trim();
+    }
+    if (typeof photoUrl === "string") {
+      updateData.photoUrl = photoUrl.trim();
+    }
+    if (typeof employeeCode === "string" && employeeCode.trim()) {
+      updateData.employeeCode = employeeCode.trim().toUpperCase();
     }
     if (typeof designation === "string" && designation.trim()) {
       updateData.designation = designation.trim();
@@ -498,6 +575,8 @@ router.put("/:id", async (req: Request, res: Response) => {
         email: true,
         name: true,
         phone: true,
+        photoUrl: true,
+        employeeCode: true,
         designation: true,
         department: true,
         role: true,
@@ -614,15 +693,31 @@ router.post("/:id/send-invite", async (req: Request, res: Response) => {
       return res.status(404).json({ error: "User not found" });
     }
 
+    const rawTempPassword =
+      typeof req.body?.temporaryPassword === "string" ? req.body.temporaryPassword.trim() : "";
+    let plainPassword: string | undefined = undefined;
+    if (rawTempPassword) {
+      if (rawTempPassword.length < 6) {
+        return res.status(400).json({ error: "Temporary password must be at least 6 characters" });
+      }
+      await prisma.adminUser.update({
+        where: { id },
+        data: { password: hashPassword(rawTempPassword) },
+      });
+      plainPassword = rawTempPassword;
+    }
+
     const perms = getUserPermissions(targetUser);
     const emailResult = await sendStaffWelcomeEmail({
       userId: targetUser.id,
       toEmail: targetUser.email,
       name: targetUser.name,
+      employeeCode: targetUser.employeeCode || undefined,
       role: targetUser.role,
       designation: targetUser.designation,
       department: targetUser.department,
       permissions: perms,
+      plainPassword,
       isResend: true,
     });
 
@@ -635,7 +730,8 @@ router.post("/:id/send-invite", async (req: Request, res: Response) => {
 
     return res.json({
       success: true,
-      message: `Login portal link sent to ${targetUser.email}`,
+      senderEmail: emailResult.senderEmail,
+      message: `Login portal & credentials sent from ${emailResult.senderEmail || "admin@hindustanprojects.in"} to ${targetUser.email}`,
     });
   } catch (error) {
     console.error("Send invite error:", error);

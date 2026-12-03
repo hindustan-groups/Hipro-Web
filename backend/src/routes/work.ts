@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/db";
 import { hasPermission } from "../middleware/authGuard";
-import { getSessionUser, getStaffSessionUser } from "../lib/auth";
+import { getSessionUser, getStaffSessionUser, verifyPassword } from "../lib/auth";
 
 const router = Router();
 
@@ -1259,6 +1259,108 @@ router.get("/reports/overview", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Work reports overview error:", err);
     return res.status(500).json({ success: false, error: "Failed to generate work reports" });
+  }
+});
+
+async function verifyAdminPasswordForWorkDelete(req: Request, res: Response): Promise<any | null> {
+  const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
+  if (portalHeader === "staff") {
+    res.status(403).json({ success: false, error: "Forbidden — Staff portal cannot delete GPS records" });
+    return null;
+  }
+
+  const adminUser = await getSessionUser(req, res);
+  if (!adminUser || !isWorkManager(adminUser)) {
+    res.status(403).json({ success: false, error: "Forbidden — Admin WorkSphere access required" });
+    return null;
+  }
+
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!password.trim()) {
+    res.status(400).json({ success: false, error: "Admin password is required to delete GPS records" });
+    return null;
+  }
+
+  const dbAdmin = await prisma.adminUser.findUnique({
+    where: { id: adminUser.id },
+    select: { id: true, name: true, password: true },
+  });
+
+  if (!dbAdmin || !verifyPassword(password, dbAdmin.password)) {
+    res.status(403).json({ success: false, error: "Incorrect admin password. Record was not deleted." });
+    return null;
+  }
+
+  return adminUser;
+}
+
+// DELETE /api/work/field-checkins/:id — Admin-only password-protected GPS check-in delete
+router.delete("/field-checkins/:id", async (req: Request, res: Response) => {
+  try {
+    const adminUser = await verifyAdminPasswordForWorkDelete(req, res);
+    if (!adminUser) return;
+
+    const id = getParam(req.params.id);
+    if (!id) {
+      return res.status(400).json({ success: false, error: "Check-in ID is required" });
+    }
+
+    const existing = await prisma.fieldCheckIn.findUnique({
+      where: { id },
+      include: { employee: { select: { name: true } } },
+    });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "GPS check-in record not found" });
+    }
+
+    await prisma.fieldCheckIn.delete({ where: { id } });
+    await logWorkActivity(
+      adminUser.id,
+      "DELETED_FIELD_CHECKIN",
+      "FIELD_CHECKIN",
+      id,
+      `Deleted ${existing.type} GPS record for ${existing.employee?.name || "staff"} (${existing.address})`
+    );
+
+    return res.json({ success: true, message: "GPS check-in deleted securely" });
+  } catch (err) {
+    console.error("Delete field check-in error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete GPS check-in" });
+  }
+});
+
+// DELETE /api/work/site-visits/:id — Admin-only password-protected site visit delete
+router.delete("/site-visits/:id", async (req: Request, res: Response) => {
+  try {
+    const adminUser = await verifyAdminPasswordForWorkDelete(req, res);
+    if (!adminUser) return;
+
+    const id = getParam(req.params.id);
+    if (!id) {
+      return res.status(400).json({ success: false, error: "Site visit ID is required" });
+    }
+
+    const existing = await prisma.siteVisit.findUnique({
+      where: { id },
+      include: { employee: { select: { name: true } } },
+    });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Site visit record not found" });
+    }
+
+    await prisma.siteVisit.delete({ where: { id } });
+    await logWorkActivity(
+      adminUser.id,
+      "DELETED_SITE_VISIT",
+      "SITE_VISIT",
+      id,
+      `Deleted site visit "${existing.destinationName}" for ${existing.employee?.name || "staff"}`
+    );
+
+    return res.json({ success: true, message: "Site visit deleted securely" });
+  } catch (err) {
+    console.error("Delete site visit error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete site visit" });
   }
 });
 
