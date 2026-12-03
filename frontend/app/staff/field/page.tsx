@@ -81,7 +81,7 @@ export default function StaffFieldPage() {
             <p className="text-xs text-slate-500">Capture live GPS check-ins, check-outs &amp; daily site visits.</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           <button
             type="button"
             onClick={() => {
@@ -89,7 +89,7 @@ export default function StaffFieldPage() {
               setModalInitialType("CHECK_IN");
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 active:scale-[0.98] text-white text-xs font-bold cursor-pointer"
           >
             <LogIn className="w-3.5 h-3.5" /> Check-In
           </button>
@@ -100,7 +100,7 @@ export default function StaffFieldPage() {
               setModalInitialType("CHECK_OUT");
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 active:scale-[0.98] text-white text-xs font-bold cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" /> Check-Out
           </button>
@@ -110,7 +110,7 @@ export default function StaffFieldPage() {
               setModalMode("DESTINATION");
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer"
+            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 active:scale-[0.98] text-white text-xs font-bold cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5" /> Log Site Visit
           </button>
