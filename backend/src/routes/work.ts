@@ -1467,6 +1467,10 @@ async function getEffectiveAttendanceConfig() {
     fullDayHours: typeof cfg?.fullDayHours === "number" ? cfg.fullDayHours : 8,
     weeklyOffDays: Array.isArray(cfg?.weeklyOffDays) ? cfg.weeklyOffDays : [0],
     holidays: Array.isArray(cfg?.holidays) ? cfg.holidays : [],
+    employeeWeeklyOffOverrides:
+      cfg?.employeeWeeklyOffOverrides && typeof cfg.employeeWeeklyOffOverrides === "object"
+        ? cfg.employeeWeeklyOffOverrides
+        : {},
   };
 }
 
@@ -1515,6 +1519,7 @@ router.put("/attendance/settings", async (req: Request, res: Response) => {
       holidays,
     } = req.body || {};
 
+    const existingCfg = await getEffectiveAttendanceConfig();
     const cleanConfig = {
       shiftStart: typeof shiftStart === "string" && /^\d{2}:\d{2}$/.test(shiftStart) ? shiftStart : "09:30",
       shiftEnd: typeof shiftEnd === "string" && /^\d{2}:\d{2}$/.test(shiftEnd) ? shiftEnd : "18:30",
@@ -1532,6 +1537,7 @@ router.put("/attendance/settings", async (req: Request, res: Response) => {
               name: typeof h.name === "string" && h.name.trim() ? h.name.trim() : "Company Holiday",
             }))
         : [],
+      employeeWeeklyOffOverrides: existingCfg.employeeWeeklyOffOverrides || {},
     };
 
     await saveHqSettings({ workAttendanceConfig: cleanConfig });
@@ -1548,6 +1554,45 @@ router.put("/attendance/settings", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Update attendance settings error:", err);
     return res.status(500).json({ success: false, error: "Failed to save office timing settings" });
+  }
+});
+
+// PATCH /api/work/attendance/employee-off — Toggle Sunday Off per employee (Admin only)
+router.patch("/attendance/employee-off", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const employeeId = typeof req.body?.employeeId === "string" ? req.body.employeeId.trim() : "";
+    const sundayOff = Boolean(req.body?.sundayOff);
+    if (!employeeId) {
+      return res.status(400).json({ success: false, error: "employeeId is required" });
+    }
+
+    const cfg = await getEffectiveAttendanceConfig();
+    const baseNonSunday = cfg.weeklyOffDays.filter((d) => d !== 0);
+    const nextEmpDays = sundayOff ? Array.from(new Set([0, ...baseNonSunday])).sort() : baseNonSunday;
+    const nextOverrides = {
+      ...(cfg.employeeWeeklyOffOverrides || {}),
+      [employeeId]: nextEmpDays,
+    };
+
+    await saveHqSettings({
+      workAttendanceConfig: {
+        ...cfg,
+        employeeWeeklyOffOverrides: nextOverrides,
+      },
+    });
+
+    return res.json({
+      success: true,
+      employeeId,
+      sundayOff,
+      message: sundayOff ? "Sunday Off enabled for this employee" : "Sunday Off turned OFF (working Sunday) for this employee",
+    });
+  } catch (err) {
+    console.error("Toggle employee Sunday off error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update employee Sunday off rule" });
   }
 });
 
@@ -1607,6 +1652,10 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
     const shiftStartMins = parseTimeToMinutes(config.shiftStart, 9 * 60 + 30);
     const lateCutoffMins = shiftStartMins + config.graceMinutes;
     const holidayMap = new Map(config.holidays.map((h) => [h.date, h.name]));
+    const effectiveWeeklyOffDays =
+      Array.isArray(config.employeeWeeklyOffOverrides?.[targetEmployeeId])
+        ? config.employeeWeeklyOffOverrides[targetEmployeeId]
+        : config.weeklyOffDays;
 
     const byDay = new Map<string, typeof checkIns>();
     for (const ci of checkIns) {
@@ -1644,7 +1693,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
 
       const lateMinutes = firstIn ? Math.max(0, toIstMinutes(new Date(firstIn.timestamp)) - lateCutoffMins) : 0;
       const holidayName = holidayMap.get(dateStr) || null;
-      const isWeeklyOff = config.weeklyOffDays.includes(dayOfWeek);
+      const isWeeklyOff = effectiveWeeklyOffDays.includes(dayOfWeek);
 
       let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "UPCOMING";
       if (holidayName && dayLogs.length === 0) {
@@ -1691,6 +1740,8 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       success: true,
       month: rawMonth,
       config,
+      effectiveWeeklyOffDays,
+      sundayOffEnabled: effectiveWeeklyOffDays.includes(0),
       employee: {
         ...employee,
         tasksOpen: tasks.filter((t) => t.status !== "COMPLETED").length,

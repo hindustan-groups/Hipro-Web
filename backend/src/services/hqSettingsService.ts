@@ -52,6 +52,7 @@ export interface MasterHqSettings {
     fullDayHours: number;
     weeklyOffDays: number[];
     holidays: Array<{ date: string; name: string }>;
+    employeeWeeklyOffOverrides?: Record<string, number[]>;
   };
   updatedAt?: string;
 }
