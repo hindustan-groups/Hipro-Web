@@ -29,13 +29,13 @@ interface AttendanceDay {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  PRESENT: "bg-emerald-50 border-emerald-200 text-emerald-800",
-  LATE: "bg-amber-50 border-amber-200 text-amber-800",
-  HALF_DAY: "bg-orange-50 border-orange-200 text-orange-800",
-  ABSENT: "bg-red-50 border-red-200 text-red-700",
-  WEEKLY_OFF: "bg-rose-50/80 border-rose-200 text-rose-700",
-  HOLIDAY: "bg-blue-50 border-blue-200 text-blue-700",
-  UPCOMING: "bg-white border-slate-100 text-slate-400",
+  PRESENT: "bg-emerald-100/80 border-emerald-300 text-emerald-900",
+  LATE: "bg-amber-100/80 border-amber-300 text-amber-900",
+  HALF_DAY: "bg-cyan-100/80 border-cyan-300 text-cyan-900",
+  ABSENT: "bg-red-100/80 border-red-300 text-red-900",
+  WEEKLY_OFF: "bg-violet-100/80 border-violet-300 text-violet-900",
+  HOLIDAY: "bg-blue-100/80 border-blue-300 text-blue-900",
+  UPCOMING: "bg-white border-slate-200 text-slate-400",
 };
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -210,6 +210,14 @@ export default function StaffAttendancePage() {
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900"><span className="w-2 h-2 rounded-full bg-emerald-600" /> Present</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900"><span className="w-2 h-2 rounded-full bg-amber-500" /> Late</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-100 text-cyan-900"><span className="w-2 h-2 rounded-full bg-cyan-600" /> Half-Day</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 text-red-900"><span className="w-2 h-2 rounded-full bg-red-600" /> Absent</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-100 text-violet-900"><span className="w-2 h-2 rounded-full bg-violet-600" /> Sun / Off</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900"><span className="w-2 h-2 rounded-full bg-blue-600" /> Holiday</span>
+              </div>
               {viewMode === "agenda" ? (
                 <div className="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
                   {(data?.days || []).map((d: AttendanceDay) => (
@@ -248,8 +256,8 @@ export default function StaffAttendancePage() {
                       <div
                         key={d}
                         className={
-                          (cfg?.weeklyOffDays || [0]).includes(idx)
-                            ? "text-rose-600 bg-rose-50 rounded-lg py-1"
+                          (data?.effectiveWeeklyOffDays || cfg?.weeklyOffDays || [0]).includes(idx)
+                            ? "text-violet-700 bg-violet-100/80 rounded-lg py-1"
                             : "text-slate-400 py-1"
                         }
                       >

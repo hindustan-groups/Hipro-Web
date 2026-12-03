@@ -45,13 +45,13 @@ interface AttendanceConfig {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  PRESENT: "bg-emerald-50 border-emerald-200 text-emerald-800",
-  LATE: "bg-amber-50 border-amber-200 text-amber-800",
-  HALF_DAY: "bg-orange-50 border-orange-200 text-orange-800",
-  ABSENT: "bg-red-50 border-red-200 text-red-700",
-  WEEKLY_OFF: "bg-rose-50/80 border-rose-200 text-rose-700",
-  HOLIDAY: "bg-blue-50 border-blue-200 text-blue-700",
-  UPCOMING: "bg-white border-slate-100 text-slate-400",
+  PRESENT: "bg-emerald-100/80 border-emerald-300 text-emerald-900",
+  LATE: "bg-amber-100/80 border-amber-300 text-amber-900",
+  HALF_DAY: "bg-cyan-100/80 border-cyan-300 text-cyan-900",
+  ABSENT: "bg-red-100/80 border-red-300 text-red-900",
+  WEEKLY_OFF: "bg-violet-100/80 border-violet-300 text-violet-900",
+  HOLIDAY: "bg-blue-100/80 border-blue-300 text-blue-900",
+  UPCOMING: "bg-white border-slate-200 text-slate-400",
 };
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -78,6 +78,7 @@ export default function AdminWorkAttendancePage() {
   const [newHolidayDate, setNewHolidayDate] = useState("");
   const [newHolidayName, setNewHolidayName] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
+  const [togglingSunday, setTogglingSunday] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -119,6 +120,28 @@ export default function AdminWorkAttendancePage() {
   useEffect(() => {
     loadCalendar();
   }, [loadCalendar]);
+
+  const handleToggleEmployeeSundayOff = async () => {
+    if (!employeeId) return;
+    setTogglingSunday(true);
+    setToast(null);
+    try {
+      const nextSundayOff = !(data?.sundayOffEnabled ?? true);
+      const res = await fetch("/api/work/attendance/employee-off", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ employeeId, sundayOff: nextSundayOff }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast(json.message || "Employee Sunday rule updated!");
+        loadCalendar();
+      }
+    } finally {
+      setTogglingSunday(false);
+    }
+  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -382,6 +405,19 @@ export default function AdminWorkAttendancePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  disabled={togglingSunday}
+                  onClick={handleToggleEmployeeSundayOff}
+                  title="Toggle whether Sunday is Weekly Off or Working Day for this employee"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold border cursor-pointer disabled:opacity-50 ${
+                    data?.sundayOffEnabled !== false
+                      ? "bg-violet-100 text-violet-900 border-violet-300 hover:bg-violet-200"
+                      : "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200"
+                  }`}
+                >
+                  <span>Sunday Off: {data?.sundayOffEnabled !== false ? "ON" : "OFF (Working)"}</span>
+                </button>
                 {emp.phone && (
                   <a href={`tel:${emp.phone}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
                     <Phone className="w-3.5 h-3.5" /> Call
@@ -433,13 +469,21 @@ export default function AdminWorkAttendancePage() {
           {/* Monthly Calendar + Selected Day Detail */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200 p-5 space-y-3">
+              <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold pb-2 border-b border-slate-100">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900"><span className="w-2 h-2 rounded-full bg-emerald-600" /> Present</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900"><span className="w-2 h-2 rounded-full bg-amber-500" /> Late</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-100 text-cyan-900"><span className="w-2 h-2 rounded-full bg-cyan-600" /> Half-Day</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 text-red-900"><span className="w-2 h-2 rounded-full bg-red-600" /> Absent</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-100 text-violet-900"><span className="w-2 h-2 rounded-full bg-violet-600" /> Sunday / Off</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900"><span className="w-2 h-2 rounded-full bg-blue-600" /> Holiday</span>
+              </div>
               <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-black uppercase font-mono">
                 {DAY_NAMES.map((d, idx) => (
                   <div
                     key={d}
                     className={
-                      config.weeklyOffDays.includes(idx)
-                        ? "text-rose-600 bg-rose-50 rounded-lg py-1"
+                      (data?.effectiveWeeklyOffDays || config.weeklyOffDays).includes(idx)
+                        ? "text-violet-700 bg-violet-100/80 rounded-lg py-1"
                         : "text-slate-400 py-1"
                     }
                   >
