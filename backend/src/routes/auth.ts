@@ -277,7 +277,7 @@ router.post("/staff-login", authLoginLimiter, async (req: Request, res: Response
 router.get("/staff-me", async (req: Request, res: Response) => {
   try {
     const user = await getStaffSessionUser(req, res);
-    if (!user) {
+    if (!user || user.role === "admin") {
       return res.status(401).json({ success: false, error: "Unauthorized" });
     }
     return res.json({
