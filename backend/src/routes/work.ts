@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/db";
 import { hasPermission } from "../middleware/authGuard";
-import { getSessionUser, getStaffSessionUser } from "../lib/auth";
+import { getSessionUser, getStaffSessionUser, verifyPassword } from "../lib/auth";
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 
 const router = Router();
@@ -9,15 +9,22 @@ const router = Router();
 async function workAuthGuard(req: Request, res: Response, next: NextFunction) {
   try {
     const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
-    const user =
-      portalHeader === "staff"
-        ? await getStaffSessionUser(req, res)
-        : (await getSessionUser(req, res)) || (await getStaffSessionUser(req, res));
+    const isStaffPortal = portalHeader === "staff";
+    const user = isStaffPortal
+      ? await getStaffSessionUser(req, res)
+      : await getSessionUser(req, res);
 
     if (!user) {
       return res.status(401).json({ success: false, error: "Unauthorized" });
     }
+    if (isStaffPortal && user.role === "admin") {
+      return res.status(403).json({
+        success: false,
+        error: "Forbidden — Master Admin must use /admin/work, not Staff Portal",
+      });
+    }
     (req as any).user = user;
+    (req as any).workPortal = isStaffPortal ? "staff" : "admin";
     return next();
   } catch {
     return res.status(401).json({ success: false, error: "Unauthorized" });
@@ -28,6 +35,11 @@ router.use(workAuthGuard);
 
 function isWorkManager(user: any): boolean {
   return user?.role === "admin" || hasPermission(user, "work-manage");
+}
+
+function isPortalManager(req: Request): boolean {
+  if ((req as any).workPortal === "staff") return false;
+  return isWorkManager((req as any).user);
 }
 
 function getParam(val: unknown): string {
@@ -88,7 +100,7 @@ async function syncAndCheckAutoCleanup7Days(): Promise<boolean> {
 router.get("/dashboard", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isWorkManager(user);
+    const manager = isPortalManager(req);
     const now = new Date();
     const autoCleanup7Days = await syncAndCheckAutoCleanup7Days();
 
@@ -165,7 +177,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
 router.get("/staff-options", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.json({
         success: true,
         staff: [
@@ -209,7 +221,7 @@ router.get("/staff-options", async (req: Request, res: Response) => {
 router.get("/projects", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isWorkManager(user);
+    const manager = isPortalManager(req);
     const status = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
     const portal = typeof req.query.portal === "string" ? req.query.portal.trim().toLowerCase() : "";
     const managerId = typeof req.query.managerId === "string" ? req.query.managerId.trim() : "";
@@ -269,7 +281,7 @@ router.get("/projects", async (req: Request, res: Response) => {
 router.post("/projects", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
     }
 
@@ -313,7 +325,7 @@ router.post("/projects", async (req: Request, res: Response) => {
 router.put("/projects/:id", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
     }
 
@@ -352,7 +364,7 @@ router.put("/projects/:id", async (req: Request, res: Response) => {
 router.delete("/projects/:id", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
     }
     const id = getParam(req.params.id);
@@ -378,7 +390,7 @@ router.delete("/projects/:id", async (req: Request, res: Response) => {
 router.get("/tasks", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isWorkManager(user);
+    const manager = isPortalManager(req);
     const status = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
     const priority = typeof req.query.priority === "string" ? req.query.priority.trim().toUpperCase() : "";
     const projectId = typeof req.query.projectId === "string" ? req.query.projectId.trim() : "";
@@ -463,7 +475,7 @@ router.get("/tasks/:id", async (req: Request, res: Response) => {
     if (!task) {
       return res.status(404).json({ success: false, error: "Task not found" });
     }
-    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -484,7 +496,7 @@ router.get("/tasks/:id", async (req: Request, res: Response) => {
 router.post("/tasks", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
     }
 
@@ -544,7 +556,7 @@ router.post("/tasks", async (req: Request, res: Response) => {
 router.put("/tasks/:id", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
     }
 
@@ -594,7 +606,7 @@ router.patch("/tasks/:id/status", async (req: Request, res: Response) => {
     if (!existing) {
       return res.status(404).json({ success: false, error: "Task not found" });
     }
-    if (!isWorkManager(user) && existing.assignedToId !== user.id) {
+    if (!isPortalManager(req) && existing.assignedToId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden — You can only update your own tasks" });
     }
 
@@ -635,7 +647,7 @@ router.patch("/tasks/:id/status", async (req: Request, res: Response) => {
 router.delete("/tasks/:id", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
     }
 
@@ -669,7 +681,7 @@ router.post("/tasks/:id/comments", async (req: Request, res: Response) => {
     if (!task) {
       return res.status(404).json({ success: false, error: "Task not found" });
     }
-    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -698,7 +710,7 @@ router.post("/tasks/:id/subtasks", async (req: Request, res: Response) => {
 
     const task = await prisma.workTask.findUnique({ where: { id } });
     if (!task) return res.status(404).json({ success: false, error: "Task not found" });
-    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -726,7 +738,7 @@ router.patch("/tasks/:id/subtasks/:subtaskId", async (req: Request, res: Respons
 
     const task = await prisma.workTask.findUnique({ where: { id } });
     if (!task) return res.status(404).json({ success: false, error: "Task not found" });
-    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -759,7 +771,7 @@ router.delete("/tasks/:id/subtasks/:subtaskId", async (req: Request, res: Respon
 
     const task = await prisma.workTask.findUnique({ where: { id } });
     if (!task) return res.status(404).json({ success: false, error: "Task not found" });
-    if (!isWorkManager(user) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -901,7 +913,7 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
 router.get("/field-checkins", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isWorkManager(user);
+    const manager = isPortalManager(req);
     const employeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
     const type = typeof req.query.type === "string" ? req.query.type.trim().toUpperCase() : "";
     const date = typeof req.query.date === "string" ? req.query.date.trim() : "";
@@ -1045,7 +1057,7 @@ router.post("/site-visits", async (req: Request, res: Response) => {
 router.get("/site-visits", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isWorkManager(user);
+    const manager = isPortalManager(req);
     const employeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
     const purpose = typeof req.query.purpose === "string" ? req.query.purpose.trim().toUpperCase() : "";
     const date = typeof req.query.date === "string" ? req.query.date.trim() : "";
@@ -1116,7 +1128,7 @@ router.patch("/notifications/read-all", async (req: Request, res: Response) => {
 router.get("/activity-logs", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isWorkManager(user);
+    const manager = isPortalManager(req);
     const autoCleanup7Days = await syncAndCheckAutoCleanup7Days();
     const logs = await prisma.workActivityLog.findMany({
       where: manager ? {} : { userId: user.id },
@@ -1138,7 +1150,7 @@ router.patch("/activity-logs/auto-cleanup", async (req: Request, res: Response) 
   try {
     const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
     const user = (req as any).user;
-    if (portalHeader === "staff" || !isWorkManager(user)) {
+    if (portalHeader === "staff" || !isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
     }
     const enabled = Boolean(req.body?.enabled);
@@ -1170,7 +1182,7 @@ router.delete("/activity-logs", async (req: Request, res: Response) => {
   try {
     const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
     const user = (req as any).user;
-    if (portalHeader === "staff" || !isWorkManager(user)) {
+    if (portalHeader === "staff" || !isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
     }
 
@@ -1204,7 +1216,7 @@ router.delete("/activity-logs", async (req: Request, res: Response) => {
 router.get("/reports/overview", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    if (!isWorkManager(user)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
     }
 
@@ -1335,6 +1347,108 @@ router.get("/reports/overview", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Work reports overview error:", err);
     return res.status(500).json({ success: false, error: "Failed to generate work reports" });
+  }
+});
+
+async function verifyAdminPasswordForWorkDelete(req: Request, res: Response): Promise<any | null> {
+  const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
+  if (portalHeader === "staff") {
+    res.status(403).json({ success: false, error: "Forbidden — Staff portal cannot delete GPS records" });
+    return null;
+  }
+
+  const adminUser = await getSessionUser(req, res);
+  if (!adminUser || !isWorkManager(adminUser)) {
+    res.status(403).json({ success: false, error: "Forbidden — Admin WorkSphere access required" });
+    return null;
+  }
+
+  const password = typeof req.body?.password === "string" ? req.body.password : "";
+  if (!password.trim()) {
+    res.status(400).json({ success: false, error: "Admin password is required to delete GPS records" });
+    return null;
+  }
+
+  const dbAdmin = await prisma.adminUser.findUnique({
+    where: { id: adminUser.id },
+    select: { id: true, name: true, password: true },
+  });
+
+  if (!dbAdmin || !verifyPassword(password, dbAdmin.password)) {
+    res.status(403).json({ success: false, error: "Incorrect admin password. Record was not deleted." });
+    return null;
+  }
+
+  return adminUser;
+}
+
+// DELETE /api/work/field-checkins/:id — Admin-only password-protected GPS check-in delete
+router.delete("/field-checkins/:id", async (req: Request, res: Response) => {
+  try {
+    const adminUser = await verifyAdminPasswordForWorkDelete(req, res);
+    if (!adminUser) return;
+
+    const id = getParam(req.params.id);
+    if (!id) {
+      return res.status(400).json({ success: false, error: "Check-in ID is required" });
+    }
+
+    const existing = await prisma.fieldCheckIn.findUnique({
+      where: { id },
+      include: { employee: { select: { name: true } } },
+    });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "GPS check-in record not found" });
+    }
+
+    await prisma.fieldCheckIn.delete({ where: { id } });
+    await logWorkActivity(
+      adminUser.id,
+      "DELETED_FIELD_CHECKIN",
+      "FIELD_CHECKIN",
+      id,
+      `Deleted ${existing.type} GPS record for ${existing.employee?.name || "staff"} (${existing.address})`
+    );
+
+    return res.json({ success: true, message: "GPS check-in deleted securely" });
+  } catch (err) {
+    console.error("Delete field check-in error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete GPS check-in" });
+  }
+});
+
+// DELETE /api/work/site-visits/:id — Admin-only password-protected site visit delete
+router.delete("/site-visits/:id", async (req: Request, res: Response) => {
+  try {
+    const adminUser = await verifyAdminPasswordForWorkDelete(req, res);
+    if (!adminUser) return;
+
+    const id = getParam(req.params.id);
+    if (!id) {
+      return res.status(400).json({ success: false, error: "Site visit ID is required" });
+    }
+
+    const existing = await prisma.siteVisit.findUnique({
+      where: { id },
+      include: { employee: { select: { name: true } } },
+    });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Site visit record not found" });
+    }
+
+    await prisma.siteVisit.delete({ where: { id } });
+    await logWorkActivity(
+      adminUser.id,
+      "DELETED_SITE_VISIT",
+      "SITE_VISIT",
+      id,
+      `Deleted site visit "${existing.destinationName}" for ${existing.employee?.name || "staff"}`
+    );
+
+    return res.json({ success: true, message: "Site visit deleted securely" });
+  } catch (err) {
+    console.error("Delete site visit error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete site visit" });
   }
 });
 

@@ -277,7 +277,7 @@ router.post("/staff-login", authLoginLimiter, async (req: Request, res: Response
 router.get("/staff-me", async (req: Request, res: Response) => {
   try {
     const user = await getStaffSessionUser(req, res);
-    if (!user) {
+    if (!user || user.role === "admin") {
       return res.status(401).json({ success: false, error: "Unauthorized" });
     }
     return res.json({
@@ -287,6 +287,8 @@ router.get("/staff-me", async (req: Request, res: Response) => {
         email: user.email,
         name: user.name,
         phone: user.phone,
+        photoUrl: user.photoUrl,
+        employeeCode: user.employeeCode,
         designation: user.designation,
         department: user.department,
         role: user.role,
@@ -305,53 +307,12 @@ router.post("/staff-logout", async (req: Request, res: Response) => {
   return res.json({ success: true });
 });
 
-// POST /api/auth/staff-invite-login — 1-click auto-login from staff welcome email
-router.post("/staff-invite-login", authLoginLimiter, async (req: Request, res: Response) => {
-  try {
-    const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
-    const verified = verifyStaffInviteToken(token);
-    if (!verified) {
-      return res.status(401).json({
-        success: false,
-        error: "Invite link is invalid or expired. Please sign in with your email and password.",
-      });
-    }
-
-    const user = await prisma.adminUser.findUnique({
-      where: { id: verified.uid },
-    });
-
-    if (!user || user.status === "INACTIVE") {
-      return res.status(403).json({
-        success: false,
-        error: "This staff account is inactive or no longer exists.",
-      });
-    }
-
-    // Security: Never auto-login Master Admin via email link
-    if (user.role === "admin") {
-      return res.status(403).json({
-        success: false,
-        error: "Master Admin accounts must sign in through the Admin Gateway.",
-      });
-    }
-
-    await createStaffSession(user.id, res);
-    await prisma.adminUser.update({
-      where: { id: user.id },
-      data: { lastLoginAt: new Date() },
-    }).catch(() => {});
-
-    return res.json({
-      success: true,
-      role: user.role,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
-      message: "Staff account activated and logged in!",
-    });
-  } catch (err) {
-    console.error("Staff invite login error:", err);
-    return res.status(500).json({ success: false, error: "Failed to process invite login" });
-  }
+// POST /api/auth/staff-invite-login — Disabled for security (must log in with email + password)
+router.post("/staff-invite-login", authLoginLimiter, async (_req: Request, res: Response) => {
+  return res.status(410).json({
+    success: false,
+    error: "Direct 1-click login is disabled for security. Please enter your email and password on /staff-login.",
+  });
 });
 
 // POST /api/auth/login/verify-2fa — Step 2: Google Authenticator TOTP or Backup Code Verification

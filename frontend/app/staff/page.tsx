@@ -72,19 +72,31 @@ export default function StaffDashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl bg-white border border-slate-200 p-4">
-          <p className="text-[10px] font-bold uppercase text-slate-400 font-mono">Assigned Projects</p>
-          <p className="text-2xl font-black text-slate-900 mt-1">{stats?.totalProjects ?? 0}</p>
-        </div>
-        <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-4">
-          <p className="text-[10px] font-bold uppercase text-amber-700 font-mono">Pending Tasks</p>
+        <Link
+          href="/staff/field"
+          className="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-4 shadow-sm active:scale-[0.98] transition-transform flex flex-col justify-between"
+        >
+          <MapPin className="w-5 h-5 text-emerald-200" />
+          <div className="mt-3">
+            <p className="text-xs font-black">Live GPS Check-In</p>
+            <p className="text-[10px] text-emerald-100 mt-0.5">Attendance &amp; Site Visits</p>
+          </div>
+        </Link>
+        <Link
+          href="/staff/tasks"
+          className="rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white p-4 shadow-sm active:scale-[0.98] transition-transform flex flex-col justify-between"
+        >
+          <ListTodo className="w-5 h-5 text-indigo-200" />
+          <div className="mt-3">
+            <p className="text-xs font-black">My Tasks ({(stats?.pendingTasks ?? 0) + (stats?.inProgressTasks ?? 0)})</p>
+            <p className="text-[10px] text-indigo-100 mt-0.5">Update status &amp; subtasks</p>
+          </div>
+        </Link>
+        <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4">
+          <p className="text-[10px] font-bold uppercase text-amber-700 font-mono">Pending</p>
           <p className="text-2xl font-black text-amber-800 mt-1">{stats?.pendingTasks ?? 0}</p>
         </div>
-        <div className="rounded-2xl bg-blue-50/70 border border-blue-200 p-4">
-          <p className="text-[10px] font-bold uppercase text-blue-700 font-mono">In Progress</p>
-          <p className="text-2xl font-black text-blue-800 mt-1">{stats?.inProgressTasks ?? 0}</p>
-        </div>
-        <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4">
+        <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-4">
           <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Completed</p>
           <p className="text-2xl font-black text-emerald-800 mt-1">{stats?.completedTasks ?? 0}</p>
         </div>

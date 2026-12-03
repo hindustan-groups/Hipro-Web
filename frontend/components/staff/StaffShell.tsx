@@ -105,12 +105,28 @@ export default function StaffShell({
         </div>
 
         <div className="p-4 border-t border-slate-100 space-y-3">
-          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
-            <p className="text-xs font-black text-slate-900 truncate">{user?.name}</p>
-            <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
-            <p className="text-[10px] font-mono text-indigo-700 font-bold mt-1">
-              {user?.designation || "Staff Officer"} · {user?.department || "General"}
-            </p>
+          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs uppercase shrink-0 overflow-hidden border border-slate-200">
+              {user?.photoUrl ? (
+                <img src={user.photoUrl} alt={user?.name || "Staff"} className="w-full h-full object-cover" />
+              ) : (
+                user?.name?.charAt(0) || "S"
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-black text-slate-900 truncate">{user?.name}</p>
+                {user?.employeeCode && (
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold font-mono shrink-0">
+                    {user.employeeCode}
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+              <p className="text-[10px] font-mono text-indigo-700 font-bold mt-0.5 truncate">
+                {user?.designation || "Staff Officer"} · {user?.department || "General"}
+              </p>
+            </div>
           </div>
           <button
             type="button"
