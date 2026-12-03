@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   Briefcase,
+  CalendarDays,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -20,6 +21,7 @@ const STAFF_NAV = [
   { href: "/staff/tasks", label: "My Tasks", icon: ListTodo },
   { href: "/staff/projects", label: "My Projects", icon: FolderKanban },
   { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },
+  { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
 export default function StaffShell({
@@ -180,7 +182,7 @@ export default function StaffShell({
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
-                <span>{item.label.replace("My ", "").replace(" & Visits", "")}</span>
+                <span>{item.label.replace("My ", "").replace(" & Visits", "").replace(" & Calendar", "")}</span>
               </Link>
             );
           })}

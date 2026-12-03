@@ -44,6 +44,15 @@ export interface MasterHqSettings {
   adminSecretKey?: string;
   customDepartments?: string[];
   workActivityAutoCleanup7Days?: boolean;
+  workAttendanceConfig?: {
+    shiftStart: string;
+    shiftEnd: string;
+    graceMinutes: number;
+    halfDayHours: number;
+    fullDayHours: number;
+    weeklyOffDays: number[];
+    holidays: Array<{ date: string; name: string }>;
+  };
   updatedAt?: string;
 }
 
@@ -110,6 +119,15 @@ export function getDefaultHqSettings(): MasterHqSettings {
       "IT & Digital",
       "HR & Admin",
     ],
+    workAttendanceConfig: {
+      shiftStart: "09:30",
+      shiftEnd: "18:30",
+      graceMinutes: 15,
+      halfDayHours: 4.5,
+      fullDayHours: 8,
+      weeklyOffDays: [0],
+      holidays: [],
+    },
     updatedAt: new Date().toISOString(),
   };
 }

@@ -184,6 +184,12 @@ export default function WorkSphereOverviewPage() {
             <span>Field GPS &amp; Visits</span>
           </Link>
           <Link
+            href="/admin/work/attendance"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-800 text-xs font-bold"
+          >
+            <span>Attendance &amp; Calendar</span>
+          </Link>
+          <Link
             href="/admin/work/projects"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold"
           >
