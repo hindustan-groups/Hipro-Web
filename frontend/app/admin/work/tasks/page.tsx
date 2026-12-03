@@ -456,7 +456,49 @@ export default function WorkTasksPage() {
         ) : tasks.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500">No tasks match your filters.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile App-Style Task Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {tasks.map((t) => (
+                <div key={t.id} className="p-4 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-black text-slate-900 text-sm leading-snug cursor-pointer">
+                      {t.title}
+                    </button>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono shrink-0 ${PRIORITY_STYLE[t.priority]}`}>
+                      {t.priority}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    {t.project?.title} · <strong>{t.assignedTo?.name}</strong>
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <select
+                      value={t.status}
+                      onChange={(e) => handleStatusChange(t.id, e.target.value)}
+                      className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
+                    >
+                      <option value="PENDING">PENDING</option>
+                      <option value="IN_PROGRESS">IN_PROGRESS</option>
+                      <option value="COMPLETED">COMPLETED</option>
+                    </select>
+                    <div className="flex items-center gap-1.5">
+                      <button type="button" onClick={() => openTaskDetail(t.id)} className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-[11px] cursor-pointer">
+                        Open
+                      </button>
+                      {isManager && (
+                        <button type="button" onClick={() => openEditTask(t)} className="p-1.5 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 uppercase font-mono">
@@ -541,6 +583,7 @@ export default function WorkTasksPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
