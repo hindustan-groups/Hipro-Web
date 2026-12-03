@@ -761,6 +761,20 @@ export default function UsersPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
             <div>
               <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Employee No. / Code *
+              </label>
+              <input
+                required
+                type="text"
+                value={formData.employeeCode}
+                onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value.toUpperCase() })}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                placeholder="e.g. HP-EMP-001"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
                 Full Name *
               </label>
               <input
@@ -922,19 +936,6 @@ export default function UsersPage() {
                 <option value="employee">Staff / Officer (Scoped Permission Access)</option>
                 <option value="admin">Super Admin (Unrestricted Full Holding Access)</option>
               </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
-                Employee ID Code
-              </label>
-              <input
-                type="text"
-                value={formData.employeeCode}
-                onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value.toUpperCase() })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                placeholder="Auto-generated e.g. HP-EMP-003"
-              />
             </div>
 
             <div>
