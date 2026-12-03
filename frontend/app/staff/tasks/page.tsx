@@ -13,6 +13,7 @@ import {
   Square,
   Send,
   X,
+  Trash2,
 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -102,6 +103,19 @@ export default function StaffTasksPage() {
     if (!selectedTask) return;
     const res = await fetch(`/api/work/tasks/${selectedTask.id}/subtasks/${subtaskId}`, {
       method: "PATCH",
+      headers: STAFF_HEADERS,
+      credentials: "include",
+    });
+    if (res.ok) {
+      openTaskDetail(selectedTask.id);
+      loadTasks();
+    }
+  };
+
+  const handleDeleteSubtask = async (subtaskId: string) => {
+    if (!selectedTask) return;
+    const res = await fetch(`/api/work/tasks/${selectedTask.id}/subtasks/${subtaskId}`, {
+      method: "DELETE",
       headers: STAFF_HEADERS,
       credentials: "include",
     });
@@ -246,10 +260,15 @@ export default function StaffTasksPage() {
             <div className="space-y-2">
               <h3 className="text-xs font-black uppercase text-slate-800 font-mono">Subtasks</h3>
               {(selectedTask.subtasks || []).map((sub: any) => (
-                <button key={sub.id} type="button" onClick={() => handleToggleSubtask(sub.id)} className="w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 text-left text-xs cursor-pointer">
-                  {sub.isCompleted ? <CheckSquare className="w-4 h-4 text-emerald-600" /> : <Square className="w-4 h-4 text-slate-400" />}
-                  <span className={sub.isCompleted ? "line-through text-slate-400" : "font-semibold"}>{sub.title}</span>
-                </button>
+                <div key={sub.id} className="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 text-xs">
+                  <button type="button" onClick={() => handleToggleSubtask(sub.id)} className="flex items-center gap-2.5 text-left flex-1 cursor-pointer">
+                    {sub.isCompleted ? <CheckSquare className="w-4 h-4 text-emerald-600" /> : <Square className="w-4 h-4 text-slate-400" />}
+                    <span className={sub.isCompleted ? "line-through text-slate-400" : "font-semibold"}>{sub.title}</span>
+                  </button>
+                  <button type="button" onClick={() => handleDeleteSubtask(sub.id)} className="p-1 text-slate-400 hover:text-red-600 cursor-pointer">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               ))}
               <div className="flex gap-2">
                 <input value={newSubtaskTitle} onChange={(e) => setNewSubtaskTitle(e.target.value)} placeholder="Add subtask..." className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none" />

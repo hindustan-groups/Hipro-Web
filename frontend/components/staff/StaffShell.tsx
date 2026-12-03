@@ -13,6 +13,7 @@ import {
   X,
   Briefcase,
 } from "lucide-react";
+import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
 const STAFF_NAV = [
   { href: "/staff", label: "My Dashboard", icon: LayoutDashboard },
@@ -136,12 +137,38 @@ export default function StaffShell({
               Welcome, <strong className="text-slate-900">{user?.name}</strong>
             </span>
           </div>
-          <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Staff Portal Active
-          </span>
+          <div className="flex items-center gap-2.5">
+            <WorkNotificationBell portal="staff" />
+            <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hidden sm:inline-flex">
+              Staff Portal Active
+            </span>
+          </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">{children}</main>
+
+        {/* Mobile App-Style Bottom Navigation Bar */}
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+          {STAFF_NAV.map((item) => {
+            const active =
+              item.href === "/staff"
+                ? pathname === "/staff"
+                : pathname?.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold transition-colors ${
+                  active ? "text-indigo-600" : "text-slate-500"
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
+                <span>{item.label.replace("My ", "").replace(" & Visits", "")}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

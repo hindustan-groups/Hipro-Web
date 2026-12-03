@@ -17,6 +17,7 @@ import {
   Trash2,
   Send,
   X,
+  Pencil,
 } from "lucide-react";
 
 interface WorkTask {
@@ -54,6 +55,7 @@ export default function WorkTasksPage() {
   const [isManager, setIsManager] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
@@ -144,13 +146,29 @@ export default function WorkTasksPage() {
     }
   }, [initialTaskId, openTaskDetail]);
 
+  const openEditTask = (t: WorkTask) => {
+    setEditingTaskId(t.id);
+    setForm({
+      title: t.title,
+      description: t.description,
+      projectId: t.projectId,
+      assignedToId: t.assignedToId,
+      priority: t.priority,
+      deadline: new Date(t.deadline).toISOString().split("T")[0],
+    });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setToast(null);
     try {
-      const res = await fetch("/api/work/tasks", {
-        method: "POST",
+      const url = editingTaskId ? `/api/work/tasks/${editingTaskId}` : "/api/work/tasks";
+      const method = editingTaskId ? "PUT" : "POST";
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(form),
@@ -158,16 +176,29 @@ export default function WorkTasksPage() {
       const json = await res.json();
       if (res.ok && json.success) {
         setShowForm(false);
+        setEditingTaskId(null);
         setForm((prev) => ({ ...prev, title: "", description: "" }));
-        setToast({ message: "Task assigned successfully!", type: "success" });
+        setToast({ message: editingTaskId ? "Task updated!" : "Task assigned successfully!", type: "success" });
         loadTasks();
       } else {
-        setToast({ message: json.error || "Failed to create task", type: "error" });
+        setToast({ message: json.error || "Failed to save task", type: "error" });
       }
     } catch {
       setToast({ message: "Network error", type: "error" });
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDeleteSubtask = async (subtaskId: string) => {
+    if (!selectedTask) return;
+    const res = await fetch(`/api/work/tasks/${selectedTask.id}/subtasks/${subtaskId}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    if (res.ok) {
+      openTaskDetail(selectedTask.id);
+      loadTasks();
     }
   };
 
@@ -268,7 +299,16 @@ export default function WorkTasksPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setShowForm(!showForm)}
+                onClick={() => {
+                  if (showForm) {
+                    setShowForm(false);
+                    setEditingTaskId(null);
+                  } else {
+                    setEditingTaskId(null);
+                    setForm((prev) => ({ ...prev, title: "", description: "" }));
+                    setShowForm(true);
+                  }
+                }}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
               >
                 {showForm ? "Cancel" : <><Plus className="w-4 h-4" /> <span>Assign Task</span></>}
@@ -286,7 +326,7 @@ export default function WorkTasksPage() {
 
       {showForm && isManager && (
         <form onSubmit={handleCreateTask} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
-          <h3 className="text-sm font-black text-slate-900">Assign New Task</h3>
+          <h3 className="text-sm font-black text-slate-900">{editingTaskId ? "Edit Task" : "Assign New Task"}</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Task Title *</label>
@@ -360,9 +400,9 @@ export default function WorkTasksPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="button" onClick={() => { setShowForm(false); setEditingTaskId(null); }} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
             <button disabled={submitting} type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
-              {submitting ? "Assigning..." : "Create & Assign Task"}
+              {submitting ? "Saving..." : editingTaskId ? "Update Task" : "Create & Assign Task"}
             </button>
           </div>
         </form>
@@ -485,9 +525,14 @@ export default function WorkTasksPage() {
                           Open
                         </button>
                         {isManager && (
-                          <button type="button" onClick={() => handleDeleteTask(t.id)} className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <>
+                            <button type="button" onClick={() => openEditTask(t)} title="Edit task" className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg cursor-pointer">
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button type="button" onClick={() => handleDeleteTask(t.id)} title="Delete task" className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer">
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -529,15 +574,27 @@ export default function WorkTasksPage() {
               </h3>
               <div className="space-y-1.5">
                 {(selectedTask.subtasks || []).map((sub) => (
-                  <button
+                  <div
                     key={sub.id}
-                    type="button"
-                    onClick={() => handleToggleSubtask(sub.id)}
-                    className="w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left text-xs cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs"
                   >
-                    {sub.isCompleted ? <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" /> : <Square className="w-4 h-4 text-slate-400 shrink-0" />}
-                    <span className={sub.isCompleted ? "line-through text-slate-400" : "text-slate-800 font-semibold"}>{sub.title}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSubtask(sub.id)}
+                      className="flex items-center gap-2.5 text-left flex-1 cursor-pointer"
+                    >
+                      {sub.isCompleted ? <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" /> : <Square className="w-4 h-4 text-slate-400 shrink-0" />}
+                      <span className={sub.isCompleted ? "line-through text-slate-400" : "text-slate-800 font-semibold"}>{sub.title}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteSubtask(sub.id)}
+                      title="Delete subtask"
+                      className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
               <div className="flex gap-2">
