@@ -20,7 +20,7 @@ export default async function StaffLayout({
   children: React.ReactNode;
 }) {
   const user = await getStaffSessionUser();
-  if (!user) {
+  if (!user || user.role === "admin") {
     redirect("/staff-login");
   }
 
