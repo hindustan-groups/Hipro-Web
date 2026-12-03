@@ -1,0 +1,540 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Clock,
+  Settings,
+  Download,
+  Loader2,
+  Phone,
+  Mail,
+  MapPin,
+  ListTodo,
+  Plus,
+  Trash2,
+  Save,
+  UserCheck,
+} from "lucide-react";
+
+interface AttendanceDay {
+  date: string;
+  day: number;
+  dayOfWeek: number;
+  status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "UPCOMING";
+  holidayName?: string | null;
+  firstCheckIn?: string | null;
+  lastCheckOut?: string | null;
+  workingHours: number;
+  lateMinutes: number;
+  address: string;
+  accuracy?: number | null;
+  checkInsCount: number;
+}
+
+interface AttendanceConfig {
+  shiftStart: string;
+  shiftEnd: string;
+  graceMinutes: number;
+  halfDayHours: number;
+  fullDayHours: number;
+  weeklyOffDays: number[];
+  holidays: Array<{ date: string; name: string }>;
+}
+
+const STATUS_STYLES: Record<string, string> = {
+  PRESENT: "bg-emerald-50 border-emerald-200 text-emerald-800",
+  LATE: "bg-amber-50 border-amber-200 text-amber-800",
+  HALF_DAY: "bg-orange-50 border-orange-200 text-orange-800",
+  ABSENT: "bg-red-50 border-red-200 text-red-700",
+  WEEKLY_OFF: "bg-slate-100 border-slate-200 text-slate-500",
+  HOLIDAY: "bg-blue-50 border-blue-200 text-blue-700",
+  UPCOMING: "bg-white border-slate-100 text-slate-400",
+};
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export default function AdminWorkAttendancePage() {
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [staffList, setStaffList] = useState<Array<{ id: string; name: string; department?: string; designation?: string }>>([]);
+  const [employeeId, setEmployeeId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<any>(null);
+  const [selectedDay, setSelectedDay] = useState<AttendanceDay | null>(null);
+
+  // Office timing settings editor
+  const [showSettings, setShowSettings] = useState(false);
+  const [config, setConfig] = useState<AttendanceConfig>({
+    shiftStart: "09:30",
+    shiftEnd: "18:30",
+    graceMinutes: 15,
+    halfDayHours: 4.5,
+    fullDayHours: 8,
+    weeklyOffDays: [0],
+    holidays: [],
+  });
+  const [newHolidayDate, setNewHolidayDate] = useState("");
+  const [newHolidayName, setNewHolidayName] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.staff) && json.staff.length > 0) {
+          setStaffList(json.staff);
+          setEmployeeId((prev) => prev || json.staff[0].id);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const loadCalendar = useCallback(async () => {
+    if (!employeeId) return;
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({ month, employeeId });
+      const res = await fetch(`/api/work/attendance/calendar?${params.toString()}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setData(json);
+        if (json.config) setConfig(json.config);
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const matchToday = (json.days || []).find((d: AttendanceDay) => d.date === todayStr);
+        setSelectedDay(matchToday || (json.days || [])[0] || null);
+      }
+    } catch (err) {
+      console.error("Failed to load attendance calendar:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [month, employeeId]);
+
+  useEffect(() => {
+    loadCalendar();
+  }, [loadCalendar]);
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingSettings(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/work/attendance/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(config),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast(json.message || "Office timing saved!");
+        setShowSettings(false);
+        loadCalendar();
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const toggleWeeklyOff = (dayIndex: number) => {
+    setConfig((prev) => ({
+      ...prev,
+      weeklyOffDays: prev.weeklyOffDays.includes(dayIndex)
+        ? prev.weeklyOffDays.filter((d) => d !== dayIndex)
+        : [...prev.weeklyOffDays, dayIndex].sort(),
+    }));
+  };
+
+  const addHoliday = () => {
+    if (!newHolidayDate || !newHolidayName.trim()) return;
+    setConfig((prev) => ({
+      ...prev,
+      holidays: [...prev.holidays.filter((h) => h.date !== newHolidayDate), { date: newHolidayDate, name: newHolidayName.trim() }].sort((a, b) => a.date.localeCompare(b.date)),
+    }));
+    setNewHolidayDate("");
+    setNewHolidayName("");
+  };
+
+  const handleExportCsv = () => {
+    if (!data?.days) return;
+    const emp = data.employee;
+    const headers = ["Emp No.", "Employee", "Date", "Status", "First Check-In", "Last Check-Out", "Hours", "Late (mins)", "Location"];
+    const rows = (data.days as AttendanceDay[]).map((d) => [
+      emp?.employeeCode || "",
+      emp?.name || "",
+      d.date,
+      d.status,
+      d.firstCheckIn ? new Date(d.firstCheckIn).toLocaleTimeString("en-IN") : "",
+      d.lastCheckOut ? new Date(d.lastCheckOut).toLocaleTimeString("en-IN") : "",
+      String(d.workingHours),
+      String(d.lateMinutes),
+      d.address || "",
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `attendance-${emp?.employeeCode || emp?.name || "staff"}-${month}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const firstDayOffset = data?.days?.[0]?.dayOfWeek ?? 0;
+  const emp = data?.employee;
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+      <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to WorkSphere Overview</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+              <CalendarDays className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-slate-900">Office Timing &amp; Monthly Attendance Calendar</h1>
+              <p className="text-xs text-slate-500">
+                Shift: <strong>{config.shiftStart} – {config.shiftEnd}</strong> · Grace: <strong>{config.graceMinutes}m</strong> · Track employee hours, late marks &amp; GPS logs.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSettings(!showSettings)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Office Timing Rules</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={!data?.days}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Monthly CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {toast && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
+          <span>{toast}</span>
+          <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
+        </div>
+      )}
+
+      {/* Office Timing & Holidays Configuration */}
+      {showSettings && (
+        <form onSubmit={handleSaveSettings} className="rounded-3xl bg-white border border-slate-200 shadow-md p-6 space-y-5 text-xs">
+          <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider font-mono">
+            Configure Company Office Timing &amp; Holidays
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Shift Start</label>
+              <input type="time" value={config.shiftStart} onChange={(e) => setConfig({ ...config, shiftStart: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Shift End</label>
+              <input type="time" value={config.shiftEnd} onChange={(e) => setConfig({ ...config, shiftEnd: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Grace (Mins)</label>
+              <input type="number" min={0} max={120} value={config.graceMinutes} onChange={(e) => setConfig({ ...config, graceMinutes: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Half-Day (&lt; Hrs)</label>
+              <input type="number" step="0.5" min={1} max={12} value={config.halfDayHours} onChange={(e) => setConfig({ ...config, halfDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Full-Day Target</label>
+              <input type="number" step="0.5" min={1} max={16} value={config.fullDayHours} onChange={(e) => setConfig({ ...config, fullDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1.5">Weekly Off Days</label>
+            <div className="flex flex-wrap gap-2">
+              {DAY_NAMES.map((dn, idx) => (
+                <button
+                  key={dn}
+                  type="button"
+                  onClick={() => toggleWeeklyOff(idx)}
+                  className={`px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+                    config.weeklyOffDays.includes(idx)
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-slate-50 text-slate-700 border-slate-200"
+                  }`}
+                >
+                  {dn}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-[10px] font-bold uppercase text-slate-500">Company Holidays</label>
+            <div className="flex flex-wrap gap-2">
+              <input type="date" value={newHolidayDate} onChange={(e) => setNewHolidayDate(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <input type="text" value={newHolidayName} onChange={(e) => setNewHolidayName(e.target.value)} placeholder="Holiday name (e.g. Holi / Republic Day)" className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <button type="button" onClick={addHoliday} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">
+                <Plus className="w-3.5 h-3.5" /> Add Holiday
+              </button>
+            </div>
+            {config.holidays.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {config.holidays.map((h) => (
+                  <span key={h.date} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-mono text-[11px]">
+                    {h.date}: {h.name}
+                    <button type="button" onClick={() => setConfig({ ...config, holidays: config.holidays.filter((x) => x.date !== h.date) })} className="text-blue-600 hover:text-red-600 cursor-pointer">
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowSettings(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" disabled={savingSettings} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+              <Save className="w-3.5 h-3.5" />
+              <span>{savingSettings ? "Saving..." : "Save Office Timing"}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Employee + Month Selector */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Select Employee</label>
+          <select
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold text-slate-900"
+          >
+            {staffList.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} ({s.designation || "Staff"} · {s.department || "General"})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Select Month</label>
+          <input
+            type="month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-mono font-bold text-slate-900"
+          />
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="py-16 text-center"><Loader2 className="w-7 h-7 animate-spin text-indigo-600 mx-auto" /></div>
+      ) : (
+        <>
+          {/* Employee Card & Direct Communication Bar */}
+          {emp && (
+            <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-black text-lg uppercase overflow-hidden border border-slate-200 shrink-0">
+                  {emp.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={emp.photoUrl} alt={emp.name} className="w-full h-full object-cover" />
+                  ) : (
+                    emp.name?.charAt(0) || "U"
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-black font-mono">
+                      {emp.employeeCode || "HP-EMP"}
+                    </span>
+                    <h2 className="text-base font-black text-slate-900">{emp.name}</h2>
+                    <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">
+                      {emp.designation} · {emp.department}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 font-mono">
+                    {emp.email} {emp.phone ? `· ${emp.phone}` : ""} · Tasks: {emp.tasksOpen} Open / {emp.tasksDone} Done
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {emp.phone && (
+                  <a href={`tel:${emp.phone}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </a>
+                )}
+                <a href={`mailto:${emp.email}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold">
+                  <Mail className="w-3.5 h-3.5" /> Email
+                </a>
+                <Link href="/admin/work/tasks" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
+                  <ListTodo className="w-3.5 h-3.5" /> Tasks
+                </Link>
+                <Link href="/admin/work/field" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                  <MapPin className="w-3.5 h-3.5" /> Field Map
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Monthly Summary KPIs */}
+          {data?.summary && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Present</p>
+                <p className="text-2xl font-black text-emerald-900 mt-1">{data.summary.present}</p>
+              </div>
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-amber-700 font-mono">Late</p>
+                <p className="text-2xl font-black text-amber-900 mt-1">{data.summary.late}</p>
+              </div>
+              <div className="rounded-2xl bg-orange-50 border border-orange-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-orange-700 font-mono">Half-Day</p>
+                <p className="text-2xl font-black text-orange-900 mt-1">{data.summary.halfDay}</p>
+              </div>
+              <div className="rounded-2xl bg-red-50 border border-red-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-red-700 font-mono">Absent</p>
+                <p className="text-2xl font-black text-red-800 mt-1">{data.summary.absent}</p>
+              </div>
+              <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-blue-700 font-mono">Off / Holidays</p>
+                <p className="text-2xl font-black text-blue-900 mt-1">{data.summary.weeklyOff + data.summary.holiday}</p>
+              </div>
+              <div className="rounded-2xl bg-indigo-50 border border-indigo-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-indigo-700 font-mono">Total Hours</p>
+                <p className="text-2xl font-black text-indigo-900 mt-1">{data.summary.totalHours}h</p>
+              </div>
+            </div>
+          )}
+
+          {/* Monthly Calendar + Selected Day Detail */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200 p-5 space-y-3">
+              <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-black uppercase text-slate-400 font-mono">
+                {DAY_NAMES.map((d) => <div key={d}>{d}</div>)}
+              </div>
+              <div className="grid grid-cols-7 gap-2">
+                {Array.from({ length: firstDayOffset }).map((_, i) => (
+                  <div key={`pad-${i}`} className="h-20 rounded-xl bg-slate-50/40" />
+                ))}
+                {(data?.days || []).map((d: AttendanceDay) => {
+                  const isSelected = selectedDay?.date === d.date;
+                  return (
+                    <button
+                      key={d.date}
+                      type="button"
+                      onClick={() => setSelectedDay(d)}
+                      className={`h-20 rounded-xl border p-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
+                        STATUS_STYLES[d.status] || STATUS_STYLES.UPCOMING
+                      } ${isSelected ? "ring-2 ring-indigo-600 shadow-sm" : ""}`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-black font-mono">{d.day}</span>
+                        {d.workingHours > 0 && (
+                          <span className="text-[9px] font-bold font-mono">{d.workingHours}h</span>
+                        )}
+                      </div>
+                      <span className="text-[9px] font-black uppercase tracking-tight truncate w-full">
+                        {d.holidayName || d.status.replace("_", " ")}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <UserCheck className="w-4 h-4 text-indigo-600" />
+                <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">
+                  Day Record Detail
+                </h3>
+              </div>
+              {selectedDay ? (
+                <div className="space-y-3 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold text-slate-700">{selectedDay.date}</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${STATUS_STYLES[selectedDay.status]}`}>
+                      {selectedDay.status}
+                    </span>
+                  </div>
+                  {selectedDay.holidayName && (
+                    <p className="text-blue-700 font-bold bg-blue-50 border border-blue-200 rounded-xl px-3 py-2">
+                      Holiday: {selectedDay.holidayName}
+                    </p>
+                  )}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">First Check-In</p>
+                      <p className="font-mono font-bold text-slate-900 mt-0.5">
+                        {selectedDay.firstCheckIn
+                          ? new Date(selectedDay.firstCheckIn).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                          : "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">Last Check-Out</p>
+                      <p className="font-mono font-bold text-slate-900 mt-0.5">
+                        {selectedDay.lastCheckOut
+                          ? new Date(selectedDay.lastCheckOut).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                          : "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">Working Hours</p>
+                      <p className="font-mono font-bold text-slate-900 mt-0.5">{selectedDay.workingHours} hrs</p>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <p className="text-[10px] font-bold uppercase text-slate-400">Late By</p>
+                      <p className="font-mono font-bold text-amber-700 mt-0.5">
+                        {selectedDay.lateMinutes > 0 ? `${selectedDay.lateMinutes} mins` : "On Time"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                    <p className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> GPS Location
+                    </p>
+                    <p className="text-slate-700 font-medium mt-1">
+                      {selectedDay.address || "No GPS check-in logged for this day"}
+                    </p>
+                    {selectedDay.accuracy != null && (
+                      <p className="text-[10px] font-mono text-slate-400 mt-1">
+                        Accuracy: ±{Math.round(selectedDay.accuracy)}m · Total Punches: {selectedDay.checkInsCount}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400">Select any date on the calendar to inspect records.</p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

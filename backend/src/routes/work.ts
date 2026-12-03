@@ -1452,4 +1452,266 @@ router.delete("/site-visits/:id", async (req: Request, res: Response) => {
   }
 });
 
+// ==================================================
+// OFFICE TIMING & MONTHLY ATTENDANCE CALENDAR
+// ==================================================
+
+async function getEffectiveAttendanceConfig() {
+  const hq = await getHqSettingsAsync();
+  const cfg = hq.workAttendanceConfig;
+  return {
+    shiftStart: cfg?.shiftStart || "09:30",
+    shiftEnd: cfg?.shiftEnd || "18:30",
+    graceMinutes: typeof cfg?.graceMinutes === "number" ? cfg.graceMinutes : 15,
+    halfDayHours: typeof cfg?.halfDayHours === "number" ? cfg.halfDayHours : 4.5,
+    fullDayHours: typeof cfg?.fullDayHours === "number" ? cfg.fullDayHours : 8,
+    weeklyOffDays: Array.isArray(cfg?.weeklyOffDays) ? cfg.weeklyOffDays : [0],
+    holidays: Array.isArray(cfg?.holidays) ? cfg.holidays : [],
+  };
+}
+
+function toIstDateKey(d: Date): string {
+  const ist = new Date(d.getTime() + 330 * 60 * 1000);
+  return ist.toISOString().slice(0, 10);
+}
+
+function toIstMinutes(d: Date): number {
+  const ist = new Date(d.getTime() + 330 * 60 * 1000);
+  return ist.getUTCHours() * 60 + ist.getUTCMinutes();
+}
+
+function parseTimeToMinutes(hhmm: string, fallback: number): number {
+  const [h, m] = (hhmm || "").split(":").map((n) => Number(n));
+  if (Number.isFinite(h) && Number.isFinite(m) && h >= 0 && h < 24 && m >= 0 && m < 60) {
+    return h * 60 + m;
+  }
+  return fallback;
+}
+
+// GET /api/work/attendance/settings — Office shift timing & holidays (Admin & Staff read)
+router.get("/attendance/settings", async (_req: Request, res: Response) => {
+  try {
+    const config = await getEffectiveAttendanceConfig();
+    return res.json({ success: true, config });
+  } catch (err) {
+    console.error("Get attendance settings error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load office timing settings" });
+  }
+});
+
+// PUT /api/work/attendance/settings — Update office timing, grace, weekly off & holidays (Admin only)
+router.put("/attendance/settings", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const {
+      shiftStart,
+      shiftEnd,
+      graceMinutes,
+      halfDayHours,
+      fullDayHours,
+      weeklyOffDays,
+      holidays,
+    } = req.body || {};
+
+    const cleanConfig = {
+      shiftStart: typeof shiftStart === "string" && /^\d{2}:\d{2}$/.test(shiftStart) ? shiftStart : "09:30",
+      shiftEnd: typeof shiftEnd === "string" && /^\d{2}:\d{2}$/.test(shiftEnd) ? shiftEnd : "18:30",
+      graceMinutes: Math.max(0, Math.min(120, Number(graceMinutes ?? 15) || 0)),
+      halfDayHours: Math.max(1, Math.min(12, Number(halfDayHours ?? 4.5) || 4.5)),
+      fullDayHours: Math.max(1, Math.min(16, Number(fullDayHours ?? 8) || 8)),
+      weeklyOffDays: Array.isArray(weeklyOffDays)
+        ? weeklyOffDays.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
+        : [0],
+      holidays: Array.isArray(holidays)
+        ? holidays
+            .filter((h: any) => h && typeof h.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h.date))
+            .map((h: any) => ({
+              date: h.date,
+              name: typeof h.name === "string" && h.name.trim() ? h.name.trim() : "Company Holiday",
+            }))
+        : [],
+    };
+
+    await saveHqSettings({ workAttendanceConfig: cleanConfig });
+    const adminUser = (req as any).user;
+    await logWorkActivity(
+      adminUser.id,
+      "UPDATED_OFFICE_TIMING",
+      "ATTENDANCE_CONFIG",
+      null,
+      `Updated office shift timing (${cleanConfig.shiftStart} - ${cleanConfig.shiftEnd}, grace ${cleanConfig.graceMinutes}m)`
+    );
+
+    return res.json({ success: true, config: cleanConfig, message: "Office timing & calendar rules saved!" });
+  } catch (err) {
+    console.error("Update attendance settings error:", err);
+    return res.status(500).json({ success: false, error: "Failed to save office timing settings" });
+  }
+});
+
+// GET /api/work/attendance/calendar — Monthly attendance calendar for an employee (strictly isolated)
+router.get("/attendance/calendar", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const requestedEmployeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
+    const targetEmployeeId = manager && requestedEmployeeId ? requestedEmployeeId : user.id;
+
+    const nowIstKey = toIstDateKey(new Date());
+    const rawMonth = typeof req.query.month === "string" && /^\d{4}-\d{2}$/.test(req.query.month.trim())
+      ? req.query.month.trim()
+      : nowIstKey.slice(0, 7);
+    const [yearNum, monthNum] = rawMonth.split("-").map(Number);
+    const daysInMonth = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
+
+    const rangeStart = new Date(`${rawMonth}-01T00:00:00.000+05:30`);
+    const rangeEnd = new Date(`${rawMonth}-${String(daysInMonth).padStart(2, "0")}T23:59:59.999+05:30`);
+
+    const [config, employee, checkIns, tasks] = await Promise.all([
+      getEffectiveAttendanceConfig(),
+      prisma.adminUser.findUnique({
+        where: { id: targetEmployeeId },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          photoUrl: true,
+          employeeCode: true,
+          designation: true,
+          department: true,
+          joiningDate: true,
+          status: true,
+          lastLoginAt: true,
+        },
+      }),
+      prisma.fieldCheckIn.findMany({
+        where: {
+          employeeId: targetEmployeeId,
+          timestamp: { gte: rangeStart, lte: rangeEnd },
+        },
+        orderBy: { timestamp: "asc" },
+      }),
+      prisma.workTask.findMany({
+        where: { assignedToId: targetEmployeeId },
+        select: { id: true, status: true },
+      }),
+    ]);
+
+    if (!employee) {
+      return res.status(404).json({ success: false, error: "Employee not found" });
+    }
+
+    const shiftStartMins = parseTimeToMinutes(config.shiftStart, 9 * 60 + 30);
+    const lateCutoffMins = shiftStartMins + config.graceMinutes;
+    const holidayMap = new Map(config.holidays.map((h) => [h.date, h.name]));
+
+    const byDay = new Map<string, typeof checkIns>();
+    for (const ci of checkIns) {
+      const key = toIstDateKey(new Date(ci.timestamp));
+      const list = byDay.get(key) || [];
+      list.push(ci);
+      byDay.set(key, list);
+    }
+
+    const days = [];
+    let present = 0;
+    let late = 0;
+    let halfDay = 0;
+    let absent = 0;
+    let weeklyOff = 0;
+    let holiday = 0;
+    let totalHours = 0;
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = `${rawMonth}-${String(day).padStart(2, "0")}`;
+      const dayOfWeek = new Date(`${dateStr}T12:00:00Z`).getUTCDay();
+      const dayLogs = byDay.get(dateStr) || [];
+      const checkInLogs = dayLogs.filter((l) => l.type === "CHECK_IN");
+      const checkOutLogs = dayLogs.filter((l) => l.type === "CHECK_OUT");
+      const firstIn = checkInLogs[0] || dayLogs[0] || null;
+      const lastOut = checkOutLogs[checkOutLogs.length - 1] || null;
+
+      let workingHours = 0;
+      if (firstIn && lastOut && new Date(lastOut.timestamp) > new Date(firstIn.timestamp)) {
+        workingHours =
+          Math.round(
+            ((new Date(lastOut.timestamp).getTime() - new Date(firstIn.timestamp).getTime()) / 3600000) * 10
+          ) / 10;
+      }
+
+      const lateMinutes = firstIn ? Math.max(0, toIstMinutes(new Date(firstIn.timestamp)) - lateCutoffMins) : 0;
+      const holidayName = holidayMap.get(dateStr) || null;
+      const isWeeklyOff = config.weeklyOffDays.includes(dayOfWeek);
+
+      let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "UPCOMING";
+      if (dateStr > nowIstKey) {
+        status = "UPCOMING";
+      } else if (holidayName && dayLogs.length === 0) {
+        status = "HOLIDAY";
+        holiday++;
+      } else if (isWeeklyOff && dayLogs.length === 0) {
+        status = "WEEKLY_OFF";
+        weeklyOff++;
+      } else if (dayLogs.length === 0) {
+        status = "ABSENT";
+        absent++;
+      } else if (lastOut && workingHours > 0 && workingHours < config.halfDayHours) {
+        status = "HALF_DAY";
+        halfDay++;
+      } else if (lateMinutes > 0) {
+        status = "LATE";
+        late++;
+      } else {
+        status = "PRESENT";
+        present++;
+      }
+
+      totalHours += workingHours;
+
+      days.push({
+        date: dateStr,
+        day,
+        dayOfWeek,
+        status,
+        holidayName,
+        firstCheckIn: firstIn ? firstIn.timestamp : null,
+        lastCheckOut: lastOut ? lastOut.timestamp : null,
+        workingHours,
+        lateMinutes,
+        address: firstIn?.address || lastOut?.address || "",
+        accuracy: firstIn?.accuracy ?? null,
+        checkInsCount: dayLogs.length,
+      });
+    }
+
+    return res.json({
+      success: true,
+      month: rawMonth,
+      config,
+      employee: {
+        ...employee,
+        tasksOpen: tasks.filter((t) => t.status !== "COMPLETED").length,
+        tasksDone: tasks.filter((t) => t.status === "COMPLETED").length,
+      },
+      summary: {
+        present,
+        late,
+        halfDay,
+        absent,
+        weeklyOff,
+        holiday,
+        totalHours: Math.round(totalHours * 10) / 10,
+        totalCheckIns: checkIns.length,
+      },
+      days,
+    });
+  } catch (err) {
+    console.error("Attendance calendar error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load monthly attendance calendar" });
+  }
+});
+
 export default router;
