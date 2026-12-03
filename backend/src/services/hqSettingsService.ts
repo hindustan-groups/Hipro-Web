@@ -43,6 +43,7 @@ export interface MasterHqSettings {
   };
   adminSecretKey?: string;
   customDepartments?: string[];
+  workActivityAutoCleanup7Days?: boolean;
   updatedAt?: string;
 }
 

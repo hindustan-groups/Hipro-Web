@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/db";
 import { hasPermission } from "../middleware/authGuard";
 import { getSessionUser, getStaffSessionUser } from "../lib/auth";
+import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 
 const router = Router();
 
@@ -66,12 +67,30 @@ async function notifyUser(
   }
 }
 
+async function syncAndCheckAutoCleanup7Days(): Promise<boolean> {
+  try {
+    const hq = await getHqSettingsAsync();
+    const enabled = hq.workActivityAutoCleanup7Days !== false;
+    if (enabled) {
+      const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      await prisma.workActivityLog.deleteMany({
+        where: { createdAt: { lt: cutoff } },
+      });
+    }
+    return enabled;
+  } catch (err) {
+    console.warn("[WORK ACTIVITY AUTO-CLEANUP] Failed:", err);
+    return true;
+  }
+}
+
 // GET /api/work/dashboard — Summary KPIs for Admin or Staff Workspace
 router.get("/dashboard", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const manager = isWorkManager(user);
     const now = new Date();
+    const autoCleanup7Days = await syncAndCheckAutoCleanup7Days();
 
     const taskWhere = manager ? {} : { assignedToId: user.id };
     const projectWhere = manager
@@ -120,6 +139,7 @@ router.get("/dashboard", async (req: Request, res: Response) => {
     return res.json({
       success: true,
       isManager: manager,
+      autoCleanup7Days,
       stats: {
         totalProjects,
         activeProjects,
@@ -1097,6 +1117,7 @@ router.get("/activity-logs", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const manager = isWorkManager(user);
+    const autoCleanup7Days = await syncAndCheckAutoCleanup7Days();
     const logs = await prisma.workActivityLog.findMany({
       where: manager ? {} : { userId: user.id },
       include: {
@@ -1105,10 +1126,77 @@ router.get("/activity-logs", async (req: Request, res: Response) => {
       orderBy: { createdAt: "desc" },
       take: 100,
     });
-    return res.json({ success: true, logs });
+    return res.json({ success: true, autoCleanup7Days, logs });
   } catch (err) {
     console.error("Fetch activity logs error:", err);
     return res.status(500).json({ success: false, error: "Failed to load activity logs" });
+  }
+});
+
+// PATCH /api/work/activity-logs/auto-cleanup — Toggle 7-day auto-delete setting (Admin only)
+router.patch("/activity-logs/auto-cleanup", async (req: Request, res: Response) => {
+  try {
+    const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
+    const user = (req as any).user;
+    if (portalHeader === "staff" || !isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const enabled = Boolean(req.body?.enabled);
+    await saveHqSettings({ workActivityAutoCleanup7Days: enabled });
+    let purgedCount = 0;
+    if (enabled) {
+      const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const purged = await prisma.workActivityLog.deleteMany({
+        where: { createdAt: { lt: cutoff } },
+      });
+      purgedCount = purged.count;
+    }
+    return res.json({
+      success: true,
+      autoCleanup7Days: enabled,
+      purgedCount,
+      message: enabled
+        ? `7-day auto-delete enabled (${purgedCount} old logs cleaned)`
+        : "7-day auto-delete turned OFF",
+    });
+  } catch (err) {
+    console.error("Toggle activity auto-cleanup error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update auto-cleanup setting" });
+  }
+});
+
+// DELETE /api/work/activity-logs — Delete selected or all activity logs (Admin only)
+router.delete("/activity-logs", async (req: Request, res: Response) => {
+  try {
+    const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
+    const user = (req as any).user;
+    if (portalHeader === "staff" || !isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+
+    const deleteAll = Boolean(req.body?.deleteAll);
+    const ids = Array.isArray(req.body?.ids)
+      ? req.body.ids.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0)
+      : [];
+
+    if (!deleteAll && ids.length === 0) {
+      return res.status(400).json({ success: false, error: "Select at least one activity log or choose Delete All" });
+    }
+
+    const result = deleteAll
+      ? await prisma.workActivityLog.deleteMany({})
+      : await prisma.workActivityLog.deleteMany({ where: { id: { in: ids } } });
+
+    return res.json({
+      success: true,
+      deletedCount: result.count,
+      message: deleteAll
+        ? `All activity logs cleared (${result.count} removed)`
+        : `Deleted ${result.count} selected activity log(s)`,
+    });
+  } catch (err) {
+    console.error("Delete activity logs error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete activity logs" });
   }
 });
 

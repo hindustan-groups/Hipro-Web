@@ -14,6 +14,7 @@ import {
   Bell,
   Loader2,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 
 interface DashboardStats {
@@ -36,6 +37,10 @@ export default function WorkSphereOverviewPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [myTasks, setMyTasks] = useState<any[]>([]);
+  const [selectedLogIds, setSelectedLogIds] = useState<string[]>([]);
+  const [autoCleanup7Days, setAutoCleanup7Days] = useState(true);
+  const [activityBusy, setActivityBusy] = useState(false);
+  const [activityMsg, setActivityMsg] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -51,6 +56,10 @@ export default function WorkSphereOverviewPage() {
         setIsManager(Boolean(dashJson.isManager));
         setStats(dashJson.stats);
         setRecentActivity(dashJson.recentActivity || []);
+        if (typeof dashJson.autoCleanup7Days === "boolean") {
+          setAutoCleanup7Days(dashJson.autoCleanup7Days);
+        }
+        setSelectedLogIds([]);
       }
       if (tasksJson?.success) {
         setMyTasks((tasksJson.tasks || []).slice(0, 6));
@@ -65,6 +74,65 @@ export default function WorkSphereOverviewPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const toggleSelectLog = (id: string) => {
+    setSelectedLogIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllLogs = () => {
+    if (selectedLogIds.length === recentActivity.length && recentActivity.length > 0) {
+      setSelectedLogIds([]);
+    } else {
+      setSelectedLogIds(recentActivity.map((log) => log.id));
+    }
+  };
+
+  const handleToggleAutoCleanup = async () => {
+    setActivityBusy(true);
+    setActivityMsg(null);
+    try {
+      const res = await fetch("/api/work/activity-logs/auto-cleanup", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ enabled: !autoCleanup7Days }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setAutoCleanup7Days(Boolean(json.autoCleanup7Days));
+        setActivityMsg(json.message || "Auto-delete setting updated.");
+        loadData();
+      }
+    } finally {
+      setActivityBusy(false);
+    }
+  };
+
+  const handleDeleteLogs = async (deleteAll: boolean) => {
+    if (deleteAll && !window.confirm("Delete ALL recent activity logs? This cannot be undone.")) return;
+    if (!deleteAll && selectedLogIds.length === 0) return;
+
+    setActivityBusy(true);
+    setActivityMsg(null);
+    try {
+      const res = await fetch("/api/work/activity-logs", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(deleteAll ? { deleteAll: true } : { ids: selectedLogIds }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setActivityMsg(json.message || "Activity logs deleted.");
+        setSelectedLogIds([]);
+        loadData();
+      }
+    } finally {
+      setActivityBusy(false);
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
@@ -229,19 +297,78 @@ export default function WorkSphereOverviewPage() {
         </div>
 
         <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-emerald-600" />
               <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">
                 Recent Activity
               </h2>
+              {(stats?.unreadNotifications ?? 0) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold font-mono">
+                  <Bell className="w-3 h-3" /> {stats?.unreadNotifications}
+                </span>
+              )}
             </div>
-            {(stats?.unreadNotifications ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold font-mono">
-                <Bell className="w-3 h-3" /> {stats?.unreadNotifications}
-              </span>
+
+            {isManager && (
+              <button
+                type="button"
+                disabled={activityBusy}
+                onClick={handleToggleAutoCleanup}
+                title="Automatically delete activity logs older than 7 days"
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold font-mono border transition-colors cursor-pointer disabled:opacity-50 ${
+                  autoCleanup7Days
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                    : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                }`}
+              >
+                7-Day Auto-Delete: {autoCleanup7Days ? "ON" : "OFF"}
+              </button>
             )}
           </div>
+
+          {isManager && recentActivity.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 text-[11px]">
+              <label className="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selectedLogIds.length === recentActivity.length && recentActivity.length > 0}
+                  onChange={toggleSelectAllLogs}
+                  className="w-3.5 h-3.5 rounded text-indigo-600 cursor-pointer"
+                />
+                <span>Select All ({recentActivity.length})</span>
+              </label>
+              <div className="flex items-center gap-1.5">
+                {selectedLogIds.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={activityBusy}
+                    onClick={() => handleDeleteLogs(false)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[10px] cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Delete ({selectedLogIds.length})</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={activityBusy}
+                  onClick={() => handleDeleteLogs(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-red-50 text-red-700 border border-red-200 font-bold text-[10px] cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Delete All</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activityMsg && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 text-[11px] font-bold flex items-center justify-between">
+              <span>{activityMsg}</span>
+              <button type="button" onClick={() => setActivityMsg(null)} className="cursor-pointer">✕</button>
+            </div>
+          )}
 
           {recentActivity.length === 0 ? (
             <p className="text-xs text-slate-500 py-6 text-center">No recent work activity logged yet.</p>
@@ -249,8 +376,17 @@ export default function WorkSphereOverviewPage() {
             <div className="space-y-3">
               {recentActivity.map((log) => (
                 <div key={log.id} className="flex items-start gap-2.5 text-xs">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 mt-0.5 shrink-0" />
-                  <div className="min-w-0">
+                  {isManager ? (
+                    <input
+                      type="checkbox"
+                      checked={selectedLogIds.includes(log.id)}
+                      onChange={() => toggleSelectLog(log.id)}
+                      className="w-3.5 h-3.5 rounded text-indigo-600 mt-0.5 shrink-0 cursor-pointer"
+                    />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-indigo-500 mt-0.5 shrink-0" />
+                  )}
+                  <div className="min-w-0 flex-1">
                     <p className="text-slate-800 font-medium leading-snug">{log.description}</p>
                     <p className="text-[10px] text-slate-400 font-mono mt-0.5">
                       {new Date(log.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
