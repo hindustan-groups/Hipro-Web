@@ -1,0 +1,372 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import {
+  BarChart3,
+  Download,
+  ArrowLeft,
+  Loader2,
+  FolderKanban,
+  ListTodo,
+  Users,
+  AlertTriangle,
+  CheckCircle2,
+  RefreshCw,
+} from "lucide-react";
+
+function downloadCsv(filename: string, headers: string[], rows: any[][]) {
+  const csv = [headers, ...rows]
+    .map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","))
+    .join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function WorkReportsPage() {
+  const [tab, setTab] = useState<"projects" | "tasks" | "staff">("projects");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reportData, setReportData] = useState<any>(null);
+
+  const loadReports = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/work/reports/overview", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setError(json.error || "Manager or Admin permission required to view reports.");
+        return;
+      }
+      setReportData(json);
+    } catch {
+      setError("Failed to load WorkSphere reports.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
+
+  const handleExportCurrentCsv = () => {
+    if (!reportData) return;
+    const today = new Date().toISOString().split("T")[0];
+
+    if (tab === "projects") {
+      downloadCsv(
+        `worksphere-projects-report-${today}.csv`,
+        ["Title", "Division", "Status", "Manager", "Total Tasks", "Completed", "Pending", "In Progress", "Overdue", "Progress %", "Deadline"],
+        (reportData.projects || []).map((p: any) => [
+          p.title,
+          p.portal,
+          p.status,
+          p.manager,
+          p.totalTasks,
+          p.completedTasks,
+          p.pendingTasks,
+          p.inProgressTasks,
+          p.overdueTasks,
+          `${p.progressPercentage}%`,
+          new Date(p.deadline).toLocaleDateString("en-IN"),
+        ])
+      );
+    } else if (tab === "tasks") {
+      downloadCsv(
+        `worksphere-tasks-report-${today}.csv`,
+        ["Task", "Project", "Assigned To", "Department", "Priority", "Status", "Overdue", "Deadline"],
+        (reportData.tasks || []).map((t: any) => [
+          t.title,
+          t.projectTitle,
+          t.assignedToName,
+          t.department,
+          t.priority,
+          t.status,
+          t.isOverdue ? "YES" : "NO",
+          new Date(t.deadline).toLocaleDateString("en-IN"),
+        ])
+      );
+    } else {
+      downloadCsv(
+        `worksphere-staff-performance-${today}.csv`,
+        ["Staff Name", "Email", "Department", "Designation", "Assigned Tasks", "Completed", "In Progress", "Pending", "Overdue", "Completion Rate", "Field Check-Ins", "Site Visits"],
+        (reportData.employees || []).map((e: any) => [
+          e.name,
+          e.email,
+          e.department,
+          e.designation,
+          e.assignedTasks,
+          e.completedTasks,
+          e.inProgressTasks,
+          e.pendingTasks,
+          e.overdueTasks,
+          `${e.completionRate}%`,
+          e.checkInsCount,
+          e.siteVisitsCount,
+        ])
+      );
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+      <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to WorkSphere Overview</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center">
+              <BarChart3 className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-slate-900">WorkSphere Executive Reports &amp; CSV Export</h1>
+              <p className="text-xs text-slate-500">Project progress, task priority breakdown, and staff performance metrics.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={loadReports}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
+            disabled={!reportData}
+            onClick={handleExportCurrentCsv}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      {error ? (
+        <div className="rounded-3xl bg-red-50 border border-red-200 p-8 text-center text-xs font-bold text-red-700">
+          {error}
+        </div>
+      ) : loading || !reportData ? (
+        <div className="py-16 text-center"><Loader2 className="w-7 h-7 animate-spin text-indigo-600 mx-auto" /></div>
+      ) : (
+        <>
+          {/* Visual Analytics Summary */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="rounded-3xl bg-white border border-slate-200/90 p-6 space-y-4">
+              <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
+                Task Status &amp; Priority Breakdown ({reportData.taskSummary.total} Tasks)
+              </h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+                  <p className="text-[10px] font-bold text-amber-700 font-mono">PENDING</p>
+                  <p className="text-lg font-black text-amber-900">{reportData.taskSummary.pending}</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200">
+                  <p className="text-[10px] font-bold text-blue-700 font-mono">IN PROGRESS</p>
+                  <p className="text-lg font-black text-blue-900">{reportData.taskSummary.inProgress}</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                  <p className="text-[10px] font-bold text-emerald-700 font-mono">COMPLETED</p>
+                  <p className="text-lg font-black text-emerald-900">{reportData.taskSummary.completed}</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-red-50 border border-red-200">
+                  <p className="text-[10px] font-bold text-red-700 font-mono">OVERDUE</p>
+                  <p className="text-lg font-black text-red-900">{reportData.taskSummary.overdue}</p>
+                </div>
+              </div>
+              <div className="space-y-2 pt-2 text-xs">
+                {[
+                  { label: "URGENT", count: reportData.taskSummary.priority.urgent, color: "bg-red-600" },
+                  { label: "HIGH", count: reportData.taskSummary.priority.high, color: "bg-orange-500" },
+                  { label: "MEDIUM", count: reportData.taskSummary.priority.medium, color: "bg-blue-600" },
+                  { label: "LOW", count: reportData.taskSummary.priority.low, color: "bg-slate-400" },
+                ].map((item) => {
+                  const pct = reportData.taskSummary.total > 0 ? Math.round((item.count / reportData.taskSummary.total) * 100) : 0;
+                  return (
+                    <div key={item.label} className="space-y-1">
+                      <div className="flex justify-between font-mono text-[11px] font-bold">
+                        <span>{item.label}</span>
+                        <span>{item.count} ({pct}%)</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className={`h-full ${item.color}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-3xl bg-white border border-slate-200/90 p-6 space-y-4">
+              <h2 className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
+                Project Progress Overview ({reportData.projectSummary.total} Projects)
+              </h2>
+              <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
+                {(reportData.projects || []).slice(0, 6).map((p: any) => (
+                  <div key={p.id} className="space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-800 truncate">{p.title}</span>
+                      <span className="font-mono text-[11px] font-bold text-indigo-700 shrink-0">
+                        {p.progressPercentage}% ({p.completedTasks}/{p.totalTasks})
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500" style={{ width: `${p.progressPercentage}%` }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Report Tabs */}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab("projects")}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                tab === "projects" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"
+              }`}
+            >
+              <FolderKanban className="w-3.5 h-3.5" /> Project Report ({reportData.projects.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("tasks")}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                tab === "tasks" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"
+              }`}
+            >
+              <ListTodo className="w-3.5 h-3.5" /> Task Report ({reportData.tasks.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("staff")}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                tab === "staff" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" /> Staff Performance ({reportData.employees.length})
+            </button>
+          </div>
+
+          {/* Report Table */}
+          <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-x-auto">
+            {tab === "projects" && (
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                    <th className="px-5 py-3.5 font-bold">Project</th>
+                    <th className="px-5 py-3.5 font-bold">Manager</th>
+                    <th className="px-5 py-3.5 font-bold">Status</th>
+                    <th className="px-5 py-3.5 font-bold">Tasks (Done/Total)</th>
+                    <th className="px-5 py-3.5 font-bold">Overdue</th>
+                    <th className="px-5 py-3.5 font-bold">Progress</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {reportData.projects.map((p: any) => (
+                    <tr key={p.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5 font-bold text-slate-900">{p.title}</td>
+                      <td className="px-5 py-3.5">{p.manager}</td>
+                      <td className="px-5 py-3.5 font-mono text-[10px] font-bold">{p.status}</td>
+                      <td className="px-5 py-3.5 font-mono">{p.completedTasks} / {p.totalTasks}</td>
+                      <td className="px-5 py-3.5 font-mono text-red-600 font-bold">{p.overdueTasks}</td>
+                      <td className="px-5 py-3.5 font-mono font-bold text-indigo-700">{p.progressPercentage}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {tab === "tasks" && (
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                    <th className="px-5 py-3.5 font-bold">Task</th>
+                    <th className="px-5 py-3.5 font-bold">Project</th>
+                    <th className="px-5 py-3.5 font-bold">Assigned To</th>
+                    <th className="px-5 py-3.5 font-bold">Priority</th>
+                    <th className="px-5 py-3.5 font-bold">Status</th>
+                    <th className="px-5 py-3.5 font-bold">Deadline</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {reportData.tasks.map((t: any) => (
+                    <tr key={t.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5 font-bold text-slate-900">{t.title}</td>
+                      <td className="px-5 py-3.5">{t.projectTitle}</td>
+                      <td className="px-5 py-3.5">{t.assignedToName}</td>
+                      <td className="px-5 py-3.5 font-mono text-[10px] font-bold">{t.priority}</td>
+                      <td className="px-5 py-3.5 font-mono text-[10px] font-bold">{t.status}</td>
+                      <td className="px-5 py-3.5 font-mono">
+                        {new Date(t.deadline).toLocaleDateString("en-IN")}
+                        {t.isOverdue && (
+                          <span className="ml-1.5 inline-flex items-center gap-0.5 text-red-600 font-bold">
+                            <AlertTriangle className="w-3 h-3" /> OVERDUE
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {tab === "staff" && (
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                    <th className="px-5 py-3.5 font-bold">Staff Member</th>
+                    <th className="px-5 py-3.5 font-bold">Department</th>
+                    <th className="px-5 py-3.5 font-bold">Assigned</th>
+                    <th className="px-5 py-3.5 font-bold">Completed</th>
+                    <th className="px-5 py-3.5 font-bold">Overdue</th>
+                    <th className="px-5 py-3.5 font-bold">Completion %</th>
+                    <th className="px-5 py-3.5 font-bold">Field GPS / Visits</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {reportData.employees.map((e: any) => (
+                    <tr key={e.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5">
+                        <p className="font-bold text-slate-900">{e.name}</p>
+                        <p className="text-[10px] text-slate-400 font-mono">{e.designation}</p>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-[11px]">{e.department}</td>
+                      <td className="px-5 py-3.5 font-mono font-bold">{e.assignedTasks}</td>
+                      <td className="px-5 py-3.5 font-mono text-emerald-700 font-bold inline-flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> {e.completedTasks}
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-red-600 font-bold">{e.overdueTasks}</td>
+                      <td className="px-5 py-3.5 font-mono font-bold text-indigo-700">{e.completionRate}%</td>
+                      <td className="px-5 py-3.5 font-mono text-[11px]">
+                        {e.checkInsCount} Check-Ins · {e.siteVisitsCount} Visits
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

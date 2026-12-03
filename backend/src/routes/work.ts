@@ -1073,4 +1073,181 @@ router.get("/site-visits", async (req: Request, res: Response) => {
   }
 });
 
+// ==================================================
+// REPORTS, AUDIT LOGS & NOTIFICATION MARK-ALL-READ
+// ==================================================
+
+// PATCH /api/work/notifications/read-all
+router.patch("/notifications/read-all", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    await prisma.workNotification.updateMany({
+      where: { userId: user.id, isRead: false },
+      data: { isRead: true },
+    });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Mark all notifications read error:", err);
+    return res.status(500).json({ success: false, error: "Failed to mark all notifications read" });
+  }
+});
+
+// GET /api/work/activity-logs
+router.get("/activity-logs", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isWorkManager(user);
+    const logs = await prisma.workActivityLog.findMany({
+      where: manager ? {} : { userId: user.id },
+      include: {
+        user: { select: { id: true, name: true, designation: true, department: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+    return res.json({ success: true, logs });
+  } catch (err) {
+    console.error("Fetch activity logs error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load activity logs" });
+  }
+});
+
+// GET /api/work/reports/overview — Comprehensive Project, Task & Staff Performance Reports
+router.get("/reports/overview", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isWorkManager(user)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+
+    const now = new Date();
+
+    const [projects, tasks, staffList, checkIns, siteVisits] = await Promise.all([
+      prisma.workProject.findMany({
+        include: {
+          manager: { select: { id: true, name: true, department: true } },
+          tasks: { select: { id: true, status: true, deadline: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.workTask.findMany({
+        include: {
+          project: { select: { id: true, title: true, portal: true } },
+          assignedTo: { select: { id: true, name: true, department: true } },
+        },
+        orderBy: { deadline: "asc" },
+      }),
+      prisma.adminUser.findMany({
+        where: { status: "ACTIVE" },
+        select: { id: true, name: true, email: true, role: true, designation: true, department: true },
+        orderBy: { name: "asc" },
+      }),
+      prisma.fieldCheckIn.findMany({
+        select: { id: true, employeeId: true, type: true, timestamp: true },
+      }),
+      prisma.siteVisit.findMany({
+        select: { id: true, employeeId: true, timestamp: true },
+      }),
+    ]);
+
+    const projectReports = projects.map((p) => {
+      const totalTasks = p.tasks.length;
+      const completedTasks = p.tasks.filter((t) => t.status === "COMPLETED").length;
+      const pendingTasks = p.tasks.filter((t) => t.status === "PENDING").length;
+      const inProgressTasks = p.tasks.filter((t) => t.status === "IN_PROGRESS").length;
+      const overdueTasks = p.tasks.filter((t) => t.status !== "COMPLETED" && new Date(t.deadline) < now).length;
+      const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+      return {
+        id: p.id,
+        title: p.title,
+        portal: p.portal,
+        status: p.status,
+        manager: p.manager?.name || "Unassigned",
+        startDate: p.startDate,
+        deadline: p.deadline,
+        totalTasks,
+        completedTasks,
+        pendingTasks,
+        inProgressTasks,
+        overdueTasks,
+        progressPercentage,
+      };
+    });
+
+    const projectSummary = {
+      total: projects.length,
+      active: projects.filter((p) => p.status === "ACTIVE").length,
+      completed: projects.filter((p) => p.status === "COMPLETED").length,
+      onHold: projects.filter((p) => p.status === "ON_HOLD").length,
+      planning: projects.filter((p) => p.status === "PLANNING").length,
+    };
+
+    const taskSummary = {
+      total: tasks.length,
+      pending: tasks.filter((t) => t.status === "PENDING").length,
+      inProgress: tasks.filter((t) => t.status === "IN_PROGRESS").length,
+      completed: tasks.filter((t) => t.status === "COMPLETED").length,
+      overdue: tasks.filter((t) => t.status !== "COMPLETED" && new Date(t.deadline) < now).length,
+      priority: {
+        low: tasks.filter((t) => t.priority === "LOW").length,
+        medium: tasks.filter((t) => t.priority === "MEDIUM").length,
+        high: tasks.filter((t) => t.priority === "HIGH").length,
+        urgent: tasks.filter((t) => t.priority === "URGENT").length,
+      },
+    };
+
+    const enrichedTasks = tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      projectTitle: t.project?.title || "Project",
+      assignedToName: t.assignedTo?.name || "Unassigned",
+      department: t.assignedTo?.department || "General",
+      priority: t.priority,
+      status: t.status,
+      deadline: t.deadline,
+      isOverdue: t.status !== "COMPLETED" && new Date(t.deadline) < now,
+    }));
+
+    const employeeReports = staffList.map((emp) => {
+      const empTasks = tasks.filter((t) => t.assignedToId === emp.id);
+      const completed = empTasks.filter((t) => t.status === "COMPLETED").length;
+      const inProgress = empTasks.filter((t) => t.status === "IN_PROGRESS").length;
+      const pending = empTasks.filter((t) => t.status === "PENDING").length;
+      const overdue = empTasks.filter((t) => t.status !== "COMPLETED" && new Date(t.deadline) < now).length;
+      const empCheckIns = checkIns.filter((c) => c.employeeId === emp.id).length;
+      const empVisits = siteVisits.filter((v) => v.employeeId === emp.id).length;
+
+      return {
+        id: emp.id,
+        name: emp.name,
+        email: emp.email,
+        role: emp.role,
+        designation: emp.designation,
+        department: emp.department,
+        assignedTasks: empTasks.length,
+        completedTasks: completed,
+        inProgressTasks: inProgress,
+        pendingTasks: pending,
+        overdueTasks: overdue,
+        completionRate: empTasks.length > 0 ? Math.round((completed / empTasks.length) * 100) : 0,
+        checkInsCount: empCheckIns,
+        siteVisitsCount: empVisits,
+      };
+    });
+
+    return res.json({
+      success: true,
+      projectSummary,
+      projects: projectReports,
+      taskSummary,
+      tasks: enrichedTasks,
+      employees: employeeReports,
+    });
+  } catch (err) {
+    console.error("Work reports overview error:", err);
+    return res.status(500).json({ success: false, error: "Failed to generate work reports" });
+  }
+});
+
 export default router;
