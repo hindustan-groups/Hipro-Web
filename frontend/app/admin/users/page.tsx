@@ -30,9 +30,26 @@ import {
   Copy,
   CreditCard,
   Upload,
-  Printer,
   X,
+  MapPin,
+  ListTodo,
+  Clock,
 } from "lucide-react";
+
+interface StaffTracking {
+  tasksOpen: number;
+  tasksDone: number;
+  tasksTotal: number;
+  checkInsTotal: number;
+  lastCheckIn?: {
+    id: string;
+    locationLabel?: string | null;
+    accuracyMeters?: number | null;
+    latitude: number;
+    longitude: number;
+    createdAt: string;
+  } | null;
+}
 
 interface StaffUser {
   id: string;
@@ -50,6 +67,7 @@ interface StaffUser {
   permissions?: string | string[];
   isTwoFactorEnabled?: boolean;
   createdAt?: string;
+  tracking?: StaffTracking;
 }
 
 interface UsersSummary {
@@ -407,8 +425,9 @@ export default function UsersPage() {
   };
 
   const handleExportCsv = () => {
-    const headers = ["Name", "Email", "Phone", "Role", "Designation", "Department", "Status", "2FA", "Permissions"];
+    const headers = ["Emp No.", "Name", "Email", "Phone", "Role", "Designation", "Department", "Status", "Open Tasks", "Done Tasks", "GPS Check-Ins", "2FA", "Permissions"];
     const rows = users.map((u) => [
+      u.employeeCode || "",
       u.name,
       u.email,
       u.phone || "",
@@ -416,6 +435,9 @@ export default function UsersPage() {
       u.designation || "Staff Officer",
       u.department || "General",
       u.status || "ACTIVE",
+      String(u.tracking?.tasksOpen ?? 0),
+      String(u.tracking?.tasksDone ?? 0),
+      String(u.tracking?.checkInsTotal ?? 0),
       u.isTwoFactorEnabled ? "Enabled" : "Disabled",
       u.role === "admin" ? "ALL" : parsePerms(u.permissions).join("; "),
     ]);
@@ -1209,9 +1231,11 @@ export default function UsersPage() {
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 uppercase tracking-wider font-mono">
+                  <th className="px-4 py-3.5 font-bold">Emp No.</th>
                   <th className="px-5 py-3.5 font-bold">Staff Identity</th>
                   <th className="px-5 py-3.5 font-bold">Department &amp; Role</th>
                   <th className="px-5 py-3.5 font-bold">Status</th>
+                  <th className="px-5 py-3.5 font-bold">Live Tracking</th>
                   <th className="px-5 py-3.5 font-bold">Assigned Permissions</th>
                   <th className="px-5 py-3.5 font-bold text-right">Actions</th>
                 </tr>
@@ -1226,6 +1250,11 @@ export default function UsersPage() {
 
                   return (
                     <tr key={user.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="px-4 py-4 whitespace-nowrap">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-black font-mono tracking-wide">
+                          {user.employeeCode || (user.role === "admin" ? "HP-ADM" : "HP-EMP")}
+                        </span>
+                      </td>
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs uppercase shrink-0 overflow-hidden border border-slate-200">
@@ -1320,6 +1349,40 @@ export default function UsersPage() {
                             </span>
                           )}
                         </div>
+                      </td>
+
+                      <td className="px-5 py-4 space-y-1.5 min-w-[190px]">
+                        <div className="flex items-center gap-1.5 text-[11px]">
+                          <ListTodo className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                          <span className="font-bold text-slate-800">
+                            {user.tracking?.tasksOpen ?? 0} Open
+                          </span>
+                          <span className="text-slate-400">·</span>
+                          <span className="text-emerald-700 font-semibold">
+                            {user.tracking?.tasksDone ?? 0} Done
+                          </span>
+                        </div>
+                        {user.tracking?.lastCheckIn ? (
+                          <Link
+                            href="/admin/work/field"
+                            className="flex items-start gap-1.5 text-[10px] text-slate-600 hover:text-blue-700"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                            <span className="line-clamp-2">
+                              {user.tracking.lastCheckIn.locationLabel || `${user.tracking.lastCheckIn.latitude.toFixed(4)}, ${user.tracking.lastCheckIn.longitude.toFixed(4)}`}
+                              {" · "}
+                              {new Date(user.tracking.lastCheckIn.createdAt).toLocaleTimeString("en-IN", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </Link>
+                        ) : (
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span>No GPS visit yet ({user.tracking?.checkInsTotal ?? 0})</span>
+                          </div>
+                        )}
                       </td>
 
                       <td className="px-5 py-4">
@@ -1540,18 +1603,83 @@ export default function UsersPage() {
                 )}
               </div>
 
+              <div className="rounded-2xl bg-indigo-50/60 border border-indigo-200/80 p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-indigo-900">
+                    Employee Activity &amp; Live Tracking
+                  </p>
+                  <span className="text-[10px] font-mono text-indigo-700 font-bold">
+                    {idCardUser.tracking?.checkInsTotal ?? 0} GPS Visits
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
+                    <p className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1">
+                      <ListTodo className="w-3 h-3 text-indigo-600" /> WorkSphere Tasks
+                    </p>
+                    <p className="font-black text-slate-900 mt-0.5">
+                      {idCardUser.tracking?.tasksOpen ?? 0} Open · {idCardUser.tracking?.tasksDone ?? 0} Done
+                    </p>
+                  </div>
+                  <div className="bg-white rounded-xl p-2.5 border border-indigo-100">
+                    <p className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-blue-600" /> Last Portal Login
+                    </p>
+                    <p className="font-bold text-slate-800 mt-0.5 text-[11px]">
+                      {idCardUser.lastLoginAt
+                        ? new Date(idCardUser.lastLoginAt).toLocaleString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })
+                        : "Not logged in yet"}
+                    </p>
+                  </div>
+                </div>
+                <div className="bg-white rounded-xl p-2.5 border border-indigo-100 text-[11px]">
+                  <p className="text-[10px] text-slate-400 font-bold uppercase flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-emerald-600" /> Latest GPS Check-In
+                  </p>
+                  {idCardUser.tracking?.lastCheckIn ? (
+                    <p className="font-semibold text-slate-800 mt-0.5">
+                      {idCardUser.tracking.lastCheckIn.locationLabel ||
+                        `${idCardUser.tracking.lastCheckIn.latitude.toFixed(5)}, ${idCardUser.tracking.lastCheckIn.longitude.toFixed(5)}`}
+                      {idCardUser.tracking.lastCheckIn.accuracyMeters != null
+                        ? ` (±${Math.round(idCardUser.tracking.lastCheckIn.accuracyMeters)}m)`
+                        : ""}
+                      {" · "}
+                      {new Date(idCardUser.tracking.lastCheckIn.createdAt).toLocaleString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  ) : (
+                    <p className="text-slate-400 mt-0.5">No field GPS check-ins recorded yet</p>
+                  )}
+                </div>
+              </div>
+
               <div className="flex items-center justify-between pt-3 border-t border-slate-100">
                 <p className="text-[10px] font-mono text-slate-400">
                   Login Portal: /staff-login
                 </p>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print ID Card</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/admin/work/tasks"
+                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold"
+                  >
+                    Tasks
+                  </Link>
+                  <Link
+                    href="/admin/work/field"
+                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold"
+                  >
+                    Live Field Map
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
