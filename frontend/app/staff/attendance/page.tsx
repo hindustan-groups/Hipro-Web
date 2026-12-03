@@ -33,7 +33,7 @@ const STATUS_STYLES: Record<string, string> = {
   LATE: "bg-amber-50 border-amber-200 text-amber-800",
   HALF_DAY: "bg-orange-50 border-orange-200 text-orange-800",
   ABSENT: "bg-red-50 border-red-200 text-red-700",
-  WEEKLY_OFF: "bg-slate-100 border-slate-200 text-slate-500",
+  WEEKLY_OFF: "bg-rose-50/80 border-rose-200 text-rose-700",
   HOLIDAY: "bg-blue-50 border-blue-200 text-blue-700",
   UPCOMING: "bg-white border-slate-100 text-slate-400",
 };
@@ -243,8 +243,19 @@ export default function StaffAttendancePage() {
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[10px] font-black uppercase text-slate-400 font-mono">
-                    {DAY_NAMES.map((d) => <div key={d}>{d}</div>)}
+                  <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[10px] font-black uppercase font-mono">
+                    {DAY_NAMES.map((d, idx) => (
+                      <div
+                        key={d}
+                        className={
+                          (cfg?.weeklyOffDays || [0]).includes(idx)
+                            ? "text-rose-600 bg-rose-50 rounded-lg py-1"
+                            : "text-slate-400 py-1"
+                        }
+                      >
+                        {d}
+                      </div>
+                    ))}
                   </div>
                   <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
                     {Array.from({ length: firstDayOffset }).map((_, i) => (

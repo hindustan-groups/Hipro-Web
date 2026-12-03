@@ -1647,14 +1647,14 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       const isWeeklyOff = config.weeklyOffDays.includes(dayOfWeek);
 
       let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "UPCOMING";
-      if (dateStr > nowIstKey) {
-        status = "UPCOMING";
-      } else if (holidayName && dayLogs.length === 0) {
+      if (holidayName && dayLogs.length === 0) {
         status = "HOLIDAY";
-        holiday++;
+        if (dateStr <= nowIstKey) holiday++;
       } else if (isWeeklyOff && dayLogs.length === 0) {
         status = "WEEKLY_OFF";
-        weeklyOff++;
+        if (dateStr <= nowIstKey) weeklyOff++;
+      } else if (dateStr > nowIstKey) {
+        status = "UPCOMING";
       } else if (dayLogs.length === 0) {
         status = "ABSENT";
         absent++;
