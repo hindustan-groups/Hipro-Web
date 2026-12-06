@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -35,6 +35,31 @@ export default function StaffShell({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [featureControls, setFeatureControls] = useState<{
+    dailySopEnabled?: boolean;
+    fieldGpsEnabled?: boolean;
+  }>({ dailySopEnabled: true, fieldGpsEnabled: true });
+
+  useEffect(() => {
+    fetch("/api/work/org-config", {
+      credentials: "include",
+      cache: "no-store",
+      headers: { "x-work-portal": "staff" },
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.workFeatureControls) {
+          setFeatureControls(json.workFeatureControls);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const visibleNav = STAFF_NAV.filter((item) => {
+    if (item.href === "/staff/sop" && featureControls.dailySopEnabled === false) return false;
+    if (item.href === "/staff/field" && featureControls.fieldGpsEnabled === false) return false;
+    return true;
+  });
 
   const handleLogout = async () => {
     try {
@@ -83,7 +108,7 @@ export default function StaffShell({
           </div>
 
           <nav className="p-3 space-y-1">
-            {STAFF_NAV.map((item) => {
+            {visibleNav.map((item) => {
               const active =
                 item.href === "/staff"
                   ? pathname === "/staff"

@@ -41,16 +41,29 @@ export default function WorkSphereOverviewPage() {
   const [autoCleanup7Days, setAutoCleanup7Days] = useState(true);
   const [activityBusy, setActivityBusy] = useState(false);
   const [activityMsg, setActivityMsg] = useState<string | null>(null);
+  const [opsSummary, setOpsSummary] = useState<{
+    sopOnTime: number;
+    sopPending: number;
+    sopLateOrMissed: number;
+    pendingLeaves: number;
+    activeNotices: number;
+  }>({ sopOnTime: 0, sopPending: 0, sopLateOrMissed: 0, pendingLeaves: 0, activeNotices: 0 });
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [dashRes, tasksRes] = await Promise.all([
+      const [dashRes, tasksRes, sopRes, lvRes, ntRes] = await Promise.all([
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store" }),
         fetch("/api/work/tasks?scope=mine", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/sop/daily", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/leaves?status=PENDING", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/notices", { credentials: "include", cache: "no-store" }),
       ]);
       const dashJson = await dashRes.json();
       const tasksJson = await tasksRes.json();
+      const sopJson = await sopRes.json();
+      const lvJson = await lvRes.json();
+      const ntJson = await ntRes.json();
 
       if (dashJson?.success) {
         setIsManager(Boolean(dashJson.isManager));
@@ -64,6 +77,13 @@ export default function WorkSphereOverviewPage() {
       if (tasksJson?.success) {
         setMyTasks((tasksJson.tasks || []).slice(0, 6));
       }
+      setOpsSummary({
+        sopOnTime: sopJson?.summary?.onTime ?? 0,
+        sopPending: sopJson?.summary?.pending ?? 0,
+        sopLateOrMissed: (sopJson?.summary?.late ?? 0) + (sopJson?.summary?.missed ?? 0),
+        pendingLeaves: Array.isArray(lvJson?.leaves) ? lvJson.leaves.length : 0,
+        activeNotices: Array.isArray(ntJson?.notices) ? ntJson.notices.filter((n: any) => n.isActive).length : 0,
+      });
     } catch (err) {
       console.error("Failed to load WorkSphere overview:", err);
     } finally {
@@ -227,6 +247,39 @@ export default function WorkSphereOverviewPage() {
           </Link>
         </div>
       </div>
+
+      {/* Today's Operations Strip (SOPs, Leaves & Notices) */}
+      {isManager && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <Link href="/admin/work/sop" className="rounded-2xl bg-violet-50 border border-violet-200 p-4 flex items-center justify-between hover:bg-violet-100/70 transition-colors">
+            <div>
+              <p className="text-[10px] font-bold uppercase text-violet-700 font-mono">Today&apos;s Daily SOPs</p>
+              <p className="font-black text-violet-950 mt-0.5">
+                {opsSummary.sopOnTime} On Time · {opsSummary.sopPending} Pending · {opsSummary.sopLateOrMissed} Late/Missed
+              </p>
+            </div>
+            <ArrowRight className="w-4 h-4 text-violet-600 shrink-0" />
+          </Link>
+          <Link href="/admin/work/attendance" className="rounded-2xl bg-teal-50 border border-teal-200 p-4 flex items-center justify-between hover:bg-teal-100/70 transition-colors">
+            <div>
+              <p className="text-[10px] font-bold uppercase text-teal-700 font-mono">Leave Requests</p>
+              <p className="font-black text-teal-950 mt-0.5">
+                {opsSummary.pendingLeaves} Pending Approval
+              </p>
+            </div>
+            <ArrowRight className="w-4 h-4 text-teal-600 shrink-0" />
+          </Link>
+          <Link href="/admin/work/notices" className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-center justify-between hover:bg-amber-100/70 transition-colors">
+            <div>
+              <p className="text-[10px] font-bold uppercase text-amber-700 font-mono">Notice Board</p>
+              <p className="font-black text-amber-950 mt-0.5">
+                {opsSummary.activeNotices} Active Notice(s)
+              </p>
+            </div>
+            <ArrowRight className="w-4 h-4 text-amber-600 shrink-0" />
+          </Link>
+        </div>
+      )}
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">

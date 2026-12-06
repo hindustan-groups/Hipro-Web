@@ -139,6 +139,11 @@ const AVAILABLE_SECTIONS = [
   { key: "empanelment-content", label: "Vendor · Portal CMS", group: "Vendor Hub" },
   { key: "empanelment-tickets", label: "Vendor · Support Desk", group: "Vendor Hub" },
 
+  // Ventures & Growth
+  { key: "snaptech", label: "SnapTech · Tech & Client Ops", group: "Ventures & Growth" },
+  { key: "freshinbasket", label: "Fresh In Basket · Store & Dispatch", group: "Ventures & Growth" },
+  { key: "marketing-ops", label: "Marketing · Multi-Venture Campaigns", group: "Ventures & Growth" },
+
   // Global Operations
   { key: "work-manage", label: "WorkSphere · Project & Task Manager", group: "Global Operations" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
@@ -182,6 +187,24 @@ const ROLE_PRESETS: Array<{ label: string; department: string; designation: stri
     department: "Sales & Leads",
     designation: "Lead Executive",
     permissions: ["quotes", "contacts", "leads", "hbs-leads", "newsletter", "automail"],
+  },
+  {
+    label: "SnapTech Executive",
+    department: "IT & Digital",
+    designation: "Tech & Client Executive",
+    permissions: ["snaptech", "marketing-ops"],
+  },
+  {
+    label: "Fresh In Basket Ops",
+    department: "Operations",
+    designation: "Store & Dispatch Executive",
+    permissions: ["freshinbasket"],
+  },
+  {
+    label: "Marketing & Growth Lead",
+    department: "Marketing & CMS",
+    designation: "Marketing Lead",
+    permissions: ["marketing-ops", "snaptech", "freshinbasket", "blogs", "automail"],
   },
 ];
 
