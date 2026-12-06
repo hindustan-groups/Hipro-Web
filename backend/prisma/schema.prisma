@@ -340,6 +340,7 @@ model AdminUser {
   assignedCrmLeads      CrmLead[]          @relation("CrmLeadAssignee")
   createdCrmLeads       CrmLead[]          @relation("CrmLeadCreator")
   crmFollowUps          CrmFollowUp[]
+  createdQuotations     CrmQuotation[]     @relation("CrmQuotationCreator")
 }
 
 model AdminSession {
@@ -1463,5 +1464,57 @@ model CrmFollowUp {
   author AdminUser @relation(fields: [authorId], references: [id])
 
   @@index([leadId, createdAt])
+}
+
+model CrmClient {
+  id          String   @id @default(cuid())
+  clientCode  String   @unique
+  ventureKey  String   @default("HOLDING")
+  officeKey   String   @default("bhilwara-hq")
+  name        String
+  companyName String   @default("")
+  phone       String   @default("")
+  email       String   @default("")
+  gstin       String   @default("")
+  address     String   @default("")
+  city        String   @default("")
+  notes       String   @default("")
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  quotations CrmQuotation[]
+
+  @@index([ventureKey, status])
+}
+
+model CrmQuotation {
+  id          String    @id @default(cuid())
+  quoteNumber String    @unique
+  ventureKey  String    @default("HOLDING")
+  officeKey   String    @default("bhilwara-hq")
+  leadId      String?
+  clientId    String?
+  clientName  String
+  companyName String    @default("")
+  phone       String    @default("")
+  email       String    @default("")
+  subject     String
+  itemsJson   String    @db.Text
+  subtotal    Float     @default(0)
+  gstTotal    Float     @default(0)
+  grandTotal  Float     @default(0)
+  status      String    @default("DRAFT")
+  validUntil  DateTime?
+  terms       String    @default("") @db.Text
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  client    CrmClient? @relation(fields: [clientId], references: [id])
+  createdBy AdminUser  @relation("CrmQuotationCreator", fields: [createdById], references: [id])
+
+  @@index([ventureKey, status])
+  @@index([createdAt])
 }
 

@@ -21,6 +21,9 @@ import {
   X,
   Trash2,
   Sparkles,
+  Upload,
+  Rocket,
+  FileText,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 
@@ -41,6 +44,7 @@ interface CrmLeadItem {
   nextFollowUpAt?: string | null;
   requirements: string;
   lostReason: string;
+  convertedProjectId?: string | null;
   assignedToId?: string | null;
   assignedTo?: { id: string; name: string; department?: string } | null;
   _count?: { followUps: number };
@@ -93,7 +97,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
     companyName: "",
     city: "",
     ventureKey: "HOLDING",
-    officeKey: "JAIPUR_HQ",
+    officeKey: "bhilwara-hq",
     source: "MANUAL",
     priority: "MEDIUM",
     estimatedValue: "",
@@ -108,6 +112,11 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
   const [fuChannel, setFuChannel] = useState("CALL");
   const [fuSummary, setFuSummary] = useState("");
   const [fuNextDate, setFuNextDate] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showCsvModal, setShowCsvModal] = useState(false);
+  const [csvRows, setCsvRows] = useState<any[]>([]);
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [converting, setConverting] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -136,8 +145,29 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
         setIsManager(Boolean(lJson.isManager) && portalMode === "admin");
       }
       if (oJson?.success) {
-        setVentures((oJson.ventures || []).filter((v: { isActive?: boolean }) => v.isActive !== false));
-        setOffices((oJson.offices || []).filter((o: { isActive?: boolean }) => o.isActive !== false));
+        const activeVentures = (oJson.ventures || [])
+          .filter((v: { enabled?: boolean }) => v.enabled !== false)
+          .map((v: { code?: string; id: string; name: string }) => ({
+            key: (v.code || v.id).toUpperCase(),
+            name: v.name,
+          }));
+        const activeOffices = (oJson.officeBranches || [])
+          .filter((o: { enabled?: boolean }) => o.enabled !== false)
+          .map((o: { id: string; name: string; area?: string }) => ({
+            key: o.id,
+            name: o.area ? `${o.name} (${o.area})` : o.name,
+          }));
+        setVentures(activeVentures);
+        setOffices(activeOffices);
+        setForm((prev) => ({
+          ...prev,
+          officeKey: activeOffices.some((o: { key: string }) => o.key === prev.officeKey)
+            ? prev.officeKey
+            : activeOffices[0]?.key || "bhilwara-hq",
+          ventureKey: activeVentures.some((v: { key: string }) => v.key === prev.ventureKey)
+            ? prev.ventureKey
+            : activeVentures[0]?.key || "HOLDING",
+        }));
       }
       if (sJson?.success) setStaff(sJson.staff || []);
     } catch {
@@ -152,7 +182,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
     return () => clearTimeout(t);
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000, !showForm && !selectedLead);
+  useAutoRefresh(loadData, 30000, !showForm && !selectedLead && !showCsvModal && selectedIds.length === 0);
 
   const openLeadDetail = async (lead: CrmLeadItem) => {
     setSelectedLead(lead);
@@ -265,8 +295,148 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
     const res = await fetch(`/api/crm/leads/${id}`, { method: "DELETE", credentials: "include", headers });
     if (res.ok) {
       if (selectedLead?.id === id) setSelectedLead(null);
+      setSelectedIds((prev) => prev.filter((x) => x !== id));
       loadData();
     }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!confirm(`Delete ${selectedIds.length} selected junk lead(s) permanently?`)) return;
+    const res = await fetch("/api/crm/leads/bulk", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({ ids: selectedIds }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message || "Deleted selected leads", type: "success" });
+      setSelectedIds([]);
+      loadData();
+    } else {
+      setToast({ message: json?.message || "Bulk delete failed", type: "error" });
+    }
+  };
+
+  const handleConvertWon = async (leadId: string) => {
+    if (!confirm("Mark deal WON and create a Client + WorkSphere Project with starter tasks?")) return;
+    setConverting(true);
+    try {
+      const res = await fetch(`/api/crm/leads/${leadId}/convert`, {
+        method: "POST",
+        credentials: "include",
+        headers,
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message || "Converted to WorkSphere Project!", type: "success" });
+        setSelectedLead(null);
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Conversion failed", type: "error" });
+      }
+    } finally {
+      setConverting(false);
+    }
+  };
+
+  const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter((ln) => ln.trim());
+    if (lines.length < 2) {
+      setToast({ message: "CSV must have header row and at least 1 lead row", type: "error" });
+      return;
+    }
+    const parseLine = (line: string) => {
+      const out: string[] = [];
+      let cur = "";
+      let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQ = !inQ;
+          }
+        } else if (ch === "," && !inQ) {
+          out.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    };
+    const hdr = parseLine(lines[0]).map((h) => h.toLowerCase());
+    const idx = (keys: string[]) => hdr.findIndex((h) => keys.some((k) => h.includes(k)));
+    const iName = idx(["name"]);
+    const iPhone = idx(["phone", "mobile"]);
+    const iEmail = idx(["email"]);
+    const iCompany = idx(["company", "firm"]);
+    const iCity = idx(["city"]);
+    const iVenture = idx(["venture"]);
+    const iVal = idx(["value", "amount"]);
+    const iReq = idx(["req", "note", "detail"]);
+
+    const parsed = lines.slice(1).map((ln) => {
+      const cols = parseLine(ln);
+      return {
+        name: cols[iName >= 0 ? iName : 0] || "",
+        phone: iPhone >= 0 ? cols[iPhone] || "" : "",
+        email: iEmail >= 0 ? cols[iEmail] || "" : "",
+        companyName: iCompany >= 0 ? cols[iCompany] || "" : "",
+        city: iCity >= 0 ? cols[iCity] || "" : "",
+        ventureKey: iVenture >= 0 ? cols[iVenture] || "HOLDING" : "HOLDING",
+        estimatedValue: iVal >= 0 ? Number(cols[iVal]) || 0 : 0,
+        requirements: iReq >= 0 ? cols[iReq] || "" : "",
+      };
+    }).filter((r) => r.name.trim());
+    setCsvRows(parsed);
+  };
+
+  const handleImportCsvSubmit = async () => {
+    if (csvRows.length === 0) return;
+    setCsvBusy(true);
+    try {
+      const res = await fetch("/api/crm/leads/import-csv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify({ rows: csvRows }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message, type: "success" });
+        setShowCsvModal(false);
+        setCsvRows([]);
+        loadData();
+      } else {
+        setToast({ message: json?.message || "CSV import failed", type: "error" });
+      }
+    } finally {
+      setCsvBusy(false);
+    }
+  };
+
+  const handleDownloadSampleCsv = () => {
+    const sample = [
+      "Name,Phone,Email,Company,City,Venture,Value,Requirements",
+      '"Ramesh Verma","9829012345","ramesh@example.com","Verma Builders","Bhilwara","HIPRO","250000","Terrace waterproofing 4500 sqft"',
+      '"Ankit Jain","9928011223","ankit@snap.in","Jain Traders","Bhilwara","SNAPTECH","45000","Website + Billing Software"',
+    ].join("\n");
+    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "crm-leads-sample.csv";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleExportCsv = () => {
@@ -326,15 +496,25 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <span>Refresh</span>
           </button>
           {isManager && (
-            <button
-              type="button"
-              disabled={importing}
-              onClick={handleImportSources}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer disabled:opacity-50"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{importing ? "Syncing..." : "Sync Website & Walk-In Leads"}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={importing}
+                onClick={handleImportSources}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer disabled:opacity-50"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{importing ? "Syncing..." : "Sync Website & Walk-In Leads"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setCsvRows([]); setShowCsvModal(true); }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Import CSV</span>
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -412,7 +592,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Office</label>
               <select value={form.officeKey} onChange={(e) => setForm({ ...form, officeKey: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
-                {offices.length === 0 ? <option value="JAIPUR_HQ">Jaipur HQ</option> : offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
+                {offices.length === 0 ? <option value="bhilwara-hq">Head Office (Bhilwara)</option> : offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
               </select>
             </div>
             <div>
@@ -525,9 +705,16 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                       <div key={l.id} className="rounded-2xl bg-white border border-slate-200/90 p-3 shadow-2xs space-y-2 text-xs">
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[9px] font-mono font-bold text-indigo-600">{l.leadCode}</span>
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
-                            <Building2 className="w-2.5 h-2.5" /> {l.ventureKey}
-                          </span>
+                          <div className="flex items-center gap-1">
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
+                              <Building2 className="w-2.5 h-2.5" /> {l.ventureKey}
+                            </span>
+                            {isManager && (
+                              <button type="button" onClick={() => handleDeleteLead(l.id)} className="p-1 rounded bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer" title="Delete junk lead">
+                                <Trash2 className="w-2.5 h-2.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                         <button type="button" onClick={() => openLeadDetail(l)} className="text-left font-bold text-slate-900 hover:text-indigo-700 block w-full cursor-pointer truncate">
                           {l.name}
@@ -554,6 +741,19 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
         </div>
       ) : (
         <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+          {isManager && selectedIds.length > 0 && (
+            <div className="bg-red-950 text-white px-5 py-3 flex items-center justify-between text-xs">
+              <span className="font-bold">{selectedIds.length} lead(s) selected</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={handleBulkDelete} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 font-bold cursor-pointer">
+                  <Trash2 className="w-3.5 h-3.5" /> Delete Selected
+                </button>
+                <button type="button" onClick={() => setSelectedIds([])} className="px-3 py-1.5 rounded-xl bg-white/10 font-semibold cursor-pointer">
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
           {leads.length === 0 ? (
             <div className="p-12 text-center text-xs text-slate-500">No leads match these filters.</div>
           ) : (
@@ -561,6 +761,16 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 uppercase font-mono">
+                    {isManager && (
+                      <th className="pl-5 pr-2 py-3.5 w-8">
+                        <input
+                          type="checkbox"
+                          checked={leads.length > 0 && selectedIds.length === leads.length}
+                          onChange={() => setSelectedIds(selectedIds.length === leads.length ? [] : leads.map((x) => x.id))}
+                          className="rounded border-slate-300 cursor-pointer"
+                        />
+                      </th>
+                    )}
                     <th className="px-5 py-3.5 font-bold">Lead &amp; Contact</th>
                     <th className="px-5 py-3.5 font-bold">Venture &amp; Source</th>
                     <th className="px-5 py-3.5 font-bold">Stage</th>
@@ -571,7 +781,17 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {leads.map((l) => (
-                    <tr key={l.id} className="hover:bg-slate-50/60">
+                    <tr key={l.id} className={`hover:bg-slate-50/60 ${selectedIds.includes(l.id) ? "bg-red-50/30" : ""}`}>
+                      {isManager && (
+                        <td className="pl-5 pr-2 py-4">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.includes(l.id)}
+                            onChange={() => setSelectedIds((prev) => prev.includes(l.id) ? prev.filter((x) => x !== l.id) : [...prev, l.id])}
+                            className="rounded border-slate-300 cursor-pointer"
+                          />
+                        </td>
+                      )}
                       <td className="px-5 py-4">
                         <button type="button" onClick={() => openLeadDetail(l)} className="text-left font-bold text-slate-900 hover:text-indigo-700 cursor-pointer">
                           {l.name}
@@ -626,9 +846,37 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                 <h2 className="text-lg font-black text-slate-900 mt-0.5">{selectedLead.name}</h2>
                 <p className="text-slate-500">{[selectedLead.companyName, selectedLead.phone, selectedLead.email].filter(Boolean).join(" · ")}</p>
               </div>
-              <button type="button" onClick={() => setSelectedLead(null)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`${portalMode === "admin" ? "/admin/work/quotations" : "/staff/quotations"}?leadId=${selectedLead.id}`}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold"
+                >
+                  <FileText className="w-3.5 h-3.5" /> Quote
+                </Link>
+                {isManager && !selectedLead.convertedProjectId && (
+                  <button
+                    type="button"
+                    disabled={converting}
+                    onClick={() => handleConvertWon(selectedLead.id)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <Rocket className="w-3.5 h-3.5" /> {converting ? "Converting..." : "Mark WON → Project"}
+                  </button>
+                )}
+                {isManager && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteLead(selectedLead.id)}
+                    className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                    title="Delete lead"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+                <button type="button" onClick={() => setSelectedLead(null)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {selectedLead.requirements && (
@@ -705,6 +953,40 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CSV Import Modal */}
+      {showCsvModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900">Import Leads from CSV</h3>
+              <button type="button" onClick={() => setShowCsvModal(false)} className="p-1.5 rounded-lg bg-slate-100 text-slate-600 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-slate-600">
+              Upload a `.csv` file with columns: <code>Name, Phone, Email, Company, City, Venture, Value, Requirements</code>.
+            </p>
+            <div className="flex items-center justify-between gap-2">
+              <input type="file" accept=".csv,text/csv" onChange={handleCsvFileChange} className="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+              <button type="button" onClick={handleDownloadSampleCsv} className="px-3 py-1.5 rounded-xl border border-slate-200 font-bold text-slate-700 cursor-pointer shrink-0">
+                Sample CSV
+              </button>
+            </div>
+            {csvRows.length > 0 && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-emerald-900 font-bold">
+                Ready to import {csvRows.length} lead(s). First: {csvRows[0].name} ({csvRows[0].ventureKey})
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowCsvModal(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="button" disabled={csvBusy || csvRows.length === 0} onClick={handleImportCsvSubmit} className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer disabled:opacity-50">
+                {csvBusy ? "Importing..." : `Import ${csvRows.length} Leads`}
+              </button>
             </div>
           </div>
         </div>

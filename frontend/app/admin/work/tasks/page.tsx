@@ -139,7 +139,14 @@ export default function WorkTasksPage() {
       }
       if (dJson?.success) setIsManager(Boolean(dJson.isManager));
       if (oJson?.success && Array.isArray(oJson.ventures)) {
-        setVentures(oJson.ventures.filter((v: { isActive?: boolean }) => v.isActive !== false));
+        setVentures(
+          oJson.ventures
+            .filter((v: { enabled?: boolean }) => v.enabled !== false)
+            .map((v: { code?: string; id: string; name: string }) => ({
+              key: (v.code || v.id).toUpperCase(),
+              name: v.name,
+            }))
+        );
       }
     } catch {
       setToast({ message: "Failed to load tasks", type: "error" });

@@ -16,6 +16,7 @@ import {
   ClipboardCheck,
   DoorOpen,
   TrendingUp,
+  FileText,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -27,6 +28,7 @@ const STAFF_NAV = [
   { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },
   { href: "/staff/office-entry", label: "In-Office Entry", icon: DoorOpen },
   { href: "/staff/crm", label: "CRM Leads", icon: TrendingUp },
+  { href: "/staff/quotations", label: "Quotations & Clients", icon: FileText },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
@@ -83,6 +85,7 @@ export default function StaffShell({
     if (item.href === "/staff/field" && featureControls.fieldGpsEnabled === false) return false;
     if (item.href === "/staff/office-entry" && !canUseOfficeEntry) return false;
     if (item.href === "/staff/crm" && !canUseCrm) return false;
+    if (item.href === "/staff/quotations" && !canUseCrm) return false;
     return true;
   });
 

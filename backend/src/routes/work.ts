@@ -2218,6 +2218,8 @@ router.put("/org-config", async (req: Request, res: Response) => {
           id: cleanId,
           name: b.name.trim(),
           city: typeof b.city === "string" ? b.city.trim() : "",
+          area: typeof b.area === "string" ? b.area.trim() : "",
+          ventureCode: typeof b.ventureCode === "string" ? b.ventureCode.trim() : "",
           enabled: b.enabled !== false,
         };
       });
@@ -2887,7 +2889,7 @@ router.post("/office-entries", async (req: Request, res: Response) => {
     }
     const user = (req as any).user;
     const {
-      officeKey = "JAIPUR_HQ",
+      officeKey = "bhilwara-hq",
       ventureKey = "HOLDING",
       entryType = "CLIENT_MEETING",
       visitorName,
@@ -2912,7 +2914,7 @@ router.post("/office-entries", async (req: Request, res: Response) => {
     const entry = await prisma.officeEntry.create({
       data: {
         passCode: buildPassCode(),
-        officeKey: String(officeKey || "JAIPUR_HQ").trim(),
+        officeKey: String(officeKey || "bhilwara-hq").trim(),
         ventureKey: String(ventureKey || "HOLDING").trim(),
         entryType: safeType,
         visitorName: String(visitorName).trim(),
