@@ -46,6 +46,7 @@ import {
   Megaphone,
   DoorOpen,
   TrendingUp,
+  Package,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -238,6 +239,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/office-entry", label: "In-Office Entry", icon: DoorOpen, badge: "Gate", sectionKey: "work" },
       { href: "/admin/work/crm", label: "CRM Pipeline", icon: TrendingUp, badge: "CRM", sectionKey: "work" },
       { href: "/admin/work/quotations", label: "Quotations & Clients", icon: FileText, sectionKey: "work" },
+      { href: "/admin/work/erp", label: "Inventory & Assets", icon: Package, badge: "ERP", sectionKey: "work" },
     ],
   },
   {
