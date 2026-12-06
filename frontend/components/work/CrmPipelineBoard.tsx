@@ -93,7 +93,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
     companyName: "",
     city: "",
     ventureKey: "HOLDING",
-    officeKey: "JAIPUR_HQ",
+    officeKey: "bhilwara-hq",
     source: "MANUAL",
     priority: "MEDIUM",
     estimatedValue: "",
@@ -136,8 +136,29 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
         setIsManager(Boolean(lJson.isManager) && portalMode === "admin");
       }
       if (oJson?.success) {
-        setVentures((oJson.ventures || []).filter((v: { isActive?: boolean }) => v.isActive !== false));
-        setOffices((oJson.offices || []).filter((o: { isActive?: boolean }) => o.isActive !== false));
+        const activeVentures = (oJson.ventures || [])
+          .filter((v: { enabled?: boolean }) => v.enabled !== false)
+          .map((v: { code?: string; id: string; name: string }) => ({
+            key: (v.code || v.id).toUpperCase(),
+            name: v.name,
+          }));
+        const activeOffices = (oJson.officeBranches || [])
+          .filter((o: { enabled?: boolean }) => o.enabled !== false)
+          .map((o: { id: string; name: string; area?: string }) => ({
+            key: o.id,
+            name: o.area ? `${o.name} (${o.area})` : o.name,
+          }));
+        setVentures(activeVentures);
+        setOffices(activeOffices);
+        setForm((prev) => ({
+          ...prev,
+          officeKey: activeOffices.some((o: { key: string }) => o.key === prev.officeKey)
+            ? prev.officeKey
+            : activeOffices[0]?.key || "bhilwara-hq",
+          ventureKey: activeVentures.some((v: { key: string }) => v.key === prev.ventureKey)
+            ? prev.ventureKey
+            : activeVentures[0]?.key || "HOLDING",
+        }));
       }
       if (sJson?.success) setStaff(sJson.staff || []);
     } catch {
@@ -412,7 +433,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Office</label>
               <select value={form.officeKey} onChange={(e) => setForm({ ...form, officeKey: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
-                {offices.length === 0 ? <option value="JAIPUR_HQ">Jaipur HQ</option> : offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
+                {offices.length === 0 ? <option value="bhilwara-hq">Head Office (Bhilwara)</option> : offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
               </select>
             </div>
             <div>

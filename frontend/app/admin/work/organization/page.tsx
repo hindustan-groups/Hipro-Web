@@ -13,6 +13,10 @@ import {
   Megaphone,
   Briefcase,
   Users,
+  Pencil,
+  Trash2,
+  Check,
+  X,
 } from "lucide-react";
 
 interface VentureItem {
@@ -29,6 +33,8 @@ interface BranchItem {
   id: string;
   name: string;
   city: string;
+  area?: string;
+  ventureCode?: string;
   enabled: boolean;
 }
 
@@ -61,7 +67,13 @@ export default function AdminWorkOrganizationPage() {
 
   // Add New Company / Venture form
   const [newVenture, setNewVenture] = useState({ name: "", category: "Business", description: "" });
-  const [newBranch, setNewBranch] = useState({ name: "", city: "" });
+  const [newBranch, setNewBranch] = useState({ name: "", city: "Bhilwara", area: "", ventureCode: "" });
+
+  // Inline Edit states
+  const [editingVentureId, setEditingVentureId] = useState<string | null>(null);
+  const [editVentureForm, setEditVentureForm] = useState({ name: "", category: "", description: "" });
+  const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
+  const [editBranchForm, setEditBranchForm] = useState({ name: "", city: "", area: "", ventureCode: "" });
 
   // Selected Employee Assignment
   const [selectedEmpId, setSelectedEmpId] = useState("");
@@ -165,16 +177,69 @@ export default function AdminWorkOrganizationPage() {
   const handleAddBranch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBranch.name.trim()) return;
-    const id = newBranch.name
+    const baseId = newBranch.name
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
+    const id = branches.some((b) => b.id === baseId) ? `${baseId}-${Date.now().toString(36).slice(-4)}` : baseId;
     const next = [
       ...branches,
-      { id, name: newBranch.name.trim(), city: newBranch.city.trim(), enabled: true },
+      {
+        id,
+        name: newBranch.name.trim(),
+        city: newBranch.city.trim() || "Bhilwara",
+        area: newBranch.area.trim(),
+        ventureCode: newBranch.ventureCode.trim(),
+        enabled: true,
+      },
     ];
-    setNewBranch({ name: "", city: "" });
+    setNewBranch({ name: "", city: "Bhilwara", area: "", ventureCode: "" });
+    saveOrgConfig(ventures, next, controls);
+  };
+
+  const handleSaveEditVenture = (id: string) => {
+    if (!editVentureForm.name.trim()) return;
+    const next = ventures.map((v) =>
+      v.id === id
+        ? {
+            ...v,
+            name: editVentureForm.name.trim(),
+            category: editVentureForm.category.trim() || "Business",
+            description: editVentureForm.description.trim(),
+          }
+        : v
+    );
+    setEditingVentureId(null);
+    saveOrgConfig(next, branches, controls);
+  };
+
+  const handleDeleteVenture = (id: string, name: string) => {
+    if (!confirm(`Delete company/venture "${name}"?`)) return;
+    const next = ventures.filter((v) => v.id !== id);
+    saveOrgConfig(next, branches, controls);
+  };
+
+  const handleSaveEditBranch = (id: string) => {
+    if (!editBranchForm.name.trim()) return;
+    const next = branches.map((b) =>
+      b.id === id
+        ? {
+            ...b,
+            name: editBranchForm.name.trim(),
+            city: editBranchForm.city.trim() || "Bhilwara",
+            area: editBranchForm.area.trim(),
+            ventureCode: editBranchForm.ventureCode.trim(),
+          }
+        : b
+    );
+    setEditingBranchId(null);
+    saveOrgConfig(ventures, next, controls);
+  };
+
+  const handleDeleteBranch = (id: string, name: string) => {
+    if (!confirm(`Delete office branch "${name}"?`)) return;
+    const next = branches.filter((b) => b.id !== id);
     saveOrgConfig(ventures, next, controls);
   };
 
@@ -301,28 +366,80 @@ export default function AdminWorkOrganizationPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
               {ventures.map((v) => (
                 <div key={v.id} className={`rounded-2xl border p-4 space-y-3 ${v.enabled ? "bg-white border-slate-200" : "bg-slate-50 border-slate-200 opacity-75"}`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
-                        {v.category}
-                      </span>
-                      <h3 className="text-sm font-black text-slate-900 mt-1">{v.name}</h3>
-                      {v.description && <p className="text-[11px] text-slate-500 mt-0.5">{v.description}</p>}
+                  {editingVentureId === v.id ? (
+                    <div className="space-y-2">
+                      <input
+                        value={editVentureForm.name}
+                        onChange={(e) => setEditVentureForm({ ...editVentureForm, name: e.target.value })}
+                        placeholder="Company Name"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold"
+                      />
+                      <input
+                        value={editVentureForm.category}
+                        onChange={(e) => setEditVentureForm({ ...editVentureForm, category: e.target.value })}
+                        placeholder="Category"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold"
+                      />
+                      <input
+                        value={editVentureForm.description}
+                        onChange={(e) => setEditVentureForm({ ...editVentureForm, description: e.target.value })}
+                        placeholder="Description"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5"
+                      />
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button type="button" onClick={() => setEditingVentureId(null)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 font-bold cursor-pointer">
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                        <button type="button" onClick={() => handleSaveEditVenture(v.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = ventures.map((x) => (x.id === v.id ? { ...x, enabled: !x.enabled } : x));
-                        setVentures(next);
-                        saveOrgConfig(next, branches, controls);
-                      }}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-black font-mono cursor-pointer ${
-                        v.enabled ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"
-                      }`}
-                    >
-                      {v.enabled ? "ON" : "OFF"}
-                    </button>
-                  </div>
+                  ) : (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                          {v.category}
+                        </span>
+                        <h3 className="text-sm font-black text-slate-900 mt-1">{v.name}</h3>
+                        {v.description && <p className="text-[11px] text-slate-500 mt-0.5">{v.description}</p>}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingVentureId(v.id);
+                            setEditVentureForm({ name: v.name, category: v.category, description: v.description || "" });
+                          }}
+                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 cursor-pointer"
+                          title="Edit Company"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteVenture(v.id, v.name)}
+                          className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                          title="Delete Company"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = ventures.map((x) => (x.id === v.id ? { ...x, enabled: !x.enabled } : x));
+                            setVentures(next);
+                            saveOrgConfig(next, branches, controls);
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-black font-mono cursor-pointer ${
+                            v.enabled ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {v.enabled ? "ON" : "OFF"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Marketing / Ops Lead</label>
                     <select
@@ -381,44 +498,141 @@ export default function AdminWorkOrganizationPage() {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              {branches.map((b) => (
-                <div key={b.id} className="rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between">
-                  <div>
-                    <p className="font-black text-slate-900">{b.name}</p>
-                    <p className="text-[11px] text-slate-500">{b.city || "Office"}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+              {branches.map((b) => {
+                const linkedVenture = ventures.find((v) => v.code === b.ventureCode || v.id === b.ventureCode);
+                return (
+                  <div key={b.id} className={`rounded-2xl border p-3.5 space-y-2 ${b.enabled ? "bg-white border-slate-200" : "bg-slate-50 border-slate-200 opacity-75"}`}>
+                    {editingBranchId === b.id ? (
+                      <div className="space-y-2">
+                        <input
+                          value={editBranchForm.name}
+                          onChange={(e) => setEditBranchForm({ ...editBranchForm, name: e.target.value })}
+                          placeholder="Office Name"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            value={editBranchForm.city}
+                            onChange={(e) => setEditBranchForm({ ...editBranchForm, city: e.target.value })}
+                            placeholder="City (e.g. Bhilwara)"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold"
+                          />
+                          <input
+                            value={editBranchForm.area}
+                            onChange={(e) => setEditBranchForm({ ...editBranchForm, area: e.target.value })}
+                            placeholder="Area / Local Address"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5"
+                          />
+                        </div>
+                        <select
+                          value={editBranchForm.ventureCode}
+                          onChange={(e) => setEditBranchForm({ ...editBranchForm, ventureCode: e.target.value })}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold"
+                        >
+                          <option value="">Shared / All Companies</option>
+                          {ventures.map((v) => (
+                            <option key={v.id} value={v.code}>{v.name}</option>
+                          ))}
+                        </select>
+                        <div className="flex justify-end gap-1.5">
+                          <button type="button" onClick={() => setEditingBranchId(null)} className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 font-bold cursor-pointer">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => handleSaveEditBranch(b.id)} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold cursor-pointer">
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-black text-slate-900">{b.name}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {[b.area, b.city || "Bhilwara"].filter(Boolean).join(", ")}
+                          </p>
+                          {linkedVenture && (
+                            <span className="inline-block mt-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                              {linkedVenture.name}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBranchId(b.id);
+                              setEditBranchForm({
+                                name: b.name,
+                                city: b.city || "Bhilwara",
+                                area: b.area || "",
+                                ventureCode: b.ventureCode || "",
+                              });
+                            }}
+                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 cursor-pointer"
+                            title="Edit Office"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBranch(b.id, b.name)}
+                            className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                            title="Delete Office"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = branches.map((x) => (x.id === b.id ? { ...x, enabled: !x.enabled } : x));
+                              setBranches(next);
+                              saveOrgConfig(ventures, next, controls);
+                            }}
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-black font-mono cursor-pointer ${
+                              b.enabled ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"
+                            }`}
+                          >
+                            {b.enabled ? "ON" : "OFF"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = branches.map((x) => (x.id === b.id ? { ...x, enabled: !x.enabled } : x));
-                      setBranches(next);
-                      saveOrgConfig(ventures, next, controls);
-                    }}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-black font-mono cursor-pointer ${
-                      b.enabled ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"
-                    }`}
-                  >
-                    {b.enabled ? "ON" : "OFF"}
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <form onSubmit={handleAddBranch} className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+            <form onSubmit={handleAddBranch} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 text-xs">
               <input
                 required
                 value={newBranch.name}
                 onChange={(e) => setNewBranch({ ...newBranch, name: e.target.value })}
-                placeholder="New Office Name (e.g. Kota Branch)..."
+                placeholder="Office Name (e.g. Snaptech Bhilwara)..."
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
               />
               <input
                 value={newBranch.city}
                 onChange={(e) => setNewBranch({ ...newBranch, city: e.target.value })}
-                placeholder="City..."
+                placeholder="City (e.g. Bhilwara)..."
                 className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
               />
+              <input
+                value={newBranch.area}
+                onChange={(e) => setNewBranch({ ...newBranch, area: e.target.value })}
+                placeholder="Local Area / Address..."
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium"
+              />
+              <select
+                value={newBranch.ventureCode}
+                onChange={(e) => setNewBranch({ ...newBranch, ventureCode: e.target.value })}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+              >
+                <option value="">Shared / All Companies</option>
+                {ventures.map((v) => (
+                  <option key={v.id} value={v.code}>{v.name}</option>
+                ))}
+              </select>
               <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">
                 <Plus className="w-3.5 h-3.5" /> Add Office Branch
               </button>

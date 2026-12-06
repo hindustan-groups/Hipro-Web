@@ -152,7 +152,7 @@ router.post("/leads", async (req: Request, res: Response) => {
     const manager = isCrmManager(req);
     const {
       ventureKey = "HOLDING",
-      officeKey = "JAIPUR_HQ",
+      officeKey = "bhilwara-hq",
       name,
       phone = "",
       email = "",
@@ -179,7 +179,7 @@ router.post("/leads", async (req: Request, res: Response) => {
       data: {
         leadCode: buildLeadCode(),
         ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "JAIPUR_HQ").trim(),
+        officeKey: String(officeKey || "bhilwara-hq").trim(),
         name: String(name).trim(),
         phone: String(phone || "").trim(),
         email: String(email || "").trim(),
@@ -363,7 +363,7 @@ router.post("/import-sources", async (req: Request, res: Response) => {
       ...quotes.map((q) => ({
         sourceRefId: `QUOTE:${q.id}`,
         ventureKey: "HIPRO",
-        officeKey: "JAIPUR_HQ",
+        officeKey: "bhilwara-hq",
         name: q.name,
         phone: q.phone,
         email: q.email,
@@ -375,7 +375,7 @@ router.post("/import-sources", async (req: Request, res: Response) => {
       ...contacts.map((c) => ({
         sourceRefId: `CONTACT:${c.id}`,
         ventureKey: "HIPRO",
-        officeKey: "JAIPUR_HQ",
+        officeKey: "bhilwara-hq",
         name: c.name,
         phone: c.phone || "",
         email: c.email,
@@ -387,7 +387,7 @@ router.post("/import-sources", async (req: Request, res: Response) => {
       ...hbsLeads.map((h) => ({
         sourceRefId: `HBS:${h.id}`,
         ventureKey: "HBS",
-        officeKey: "JAIPUR_HQ",
+        officeKey: "bhilwara-hq",
         name: h.name,
         phone: h.phone,
         email: h.email || "",
@@ -399,7 +399,7 @@ router.post("/import-sources", async (req: Request, res: Response) => {
       ...walkIns.map((w) => ({
         sourceRefId: `OFFICE:${w.id}`,
         ventureKey: w.ventureKey || "HOLDING",
-        officeKey: w.officeKey || "JAIPUR_HQ",
+        officeKey: w.officeKey || "bhilwara-hq",
         name: w.visitorName,
         phone: w.phone || "",
         email: w.email || "",

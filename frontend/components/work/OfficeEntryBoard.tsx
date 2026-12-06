@@ -63,7 +63,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
 
   const [entries, setEntries] = useState<OfficeEntryItem[]>([]);
   const [summary, setSummary] = useState({ totalToday: 0, insideNow: 0, waitingNow: 0, checkedOutToday: 0 });
-  const [offices, setOffices] = useState<Array<{ key: string; name: string; city?: string }>>([]);
+  const [offices, setOffices] = useState<Array<{ key: string; name: string; city?: string; area?: string }>>([]);
   const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
   const [staff, setStaff] = useState<Array<{ id: string; name: string; department?: string }>>([]);
   const [isManager, setIsManager] = useState(portalMode === "admin");
@@ -86,7 +86,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
     phone: "",
     email: "",
     companyName: "",
-    officeKey: "JAIPUR_HQ",
+    officeKey: "bhilwara-hq",
     ventureKey: "HOLDING",
     entryType: "CLIENT_MEETING",
     whomToMeetId: "",
@@ -124,15 +124,27 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
         if (eJson.summary) setSummary(eJson.summary);
       }
       if (oJson?.success) {
-        const activeOffices = (oJson.offices || []).filter((o: { isActive?: boolean }) => o.isActive !== false);
-        const activeVentures = (oJson.ventures || []).filter((v: { isActive?: boolean }) => v.isActive !== false);
+        const activeOffices = (oJson.officeBranches || [])
+          .filter((o: { enabled?: boolean }) => o.enabled !== false)
+          .map((o: { id: string; name: string; city?: string; area?: string }) => ({
+            key: o.id,
+            name: o.area ? `${o.name} (${o.area})` : o.name,
+            city: o.city,
+            area: o.area,
+          }));
+        const activeVentures = (oJson.ventures || [])
+          .filter((v: { enabled?: boolean }) => v.enabled !== false)
+          .map((v: { code?: string; id: string; name: string }) => ({
+            key: (v.code || v.id).toUpperCase(),
+            name: v.name,
+          }));
         setOffices(activeOffices);
         setVentures(activeVentures);
         setForm((prev) => ({
           ...prev,
           officeKey: activeOffices.some((o: { key: string }) => o.key === prev.officeKey)
             ? prev.officeKey
-            : activeOffices[0]?.key || "JAIPUR_HQ",
+            : activeOffices[0]?.key || "bhilwara-hq",
           ventureKey: activeVentures.some((v: { key: string }) => v.key === prev.ventureKey)
             ? prev.ventureKey
             : activeVentures[0]?.key || "HOLDING",
@@ -366,7 +378,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
               >
                 {offices.length === 0 ? (
-                  <option value="JAIPUR_HQ">Jaipur HQ</option>
+                  <option value="bhilwara-hq">Head Office (Bhilwara)</option>
                 ) : (
                   offices.map((o) => (
                     <option key={o.key} value={o.key}>{o.name}</option>
