@@ -282,7 +282,9 @@ export default function GPSMapCameraModal({
       setCapturedPhoto(null);
       setSubmitError("");
       fetchLocation();
-      startCamera(facingMode);
+      const initialFacing = isDestinationMode ? "environment" : "user";
+      setFacingMode(initialFacing);
+      startCamera(initialFacing);
     } else {
       stopCamera();
       stopGpsWatch();
@@ -549,7 +551,9 @@ export default function GPSMapCameraModal({
               type="button"
               onClick={() => {
                 setCapturedPhoto(null);
-                startCamera(facingMode);
+                const initialFacing = isDestinationMode ? "environment" : "user";
+      setFacingMode(initialFacing);
+      startCamera(initialFacing);
               }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
             >
@@ -558,14 +562,20 @@ export default function GPSMapCameraModal({
             </button>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={toggleCamera}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
-              >
-                <FlipHorizontal className="w-3.5 h-3.5" />
-                <span>Flip Camera</span>
-              </button>
+              {isDestinationMode ? (
+                <button
+                  type="button"
+                  onClick={toggleCamera}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+                >
+                  <FlipHorizontal className="w-3.5 h-3.5" />
+                  <span>Flip Camera</span>
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-bold">
+                  Front Camera Only · Live Selfie
+                </span>
+              )}
               <button
                 type="button"
                 disabled={!cameraActive || gpsStatus !== "ready"}

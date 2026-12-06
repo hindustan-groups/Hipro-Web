@@ -47,12 +47,27 @@ export interface MasterHqSettings {
   workAttendanceConfig?: {
     shiftStart: string;
     shiftEnd: string;
+    lunchStart?: string;
+    lunchEnd?: string;
     graceMinutes: number;
     halfDayHours: number;
     fullDayHours: number;
     weeklyOffDays: number[];
     holidays: Array<{ date: string; name: string }>;
+    minLeaveNoticeDays?: number;
+    allowEmergencyLeave?: boolean;
     employeeWeeklyOffOverrides?: Record<string, number[]>;
+    employeeShiftOverrides?: Record<
+      string,
+      {
+        shiftStart: string;
+        shiftEnd: string;
+        lunchStart: string;
+        lunchEnd: string;
+        graceMinutes: number;
+      }
+    >;
+    employeeLeaveAllowed?: Record<string, boolean>;
   };
   updatedAt?: string;
 }
@@ -123,11 +138,15 @@ export function getDefaultHqSettings(): MasterHqSettings {
     workAttendanceConfig: {
       shiftStart: "09:30",
       shiftEnd: "18:30",
+      lunchStart: "13:30",
+      lunchEnd: "14:15",
       graceMinutes: 15,
       halfDayHours: 4.5,
       fullDayHours: 8,
       weeklyOffDays: [0],
       holidays: [],
+      minLeaveNoticeDays: 1,
+      allowEmergencyLeave: true,
     },
     updatedAt: new Date().toISOString(),
   };
