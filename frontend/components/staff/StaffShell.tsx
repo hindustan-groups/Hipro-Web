@@ -57,9 +57,26 @@ export default function StaffShell({
       .catch(() => {});
   }, []);
 
+  const staffPerms: string[] = Array.isArray(user?.permissions)
+    ? user.permissions
+    : typeof user?.permissions === "string"
+    ? (() => {
+        try {
+          const parsed = JSON.parse(user.permissions);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      })()
+    : [];
+
+  const canUseOfficeEntry =
+    staffPerms.includes("office-entry") || staffPerms.includes("work-manage");
+
   const visibleNav = STAFF_NAV.filter((item) => {
     if (item.href === "/staff/sop" && featureControls.dailySopEnabled === false) return false;
     if (item.href === "/staff/field" && featureControls.fieldGpsEnabled === false) return false;
+    if (item.href === "/staff/office-entry" && !canUseOfficeEntry) return false;
     return true;
   });
 

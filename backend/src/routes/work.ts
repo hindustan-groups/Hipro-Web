@@ -42,6 +42,11 @@ function isPortalManager(req: Request): boolean {
   return isWorkManager((req as any).user);
 }
 
+function canAccessOfficeEntry(req: Request): boolean {
+  const user = (req as any).user;
+  return isPortalManager(req) || hasPermission(user, "office-entry");
+}
+
 function getParam(val: unknown): string {
   if (Array.isArray(val)) return String(val[0] || "");
   return typeof val === "string" ? val : "";
@@ -2804,6 +2809,12 @@ function buildPassCode() {
 
 router.get("/office-entries", async (req: Request, res: Response) => {
   try {
+    if (!canAccessOfficeEntry(req)) {
+      return res.status(403).json({
+        success: false,
+        message: "In-Office Entry access is restricted to Counter / Telecaller / Authorized staff",
+      });
+    }
     const { officeKey, ventureKey, entryType, status, date, search } = req.query as Record<string, string>;
     const where: any = {};
 
@@ -2868,6 +2879,12 @@ router.get("/office-entries", async (req: Request, res: Response) => {
 
 router.post("/office-entries", async (req: Request, res: Response) => {
   try {
+    if (!canAccessOfficeEntry(req)) {
+      return res.status(403).json({
+        success: false,
+        message: "In-Office Entry access is restricted to Counter / Telecaller / Authorized staff",
+      });
+    }
     const user = (req as any).user;
     const {
       officeKey = "JAIPUR_HQ",
@@ -2943,6 +2960,12 @@ router.post("/office-entries", async (req: Request, res: Response) => {
 
 router.patch("/office-entries/:id", async (req: Request, res: Response) => {
   try {
+    if (!canAccessOfficeEntry(req)) {
+      return res.status(403).json({
+        success: false,
+        message: "In-Office Entry access is restricted to Counter / Telecaller / Authorized staff",
+      });
+    }
     const user = (req as any).user;
     const id = String(req.params.id);
     const { action, status, notes, whomToMeetId } = req.body || {};
