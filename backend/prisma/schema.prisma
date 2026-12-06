@@ -348,6 +348,8 @@ model AdminUser {
   createdErpInvoices    ErpInvoice[]       @relation("ErpInvoiceCreator")
   salaryProfile         ErmSalaryProfile?
   payrollSlips          ErmPayrollSlip[]
+  dailyWorkReports      DailyWorkReport[]  @relation("DailyReportEmployee")
+  reviewedWorkReports   DailyWorkReport[]  @relation("DailyReportReviewer")
 }
 
 model AdminSession {
@@ -1675,5 +1677,28 @@ model ErmPayrollSlip {
 
   @@unique([month, employeeId])
   @@index([month, status])
+}
+
+model DailyWorkReport {
+  id             String    @id @default(cuid())
+  employeeId     String
+  date           String
+  ventureKey     String    @default("HOLDING")
+  workSummary    String    @db.Text
+  tasksCompleted String    @default("") @db.Text
+  hoursWorked    Float     @default(8)
+  blockers       String    @default("") @db.Text
+  status         String    @default("SUBMITTED") // SUBMITTED | REVIEWED | NEEDS_REVISION
+  adminRemark    String    @default("") @db.Text
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  employee   AdminUser  @relation("DailyReportEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewedBy AdminUser? @relation("DailyReportReviewer", fields: [reviewedById], references: [id])
+
+  @@unique([employeeId, date])
+  @@index([date, status])
 }
 
