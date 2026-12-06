@@ -146,6 +146,7 @@ const AVAILABLE_SECTIONS = [
 
   // Global Operations
   { key: "work-manage", label: "WorkSphere · Project & Task Manager", group: "Global Operations" },
+  { key: "office-entry", label: "In-Office Entry (Counter / Telecaller)", group: "Global Operations" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
   { key: "users", label: "Staff & Roles (RBAC)", group: "Global Operations" },
   { key: "security", label: "Security & 2FA Vault", group: "Global Operations" },
@@ -205,6 +206,12 @@ const ROLE_PRESETS: Array<{ label: string; department: string; designation: stri
     department: "Marketing & CMS",
     designation: "Marketing Lead",
     permissions: ["marketing-ops", "snaptech", "freshinbasket", "blogs", "automail"],
+  },
+  {
+    label: "Counter / Telecaller Desk",
+    department: "Operations",
+    designation: "Front Desk / Telecaller",
+    permissions: ["office-entry"],
   },
 ];
 
