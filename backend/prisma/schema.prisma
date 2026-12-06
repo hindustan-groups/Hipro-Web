@@ -331,6 +331,7 @@ model AdminUser {
   siteVisits            SiteVisit[]
   leaveRequests         LeaveRequest[]     @relation("LeaveEmployee")
   reviewedLeaves        LeaveRequest[]     @relation("LeaveReviewer")
+  createdNotices        WorkNotice[]       @relation("WorkNoticeCreator")
 }
 
 model AdminSession {
@@ -1290,6 +1291,24 @@ model LeaveRequest {
 
   @@index([employeeId, fromDate, toDate])
   @@index([status])
+}
+
+model WorkNotice {
+  id          String    @id @default(cuid())
+  title       String
+  message     String
+  priority    String    @default("NORMAL")
+  ventureCode String    @default("ALL")
+  officeId    String    @default("ALL")
+  isActive    Boolean   @default(true)
+  expiresAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  createdBy AdminUser @relation("WorkNoticeCreator", fields: [createdById], references: [id])
+
+  @@index([isActive, createdAt])
 }
 
 model SiteVisit {

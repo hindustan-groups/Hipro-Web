@@ -49,6 +49,14 @@ const STATUS_BADGE: Record<string, string> = {
 export default function WorkProjectsPage() {
   const [projects, setProjects] = useState<WorkProject[]>([]);
   const [staff, setStaff] = useState<StaffOption[]>([]);
+  const [ventures, setVentures] = useState<Array<{ id: string; name: string }>>([
+    { id: "general", name: "Holding HQ / General" },
+    { id: "hipro", name: "HiPRO Civil" },
+    { id: "hbs", name: "Hind Building (HBS)" },
+    { id: "vendor", name: "Vendor Procurement" },
+    { id: "snaptech", name: "SnapTech" },
+    { id: "freshinbasket", name: "Fresh In Basket" },
+  ]);
   const [isManager, setIsManager] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -79,18 +87,23 @@ export default function WorkProjectsPage() {
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (portalFilter !== "all") params.set("portal", portalFilter);
 
-      const [projRes, dashRes, staffRes] = await Promise.all([
+      const [projRes, dashRes, staffRes, orgRes] = await Promise.all([
         fetch(`/api/work/projects?${params.toString()}`, { credentials: "include", cache: "no-store" }),
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store" }),
         fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/org-config", { credentials: "include", cache: "no-store" }),
       ]);
 
       const projJson = await projRes.json();
       const dashJson = await dashRes.json();
       const staffJson = await staffRes.json();
+      const orgJson = await orgRes.json();
 
       if (projJson?.success) setProjects(projJson.projects || []);
       if (dashJson?.success) setIsManager(Boolean(dashJson.isManager));
+      if (orgJson?.success && Array.isArray(orgJson.ventures) && orgJson.ventures.length > 0) {
+        setVentures(orgJson.ventures.filter((v: any) => v.enabled !== false));
+      }
       if (staffJson?.success) {
         const list = staffJson.staff || [];
         setStaff(list);
@@ -231,10 +244,9 @@ export default function WorkProjectsPage() {
                 onChange={(e) => setForm({ ...form, portal: e.target.value })}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
               >
-                <option value="general">General / Holding</option>
-                <option value="hipro">HiPRO Civil</option>
-                <option value="hbs">Hind Building (HBS)</option>
-                <option value="vendor">Vendor Procurement</option>
+                {ventures.map((v) => (
+                  <option key={v.id} value={v.id}>{v.name}</option>
+                ))}
               </select>
             </div>
             <div>
@@ -313,11 +325,10 @@ export default function WorkProjectsPage() {
           <option value="COMPLETED">COMPLETED</option>
         </select>
         <select value={portalFilter} onChange={(e) => setPortalFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-          <option value="all">All Divisions</option>
-          <option value="general">General / Holding</option>
-          <option value="hipro">HiPRO Civil</option>
-          <option value="hbs">Hind Building (HBS)</option>
-          <option value="vendor">Vendor Procurement</option>
+          <option value="all">All Companies / Divisions</option>
+          {ventures.map((v) => (
+            <option key={`f-${v.id}`} value={v.id}>{v.name}</option>
+          ))}
         </select>
       </div>
 

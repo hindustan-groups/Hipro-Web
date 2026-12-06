@@ -69,6 +69,36 @@ export interface MasterHqSettings {
     >;
     employeeLeaveAllowed?: Record<string, boolean>;
   };
+  ventures?: Array<{
+    id: string;
+    name: string;
+    code: string;
+    category: string;
+    enabled: boolean;
+    marketingLeadId?: string;
+    description?: string;
+  }>;
+  officeBranches?: Array<{
+    id: string;
+    name: string;
+    city: string;
+    enabled: boolean;
+  }>;
+  workFeatureControls?: {
+    dailySopEnabled: boolean;
+    noticeBoardEnabled: boolean;
+    fieldGpsEnabled: boolean;
+    leaveSystemEnabled: boolean;
+    marketingTrackingEnabled: boolean;
+  };
+  employeeAssignments?: Record<
+    string,
+    {
+      officeId?: string;
+      ventureIds?: string[];
+      marketingVentures?: string[];
+    }
+  >;
   updatedAt?: string;
 }
 
@@ -148,6 +178,27 @@ export function getDefaultHqSettings(): MasterHqSettings {
       minLeaveNoticeDays: 1,
       allowEmergencyLeave: true,
     },
+    ventures: [
+      { id: "general", name: "Holding HQ / General", code: "general", category: "Corporate", enabled: true, description: "Central HQ, HR, Finance & Admin operations" },
+      { id: "hipro", name: "HiPRO Civil", code: "hipro", category: "Construction", enabled: true, description: "Civil infrastructure & turnkey engineering" },
+      { id: "hbs", name: "Hind Building (HBS)", code: "hbs", category: "Waterproofing", enabled: true, description: "Waterproofing, structural repair & diagnostics" },
+      { id: "vendor", name: "Vendor Procurement", code: "vendor", category: "Procurement", enabled: true, description: "Empanelment, tenders & work orders" },
+      { id: "snaptech", name: "SnapTech", code: "snaptech", category: "Technology", enabled: true, description: "IT, software, digital & tech services" },
+      { id: "freshinbasket", name: "Fresh In Basket", code: "freshinbasket", category: "E-Commerce", enabled: true, description: "Fresh produce, store & dispatch operations" },
+    ],
+    officeBranches: [
+      { id: "hq-bhilwara", name: "Head Office (Bhilwara)", city: "Bhilwara", enabled: true },
+      { id: "jaipur-branch", name: "Jaipur Branch", city: "Jaipur", enabled: true },
+      { id: "udaipur-site", name: "Udaipur Office", city: "Udaipur", enabled: true },
+    ],
+    workFeatureControls: {
+      dailySopEnabled: true,
+      noticeBoardEnabled: true,
+      fieldGpsEnabled: true,
+      leaveSystemEnabled: true,
+      marketingTrackingEnabled: true,
+    },
+    employeeAssignments: {},
     updatedAt: new Date().toISOString(),
   };
 }
