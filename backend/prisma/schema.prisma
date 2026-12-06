@@ -337,6 +337,9 @@ model AdminUser {
   sopSubmissions        SopSubmission[]
   officeEntriesHosted   OfficeEntry[]      @relation("OfficeEntryHost")
   officeEntriesLogged   OfficeEntry[]      @relation("OfficeEntryLogger")
+  assignedCrmLeads      CrmLead[]          @relation("CrmLeadAssignee")
+  createdCrmLeads       CrmLead[]          @relation("CrmLeadCreator")
+  crmFollowUps          CrmFollowUp[]
 }
 
 model AdminSession {
@@ -1412,5 +1415,53 @@ model OfficeEntry {
   @@index([officeKey, status, checkInAt])
   @@index([whomToMeetId, status])
   @@index([checkInAt])
+}
+
+model CrmLead {
+  id                 String    @id @default(cuid())
+  leadCode           String    @unique
+  ventureKey         String    @default("HOLDING")
+  officeKey          String    @default("JAIPUR_HQ")
+  name               String
+  phone              String    @default("")
+  email              String    @default("")
+  companyName        String    @default("")
+  city               String    @default("")
+  source             String    @default("MANUAL")
+  sourceRefId        String?   @unique
+  stage              String    @default("NEW")
+  priority           String    @default("MEDIUM")
+  estimatedValue     Float     @default(0)
+  nextFollowUpAt     DateTime?
+  assignedToId       String?
+  createdById        String
+  requirements       String    @default("") @db.Text
+  lostReason         String    @default("")
+  convertedProjectId String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  assignedTo AdminUser?    @relation("CrmLeadAssignee", fields: [assignedToId], references: [id])
+  createdBy  AdminUser     @relation("CrmLeadCreator", fields: [createdById], references: [id])
+  followUps  CrmFollowUp[]
+
+  @@index([ventureKey, stage])
+  @@index([assignedToId, stage])
+  @@index([nextFollowUpAt])
+}
+
+model CrmFollowUp {
+  id             String    @id @default(cuid())
+  leadId         String
+  authorId       String
+  channel        String    @default("CALL")
+  summary        String    @db.Text
+  nextFollowUpAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  lead   CrmLead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author AdminUser @relation(fields: [authorId], references: [id])
+
+  @@index([leadId, createdAt])
 }
 

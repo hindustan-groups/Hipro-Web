@@ -147,6 +147,7 @@ const AVAILABLE_SECTIONS = [
   // Global Operations
   { key: "work-manage", label: "WorkSphere · Project & Task Manager", group: "Global Operations" },
   { key: "office-entry", label: "In-Office Entry (Counter / Telecaller)", group: "Global Operations" },
+  { key: "crm", label: "Unified CRM Pipeline & Follow-Ups", group: "Global Operations" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
   { key: "users", label: "Staff & Roles (RBAC)", group: "Global Operations" },
   { key: "security", label: "Security & 2FA Vault", group: "Global Operations" },
