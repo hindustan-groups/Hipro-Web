@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Trash2,
 } from "lucide-react";
+import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
 interface DashboardStats {
   totalProjects: number;
@@ -181,6 +182,7 @@ export default function WorkSphereOverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <WorkNotificationBell portal="admin" />
           <button
             type="button"
             onClick={loadData}
