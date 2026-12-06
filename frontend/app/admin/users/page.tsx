@@ -149,6 +149,7 @@ const AVAILABLE_SECTIONS = [
   { key: "office-entry", label: "In-Office Entry (Counter / Telecaller)", group: "Global Operations" },
   { key: "crm", label: "Unified CRM Pipeline & Follow-Ups", group: "Global Operations" },
   { key: "erp", label: "ERP Inventory, Stock & Assets", group: "Global Operations" },
+  { key: "erm", label: "ERM Payroll & Salary Structures", group: "Global Operations" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
   { key: "users", label: "Staff & Roles (RBAC)", group: "Global Operations" },
   { key: "security", label: "Security & 2FA Vault", group: "Global Operations" },

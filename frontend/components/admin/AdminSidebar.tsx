@@ -48,6 +48,7 @@ import {
   TrendingUp,
   Package,
   Wallet,
+  IndianRupee,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -242,6 +243,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/quotations", label: "Quotations & Clients", icon: FileText, sectionKey: "work" },
       { href: "/admin/work/erp", label: "Inventory & Assets", icon: Package, badge: "ERP", sectionKey: "work" },
       { href: "/admin/work/finance", label: "Expenses & Invoices", icon: Wallet, badge: "Accounts", sectionKey: "work" },
+      { href: "/admin/work/payroll", label: "ERM & Payroll", icon: IndianRupee, badge: "HR", sectionKey: "work" },
     ],
   },
   {

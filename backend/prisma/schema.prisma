@@ -346,6 +346,8 @@ model AdminUser {
   submittedExpenses     ErpExpense[]       @relation("ErpExpenseEmployee")
   reviewedExpenses      ErpExpense[]       @relation("ErpExpenseReviewer")
   createdErpInvoices    ErpInvoice[]       @relation("ErpInvoiceCreator")
+  salaryProfile         ErmSalaryProfile?
+  payrollSlips          ErmPayrollSlip[]
 }
 
 model AdminSession {
@@ -1633,5 +1635,45 @@ model ErpInvoice {
 
   @@index([ventureKey, status])
   @@index([createdAt])
+}
+
+model ErmSalaryProfile {
+  id           String   @id @default(cuid())
+  employeeId   String   @unique
+  baseSalary   Float    @default(0)
+  hra          Float    @default(0)
+  allowances   Float    @default(0)
+  pfDeduction  Float    @default(0)
+  tdsDeduction Float    @default(0)
+  bankAccount  String   @default("")
+  ifscCode     String   @default("")
+  upiId        String   @default("")
+  updatedAt    DateTime @updatedAt
+
+  employee AdminUser @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+}
+
+model ErmPayrollSlip {
+  id              String    @id @default(cuid())
+  slipNumber      String    @unique
+  month           String
+  employeeId      String
+  presentDays     Int       @default(0)
+  paidLeaveDays   Int       @default(0)
+  unpaidLeaveDays Int       @default(0)
+  grossSalary     Float     @default(0)
+  reimbursements  Float     @default(0)
+  deductions      Float     @default(0)
+  netPay          Float     @default(0)
+  status          String    @default("DRAFT") // DRAFT | APPROVED | PAID
+  paidAt          DateTime?
+  notes           String    @default("")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  employee AdminUser @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([month, employeeId])
+  @@index([month, status])
 }
 
