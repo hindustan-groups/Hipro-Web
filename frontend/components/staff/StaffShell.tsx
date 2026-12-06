@@ -13,12 +13,14 @@ import {
   X,
   Briefcase,
   CalendarDays,
+  ClipboardCheck,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
 const STAFF_NAV = [
   { href: "/staff", label: "My Dashboard", icon: LayoutDashboard },
   { href: "/staff/tasks", label: "My Tasks", icon: ListTodo },
+  { href: "/staff/sop", label: "Daily SOP", icon: ClipboardCheck },
   { href: "/staff/projects", label: "My Projects", icon: FolderKanban },
   { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },

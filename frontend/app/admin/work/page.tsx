@@ -189,6 +189,12 @@ export default function WorkSphereOverviewPage() {
           >
             <span>Attendance &amp; Calendar</span>
           </Link>
+          <Link
+            href="/admin/work/sop"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-50 border border-violet-200 hover:bg-violet-100 text-violet-800 text-xs font-bold"
+          >
+            <span>Daily SOPs</span>
+          </Link>
           {isManager && (
             <>
               <Link

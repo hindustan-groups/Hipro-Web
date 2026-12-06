@@ -14,6 +14,7 @@ import {
   CalendarDays,
   Megaphone,
   Building2,
+  ClipboardCheck,
 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -160,12 +161,22 @@ export default function StaffDashboardPage() {
         </Link>
         <Link
           href="/staff/attendance"
-          className="col-span-2 sm:col-span-1 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 text-white p-4 shadow-sm active:scale-[0.98] transition-transform flex flex-col justify-between"
+          className="rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 text-white p-4 shadow-sm active:scale-[0.98] transition-transform flex flex-col justify-between"
         >
           <CalendarDays className="w-5 h-5 text-blue-300" />
           <div className="mt-3">
             <p className="text-xs font-black">My Attendance</p>
-            <p className="text-[10px] text-slate-300 mt-0.5">Monthly Calendar &amp; Shift</p>
+            <p className="text-[10px] text-slate-300 mt-0.5">Calendar, Shift &amp; Leave</p>
+          </div>
+        </Link>
+        <Link
+          href="/staff/sop"
+          className="rounded-2xl bg-gradient-to-br from-violet-600 to-purple-700 text-white p-4 shadow-sm active:scale-[0.98] transition-transform flex flex-col justify-between"
+        >
+          <ClipboardCheck className="w-5 h-5 text-violet-200" />
+          <div className="mt-3">
+            <p className="text-xs font-black">Daily SOP</p>
+            <p className="text-[10px] text-violet-100 mt-0.5">Checklist &amp; Cutoff</p>
           </div>
         </Link>
         <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4">
