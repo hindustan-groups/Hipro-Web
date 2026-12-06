@@ -41,6 +41,9 @@ import {
   PanelLeft,
   Database,
   ArrowDownUp,
+  ClipboardCheck,
+  CalendarDays,
+  Megaphone,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -223,12 +226,21 @@ export const EMPANELMENT_NAV_SECTIONS: NavSection[] = [
 // =========================================================================
 export const WORK_NAV_SECTIONS: NavSection[] = [
   {
-    title: "WORKSPHERE WORKSPACE",
+    title: "WORKSPHERE EXECUTION",
     items: [
       { href: "/admin/work", label: "Work Overview", icon: LayoutDashboard, badge: "Work", sectionKey: "work" },
       { href: "/admin/work/projects", label: "Work Projects", icon: FolderOpen, sectionKey: "work" },
       { href: "/admin/work/tasks", label: "Task Board", icon: Briefcase, badge: "Live", sectionKey: "work" },
+      { href: "/admin/work/sop", label: "Daily SOPs", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
       { href: "/admin/work/field", label: "Field GPS & Visits", icon: MapPin, badge: "GPS", sectionKey: "work" },
+    ],
+  },
+  {
+    title: "ATTENDANCE, NOTICES & HQ",
+    items: [
+      { href: "/admin/work/attendance", label: "Attendance & Leaves", icon: CalendarDays, badge: "HR", sectionKey: "work" },
+      { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work" },
+      { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Boss", sectionKey: "work" },
       { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work" },
     ],
   },
