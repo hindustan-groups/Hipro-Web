@@ -14,6 +14,7 @@ import {
   Briefcase,
   CalendarDays,
   ClipboardCheck,
+  DoorOpen,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -23,6 +24,7 @@ const STAFF_NAV = [
   { href: "/staff/sop", label: "Daily SOP", icon: ClipboardCheck },
   { href: "/staff/projects", label: "My Projects", icon: FolderKanban },
   { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },
+  { href: "/staff/office-entry", label: "In-Office Entry", icon: DoorOpen },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 

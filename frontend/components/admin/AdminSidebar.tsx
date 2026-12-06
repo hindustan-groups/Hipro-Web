@@ -44,6 +44,7 @@ import {
   ClipboardCheck,
   CalendarDays,
   Megaphone,
+  DoorOpen,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -233,6 +234,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/tasks", label: "Task Board", icon: Briefcase, badge: "Live", sectionKey: "work" },
       { href: "/admin/work/sop", label: "Daily SOPs", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
       { href: "/admin/work/field", label: "Field GPS & Visits", icon: MapPin, badge: "GPS", sectionKey: "work" },
+      { href: "/admin/work/office-entry", label: "In-Office Entry", icon: DoorOpen, badge: "Gate", sectionKey: "work" },
     ],
   },
   {

@@ -2781,4 +2781,240 @@ router.post("/sop/submit", async (req: Request, res: Response) => {
   }
 });
 
+// =========================================================================
+// IN-OFFICE ENTRY, VISITOR & RECEPTION REGISTER
+// =========================================================================
+
+const VALID_ENTRY_TYPES = new Set([
+  "CLIENT_MEETING",
+  "VENDOR_DELIVERY",
+  "INTERVIEW",
+  "WALK_IN_LEAD",
+  "COURIER",
+  "OTHER",
+]);
+const VALID_ENTRY_STATUSES = new Set(["WAITING", "IN_OFFICE", "CHECKED_OUT"]);
+
+function buildPassCode() {
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `OFF-${ymd}-${rand}`;
+}
+
+router.get("/office-entries", async (req: Request, res: Response) => {
+  try {
+    const { officeKey, ventureKey, entryType, status, date, search } = req.query as Record<string, string>;
+    const where: any = {};
+
+    if (officeKey && officeKey !== "ALL") where.officeKey = officeKey;
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
+    if (entryType && entryType !== "ALL") where.entryType = entryType;
+    if (status && status !== "ALL") where.status = status;
+
+    if (date) {
+      const start = new Date(`${date}T00:00:00+05:30`);
+      const end = new Date(`${date}T23:59:59.999+05:30`);
+      if (!Number.isNaN(start.getTime())) {
+        where.checkInAt = { gte: start, lte: end };
+      }
+    }
+
+    if (search && search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { visitorName: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
+        { companyName: { contains: q, mode: "insensitive" } },
+        { purpose: { contains: q, mode: "insensitive" } },
+        { passCode: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
+    const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const todayStr = istNow.toISOString().slice(0, 10);
+    const todayStart = new Date(`${todayStr}T00:00:00+05:30`);
+    const todayEnd = new Date(`${todayStr}T23:59:59.999+05:30`);
+
+    const [entries, todayEntries] = await Promise.all([
+      prisma.officeEntry.findMany({
+        where,
+        orderBy: { checkInAt: "desc" },
+        take: 200,
+        include: {
+          whomToMeet: { select: { id: true, name: true, designation: true, department: true } },
+          loggedBy: { select: { id: true, name: true } },
+        },
+      }),
+      prisma.officeEntry.findMany({
+        where: { checkInAt: { gte: todayStart, lte: todayEnd } },
+        select: { status: true },
+      }),
+    ]);
+
+    const summary = {
+      totalToday: todayEntries.length,
+      insideNow: todayEntries.filter((e) => e.status === "IN_OFFICE").length,
+      waitingNow: todayEntries.filter((e) => e.status === "WAITING").length,
+      checkedOutToday: todayEntries.filter((e) => e.status === "CHECKED_OUT").length,
+    };
+
+    return res.json({ success: true, entries, summary });
+  } catch (err) {
+    console.error("List office entries error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load office entries" });
+  }
+});
+
+router.post("/office-entries", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const {
+      officeKey = "JAIPUR_HQ",
+      ventureKey = "HOLDING",
+      entryType = "CLIENT_MEETING",
+      visitorName,
+      phone = "",
+      email = "",
+      companyName = "",
+      purpose = "",
+      vehicleNo = "",
+      idProofNote = "",
+      whomToMeetId,
+      status = "IN_OFFICE",
+      notes = "",
+    } = req.body || {};
+
+    if (!visitorName || !String(visitorName).trim()) {
+      return res.status(400).json({ success: false, message: "Visitor name is required" });
+    }
+
+    const safeType = VALID_ENTRY_TYPES.has(entryType) ? entryType : "OTHER";
+    const safeStatus = VALID_ENTRY_STATUSES.has(status) && status !== "CHECKED_OUT" ? status : "IN_OFFICE";
+
+    const entry = await prisma.officeEntry.create({
+      data: {
+        passCode: buildPassCode(),
+        officeKey: String(officeKey || "JAIPUR_HQ").trim(),
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        entryType: safeType,
+        visitorName: String(visitorName).trim(),
+        phone: String(phone || "").trim(),
+        email: String(email || "").trim(),
+        companyName: String(companyName || "").trim(),
+        purpose: String(purpose || "").trim(),
+        vehicleNo: String(vehicleNo || "").trim(),
+        idProofNote: String(idProofNote || "").trim(),
+        whomToMeetId: whomToMeetId ? String(whomToMeetId) : null,
+        loggedById: user.id,
+        status: safeStatus,
+        notes: String(notes || "").trim(),
+      },
+      include: {
+        whomToMeet: { select: { id: true, name: true, designation: true, department: true } },
+        loggedBy: { select: { id: true, name: true } },
+      },
+    });
+
+    if (entry.whomToMeetId && entry.whomToMeetId !== user.id) {
+      await notifyUser(
+        entry.whomToMeetId,
+        `Visitor Arrived: ${entry.visitorName}`,
+        `${entry.visitorName}${entry.companyName ? ` (${entry.companyName})` : ""} checked in at ${entry.officeKey} for ${entry.purpose || entry.entryType}. Pass: ${entry.passCode}`,
+        "OFFICE_ENTRY",
+        entry.id
+      );
+    }
+
+    await logWorkActivity(
+      user.id,
+      "OFFICE_ENTRY_CREATED",
+      "OFFICE_ENTRY",
+      entry.id,
+      `${user.name} logged ${entry.entryType} visitor "${entry.visitorName}" (${entry.passCode}) at ${entry.officeKey}`
+    );
+
+    return res.status(201).json({ success: true, entry, message: `Entry logged (${entry.passCode})` });
+  } catch (err) {
+    console.error("Create office entry error:", err);
+    return res.status(500).json({ success: false, message: "Failed to log office entry" });
+  }
+});
+
+router.patch("/office-entries/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = String(req.params.id);
+    const { action, status, notes, whomToMeetId } = req.body || {};
+
+    const existing = await prisma.officeEntry.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Office entry not found" });
+    }
+
+    const data: any = {};
+    if (action === "CHECK_OUT" || status === "CHECKED_OUT") {
+      data.status = "CHECKED_OUT";
+      data.checkOutAt = existing.checkOutAt || new Date();
+    } else if (action === "START_MEETING" || status === "IN_OFFICE") {
+      data.status = "IN_OFFICE";
+      data.checkOutAt = null;
+    } else if (status === "WAITING") {
+      data.status = "WAITING";
+      data.checkOutAt = null;
+    }
+
+    if (typeof notes === "string") data.notes = notes.trim();
+    if (whomToMeetId !== undefined) data.whomToMeetId = whomToMeetId ? String(whomToMeetId) : null;
+
+    const updated = await prisma.officeEntry.update({
+      where: { id },
+      data,
+      include: {
+        whomToMeet: { select: { id: true, name: true, designation: true, department: true } },
+        loggedBy: { select: { id: true, name: true } },
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      `OFFICE_ENTRY_${updated.status}`,
+      "OFFICE_ENTRY",
+      updated.id,
+      `${user.name} updated visitor "${updated.visitorName}" (${updated.passCode}) to ${updated.status}`
+    );
+
+    return res.json({ success: true, entry: updated, message: `Updated to ${updated.status}` });
+  } catch (err) {
+    console.error("Update office entry error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update office entry" });
+  }
+});
+
+router.delete("/office-entries/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/Manager can delete office entries" });
+    }
+    const id = String(req.params.id);
+    const existing = await prisma.officeEntry.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Office entry not found" });
+    }
+    await prisma.officeEntry.delete({ where: { id } });
+    await logWorkActivity(
+      user.id,
+      "OFFICE_ENTRY_DELETED",
+      "OFFICE_ENTRY",
+      id,
+      `${user.name} deleted office entry "${existing.visitorName}" (${existing.passCode})`
+    );
+    return res.json({ success: true, message: "Office entry deleted" });
+  } catch (err) {
+    console.error("Delete office entry error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete office entry" });
+  }
+});
+
 export default router;

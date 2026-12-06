@@ -335,6 +335,8 @@ model AdminUser {
   createdSopTemplates   SopTemplate[]      @relation("SopTemplateCreator")
   assignedSopTemplates  SopTemplate[]      @relation("SopTemplateAssignee")
   sopSubmissions        SopSubmission[]
+  officeEntriesHosted   OfficeEntry[]      @relation("OfficeEntryHost")
+  officeEntriesLogged   OfficeEntry[]      @relation("OfficeEntryLogger")
 }
 
 model AdminSession {
@@ -1380,5 +1382,35 @@ model SiteVisit {
   employee        AdminUser @relation(fields: [employeeId], references: [id])
 
   @@index([employeeId, timestamp])
+}
+
+model OfficeEntry {
+  id           String    @id @default(cuid())
+  passCode     String    @unique
+  officeKey    String    @default("JAIPUR_HQ")
+  ventureKey   String    @default("HOLDING")
+  entryType    String    @default("CLIENT_MEETING")
+  visitorName  String
+  phone        String    @default("")
+  email        String    @default("")
+  companyName  String    @default("")
+  purpose      String    @default("")
+  vehicleNo    String    @default("")
+  idProofNote  String    @default("")
+  whomToMeetId String?
+  loggedById   String
+  status       String    @default("IN_OFFICE")
+  checkInAt    DateTime  @default(now())
+  checkOutAt   DateTime?
+  notes        String    @default("")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  whomToMeet AdminUser? @relation("OfficeEntryHost", fields: [whomToMeetId], references: [id])
+  loggedBy   AdminUser  @relation("OfficeEntryLogger", fields: [loggedById], references: [id])
+
+  @@index([officeKey, status, checkInAt])
+  @@index([whomToMeetId, status])
+  @@index([checkInAt])
 }
 
