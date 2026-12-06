@@ -1,0 +1,265 @@
+import { Router, Request, Response, NextFunction } from "express";
+import { prisma } from "../lib/db";
+import { hasPermission } from "../middleware/authGuard";
+import { getSessionUser, getStaffSessionUser } from "../lib/auth";
+
+const router = Router();
+
+async function ermAuthGuard(req: Request, res: Response, next: NextFunction) {
+  try {
+    const portalHeader = String(req.headers["x-work-portal"] || "").toLowerCase();
+    const isStaffPortal = portalHeader === "staff";
+    const user = isStaffPortal
+      ? await getStaffSessionUser(req, res)
+      : await getSessionUser(req, res);
+
+    if (!user) return res.status(401).json({ success: false, message: "Unauthorized" });
+    if (isStaffPortal && user.role === "admin") {
+      return res.status(403).json({ success: false, message: "Forbidden — use /admin/work/payroll" });
+    }
+    (req as any).user = user;
+    (req as any).workPortal = isStaffPortal ? "staff" : "admin";
+    return next();
+  } catch {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+}
+
+function isErmManager(req: Request): boolean {
+  if ((req as any).workPortal === "staff") return false;
+  const user = (req as any).user;
+  return user?.role === "admin" || hasPermission(user, "work-manage") || hasPermission(user, "erm");
+}
+
+router.use(ermAuthGuard);
+
+// =========================================================================
+// SALARY PROFILES (ADMIN / ERM MANAGER)
+// =========================================================================
+
+router.get("/profiles", async (req: Request, res: Response) => {
+  try {
+    if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
+    const staff = await prisma.adminUser.findMany({
+      where: { status: "ACTIVE" },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        employeeCode: true,
+        designation: true,
+        department: true,
+        salaryProfile: true,
+      },
+    });
+    return res.json({ success: true, staff });
+  } catch (err) {
+    console.error("ERM profiles error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load salary profiles" });
+  }
+});
+
+router.put("/profiles/:employeeId", async (req: Request, res: Response) => {
+  try {
+    if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
+    const employeeId = String(req.params.employeeId);
+    const { baseSalary = 0, hra = 0, allowances = 0, pfDeduction = 0, tdsDeduction = 0, bankAccount = "", ifscCode = "", upiId = "" } = req.body || {};
+
+    const profile = await prisma.ermSalaryProfile.upsert({
+      where: { employeeId },
+      update: {
+        baseSalary: Number(baseSalary) || 0,
+        hra: Number(hra) || 0,
+        allowances: Number(allowances) || 0,
+        pfDeduction: Number(pfDeduction) || 0,
+        tdsDeduction: Number(tdsDeduction) || 0,
+        bankAccount: String(bankAccount || "").trim(),
+        ifscCode: String(ifscCode || "").trim().toUpperCase(),
+        upiId: String(upiId || "").trim(),
+      },
+      create: {
+        employeeId,
+        baseSalary: Number(baseSalary) || 0,
+        hra: Number(hra) || 0,
+        allowances: Number(allowances) || 0,
+        pfDeduction: Number(pfDeduction) || 0,
+        tdsDeduction: Number(tdsDeduction) || 0,
+        bankAccount: String(bankAccount || "").trim(),
+        ifscCode: String(ifscCode || "").trim().toUpperCase(),
+        upiId: String(upiId || "").trim(),
+      },
+    });
+
+    return res.json({ success: true, profile, message: "Salary profile saved" });
+  } catch (err) {
+    console.error("ERM save profile error:", err);
+    return res.status(500).json({ success: false, message: "Failed to save salary profile" });
+  }
+});
+
+// =========================================================================
+// PAYSLIPS & MONTHLY PAYROLL GENERATOR
+// =========================================================================
+
+router.get("/payslips", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isErmManager(req);
+    const month = String(req.query.month || "").trim();
+    const where: any = {};
+    if (month) where.month = month;
+    if (!manager) {
+      where.employeeId = user.id;
+      where.status = { in: ["APPROVED", "PAID"] };
+    }
+
+    const slips = await prisma.ermPayrollSlip.findMany({
+      where,
+      orderBy: [{ month: "desc" }, { createdAt: "desc" }],
+      take: 250,
+      include: {
+        employee: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
+      },
+    });
+    return res.json({ success: true, slips, isManager: manager });
+  } catch (err) {
+    console.error("ERM payslips error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load payslips" });
+  }
+});
+
+router.post("/payroll/generate", async (req: Request, res: Response) => {
+  try {
+    if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
+    const month = String(req.body?.month || "").trim();
+    if (!/^\d{4}-\d{2}$/.test(month)) {
+      return res.status(400).json({ success: false, message: "Valid month (YYYY-MM) is required" });
+    }
+
+    const [year, mon] = month.split("-").map(Number);
+    const monthStart = new Date(Date.UTC(year, mon - 1, 1, 0, 0, 0));
+    const monthEnd = new Date(Date.UTC(year, mon, 0, 23, 59, 59, 999));
+    const monthStartStr = `${month}-01`;
+    const monthEndStr = monthEnd.toISOString().slice(0, 10);
+
+    const [staff, checkIns, leaves, expenses] = await Promise.all([
+      prisma.adminUser.findMany({
+        where: { status: "ACTIVE" },
+        include: { salaryProfile: true },
+      }),
+      prisma.fieldCheckIn.findMany({
+        where: { timestamp: { gte: monthStart, lte: monthEnd } },
+        select: { employeeId: true, timestamp: true },
+      }),
+      prisma.leaveRequest.findMany({
+        where: { status: "APPROVED", fromDate: { lte: monthEndStr }, toDate: { gte: monthStartStr } },
+        select: { employeeId: true, leaveType: true, fromDate: true, toDate: true },
+      }),
+      prisma.erpExpense.findMany({
+        where: { status: "APPROVED", expenseDate: { gte: monthStart, lte: monthEnd } },
+        select: { employeeId: true, amount: true },
+      }),
+    ]);
+
+    let generatedCount = 0;
+    for (const emp of staff) {
+      const prof = emp.salaryProfile;
+      const grossSalary = prof ? prof.baseSalary + prof.hra + prof.allowances : 0;
+      const deductions = prof ? prof.pfDeduction + prof.tdsDeduction : 0;
+
+      const presentSet = new Set(
+        checkIns
+          .filter((c) => c.employeeId === emp.id)
+          .map((c) => new Date(c.timestamp.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10))
+      );
+
+      let paidLeaveDays = 0;
+      let unpaidLeaveDays = 0;
+      for (const lv of leaves.filter((l) => l.employeeId === emp.id)) {
+        const s = Math.max(new Date(`${lv.fromDate}T00:00:00Z`).getTime(), monthStart.getTime());
+        const e = Math.min(new Date(`${lv.toDate}T23:59:59Z`).getTime(), monthEnd.getTime());
+        const days = Math.max(1, Math.round((e - s) / (24 * 60 * 60 * 1000)));
+        if (lv.leaveType === "UNPAID") unpaidLeaveDays += days;
+        else paidLeaveDays += days;
+      }
+
+      const reimbursements = expenses
+        .filter((ex) => ex.employeeId === emp.id)
+        .reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+
+      const perDay = grossSalary / 30;
+      const unpaidCut = unpaidLeaveDays * perDay;
+      const netPay = Math.max(0, Math.round(grossSalary + reimbursements - deductions - unpaidCut));
+
+      const slipNumber = `PAY-${month.replace("-", "")}-${emp.id.slice(-4).toUpperCase()}`;
+
+      await prisma.ermPayrollSlip.upsert({
+        where: { month_employeeId: { month, employeeId: emp.id } },
+        update: {
+          presentDays: presentSet.size,
+          paidLeaveDays,
+          unpaidLeaveDays,
+          grossSalary: Math.round(grossSalary),
+          reimbursements: Math.round(reimbursements),
+          deductions: Math.round(deductions + unpaidCut),
+          netPay,
+        },
+        create: {
+          slipNumber,
+          month,
+          employeeId: emp.id,
+          presentDays: presentSet.size,
+          paidLeaveDays,
+          unpaidLeaveDays,
+          grossSalary: Math.round(grossSalary),
+          reimbursements: Math.round(reimbursements),
+          deductions: Math.round(deductions + unpaidCut),
+          netPay,
+          status: "DRAFT",
+        },
+      });
+      generatedCount += 1;
+    }
+
+    return res.json({ success: true, generatedCount, message: `Generated/Updated payroll for ${generatedCount} staff (${month})` });
+  } catch (err) {
+    console.error("ERM generate payroll error:", err);
+    return res.status(500).json({ success: false, message: "Failed to generate payroll" });
+  }
+});
+
+router.patch("/payslips/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
+    const id = String(req.params.id);
+    const { status } = req.body || {};
+    if (!["DRAFT", "APPROVED", "PAID"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid status" });
+    }
+    const updated = await prisma.ermPayrollSlip.update({
+      where: { id },
+      data: { status, paidAt: status === "PAID" ? new Date() : null },
+      include: { employee: { select: { id: true, name: true } } },
+    });
+
+    if (status === "PAID" || status === "APPROVED") {
+      await prisma.workNotification.create({
+        data: {
+          userId: updated.employeeId,
+          title: `Payslip ${updated.status}: ${updated.month}`,
+          message: `Your payslip ${updated.slipNumber} (Net Pay ₹${updated.netPay.toLocaleString("en-IN")}) is ${updated.status}.`,
+          relatedEntityType: "ERM_PAYSLIP",
+          relatedEntityId: updated.id,
+        },
+      }).catch(() => {});
+    }
+
+    return res.json({ success: true, slip: updated, message: `Payslip marked ${status}` });
+  } catch (err) {
+    console.error("ERM update payslip error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update payslip" });
+  }
+});
+
+export default router;

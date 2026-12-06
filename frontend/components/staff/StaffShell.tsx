@@ -19,6 +19,7 @@ import {
   FileText,
   Package,
   Wallet,
+  IndianRupee,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -33,6 +34,7 @@ const STAFF_NAV = [
   { href: "/staff/quotations", label: "Quotations & Clients", icon: FileText },
   { href: "/staff/erp", label: "Inventory & Assets", icon: Package },
   { href: "/staff/expenses", label: "My Expenses", icon: Wallet },
+  { href: "/staff/payslips", label: "My Payslips", icon: IndianRupee },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
