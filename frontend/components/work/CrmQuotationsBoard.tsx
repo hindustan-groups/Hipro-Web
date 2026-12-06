@@ -1,0 +1,529 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  FileText,
+  Users,
+  Plus,
+  Search,
+  Loader2,
+  ArrowLeft,
+  Printer,
+  Trash2,
+  Download,
+  X,
+} from "lucide-react";
+
+interface QuoteLineItem {
+  title: string;
+  qty: number;
+  unit: string;
+  rate: number;
+  gstPercent: number;
+}
+
+export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
+  const searchParams = useSearchParams();
+  const prefillLeadId = searchParams.get("leadId") || "";
+  const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
+  const backHref = portalMode === "admin" ? "/admin/work/crm" : "/staff/crm";
+
+  const [tab, setTab] = useState<"quotations" | "clients">("quotations");
+  const [quotations, setQuotations] = useState<any[]>([]);
+  const [clients, setClients] = useState<any[]>([]);
+  const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
+  const [isManager, setIsManager] = useState(portalMode === "admin");
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [ventureFilter, setVentureFilter] = useState("ALL");
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  // Quotation form
+  const [showQuoteForm, setShowQuoteForm] = useState(Boolean(prefillLeadId));
+  const [quoteForm, setQuoteForm] = useState({
+    ventureKey: "HIPRO",
+    clientName: "",
+    companyName: "",
+    phone: "",
+    email: "",
+    subject: "",
+    validUntil: "",
+    terms: "50% advance with work order, 50% upon completion. GST extra as applicable.",
+  });
+  const [items, setItems] = useState<QuoteLineItem[]>([
+    { title: "Waterproofing / Execution Service", qty: 1, unit: "Job", rate: 25000, gstPercent: 18 },
+  ]);
+  const [printQuote, setPrintQuote] = useState<any | null>(null);
+
+  // Client form
+  const [showClientForm, setShowClientForm] = useState(false);
+  const [clientForm, setClientForm] = useState({
+    ventureKey: "HIPRO",
+    name: "",
+    companyName: "",
+    phone: "",
+    email: "",
+    gstin: "",
+    city: "Bhilwara",
+    address: "",
+  });
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const p = new URLSearchParams();
+      if (search.trim()) p.set("search", search.trim());
+      if (ventureFilter !== "ALL") p.set("ventureKey", ventureFilter);
+
+      const [qRes, cRes, oRes] = await Promise.all([
+        fetch(`/api/crm/quotations?${p.toString()}`, { credentials: "include", cache: "no-store", headers }),
+        fetch(`/api/crm/clients?${p.toString()}`, { credentials: "include", cache: "no-store", headers }),
+        fetch("/api/work/org-config", { credentials: "include", cache: "no-store", headers }),
+      ]);
+      const qJson = await qRes.json();
+      const cJson = await cRes.json();
+      const oJson = await oRes.json();
+
+      if (qJson?.success) {
+        setQuotations(qJson.quotations || []);
+        setIsManager(Boolean(qJson.isManager) && portalMode === "admin");
+      }
+      if (cJson?.success) setClients(cJson.clients || []);
+      if (oJson?.success && Array.isArray(oJson.ventures)) {
+        setVentures(
+          oJson.ventures
+            .filter((v: { enabled?: boolean }) => v.enabled !== false)
+            .map((v: { code?: string; id: string; name: string }) => ({
+              key: (v.code || v.id).toUpperCase(),
+              name: v.name,
+            }))
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [search, ventureFilter, portalMode]);
+
+  useEffect(() => {
+    const t = setTimeout(loadData, 160);
+    return () => clearTimeout(t);
+  }, [loadData]);
+
+  useEffect(() => {
+    if (!prefillLeadId) return;
+    fetch("/api/crm/leads", { credentials: "include", cache: "no-store", headers })
+      .then((r) => r.json())
+      .then((json) => {
+        const found = (json?.leads || []).find((l: any) => l.id === prefillLeadId);
+        if (found) {
+          setQuoteForm((prev) => ({
+            ...prev,
+            ventureKey: found.ventureKey || "HIPRO",
+            clientName: found.name || "",
+            companyName: found.companyName || "",
+            phone: found.phone || "",
+            email: found.email || "",
+            subject: found.requirements ? found.requirements.slice(0, 80) : `Proposal for ${found.name}`,
+          }));
+        }
+      })
+      .catch(() => {});
+  }, [prefillLeadId]);
+
+  const calcTotals = () => {
+    const subtotal = items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
+    const gstTotal = items.reduce((s, it) => s + ((Number(it.qty) || 0) * (Number(it.rate) || 0) * (Number(it.gstPercent) || 0)) / 100, 0);
+    return { subtotal, gstTotal, grandTotal: subtotal + gstTotal };
+  };
+
+  const handleCreateQuotation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/crm/quotations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({
+        ...quoteForm,
+        leadId: prefillLeadId || undefined,
+        items,
+      }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      setShowQuoteForm(false);
+      loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to create quotation", type: "error" });
+    }
+  };
+
+  const handleCreateClient = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/crm/clients", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify(clientForm),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      setShowClientForm(false);
+      setClientForm({ ventureKey: "HIPRO", name: "", companyName: "", phone: "", email: "", gstin: "", city: "Bhilwara", address: "" });
+      loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to add client", type: "error" });
+    }
+  };
+
+  const handleQuoteStatus = async (id: string, status: string) => {
+    await fetch(`/api/crm/quotations/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({ status }),
+    });
+    loadData();
+  };
+
+  const handleDelete = async (kind: "quotations" | "clients", id: string) => {
+    if (!confirm("Delete this record permanently?")) return;
+    const res = await fetch(`/api/crm/${kind}/${id}`, { method: "DELETE", credentials: "include", headers });
+    if (res.ok) loadData();
+  };
+
+  const handleExportClientsCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const cols = ["Client Code", "Name", "Company", "Phone", "Email", "GSTIN", "City", "Venture"];
+    const rows = clients.map((c) =>
+      [esc(c.clientCode), esc(c.name), esc(c.companyName), esc(c.phone), esc(c.email), esc(c.gstin), esc(c.city), esc(c.ventureKey)].join(",")
+    );
+    const blob = new Blob([[cols.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `crm-clients-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const totals = calcTotals();
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+        <div>
+          <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to CRM Pipeline</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-slate-900">Quotations, Proposals &amp; Clients Master</h1>
+              <p className="text-xs text-slate-500">Create GST-ready quotes, print PDFs, and manage active company clients.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setTab("quotations")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "quotations" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}
+          >
+            Quotations ({quotations.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("clients")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "clients" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}
+          >
+            Clients ({clients.length})
+          </button>
+          {tab === "clients" && (
+            <button type="button" onClick={handleExportClientsCsv} disabled={clients.length === 0} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50">
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (tab === "quotations" ? setShowQuoteForm(!showQuoteForm) : setShowClientForm(!showClientForm))}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{tab === "quotations" ? "New Quotation" : "New Client"}</span>
+          </button>
+        </div>
+      </div>
+
+      {toast && (
+        <div className={`p-3.5 rounded-2xl text-xs font-bold print:hidden ${toast.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
+          {toast.message}
+        </div>
+      )}
+
+      {/* Quotation Builder Form */}
+      {tab === "quotations" && showQuoteForm && (
+        <form onSubmit={handleCreateQuotation} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
+          <h3 className="text-sm font-black text-slate-900">Create Quotation / Proposal</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select value={quoteForm.ventureKey} onChange={(e) => setQuoteForm({ ...quoteForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+            <input required value={quoteForm.clientName} onChange={(e) => setQuoteForm({ ...quoteForm, clientName: e.target.value })} placeholder="Client Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={quoteForm.companyName} onChange={(e) => setQuoteForm({ ...quoteForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={quoteForm.phone} onChange={(e) => setQuoteForm({ ...quoteForm, phone: e.target.value })} placeholder="Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input required value={quoteForm.subject} onChange={(e) => setQuoteForm({ ...quoteForm, subject: e.target.value })} placeholder="Subject / Work Scope *" className="sm:col-span-2 lg:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input type="date" value={quoteForm.validUntil} onChange={(e) => setQuoteForm({ ...quoteForm, validUntil: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" title="Valid Until" />
+          </div>
+
+          {/* Line Items */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-slate-700 uppercase text-[10px]">BOQ / Line Items</p>
+              <button type="button" onClick={() => setItems([...items, { title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold cursor-pointer">
+                + Add Item
+              </button>
+            </div>
+            {items.map((it, idx) => (
+              <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                <input required value={it.title} onChange={(e) => { const n = [...items]; n[idx].title = e.target.value; setItems(n); }} placeholder="Item / Service description" className="col-span-5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+                <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...items]; n[idx].qty = Number(e.target.value); setItems(n); }} placeholder="Qty" className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+                <input value={it.unit} onChange={(e) => { const n = [...items]; n[idx].unit = e.target.value; setItems(n); }} placeholder="Unit" className="col-span-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+                <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...items]; n[idx].rate = Number(e.target.value); setItems(n); }} placeholder="Rate" className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+                <input type="number" min="0" value={it.gstPercent} onChange={(e) => { const n = [...items]; n[idx].gstPercent = Number(e.target.value); setItems(n); }} placeholder="GST%" className="col-span-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+                <button type="button" onClick={() => items.length > 1 && setItems(items.filter((_, i) => i !== idx))} className="col-span-1 p-2 rounded-lg bg-red-50 text-red-600 cursor-pointer flex justify-center">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+            <div className="font-mono text-slate-700 space-x-4">
+              <span>Subtotal: <strong>₹{totals.subtotal.toLocaleString("en-IN")}</strong></span>
+              <span>GST: <strong>₹{totals.gstTotal.toLocaleString("en-IN")}</strong></span>
+              <span className="text-indigo-700">Grand Total: <strong>₹{totals.grandTotal.toLocaleString("en-IN")}</strong></span>
+            </div>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setShowQuoteForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Quotation</button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Client Form */}
+      {tab === "clients" && showClientForm && (
+        <form onSubmit={handleCreateClient} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
+          <h3 className="text-sm font-black text-slate-900">Add New Client</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select value={clientForm.ventureKey} onChange={(e) => setClientForm({ ...clientForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+            <input required value={clientForm.name} onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })} placeholder="Contact Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.companyName} onChange={(e) => setClientForm({ ...clientForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.phone} onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })} placeholder="Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.email} onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })} placeholder="Email" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.gstin} onChange={(e) => setClientForm({ ...clientForm, gstin: e.target.value })} placeholder="GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.city} onChange={(e) => setClientForm({ ...clientForm, city: e.target.value })} placeholder="City (e.g. Bhilwara)" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.address} onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })} placeholder="Address" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowClientForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Client</button>
+          </div>
+        </form>
+      )}
+
+      {/* Filter */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs print:hidden">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search quote #, client, company..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
+        </div>
+        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <option value="ALL">All Ventures</option>
+          {ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+        </select>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm print:hidden">
+        {loading ? (
+          <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
+        ) : tab === "quotations" ? (
+          quotations.length === 0 ? (
+            <div className="p-12 text-center text-xs text-slate-500">No quotations found.</div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                    <th className="px-5 py-3.5 font-bold">Quote # &amp; Client</th>
+                    <th className="px-5 py-3.5 font-bold">Subject</th>
+                    <th className="px-5 py-3.5 font-bold">Grand Total</th>
+                    <th className="px-5 py-3.5 font-bold">Status</th>
+                    <th className="px-5 py-3.5 font-bold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {quotations.map((q) => (
+                    <tr key={q.id} className="hover:bg-slate-50/60">
+                      <td className="px-5 py-4">
+                        <p className="font-mono font-bold text-indigo-600">{q.quoteNumber} · {q.ventureKey}</p>
+                        <p className="font-bold text-slate-900">{q.clientName}</p>
+                        <p className="text-[11px] text-slate-500">{[q.companyName, q.phone].filter(Boolean).join(" · ")}</p>
+                      </td>
+                      <td className="px-5 py-4 font-semibold text-slate-800">{q.subject}</td>
+                      <td className="px-5 py-4 font-black text-emerald-700">₹{(q.grandTotal || 0).toLocaleString("en-IN")}</td>
+                      <td className="px-5 py-4">
+                        <select value={q.status} onChange={(e) => handleQuoteStatus(q.id, e.target.value)} className="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-bold font-mono">
+                          <option value="DRAFT">DRAFT</option>
+                          <option value="SENT">SENT</option>
+                          <option value="APPROVED">APPROVED</option>
+                          <option value="REJECTED">REJECTED</option>
+                        </select>
+                      </td>
+                      <td className="px-5 py-4 text-right space-x-1.5">
+                        <button type="button" onClick={() => setPrintQuote(q)} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px] cursor-pointer">
+                          <Printer className="w-3 h-3" /> Print / PDF
+                        </button>
+                        {isManager && (
+                          <button type="button" onClick={() => handleDelete("quotations", q.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : clients.length === 0 ? (
+          <div className="p-12 text-center text-xs text-slate-500">No clients found.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                  <th className="px-5 py-3.5 font-bold">Client</th>
+                  <th className="px-5 py-3.5 font-bold">Venture</th>
+                  <th className="px-5 py-3.5 font-bold">Contact</th>
+                  <th className="px-5 py-3.5 font-bold">GSTIN &amp; City</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {clients.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-50/60">
+                    <td className="px-5 py-4">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{c.clientCode}</p>
+                      <p className="font-bold text-slate-900">{c.name}</p>
+                      {c.companyName && <p className="text-[11px] text-slate-500">{c.companyName}</p>}
+                    </td>
+                    <td className="px-5 py-4"><span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-[10px]">{c.ventureKey}</span></td>
+                    <td className="px-5 py-4 text-slate-600">{[c.phone, c.email].filter(Boolean).join(" · ") || "-"}</td>
+                    <td className="px-5 py-4 text-slate-600">{[c.gstin, c.city].filter(Boolean).join(" · ") || "-"}</td>
+                    <td className="px-5 py-4 text-right">
+                      {isManager && (
+                        <button type="button" onClick={() => handleDelete("clients", c.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Printable Quotation Modal */}
+      {printQuote && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
+          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-8 space-y-6 text-xs print:shadow-none print:max-h-none">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-widest text-indigo-600 font-bold">HINDUSTAN PROJECTS · {printQuote.ventureKey}</p>
+                <h2 className="text-2xl font-black text-slate-900 mt-1">QUOTATION</h2>
+                <p className="text-slate-500 font-mono">{printQuote.quoteNumber} · Date: {new Date(printQuote.createdAt).toLocaleDateString("en-IN")}</p>
+              </div>
+              <div className="flex gap-2 print:hidden">
+                <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
+                  <Printer className="w-3.5 h-3.5" /> Print / Save PDF
+                </button>
+                <button type="button" onClick={() => setPrintQuote(null)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase text-slate-400">Quotation To</p>
+                <p className="font-black text-sm text-slate-900">{printQuote.clientName}</p>
+                {printQuote.companyName && <p className="text-slate-700 font-semibold">{printQuote.companyName}</p>}
+                <p className="text-slate-500">{[printQuote.phone, printQuote.email].filter(Boolean).join(" · ")}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Subject</p>
+                <p className="font-bold text-slate-900">{printQuote.subject}</p>
+              </div>
+            </div>
+
+            <table className="w-full border border-slate-200 text-left">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 font-mono text-[10px] uppercase">
+                  <th className="p-3">#</th>
+                  <th className="p-3">Description</th>
+                  <th className="p-3">Qty</th>
+                  <th className="p-3">Rate</th>
+                  <th className="p-3">GST %</th>
+                  <th className="p-3 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(JSON.parse(printQuote.itemsJson || "[]") as any[]).map((it, idx) => (
+                  <tr key={idx}>
+                    <td className="p-3">{idx + 1}</td>
+                    <td className="p-3 font-semibold">{it.title}</td>
+                    <td className="p-3">{it.qty} {it.unit}</td>
+                    <td className="p-3">₹{Number(it.rate).toLocaleString("en-IN")}</td>
+                    <td className="p-3">{it.gstPercent}%</td>
+                    <td className="p-3 text-right font-bold">₹{Number(it.amount).toLocaleString("en-IN")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="flex justify-end">
+              <div className="w-64 space-y-1 text-right font-mono">
+                <p>Subtotal: <strong>₹{Number(printQuote.subtotal).toLocaleString("en-IN")}</strong></p>
+                <p>GST Total: <strong>₹{Number(printQuote.gstTotal).toLocaleString("en-IN")}</strong></p>
+                <p className="text-base font-black text-indigo-700 pt-1 border-t border-slate-200">
+                  Grand Total: ₹{Number(printQuote.grandTotal).toLocaleString("en-IN")}
+                </p>
+              </div>
+            </div>
+
+            {printQuote.terms && (
+              <div className="border-t border-slate-200 pt-3 text-[11px] text-slate-600">
+                <p className="font-bold text-slate-800 mb-1">Terms &amp; Conditions:</p>
+                <p>{printQuote.terms}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

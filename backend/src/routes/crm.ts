@@ -459,4 +459,392 @@ router.post("/import-sources", async (req: Request, res: Response) => {
   }
 });
 
+// =========================================================================
+// BULK DELETE JUNK LEADS & CSV LEAD IMPORT
+// =========================================================================
+
+router.delete("/leads/bulk", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can bulk delete leads" });
+    }
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(Boolean) : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ success: false, message: "No lead IDs provided" });
+    }
+    const result = await prisma.crmLead.deleteMany({ where: { id: { in: ids } } });
+    return res.json({ success: true, deletedCount: result.count, message: `Deleted ${result.count} lead(s)` });
+  } catch (err) {
+    console.error("CRM bulk delete error:", err);
+    return res.status(500).json({ success: false, message: "Failed to bulk delete leads" });
+  }
+});
+
+router.post("/leads/import-csv", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can import CSV leads" });
+    }
+    const user = (req as any).user;
+    const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
+    if (rows.length === 0) {
+      return res.status(400).json({ success: false, message: "No rows found in CSV" });
+    }
+
+    let importedCount = 0;
+    for (const raw of rows.slice(0, 300)) {
+      const name = String(raw?.name || "").trim();
+      if (!name) continue;
+      await prisma.crmLead.create({
+        data: {
+          leadCode: buildLeadCode(),
+          ventureKey: String(raw?.ventureKey || "HOLDING").trim().toUpperCase(),
+          officeKey: String(raw?.officeKey || "bhilwara-hq").trim(),
+          name,
+          phone: String(raw?.phone || "").trim(),
+          email: String(raw?.email || "").trim(),
+          companyName: String(raw?.companyName || "").trim(),
+          city: String(raw?.city || "").trim(),
+          source: "CSV_IMPORT",
+          stage: "NEW",
+          priority: "MEDIUM",
+          estimatedValue: Number(raw?.estimatedValue) || 0,
+          requirements: String(raw?.requirements || "").trim(),
+          assignedToId: user.id,
+          createdById: user.id,
+        },
+      });
+      importedCount += 1;
+    }
+
+    return res.json({ success: true, importedCount, message: `Imported ${importedCount} leads from CSV!` });
+  } catch (err) {
+    console.error("CRM CSV import error:", err);
+    return res.status(500).json({ success: false, message: "Failed to import CSV leads" });
+  }
+});
+
+// =========================================================================
+// 1-CLICK: MARK WON -> CREATE CLIENT & WORKSPHERE PROJECT + STARTER TASKS
+// =========================================================================
+
+router.post("/leads/:id/convert", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can convert leads to projects" });
+    }
+    const user = (req as any).user;
+    const id = String(req.params.id);
+    const lead = await prisma.crmLead.findUnique({ where: { id } });
+    if (!lead) {
+      return res.status(404).json({ success: false, message: "Lead not found" });
+    }
+    if (lead.convertedProjectId) {
+      return res.json({
+        success: true,
+        alreadyConverted: true,
+        projectId: lead.convertedProjectId,
+        message: "Lead already converted to a WorkSphere Project.",
+      });
+    }
+
+    const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
+    const clientCode = `CLT-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+    const client = await prisma.crmClient.create({
+      data: {
+        clientCode,
+        ventureKey: lead.ventureKey || "HOLDING",
+        officeKey: lead.officeKey || "bhilwara-hq",
+        name: lead.name,
+        companyName: lead.companyName,
+        phone: lead.phone,
+        email: lead.email,
+        city: lead.city,
+        notes: lead.requirements,
+      },
+    });
+
+    const projectDeadline = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const assigneeId = lead.assignedToId || user.id;
+
+    const project = await prisma.workProject.create({
+      data: {
+        title: `${lead.companyName || lead.name} (${lead.ventureKey})`,
+        description: `Converted from CRM Lead ${lead.leadCode}.\nClient: ${lead.name} (${lead.phone || lead.email || "-"})\nScope: ${lead.requirements || "Standard execution"}`,
+        portal: (lead.ventureKey || "general").toLowerCase(),
+        status: "ACTIVE",
+        deadline: projectDeadline,
+        managerId: assigneeId,
+        createdById: user.id,
+      },
+    });
+
+    const taskDeadline1 = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const taskDeadline2 = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+    await prisma.workTask.createMany({
+      data: [
+        {
+          title: `Kickoff & Client Onboarding: ${lead.name}`,
+          description: `Contact ${lead.name} (${lead.phone || lead.email || ""}) and confirm project kickoff requirements.`,
+          projectId: project.id,
+          assignedToId: assigneeId,
+          createdById: user.id,
+          priority: "HIGH",
+          status: "PENDING",
+          deadline: taskDeadline1,
+        },
+        {
+          title: `Execution Plan & Site/Resource Setup`,
+          description: `Prepare execution schedule and assign team resources for ${project.title}.`,
+          projectId: project.id,
+          assignedToId: assigneeId,
+          createdById: user.id,
+          priority: "MEDIUM",
+          status: "PENDING",
+          deadline: taskDeadline2,
+        },
+      ],
+    });
+
+    await prisma.crmLead.update({
+      where: { id: lead.id },
+      data: { stage: "WON", convertedProjectId: project.id },
+    });
+
+    return res.status(201).json({
+      success: true,
+      client,
+      project,
+      message: `Deal WON! Client (${client.clientCode}) & WorkSphere Project created.`,
+    });
+  } catch (err) {
+    console.error("CRM convert lead error:", err);
+    return res.status(500).json({ success: false, message: "Failed to convert lead to project" });
+  }
+});
+
+// =========================================================================
+// CLIENTS MASTER
+// =========================================================================
+
+router.get("/clients", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const { ventureKey, search } = req.query as Record<string, string>;
+    const where: any = {};
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
+    if (search && search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { name: { contains: q, mode: "insensitive" } },
+        { companyName: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
+        { clientCode: { contains: q, mode: "insensitive" } },
+      ];
+    }
+    const clients = await prisma.crmClient.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 250,
+    });
+    return res.json({ success: true, clients, isManager: isCrmManager(req) });
+  } catch (err) {
+    console.error("CRM list clients error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load clients" });
+  }
+});
+
+router.post("/clients", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", name, companyName = "", phone = "", email = "", gstin = "", address = "", city = "", notes = "" } = req.body || {};
+    if (!name || !String(name).trim()) return res.status(400).json({ success: false, message: "Client name is required" });
+
+    const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
+    const clientCode = `CLT-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+    const client = await prisma.crmClient.create({
+      data: {
+        clientCode,
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        name: String(name).trim(),
+        companyName: String(companyName || "").trim(),
+        phone: String(phone || "").trim(),
+        email: String(email || "").trim(),
+        gstin: String(gstin || "").trim(),
+        address: String(address || "").trim(),
+        city: String(city || "").trim(),
+        notes: String(notes || "").trim(),
+      },
+    });
+    return res.status(201).json({ success: true, client, message: `Client added (${client.clientCode})` });
+  } catch (err) {
+    console.error("CRM create client error:", err);
+    return res.status(500).json({ success: false, message: "Failed to create client" });
+  }
+});
+
+router.delete("/clients/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) return res.status(403).json({ success: false, message: "Admin/CRM Manager only" });
+    await prisma.crmClient.delete({ where: { id: String(req.params.id) } });
+    return res.json({ success: true, message: "Client deleted" });
+  } catch (err) {
+    console.error("CRM delete client error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete client" });
+  }
+});
+
+// =========================================================================
+// QUOTATIONS & BOQ PROPOSALS
+// =========================================================================
+
+router.get("/quotations", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const user = (req as any).user;
+    const manager = isCrmManager(req);
+    const { ventureKey, status, search } = req.query as Record<string, string>;
+    const where: any = {};
+    if (!manager) where.createdById = user.id;
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
+    if (status && status !== "ALL") where.status = status;
+    if (search && search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { quoteNumber: { contains: q, mode: "insensitive" } },
+        { clientName: { contains: q, mode: "insensitive" } },
+        { companyName: { contains: q, mode: "insensitive" } },
+        { subject: { contains: q, mode: "insensitive" } },
+      ];
+    }
+    const quotations = await prisma.crmQuotation.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      include: { createdBy: { select: { id: true, name: true } } },
+    });
+    return res.json({ success: true, quotations, isManager: manager });
+  } catch (err) {
+    console.error("CRM list quotations error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load quotations" });
+  }
+});
+
+router.post("/quotations", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const user = (req as any).user;
+    const {
+      ventureKey = "HOLDING",
+      officeKey = "bhilwara-hq",
+      leadId,
+      clientId,
+      clientName,
+      companyName = "",
+      phone = "",
+      email = "",
+      subject,
+      items = [],
+      validUntil,
+      terms = "",
+    } = req.body || {};
+
+    if (!clientName || !String(clientName).trim() || !subject || !String(subject).trim()) {
+      return res.status(400).json({ success: false, message: "Client name and quotation subject are required" });
+    }
+
+    const cleanItems = (Array.isArray(items) ? items : []).map((it: any) => {
+      const qty = Number(it.qty) || 0;
+      const rate = Number(it.rate) || 0;
+      const gstPercent = Number(it.gstPercent) || 0;
+      const base = qty * rate;
+      const gstAmt = (base * gstPercent) / 100;
+      return {
+        title: String(it.title || "Item").trim(),
+        qty,
+        unit: String(it.unit || "Nos").trim(),
+        rate,
+        gstPercent,
+        amount: Number((base + gstAmt).toFixed(2)),
+      };
+    });
+
+    const subtotal = cleanItems.reduce((s, it) => s + it.qty * it.rate, 0);
+    const gstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
+    const grandTotal = subtotal + gstTotal;
+
+    const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
+    const quoteNumber = `QT-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+    const quotation = await prisma.crmQuotation.create({
+      data: {
+        quoteNumber,
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        leadId: leadId ? String(leadId) : null,
+        clientId: clientId ? String(clientId) : null,
+        clientName: String(clientName).trim(),
+        companyName: String(companyName || "").trim(),
+        phone: String(phone || "").trim(),
+        email: String(email || "").trim(),
+        subject: String(subject).trim(),
+        itemsJson: JSON.stringify(cleanItems),
+        subtotal: Number(subtotal.toFixed(2)),
+        gstTotal: Number(gstTotal.toFixed(2)),
+        grandTotal: Number(grandTotal.toFixed(2)),
+        status: "DRAFT",
+        validUntil: validUntil ? new Date(validUntil) : null,
+        terms: String(terms || "").trim(),
+        createdById: user.id,
+      },
+    });
+
+    if (leadId) {
+      await prisma.crmLead.update({
+        where: { id: String(leadId) },
+        data: { stage: "QUOTED", estimatedValue: Number(grandTotal.toFixed(2)) },
+      }).catch(() => {});
+    }
+
+    return res.status(201).json({ success: true, quotation, message: `Quotation ${quoteNumber} created!` });
+  } catch (err) {
+    console.error("CRM create quotation error:", err);
+    return res.status(500).json({ success: false, message: "Failed to create quotation" });
+  }
+});
+
+router.patch("/quotations/:id", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const id = String(req.params.id);
+    const { status } = req.body || {};
+    if (!["DRAFT", "SENT", "APPROVED", "REJECTED"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid status" });
+    }
+    const updated = await prisma.crmQuotation.update({ where: { id }, data: { status } });
+    return res.json({ success: true, quotation: updated });
+  } catch (err) {
+    console.error("CRM update quotation error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update quotation" });
+  }
+});
+
+router.delete("/quotations/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) return res.status(403).json({ success: false, message: "Admin/CRM Manager only" });
+    await prisma.crmQuotation.delete({ where: { id: String(req.params.id) } });
+    return res.json({ success: true, message: "Quotation deleted" });
+  } catch (err) {
+    console.error("CRM delete quotation error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete quotation" });
+  }
+});
+
 export default router;

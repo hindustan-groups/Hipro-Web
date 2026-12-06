@@ -237,6 +237,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/field", label: "Field GPS & Visits", icon: MapPin, badge: "GPS", sectionKey: "work" },
       { href: "/admin/work/office-entry", label: "In-Office Entry", icon: DoorOpen, badge: "Gate", sectionKey: "work" },
       { href: "/admin/work/crm", label: "CRM Pipeline", icon: TrendingUp, badge: "CRM", sectionKey: "work" },
+      { href: "/admin/work/quotations", label: "Quotations & Clients", icon: FileText, sectionKey: "work" },
     ],
   },
   {
