@@ -14,6 +14,10 @@ import {
   Send,
   X,
   Trash2,
+  Building2,
+  Clock,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -27,6 +31,8 @@ export default function StaffTasksPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
+  const [dueTodayOnly, setDueTodayOnly] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "board">("list");
 
   const [selectedTask, setSelectedTask] = useState<any | null>(null);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
@@ -39,6 +45,7 @@ export default function StaffTasksPage() {
       if (search.trim()) params.set("search", search.trim());
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (priorityFilter !== "ALL") params.set("priority", priorityFilter);
+      if (dueTodayOnly) params.set("dueWindow", "TODAY");
 
       const res = await fetch(`/api/work/tasks?${params.toString()}`, {
         credentials: "include",
@@ -50,7 +57,7 @@ export default function StaffTasksPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, priorityFilter]);
+  }, [search, statusFilter, priorityFilter, dueTodayOnly]);
 
   useEffect(() => {
     const t = setTimeout(loadTasks, 180);
@@ -152,6 +159,31 @@ export default function StaffTasksPage() {
         </div>
       </div>
 
+      {/* Clickable KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: "Pending", count: tasks.filter((t) => t.status === "PENDING").length, target: "PENDING", tone: "bg-amber-50/70 border-amber-200 text-amber-900" },
+          { label: "In Progress", count: tasks.filter((t) => t.status === "IN_PROGRESS").length, target: "IN_PROGRESS", tone: "bg-blue-50/70 border-blue-200 text-blue-900" },
+          { label: "Completed", count: tasks.filter((t) => t.status === "COMPLETED").length, target: "COMPLETED", tone: "bg-emerald-50/70 border-emerald-200 text-emerald-900" },
+          { label: "Overdue", count: tasks.filter((t) => t.isOverdue).length, target: "OVERDUE", tone: "bg-red-50/70 border-red-200 text-red-900" },
+        ].map((k) => {
+          const active = statusFilter === k.target;
+          return (
+            <button
+              key={k.target}
+              type="button"
+              onClick={() => setStatusFilter(statusFilter === k.target ? "ALL" : k.target)}
+              className={`rounded-2xl border p-3.5 text-left transition cursor-pointer ${k.tone} ${
+                active ? "ring-2 ring-indigo-500 shadow-sm" : "hover:shadow-xs"
+              }`}
+            >
+              <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">{k.label}</p>
+              <p className="text-xl font-black mt-0.5">{k.count}</p>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
@@ -178,6 +210,141 @@ export default function StaffTasksPage() {
         </select>
       </div>
 
+      {/* Quick Chips & View Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter("ALL");
+              setDueTodayOnly(false);
+            }}
+            className={`px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+              statusFilter === "ALL" && !dueTodayOnly ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"
+            }`}
+          >
+            All ({tasks.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setDueTodayOnly(!dueTodayOnly)}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+              dueTodayOnly ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>Due Today</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === "OVERDUE" ? "ALL" : "OVERDUE")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+              statusFilter === "OVERDUE" ? "bg-red-600 text-white border-red-600" : "bg-red-50 text-red-700 border-red-200"
+            }`}
+          >
+            <AlertTriangle className="w-3.5 h-3.5" />
+            <span>Overdue</span>
+          </button>
+        </div>
+
+        <div className="inline-flex items-center rounded-xl bg-white border border-slate-200 p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setViewMode("list")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+              viewMode === "list" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>List</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("board")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+              viewMode === "board" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Kanban Board</span>
+          </button>
+        </div>
+      </div>
+
+      {viewMode === "board" ? (
+        loading ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {(["PENDING", "IN_PROGRESS", "COMPLETED"] as const).map((col) => {
+              const colTasks = tasks.filter((t) => t.status === col);
+              const colLabel = col === "PENDING" ? "Pending" : col === "IN_PROGRESS" ? "In Progress" : "Completed";
+              const colAccent =
+                col === "COMPLETED"
+                  ? "border-t-emerald-500"
+                  : col === "IN_PROGRESS"
+                  ? "border-t-blue-500"
+                  : "border-t-amber-500";
+              return (
+                <div key={col} className={`rounded-3xl bg-slate-50/90 border border-slate-200 border-t-4 ${colAccent} p-4 space-y-3`}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">{colLabel}</h3>
+                    <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] font-bold font-mono text-slate-700">
+                      {colTasks.length}
+                    </span>
+                  </div>
+                  {colTasks.length === 0 ? (
+                    <p className="text-[11px] text-slate-400 text-center py-8">No tasks in {colLabel}</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {colTasks.map((t) => (
+                        <div key={t.id} className="rounded-2xl bg-white border border-slate-200/90 p-3.5 shadow-2xs space-y-2 text-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold font-mono">
+                              {t.priority}
+                            </span>
+                            {t.isOverdue && (
+                              <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[9px] font-bold font-mono">
+                                OVERDUE
+                              </span>
+                            )}
+                          </div>
+                          <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-bold text-slate-900 hover:text-indigo-700 block w-full cursor-pointer">
+                            {t.title}
+                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="text-[11px] text-slate-500 truncate">{t.project?.title}</p>
+                            {t.project?.portal && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
+                                <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
+                            <span className="font-mono">{new Date(t.deadline).toLocaleDateString("en-IN")}</span>
+                            <button type="button" onClick={() => openTaskDetail(t.id)} className="text-indigo-600 font-bold cursor-pointer">
+                              Open
+                            </button>
+                          </div>
+                          <select
+                            value={t.status}
+                            onChange={(e) => handleStatusChange(t.id, e.target.value)}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-bold font-mono"
+                          >
+                            <option value="PENDING">Move to PENDING</option>
+                            <option value="IN_PROGRESS">Move to IN_PROGRESS</option>
+                            <option value="COMPLETED">Move to COMPLETED</option>
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )
+      ) : (
       <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xs">
         {loading ? (
           <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
@@ -197,7 +364,14 @@ export default function StaffTasksPage() {
                       {t.priority}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500">{t.project?.title}</p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="text-[11px] text-slate-500">{t.project?.title}</p>
+                    {t.project?.portal && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
+                        <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                      </span>
+                    )}
+                  </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <select
                       value={t.status}
@@ -242,7 +416,14 @@ export default function StaffTasksPage() {
                       <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-bold text-slate-900 hover:text-indigo-600 cursor-pointer">
                         {t.title}
                       </button>
-                      <p className="text-[11px] text-slate-500 mt-0.5">{t.project?.title}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <p className="text-[11px] text-slate-500">{t.project?.title}</p>
+                        {t.project?.portal && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
+                            <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                          </span>
+                        )}
+                      </div>
                       <span className="inline-flex items-center gap-1 text-[10px] text-slate-400 font-mono mt-1">
                         <MessageSquare className="w-3 h-3" /> {t._count?.comments ?? 0}
                       </span>
@@ -282,6 +463,7 @@ export default function StaffTasksPage() {
           </>
         )}
       </div>
+      )}
 
       {selectedTask && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
