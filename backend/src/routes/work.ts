@@ -2357,4 +2357,366 @@ router.delete("/notices/:id", async (req: Request, res: Response) => {
   }
 });
 
+// ==================================================
+// DAILY SOP CHECKLISTS & FIXED SUBMISSION TIME
+// ==================================================
+
+function parseJsonArray(raw: string): any[] {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function toIstHHMM(d: Date): string {
+  const ist = new Date(d.getTime() + 330 * 60 * 1000);
+  return ist.toISOString().slice(11, 16);
+}
+
+function doesSopMatchStaff(
+  tpl: { assignedToId: string | null; officeId: string; department: string; ventureCode: string },
+  emp: { id: string; department: string },
+  assignment?: { officeId?: string; ventureIds?: string[] }
+): boolean {
+  if (tpl.assignedToId) {
+    return tpl.assignedToId === emp.id;
+  }
+  const officeOk = tpl.officeId === "ALL" || !assignment?.officeId || assignment.officeId === tpl.officeId;
+  const deptOk =
+    tpl.department === "ALL" ||
+    (emp.department || "General").toLowerCase() === tpl.department.toLowerCase();
+  const ventureOk =
+    tpl.ventureCode === "ALL" ||
+    (assignment?.ventureIds || []).length === 0 ||
+    (assignment?.ventureIds || []).includes(tpl.ventureCode);
+  return officeOk && deptOk && ventureOk;
+}
+
+// GET /api/work/sop/templates
+router.get("/sop/templates", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const org = await getEffectiveOrgConfig();
+
+    if (!manager && !org.workFeatureControls.dailySopEnabled) {
+      return res.json({ success: true, disabled: true, templates: [] });
+    }
+
+    const templates = await prisma.sopTemplate.findMany({
+      where: manager ? {} : { isActive: true },
+      include: {
+        assignedTo: { select: { id: true, name: true, department: true, employeeCode: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const mapped = templates.map((t) => ({
+      ...t,
+      items: parseJsonArray(t.itemsJson),
+    }));
+
+    if (manager) {
+      return res.json({ success: true, templates: mapped });
+    }
+
+    const myAssign = org.employeeAssignments[user.id];
+    const myTemplates = mapped.filter((t) => doesSopMatchStaff(t, user, myAssign));
+    return res.json({ success: true, templates: myTemplates });
+  } catch (err) {
+    console.error("Fetch SOP templates error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load SOP templates" });
+  }
+});
+
+// POST /api/work/sop/templates — Create Daily SOP Template (Admin only)
+router.post("/sop/templates", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
+    const ventureCode = typeof req.body?.ventureCode === "string" && req.body.ventureCode.trim() ? req.body.ventureCode.trim() : "ALL";
+    const officeId = typeof req.body?.officeId === "string" && req.body.officeId.trim() ? req.body.officeId.trim() : "ALL";
+    const department = typeof req.body?.department === "string" && req.body.department.trim() ? req.body.department.trim() : "ALL";
+    const assignedToId = typeof req.body?.assignedToId === "string" && req.body.assignedToId.trim() ? req.body.assignedToId.trim() : null;
+    const cutoffTime =
+      typeof req.body?.cutoffTime === "string" && /^\d{2}:\d{2}$/.test(req.body.cutoffTime)
+        ? req.body.cutoffTime
+        : "19:00";
+    const items = Array.isArray(req.body?.items)
+      ? req.body.items.filter((i: unknown): i is string => typeof i === "string" && i.trim().length > 0).map((i: string) => i.trim())
+      : [];
+
+    if (!title || items.length === 0) {
+      return res.status(400).json({ success: false, error: "SOP title and at least one checklist item are required" });
+    }
+
+    const adminUser = (req as any).user;
+    const created = await prisma.sopTemplate.create({
+      data: {
+        title,
+        description,
+        ventureCode,
+        officeId,
+        department,
+        assignedToId,
+        cutoffTime,
+        itemsJson: JSON.stringify(items),
+        isActive: true,
+        createdById: adminUser.id,
+      },
+    });
+
+    await logWorkActivity(
+      adminUser.id,
+      "CREATED_SOP_TEMPLATE",
+      "SOP_TEMPLATE",
+      created.id,
+      `Created Daily SOP "${title}" (Cutoff: ${cutoffTime})`
+    );
+
+    return res.json({ success: true, template: { ...created, items }, message: "Daily SOP template created!" });
+  } catch (err) {
+    console.error("Create SOP template error:", err);
+    return res.status(500).json({ success: false, error: "Failed to create SOP template" });
+  }
+});
+
+// PATCH /api/work/sop/templates/:id — Toggle ON/OFF (Admin only)
+router.patch("/sop/templates/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const id = getParam(req.params.id);
+    const existing = await prisma.sopTemplate.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "SOP template not found" });
+    }
+    const updated = await prisma.sopTemplate.update({
+      where: { id },
+      data: {
+        isActive: typeof req.body?.isActive === "boolean" ? req.body.isActive : !existing.isActive,
+        cutoffTime:
+          typeof req.body?.cutoffTime === "string" && /^\d{2}:\d{2}$/.test(req.body.cutoffTime)
+            ? req.body.cutoffTime
+            : existing.cutoffTime,
+      },
+    });
+    return res.json({ success: true, template: updated });
+  } catch (err) {
+    console.error("Update SOP template error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update SOP template" });
+  }
+});
+
+// DELETE /api/work/sop/templates/:id — Delete SOP template (Admin only)
+router.delete("/sop/templates/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const id = getParam(req.params.id);
+    await prisma.sopTemplate.delete({ where: { id } });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Delete SOP template error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete SOP template" });
+  }
+});
+
+// GET /api/work/sop/daily — Daily SOP status for Staff or Compliance Matrix for Admin
+router.get("/sop/daily", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const org = await getEffectiveOrgConfig();
+    const todayStr = toIstDateKey(new Date());
+    const dateStr =
+      typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date.trim())
+        ? req.query.date.trim()
+        : todayStr;
+    const nowTime = toIstHHMM(new Date());
+
+    if (!manager && !org.workFeatureControls.dailySopEnabled) {
+      return res.json({ success: true, disabled: true, date: dateStr, sops: [] });
+    }
+
+    const [templates, submissions] = await Promise.all([
+      prisma.sopTemplate.findMany({
+        where: { isActive: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.sopSubmission.findMany({
+        where: manager ? { date: dateStr } : { date: dateStr, employeeId: user.id },
+        include: {
+          employee: { select: { id: true, name: true, department: true, employeeCode: true } },
+        },
+      }),
+    ]);
+
+    if (!manager) {
+      const myAssign = org.employeeAssignments[user.id];
+      const myTemplates = templates.filter((t) => doesSopMatchStaff(t, user, myAssign));
+      const subMap = new Map(submissions.map((s) => [s.templateId, s]));
+
+      const sops = myTemplates.map((t) => {
+        const items = parseJsonArray(t.itemsJson) as string[];
+        const sub = subMap.get(t.id) || null;
+        const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > t.cutoffTime);
+        const status = sub ? sub.status : isPastCutoff ? "MISSED" : "PENDING";
+        return {
+          templateId: t.id,
+          title: t.title,
+          description: t.description,
+          ventureCode: t.ventureCode,
+          cutoffTime: t.cutoffTime,
+          items,
+          status,
+          submission: sub
+            ? {
+                id: sub.id,
+                completedItems: parseJsonArray(sub.completedItemsJson),
+                remarks: sub.remarks,
+                proofNote: sub.proofNote,
+                submittedAt: sub.submittedAt,
+                status: sub.status,
+              }
+            : null,
+        };
+      });
+
+      return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, sops });
+    }
+
+    // Manager view: compliance across all active employees
+    const activeStaff = await prisma.adminUser.findMany({
+      where: { status: "ACTIVE", role: "employee" },
+      select: { id: true, name: true, email: true, department: true, designation: true, employeeCode: true },
+      orderBy: { name: "asc" },
+    });
+
+    const subByKey = new Map(submissions.map((s) => [`${s.templateId}:${s.employeeId}`, s]));
+    const complianceRows: any[] = [];
+
+    for (const emp of activeStaff) {
+      const empAssign = org.employeeAssignments[emp.id];
+      for (const t of templates) {
+        if (!doesSopMatchStaff(t, emp, empAssign)) continue;
+        const sub = subByKey.get(`${t.id}:${emp.id}`) || null;
+        const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > t.cutoffTime);
+        const status = sub ? sub.status : isPastCutoff ? "MISSED" : "PENDING";
+        complianceRows.push({
+          templateId: t.id,
+          templateTitle: t.title,
+          ventureCode: t.ventureCode,
+          cutoffTime: t.cutoffTime,
+          employee: emp,
+          status,
+          submittedAt: sub?.submittedAt || null,
+          remarks: sub?.remarks || "",
+          completedCount: sub ? parseJsonArray(sub.completedItemsJson).filter(Boolean).length : 0,
+          totalItems: parseJsonArray(t.itemsJson).length,
+        });
+      }
+    }
+
+    const summary = {
+      totalExpected: complianceRows.length,
+      onTime: complianceRows.filter((r) => r.status === "ON_TIME").length,
+      late: complianceRows.filter((r) => r.status === "LATE").length,
+      pending: complianceRows.filter((r) => r.status === "PENDING").length,
+      missed: complianceRows.filter((r) => r.status === "MISSED").length,
+    };
+
+    return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, summary, rows: complianceRows });
+  } catch (err) {
+    console.error("Fetch daily SOP error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load daily SOP status" });
+  }
+});
+
+// POST /api/work/sop/submit — Staff submits Daily SOP checklist
+router.post("/sop/submit", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const org = await getEffectiveOrgConfig();
+    if (!org.workFeatureControls.dailySopEnabled) {
+      return res.status(403).json({ success: false, error: "Daily SOP system is currently turned OFF by Master HQ." });
+    }
+
+    const templateId = typeof req.body?.templateId === "string" ? req.body.templateId.trim() : "";
+    const completedItems = Array.isArray(req.body?.completedItems) ? req.body.completedItems.map(Boolean) : [];
+    const remarks = typeof req.body?.remarks === "string" ? req.body.remarks.trim() : "";
+    const proofNote = typeof req.body?.proofNote === "string" ? req.body.proofNote.trim() : "";
+
+    if (!templateId) {
+      return res.status(400).json({ success: false, error: "templateId is required" });
+    }
+
+    const template = await prisma.sopTemplate.findUnique({ where: { id: templateId } });
+    if (!template || !template.isActive) {
+      return res.status(404).json({ success: false, error: "Active SOP template not found" });
+    }
+
+    const now = new Date();
+    const dateStr = toIstDateKey(now);
+    const nowTime = toIstHHMM(now);
+    const status = nowTime <= template.cutoffTime ? "ON_TIME" : "LATE";
+
+    const submission = await prisma.sopSubmission.upsert({
+      where: {
+        templateId_employeeId_date: {
+          templateId,
+          employeeId: user.id,
+          date: dateStr,
+        },
+      },
+      update: {
+        completedItemsJson: JSON.stringify(completedItems),
+        remarks,
+        proofNote,
+        status,
+        submittedAt: now,
+      },
+      create: {
+        templateId,
+        employeeId: user.id,
+        date: dateStr,
+        completedItemsJson: JSON.stringify(completedItems),
+        remarks,
+        proofNote,
+        status,
+        submittedAt: now,
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      `SOP_${status}`,
+      "SOP_SUBMISSION",
+      submission.id,
+      `${user.name} submitted Daily SOP "${template.title}" (${status} at ${nowTime})`
+    );
+
+    return res.json({
+      success: true,
+      submission,
+      status,
+      message:
+        status === "ON_TIME"
+          ? `Daily SOP submitted ON TIME (${nowTime} IST)!`
+          : `Daily SOP submitted LATE (after ${template.cutoffTime} cutoff).`,
+    });
+  } catch (err) {
+    console.error("Submit SOP error:", err);
+    return res.status(500).json({ success: false, error: "Failed to submit Daily SOP" });
+  }
+});
+
 export default router;

@@ -332,6 +332,9 @@ model AdminUser {
   leaveRequests         LeaveRequest[]     @relation("LeaveEmployee")
   reviewedLeaves        LeaveRequest[]     @relation("LeaveReviewer")
   createdNotices        WorkNotice[]       @relation("WorkNoticeCreator")
+  createdSopTemplates   SopTemplate[]      @relation("SopTemplateCreator")
+  assignedSopTemplates  SopTemplate[]      @relation("SopTemplateAssignee")
+  sopSubmissions        SopSubmission[]
 }
 
 model AdminSession {
@@ -1309,6 +1312,47 @@ model WorkNotice {
   createdBy AdminUser @relation("WorkNoticeCreator", fields: [createdById], references: [id])
 
   @@index([isActive, createdAt])
+}
+
+model SopTemplate {
+  id           String   @id @default(cuid())
+  title        String
+  description  String   @default("")
+  ventureCode  String   @default("ALL")
+  officeId     String   @default("ALL")
+  department   String   @default("ALL")
+  assignedToId String?
+  cutoffTime   String   @default("19:00")
+  itemsJson    String
+  isActive     Boolean  @default(true)
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdBy   AdminUser       @relation("SopTemplateCreator", fields: [createdById], references: [id])
+  assignedTo  AdminUser?      @relation("SopTemplateAssignee", fields: [assignedToId], references: [id])
+  submissions SopSubmission[]
+
+  @@index([isActive, ventureCode])
+}
+
+model SopSubmission {
+  id                 String   @id @default(cuid())
+  templateId         String
+  employeeId         String
+  date               String
+  completedItemsJson String
+  remarks            String   @default("")
+  proofNote          String   @default("")
+  status             String   @default("ON_TIME")
+  submittedAt        DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  template SopTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  employee AdminUser   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, employeeId, date])
+  @@index([date, employeeId])
 }
 
 model SiteVisit {
