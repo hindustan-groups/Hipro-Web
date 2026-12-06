@@ -17,6 +17,7 @@ import {
   DoorOpen,
   TrendingUp,
   FileText,
+  Package,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -29,6 +30,7 @@ const STAFF_NAV = [
   { href: "/staff/office-entry", label: "In-Office Entry", icon: DoorOpen },
   { href: "/staff/crm", label: "CRM Leads", icon: TrendingUp },
   { href: "/staff/quotations", label: "Quotations & Clients", icon: FileText },
+  { href: "/staff/erp", label: "Inventory & Assets", icon: Package },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
@@ -79,6 +81,9 @@ export default function StaffShell({
   const canUseCrm = ["crm", "leads", "marketing-ops", "office-entry", "work-manage"].some((k) =>
     staffPerms.includes(k)
   );
+  const canUseErp = ["erp", "freshinbasket", "snaptech", "work-manage"].some((k) =>
+    staffPerms.includes(k)
+  );
 
   const visibleNav = STAFF_NAV.filter((item) => {
     if (item.href === "/staff/sop" && featureControls.dailySopEnabled === false) return false;
@@ -86,6 +91,7 @@ export default function StaffShell({
     if (item.href === "/staff/office-entry" && !canUseOfficeEntry) return false;
     if (item.href === "/staff/crm" && !canUseCrm) return false;
     if (item.href === "/staff/quotations" && !canUseCrm) return false;
+    if (item.href === "/staff/erp" && !canUseErp) return false;
     return true;
   });
 
