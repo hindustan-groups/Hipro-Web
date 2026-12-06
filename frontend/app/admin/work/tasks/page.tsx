@@ -20,6 +20,9 @@ import {
   Pencil,
   LayoutGrid,
   List,
+  Download,
+  Building2,
+  Clock,
 } from "lucide-react";
 
 interface WorkTask {
@@ -69,6 +72,14 @@ export default function WorkTasksPage() {
   const [assigneeFilter, setAssigneeFilter] = useState("ALL");
   const [scopeFilter, setScopeFilter] = useState<"all" | "mine">("all");
   const [viewMode, setViewMode] = useState<"list" | "board">("list");
+  const [ventureFilter, setVentureFilter] = useState("ALL");
+  const [dueWindowFilter, setDueWindowFilter] = useState<"ALL" | "TODAY" | "WEEK">("ALL");
+  const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkStatus, setBulkStatus] = useState("");
+  const [bulkPriority, setBulkPriority] = useState("");
+  const [bulkAssignee, setBulkAssignee] = useState("");
+  const [bulkLoading, setBulkLoading] = useState(false);
 
   // Detail Drawer
   const [selectedTask, setSelectedTask] = useState<WorkTask | null>(null);
@@ -93,21 +104,28 @@ export default function WorkTasksPage() {
       if (priorityFilter !== "ALL") params.set("priority", priorityFilter);
       if (projectFilter !== "ALL") params.set("projectId", projectFilter);
       if (assigneeFilter !== "ALL") params.set("assignedToId", assigneeFilter);
+      if (ventureFilter !== "ALL") params.set("venture", ventureFilter);
+      if (dueWindowFilter !== "ALL") params.set("dueWindow", dueWindowFilter);
       if (scopeFilter === "mine") params.set("scope", "mine");
 
-      const [tRes, pRes, sRes, dRes] = await Promise.all([
+      const [tRes, pRes, sRes, dRes, oRes] = await Promise.all([
         fetch(`/api/work/tasks?${params.toString()}`, { credentials: "include", cache: "no-store" }),
         fetch("/api/work/projects", { credentials: "include", cache: "no-store" }),
         fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" }),
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/org-config", { credentials: "include", cache: "no-store" }),
       ]);
 
       const tJson = await tRes.json();
       const pJson = await pRes.json();
       const sJson = await sRes.json();
       const dJson = await dRes.json();
+      const oJson = await oRes.json();
 
-      if (tJson?.success) setTasks(tJson.tasks || []);
+      if (tJson?.success) {
+        setTasks(tJson.tasks || []);
+        setSelectedIds([]);
+      }
       if (pJson?.success) {
         const pList = pJson.projects || [];
         setProjects(pList);
@@ -119,12 +137,15 @@ export default function WorkTasksPage() {
         setForm((prev) => ({ ...prev, assignedToId: prev.assignedToId || sList[0]?.id || "" }));
       }
       if (dJson?.success) setIsManager(Boolean(dJson.isManager));
+      if (oJson?.success && Array.isArray(oJson.ventures)) {
+        setVentures(oJson.ventures.filter((v: { isActive?: boolean }) => v.isActive !== false));
+      }
     } catch {
       setToast({ message: "Failed to load tasks", type: "error" });
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, priorityFilter, projectFilter, assigneeFilter, scopeFilter]);
+  }, [search, statusFilter, priorityFilter, projectFilter, assigneeFilter, ventureFilter, dueWindowFilter, scopeFilter]);
 
   useEffect(() => {
     const t = setTimeout(loadTasks, 180);
@@ -269,6 +290,84 @@ export default function WorkTasksPage() {
     }
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === tasks.length && tasks.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(tasks.map((t) => t.id));
+    }
+  };
+
+  const handleBulkUpdate = async () => {
+    if (selectedIds.length === 0) return;
+    if (!bulkStatus && !bulkPriority && !bulkAssignee) {
+      setToast({ message: "Select at least one field (Status, Priority, or Staff) to bulk update", type: "error" });
+      return;
+    }
+    setBulkLoading(true);
+    try {
+      const res = await fetch("/api/work/tasks/bulk", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          ids: selectedIds,
+          ...(bulkStatus ? { status: bulkStatus } : {}),
+          ...(bulkPriority ? { priority: bulkPriority } : {}),
+          ...(bulkAssignee ? { assignedToId: bulkAssignee } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message || `Updated ${selectedIds.length} tasks`, type: "success" });
+        setSelectedIds([]);
+        setBulkStatus("");
+        setBulkPriority("");
+        setBulkAssignee("");
+        loadTasks();
+      } else {
+        setToast({ message: json?.message || "Bulk update failed", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Bulk update error", type: "error" });
+    } finally {
+      setBulkLoading(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const headers = ["Title", "Project", "Company/Venture", "Assignee", "Department", "Priority", "Status", "Deadline", "Overdue"];
+    const rows = tasks.map((t) => [
+      esc(t.title),
+      esc(t.project?.title || ""),
+      esc(t.project?.portal || "HOLDING"),
+      esc(t.assignedTo?.name || "Unassigned"),
+      esc(t.assignedTo?.department || "General"),
+      esc(t.priority),
+      esc(t.status),
+      esc(new Date(t.deadline).toLocaleDateString("en-IN")),
+      esc(t.isOverdue ? "YES" : "NO"),
+    ].join(","));
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `worksphere-tasks-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const kpiPending = tasks.filter((t) => t.status === "PENDING").length;
+  const kpiInProgress = tasks.filter((t) => t.status === "IN_PROGRESS").length;
+  const kpiCompleted = tasks.filter((t) => t.status === "COMPLETED").length;
+  const kpiOverdue = tasks.filter((t) => t.isOverdue).length;
+
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
       <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -288,7 +387,16 @@ export default function WorkTasksPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={tasks.length === 0}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
           {isManager && (
             <>
               <button
@@ -326,6 +434,40 @@ export default function WorkTasksPage() {
           {toast.message}
         </div>
       )}
+
+      {/* Clickable KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {[
+          { label: "Total Shown", count: tasks.length, target: "ALL", tone: "bg-white border-slate-200 text-slate-900" },
+          { label: "Pending", count: kpiPending, target: "PENDING", tone: "bg-amber-50/70 border-amber-200 text-amber-900" },
+          { label: "In Progress", count: kpiInProgress, target: "IN_PROGRESS", tone: "bg-blue-50/70 border-blue-200 text-blue-900" },
+          { label: "Completed", count: kpiCompleted, target: "COMPLETED", tone: "bg-emerald-50/70 border-emerald-200 text-emerald-900" },
+          { label: "Overdue", count: kpiOverdue, target: "OVERDUE", tone: "bg-red-50/70 border-red-200 text-red-900" },
+        ].map((k) => {
+          const active = statusFilter === k.target;
+          return (
+            <button
+              key={k.target}
+              type="button"
+              onClick={() => {
+                if (k.target === "ALL") {
+                  setStatusFilter("ALL");
+                  setDueWindowFilter("ALL");
+                  setVentureFilter("ALL");
+                } else {
+                  setStatusFilter(statusFilter === k.target ? "ALL" : k.target);
+                }
+              }}
+              className={`rounded-2xl border p-3.5 text-left transition cursor-pointer ${k.tone} ${
+                active ? "ring-2 ring-indigo-500 shadow-sm" : "hover:shadow-xs"
+              }`}
+            >
+              <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">{k.label}</p>
+              <p className="text-xl font-black mt-0.5">{k.count}</p>
+            </button>
+          );
+        })}
+      </div>
 
       {showForm && isManager && (
         <form onSubmit={handleCreateTask} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
@@ -412,7 +554,7 @@ export default function WorkTasksPage() {
       )}
 
       {/* Super Filter Bar */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
           <input
@@ -422,6 +564,12 @@ export default function WorkTasksPage() {
             className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none"
           />
         </div>
+        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <option value="ALL">All Companies / Ventures</option>
+          {ventures.map((v) => (
+            <option key={v.key} value={v.key}>{v.name}</option>
+          ))}
+        </select>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
           <option value="ALL">All Statuses</option>
           <option value="PENDING">PENDING</option>
@@ -474,6 +622,26 @@ export default function WorkTasksPage() {
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>Overdue Only</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setDueWindowFilter(dueWindowFilter === "TODAY" ? "ALL" : "TODAY")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+              dueWindowFilter === "TODAY" ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>Due Today</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDueWindowFilter(dueWindowFilter === "WEEK" ? "ALL" : "WEEK")}
+            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+              dueWindowFilter === "WEEK" ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>This Week</span>
+          </button>
         </div>
 
         <div className="inline-flex items-center rounded-xl bg-white border border-slate-200 p-1 text-xs">
@@ -499,6 +667,64 @@ export default function WorkTasksPage() {
           </button>
         </div>
       </div>
+
+      {/* Bulk Action Bar */}
+      {isManager && selectedIds.length > 0 && (
+        <div className="rounded-2xl bg-indigo-950 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md">
+          <div className="flex items-center gap-2 font-bold">
+            <span className="px-2.5 py-1 rounded-lg bg-indigo-600">{selectedIds.length} Selected</span>
+            <span className="text-indigo-200 hidden sm:inline">Bulk update selected tasks:</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={bulkStatus}
+              onChange={(e) => setBulkStatus(e.target.value)}
+              className="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-white font-semibold [&>option]:text-slate-900"
+            >
+              <option value="">Set Status...</option>
+              <option value="PENDING">PENDING</option>
+              <option value="IN_PROGRESS">IN_PROGRESS</option>
+              <option value="COMPLETED">COMPLETED</option>
+            </select>
+            <select
+              value={bulkPriority}
+              onChange={(e) => setBulkPriority(e.target.value)}
+              className="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-white font-semibold [&>option]:text-slate-900"
+            >
+              <option value="">Set Priority...</option>
+              <option value="LOW">LOW</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="HIGH">HIGH</option>
+              <option value="URGENT">URGENT</option>
+            </select>
+            <select
+              value={bulkAssignee}
+              onChange={(e) => setBulkAssignee(e.target.value)}
+              className="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-white font-semibold [&>option]:text-slate-900"
+            >
+              <option value="">Reassign Staff...</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={bulkLoading}
+              onClick={handleBulkUpdate}
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-50"
+            >
+              {bulkLoading ? "Applying..." : "Apply"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Tasks Table or Kanban Board */}
       {viewMode === "board" ? (
@@ -547,6 +773,11 @@ export default function WorkTasksPage() {
                             {t.title}
                           </button>
                           <p className="text-[11px] text-slate-500 truncate">{t.project?.title}</p>
+                          {t.project?.portal && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
+                              <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                            </span>
+                          )}
                           <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
                             <span className="font-semibold text-slate-700 truncate">{t.assignedTo?.name || "Unassigned"}</span>
                             <span className="font-mono shrink-0">{new Date(t.deadline).toLocaleDateString("en-IN")}</span>
@@ -622,6 +853,17 @@ export default function WorkTasksPage() {
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 uppercase font-mono">
+                  {isManager && (
+                    <th className="pl-5 pr-2 py-3.5 w-8">
+                      <input
+                        type="checkbox"
+                        checked={tasks.length > 0 && selectedIds.length === tasks.length}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all tasks"
+                        className="rounded border-slate-300 cursor-pointer"
+                      />
+                    </th>
+                  )}
                   <th className="px-5 py-3.5 font-bold">Task &amp; Project</th>
                   <th className="px-5 py-3.5 font-bold">Assignee</th>
                   <th className="px-5 py-3.5 font-bold">Priority</th>
@@ -635,12 +877,30 @@ export default function WorkTasksPage() {
                   const doneSubs = (t.subtasks || []).filter((s) => s.isCompleted).length;
                   const totalSubs = (t.subtasks || []).length;
                   return (
-                    <tr key={t.id} className="hover:bg-slate-50/60">
+                    <tr key={t.id} className={`hover:bg-slate-50/60 ${selectedIds.includes(t.id) ? "bg-indigo-50/40" : ""}`}>
+                      {isManager && (
+                        <td className="pl-5 pr-2 py-4">
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.includes(t.id)}
+                            onChange={() => toggleSelect(t.id)}
+                            aria-label={`Select ${t.title}`}
+                            className="rounded border-slate-300 cursor-pointer"
+                          />
+                        </td>
+                      )}
                       <td className="px-5 py-4">
                         <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-bold text-slate-900 hover:text-indigo-600 cursor-pointer">
                           {t.title}
                         </button>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{t.project?.title}</p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <p className="text-[11px] text-slate-500">{t.project?.title}</p>
+                          {t.project?.portal && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
+                              <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center gap-3 mt-1 text-[10px] text-slate-400 font-mono">
                           {totalSubs > 0 && <span>Subtasks: {doneSubs}/{totalSubs}</span>}
                           <span className="inline-flex items-center gap-1"><MessageSquare className="w-3 h-3" /> {t._count?.comments ?? 0}</span>

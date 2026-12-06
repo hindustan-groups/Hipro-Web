@@ -395,6 +395,8 @@ router.get("/tasks", async (req: Request, res: Response) => {
     const priority = typeof req.query.priority === "string" ? req.query.priority.trim().toUpperCase() : "";
     const projectId = typeof req.query.projectId === "string" ? req.query.projectId.trim() : "";
     const assignedToId = typeof req.query.assignedToId === "string" ? req.query.assignedToId.trim() : "";
+    const venture = typeof req.query.venture === "string" ? req.query.venture.trim().toLowerCase() : "";
+    const dueWindow = typeof req.query.dueWindow === "string" ? req.query.dueWindow.trim().toUpperCase() : "";
     const scope = typeof req.query.scope === "string" ? req.query.scope.trim().toLowerCase() : "";
     const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
 
@@ -432,6 +434,17 @@ router.get("/tasks", async (req: Request, res: Response) => {
 
     const filtered = tasks
       .filter((t) => {
+        if (venture && venture !== "all" && (t.project?.portal || "general").toLowerCase() !== venture) {
+          return false;
+        }
+        if (dueWindow === "TODAY") {
+          const todayKey = toIstDateKey(now);
+          if (toIstDateKey(new Date(t.deadline)) !== todayKey) return false;
+        } else if (dueWindow === "WEEK") {
+          const weekEnd = new Date(now.getTime() + 7 * 86400000);
+          const d = new Date(t.deadline);
+          if (d < now || d > weekEnd) return false;
+        }
         if (!search) return true;
         return (
           t.title.toLowerCase().includes(search) ||
@@ -449,6 +462,55 @@ router.get("/tasks", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Fetch work tasks error:", err);
     return res.status(500).json({ success: false, error: "Failed to load tasks" });
+  }
+});
+
+// PATCH /api/work/tasks/bulk — Admin bulk status, priority, or reassign (Admin only)
+router.patch("/tasks/bulk", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Manager or Admin access required" });
+    }
+    const ids = Array.isArray(req.body?.ids)
+      ? req.body.ids.filter((x: unknown): x is string => typeof x === "string" && x.trim().length > 0)
+      : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ success: false, error: "Select at least one task" });
+    }
+
+    const data: Record<string, any> = {};
+    if (["PENDING", "IN_PROGRESS", "COMPLETED"].includes(String(req.body?.status || "").toUpperCase())) {
+      data.status = String(req.body.status).toUpperCase();
+    }
+    if (["LOW", "MEDIUM", "HIGH", "URGENT"].includes(String(req.body?.priority || "").toUpperCase())) {
+      data.priority = String(req.body.priority).toUpperCase();
+    }
+    if (typeof req.body?.assignedToId === "string" && req.body.assignedToId.trim()) {
+      data.assignedToId = req.body.assignedToId.trim();
+    }
+
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ success: false, error: "No valid bulk update fields provided" });
+    }
+
+    const result = await prisma.workTask.updateMany({
+      where: { id: { in: ids } },
+      data,
+    });
+
+    const adminUser = (req as any).user;
+    await logWorkActivity(
+      adminUser.id,
+      "BULK_UPDATED_TASKS",
+      "WORK_TASK",
+      null,
+      `Bulk updated ${result.count} task(s)`
+    );
+
+    return res.json({ success: true, updatedCount: result.count, message: `Updated ${result.count} task(s)!` });
+  } catch (err) {
+    console.error("Bulk update tasks error:", err);
+    return res.status(500).json({ success: false, error: "Failed to bulk update tasks" });
   }
 });
 
