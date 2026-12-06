@@ -37,11 +37,15 @@ interface AttendanceDay {
 interface AttendanceConfig {
   shiftStart: string;
   shiftEnd: string;
+  lunchStart?: string;
+  lunchEnd?: string;
   graceMinutes: number;
   halfDayHours: number;
   fullDayHours: number;
   weeklyOffDays: number[];
   holidays: Array<{ date: string; name: string }>;
+  minLeaveNoticeDays?: number;
+  allowEmergencyLeave?: boolean;
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -51,6 +55,7 @@ const STATUS_STYLES: Record<string, string> = {
   ABSENT: "bg-red-100/80 border-red-300 text-red-900",
   WEEKLY_OFF: "bg-violet-100/80 border-violet-300 text-violet-900",
   HOLIDAY: "bg-blue-100/80 border-blue-300 text-blue-900",
+  ON_LEAVE: "bg-teal-100/80 border-teal-300 text-teal-900",
   UPCOMING: "bg-white border-slate-200 text-slate-400",
 };
 
@@ -69,16 +74,31 @@ export default function AdminWorkAttendancePage() {
   const [config, setConfig] = useState<AttendanceConfig>({
     shiftStart: "09:30",
     shiftEnd: "18:30",
+    lunchStart: "13:30",
+    lunchEnd: "14:15",
     graceMinutes: 15,
     halfDayHours: 4.5,
     fullDayHours: 8,
     weeklyOffDays: [0],
     holidays: [],
+    minLeaveNoticeDays: 1,
+    allowEmergencyLeave: true,
   });
   const [newHolidayDate, setNewHolidayDate] = useState("");
   const [newHolidayName, setNewHolidayName] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
   const [togglingSunday, setTogglingSunday] = useState(false);
+  const [togglingLeave, setTogglingLeave] = useState(false);
+  const [showEmpShiftEdit, setShowEmpShiftEdit] = useState(false);
+  const [empShiftForm, setEmpShiftForm] = useState({
+    shiftStart: "09:30",
+    shiftEnd: "18:30",
+    lunchStart: "13:30",
+    lunchEnd: "14:15",
+    graceMinutes: 15,
+  });
+  const [leaveRequests, setLeaveRequests] = useState<any[]>([]);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,17 +118,36 @@ export default function AdminWorkAttendancePage() {
     setLoading(true);
     try {
       const params = new URLSearchParams({ month, employeeId });
-      const res = await fetch(`/api/work/attendance/calendar?${params.toString()}`, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const [res, lvRes] = await Promise.all([
+        fetch(`/api/work/attendance/calendar?${params.toString()}`, {
+          credentials: "include",
+          cache: "no-store",
+        }),
+        fetch("/api/work/leaves", {
+          credentials: "include",
+          cache: "no-store",
+        }),
+      ]);
       const json = await res.json();
+      const lvJson = await lvRes.json();
       if (json?.success) {
         setData(json);
         if (json.config) setConfig(json.config);
+        if (json.effectiveShift) {
+          setEmpShiftForm({
+            shiftStart: json.effectiveShift.shiftStart || "09:30",
+            shiftEnd: json.effectiveShift.shiftEnd || "18:30",
+            lunchStart: json.effectiveShift.lunchStart || "13:30",
+            lunchEnd: json.effectiveShift.lunchEnd || "14:15",
+            graceMinutes: json.effectiveShift.graceMinutes ?? 15,
+          });
+        }
         const todayStr = new Date().toISOString().slice(0, 10);
         const matchToday = (json.days || []).find((d: AttendanceDay) => d.date === todayStr);
         setSelectedDay(matchToday || (json.days || [])[0] || null);
+      }
+      if (lvJson?.success) {
+        setLeaveRequests(lvJson.leaves || []);
       }
     } catch (err) {
       console.error("Failed to load attendance calendar:", err);
@@ -140,6 +179,71 @@ export default function AdminWorkAttendancePage() {
       }
     } finally {
       setTogglingSunday(false);
+    }
+  };
+
+  const handleToggleEmployeeLeaveAllowed = async () => {
+    if (!employeeId) return;
+    setTogglingLeave(true);
+    setToast(null);
+    try {
+      const nextAllowed = !(data?.leaveAllowed ?? true);
+      const res = await fetch("/api/work/attendance/employee-config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ employeeId, leaveAllowed: nextAllowed }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast(nextAllowed ? "Leave applications enabled for this employee." : "Leave applications disabled for this employee.");
+        loadCalendar();
+      }
+    } finally {
+      setTogglingLeave(false);
+    }
+  };
+
+  const handleSaveEmployeeShift = async (reset = false) => {
+    if (!employeeId) return;
+    setSavingSettings(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/work/attendance/employee-config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(reset ? { employeeId, resetShift: true } : { employeeId, ...empShiftForm }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast(reset ? "Reset to company default shift & lunch timing." : "Custom shift & lunch timing saved for employee!");
+        setShowEmpShiftEdit(false);
+        loadCalendar();
+      }
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleReviewLeave = async (leaveId: string, status: "APPROVED" | "REJECTED") => {
+    const adminRemark = window.prompt(`Optional remark for ${status.toLowerCase()} leave:`, "") ?? "";
+    setReviewingId(leaveId);
+    setToast(null);
+    try {
+      const res = await fetch(`/api/work/leaves/${leaveId}/review`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status, adminRemark }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast(json.message || `Leave ${status.toLowerCase()}`);
+        loadCalendar();
+      }
+    } finally {
+      setReviewingId(null);
     }
   };
 
@@ -269,28 +373,50 @@ export default function AdminWorkAttendancePage() {
           <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider font-mono">
             Configure Company Office Timing &amp; Holidays
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Shift Start</label>
-              <input type="time" value={config.shiftStart} onChange={(e) => setConfig({ ...config, shiftStart: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+              <input type="time" value={config.shiftStart} onChange={(e) => setConfig({ ...config, shiftStart: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Shift End</label>
-              <input type="time" value={config.shiftEnd} onChange={(e) => setConfig({ ...config, shiftEnd: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+              <input type="time" value={config.shiftEnd} onChange={(e) => setConfig({ ...config, shiftEnd: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lunch Start</label>
+              <input type="time" value={config.lunchStart || "13:30"} onChange={(e) => setConfig({ ...config, lunchStart: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lunch End</label>
+              <input type="time" value={config.lunchEnd || "14:15"} onChange={(e) => setConfig({ ...config, lunchEnd: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Grace (Mins)</label>
-              <input type="number" min={0} max={120} value={config.graceMinutes} onChange={(e) => setConfig({ ...config, graceMinutes: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+              <input type="number" min={0} max={120} value={config.graceMinutes} onChange={(e) => setConfig({ ...config, graceMinutes: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Half-Day (&lt; Hrs)</label>
-              <input type="number" step="0.5" min={1} max={12} value={config.halfDayHours} onChange={(e) => setConfig({ ...config, halfDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+              <input type="number" step="0.5" min={1} max={12} value={config.halfDayHours} onChange={(e) => setConfig({ ...config, halfDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Full-Day Target</label>
-              <input type="number" step="0.5" min={1} max={16} value={config.fullDayHours} onChange={(e) => setConfig({ ...config, fullDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Full-Day Hrs</label>
+              <input type="number" step="0.5" min={1} max={16} value={config.fullDayHours} onChange={(e) => setConfig({ ...config, fullDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Leave Notice (Days)</label>
+              <input type="number" min={0} max={30} value={config.minLeaveNoticeDays ?? 1} onChange={(e) => setConfig({ ...config, minLeaveNoticeDays: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
             </div>
           </div>
+
+          <label className="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={config.allowEmergencyLeave !== false}
+              onChange={(e) => setConfig({ ...config, allowEmergencyLeave: e.target.checked })}
+              className="w-4 h-4 rounded text-indigo-600"
+            />
+            <span>Allow same-day Emergency / Sick Leave requests</span>
+          </label>
 
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1.5">Weekly Off Days</label>
@@ -401,10 +527,21 @@ export default function AdminWorkAttendancePage() {
                   <p className="text-xs text-slate-500 font-mono">
                     {emp.email} {emp.phone ? `· ${emp.phone}` : ""} · Tasks: {emp.tasksOpen} Open / {emp.tasksDone} Done
                   </p>
+                  <p className="text-[11px] text-indigo-700 font-mono font-bold">
+                    Shift: {data?.effectiveShift?.shiftStart}–{data?.effectiveShift?.shiftEnd} · Lunch: {data?.effectiveShift?.lunchStart}–{data?.effectiveShift?.lunchEnd}
+                    {data?.effectiveShift?.isCustom ? " (Custom)" : " (Company Default)"}
+                  </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setShowEmpShiftEdit(!showEmpShiftEdit)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold border bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                >
+                  <Clock className="w-3.5 h-3.5" /> Shift &amp; Lunch
+                </button>
                 <button
                   type="button"
                   disabled={togglingSunday}
@@ -417,6 +554,19 @@ export default function AdminWorkAttendancePage() {
                   }`}
                 >
                   <span>Sunday Off: {data?.sundayOffEnabled !== false ? "ON" : "OFF (Working)"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={togglingLeave}
+                  onClick={handleToggleEmployeeLeaveAllowed}
+                  title="Allow or restrict leave applications for this employee"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold border cursor-pointer disabled:opacity-50 ${
+                    data?.leaveAllowed !== false
+                      ? "bg-teal-100 text-teal-900 border-teal-300 hover:bg-teal-200"
+                      : "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+                  }`}
+                >
+                  <span>Leave: {data?.leaveAllowed !== false ? "Allowed" : "Disabled"}</span>
                 </button>
                 {emp.phone && (
                   <a href={`tel:${emp.phone}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">
@@ -432,6 +582,46 @@ export default function AdminWorkAttendancePage() {
                 <Link href="/admin/work/field" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
                   <MapPin className="w-3.5 h-3.5" /> Field Map
                 </Link>
+              </div>
+            </div>
+          )}
+
+          {/* Custom Per-Employee Shift & Lunch Editor */}
+          {showEmpShiftEdit && emp && (
+            <div className="rounded-3xl bg-indigo-50/70 border border-indigo-200 p-5 space-y-4 text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="font-black text-indigo-950 uppercase tracking-wider font-mono">
+                  Custom Shift &amp; Lunch Timing for {emp.name}
+                </h3>
+                <button type="button" onClick={() => handleSaveEmployeeShift(true)} className="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer">
+                  Reset to Company Default
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">Shift Start</label>
+                  <input type="time" value={empShiftForm.shiftStart} onChange={(e) => setEmpShiftForm({ ...empShiftForm, shiftStart: e.target.value })} className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">Shift End</label>
+                  <input type="time" value={empShiftForm.shiftEnd} onChange={(e) => setEmpShiftForm({ ...empShiftForm, shiftEnd: e.target.value })} className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">Lunch Start</label>
+                  <input type="time" value={empShiftForm.lunchStart} onChange={(e) => setEmpShiftForm({ ...empShiftForm, lunchStart: e.target.value })} className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">Lunch End</label>
+                  <input type="time" value={empShiftForm.lunchEnd} onChange={(e) => setEmpShiftForm({ ...empShiftForm, lunchEnd: e.target.value })} className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-600 mb-1">Grace (Mins)</label>
+                  <input type="number" min={0} max={120} value={empShiftForm.graceMinutes} onChange={(e) => setEmpShiftForm({ ...empShiftForm, graceMinutes: Number(e.target.value) })} className="w-full bg-white border border-indigo-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setShowEmpShiftEdit(false)} className="px-4 py-2 rounded-xl bg-white border border-slate-200 font-bold text-slate-700 cursor-pointer">Cancel</button>
+                <button type="button" onClick={() => handleSaveEmployeeShift(false)} className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">Save Employee Timing</button>
               </div>
             </div>
           )}
@@ -476,6 +666,7 @@ export default function AdminWorkAttendancePage() {
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 text-red-900"><span className="w-2 h-2 rounded-full bg-red-600" /> Absent</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-100 text-violet-900"><span className="w-2 h-2 rounded-full bg-violet-600" /> Sunday / Off</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900"><span className="w-2 h-2 rounded-full bg-blue-600" /> Holiday</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-100 text-teal-900"><span className="w-2 h-2 rounded-full bg-teal-600" /> On Leave</span>
               </div>
               <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-black uppercase font-mono">
                 {DAY_NAMES.map((d, idx) => (
@@ -587,6 +778,72 @@ export default function AdminWorkAttendancePage() {
                 <p className="text-xs text-slate-400">Select any date on the calendar to inspect records.</p>
               )}
             </div>
+          </div>
+
+          {/* Employee Leave Requests Approval Queue */}
+          <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">
+                Leave Requests &amp; Approvals ({leaveRequests.filter((l) => l.status === "PENDING").length} Pending)
+              </h3>
+            </div>
+            {leaveRequests.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-6">No employee leave requests submitted yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {leaveRequests.map((lv) => (
+                  <div key={lv.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-black text-slate-900">{lv.employee?.name || "Staff"}</span>
+                        {lv.employee?.employeeCode && (
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
+                            {lv.employee.employeeCode}
+                          </span>
+                        )}
+                        <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono text-[10px] font-bold">
+                          {lv.leaveType}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                          lv.status === "APPROVED"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : lv.status === "REJECTED"
+                            ? "bg-red-50 text-red-700 border-red-200"
+                            : "bg-amber-50 text-amber-800 border-amber-200"
+                        }`}>
+                          {lv.status}
+                        </span>
+                      </div>
+                      <p className="font-mono text-slate-700 font-bold">
+                        {lv.fromDate} → {lv.toDate}
+                      </p>
+                      <p className="text-slate-600">{lv.reason}</p>
+                      {lv.adminRemark && <p className="text-[11px] text-slate-400 italic">Remark: {lv.adminRemark}</p>}
+                    </div>
+                    {lv.status === "PENDING" && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={reviewingId === lv.id}
+                          onClick={() => handleReviewLeave(lv.id, "APPROVED")}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={reviewingId === lv.id}
+                          onClick={() => handleReviewLeave(lv.id, "REJECTED")}
+                          className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

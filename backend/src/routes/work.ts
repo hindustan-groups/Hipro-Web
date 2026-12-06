@@ -1462,14 +1462,26 @@ async function getEffectiveAttendanceConfig() {
   return {
     shiftStart: cfg?.shiftStart || "09:30",
     shiftEnd: cfg?.shiftEnd || "18:30",
+    lunchStart: cfg?.lunchStart || "13:30",
+    lunchEnd: cfg?.lunchEnd || "14:15",
     graceMinutes: typeof cfg?.graceMinutes === "number" ? cfg.graceMinutes : 15,
     halfDayHours: typeof cfg?.halfDayHours === "number" ? cfg.halfDayHours : 4.5,
     fullDayHours: typeof cfg?.fullDayHours === "number" ? cfg.fullDayHours : 8,
     weeklyOffDays: Array.isArray(cfg?.weeklyOffDays) ? cfg.weeklyOffDays : [0],
     holidays: Array.isArray(cfg?.holidays) ? cfg.holidays : [],
+    minLeaveNoticeDays: typeof cfg?.minLeaveNoticeDays === "number" ? cfg.minLeaveNoticeDays : 1,
+    allowEmergencyLeave: cfg?.allowEmergencyLeave !== false,
     employeeWeeklyOffOverrides:
       cfg?.employeeWeeklyOffOverrides && typeof cfg.employeeWeeklyOffOverrides === "object"
         ? cfg.employeeWeeklyOffOverrides
+        : {},
+    employeeShiftOverrides:
+      cfg?.employeeShiftOverrides && typeof cfg.employeeShiftOverrides === "object"
+        ? cfg.employeeShiftOverrides
+        : {},
+    employeeLeaveAllowed:
+      cfg?.employeeLeaveAllowed && typeof cfg.employeeLeaveAllowed === "object"
+        ? cfg.employeeLeaveAllowed
         : {},
   };
 }
@@ -1512,17 +1524,23 @@ router.put("/attendance/settings", async (req: Request, res: Response) => {
     const {
       shiftStart,
       shiftEnd,
+      lunchStart,
+      lunchEnd,
       graceMinutes,
       halfDayHours,
       fullDayHours,
       weeklyOffDays,
       holidays,
+      minLeaveNoticeDays,
+      allowEmergencyLeave,
     } = req.body || {};
 
     const existingCfg = await getEffectiveAttendanceConfig();
     const cleanConfig = {
       shiftStart: typeof shiftStart === "string" && /^\d{2}:\d{2}$/.test(shiftStart) ? shiftStart : "09:30",
       shiftEnd: typeof shiftEnd === "string" && /^\d{2}:\d{2}$/.test(shiftEnd) ? shiftEnd : "18:30",
+      lunchStart: typeof lunchStart === "string" && /^\d{2}:\d{2}$/.test(lunchStart) ? lunchStart : "13:30",
+      lunchEnd: typeof lunchEnd === "string" && /^\d{2}:\d{2}$/.test(lunchEnd) ? lunchEnd : "14:15",
       graceMinutes: Math.max(0, Math.min(120, Number(graceMinutes ?? 15) || 0)),
       halfDayHours: Math.max(1, Math.min(12, Number(halfDayHours ?? 4.5) || 4.5)),
       fullDayHours: Math.max(1, Math.min(16, Number(fullDayHours ?? 8) || 8)),
@@ -1537,7 +1555,11 @@ router.put("/attendance/settings", async (req: Request, res: Response) => {
               name: typeof h.name === "string" && h.name.trim() ? h.name.trim() : "Company Holiday",
             }))
         : [],
+      minLeaveNoticeDays: Math.max(0, Math.min(30, Number(minLeaveNoticeDays ?? 1) || 0)),
+      allowEmergencyLeave: allowEmergencyLeave !== false,
       employeeWeeklyOffOverrides: existingCfg.employeeWeeklyOffOverrides || {},
+      employeeShiftOverrides: existingCfg.employeeShiftOverrides || {},
+      employeeLeaveAllowed: existingCfg.employeeLeaveAllowed || {},
     };
 
     await saveHqSettings({ workAttendanceConfig: cleanConfig });
@@ -1614,7 +1636,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
     const rangeStart = new Date(`${rawMonth}-01T00:00:00.000+05:30`);
     const rangeEnd = new Date(`${rawMonth}-${String(daysInMonth).padStart(2, "0")}T23:59:59.999+05:30`);
 
-    const [config, employee, checkIns, tasks] = await Promise.all([
+    const [config, employee, checkIns, tasks, approvedLeaves] = await Promise.all([
       getEffectiveAttendanceConfig(),
       prisma.adminUser.findUnique({
         where: { id: targetEmployeeId },
@@ -1643,14 +1665,33 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
         where: { assignedToId: targetEmployeeId },
         select: { id: true, status: true },
       }),
+      prisma.leaveRequest.findMany({
+        where: {
+          employeeId: targetEmployeeId,
+          status: "APPROVED",
+          fromDate: { lte: `${rawMonth}-${String(daysInMonth).padStart(2, "0")}` },
+          toDate: { gte: `${rawMonth}-01` },
+        },
+      }),
     ]);
 
     if (!employee) {
       return res.status(404).json({ success: false, error: "Employee not found" });
     }
 
-    const shiftStartMins = parseTimeToMinutes(config.shiftStart, 9 * 60 + 30);
-    const lateCutoffMins = shiftStartMins + config.graceMinutes;
+    const empShiftOverride = config.employeeShiftOverrides?.[targetEmployeeId];
+    const effectiveShift = {
+      shiftStart: empShiftOverride?.shiftStart || config.shiftStart,
+      shiftEnd: empShiftOverride?.shiftEnd || config.shiftEnd,
+      lunchStart: empShiftOverride?.lunchStart || config.lunchStart,
+      lunchEnd: empShiftOverride?.lunchEnd || config.lunchEnd,
+      graceMinutes: typeof empShiftOverride?.graceMinutes === "number" ? empShiftOverride.graceMinutes : config.graceMinutes,
+      isCustom: Boolean(empShiftOverride),
+    };
+    const leaveAllowed = config.employeeLeaveAllowed?.[targetEmployeeId] !== false;
+
+    const shiftStartMins = parseTimeToMinutes(effectiveShift.shiftStart, 9 * 60 + 30);
+    const lateCutoffMins = shiftStartMins + effectiveShift.graceMinutes;
     const holidayMap = new Map(config.holidays.map((h) => [h.date, h.name]));
     const effectiveWeeklyOffDays =
       Array.isArray(config.employeeWeeklyOffOverrides?.[targetEmployeeId])
@@ -1672,6 +1713,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
     let absent = 0;
     let weeklyOff = 0;
     let holiday = 0;
+    let onLeave = 0;
     let totalHours = 0;
 
     for (let day = 1; day <= daysInMonth; day++) {
@@ -1694,14 +1736,18 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       const lateMinutes = firstIn ? Math.max(0, toIstMinutes(new Date(firstIn.timestamp)) - lateCutoffMins) : 0;
       const holidayName = holidayMap.get(dateStr) || null;
       const isWeeklyOff = effectiveWeeklyOffDays.includes(dayOfWeek);
+      const matchingLeave = approvedLeaves.find((lv) => dateStr >= lv.fromDate && dateStr <= lv.toDate) || null;
 
-      let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "UPCOMING";
+      let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING";
       if (holidayName && dayLogs.length === 0) {
         status = "HOLIDAY";
         if (dateStr <= nowIstKey) holiday++;
       } else if (isWeeklyOff && dayLogs.length === 0) {
         status = "WEEKLY_OFF";
         if (dateStr <= nowIstKey) weeklyOff++;
+      } else if (matchingLeave && dayLogs.length === 0) {
+        status = "ON_LEAVE";
+        onLeave++;
       } else if (dateStr > nowIstKey) {
         status = "UPCOMING";
       } else if (dayLogs.length === 0) {
@@ -1726,6 +1772,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
         dayOfWeek,
         status,
         holidayName,
+        leaveType: matchingLeave?.leaveType || null,
         firstCheckIn: firstIn ? firstIn.timestamp : null,
         lastCheckOut: lastOut ? lastOut.timestamp : null,
         workingHours,
@@ -1740,8 +1787,11 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       success: true,
       month: rawMonth,
       config,
+      effectiveShift,
       effectiveWeeklyOffDays,
       sundayOffEnabled: effectiveWeeklyOffDays.includes(0),
+      leaveAllowed,
+      leavesInMonth: approvedLeaves,
       employee: {
         ...employee,
         tasksOpen: tasks.filter((t) => t.status !== "COMPLETED").length,
@@ -1754,6 +1804,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
         absent,
         weeklyOff,
         holiday,
+        onLeave,
         totalHours: Math.round(totalHours * 10) / 10,
         totalCheckIns: checkIns.length,
       },
@@ -1762,6 +1813,230 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Attendance calendar error:", err);
     return res.status(500).json({ success: false, error: "Failed to load monthly attendance calendar" });
+  }
+});
+
+// PATCH /api/work/attendance/employee-config — Per-employee shift, lunch, & leave permission (Admin only)
+router.patch("/attendance/employee-config", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const employeeId = typeof req.body?.employeeId === "string" ? req.body.employeeId.trim() : "";
+    if (!employeeId) {
+      return res.status(400).json({ success: false, error: "employeeId is required" });
+    }
+
+    const cfg = await getEffectiveAttendanceConfig();
+    const nextShifts = { ...(cfg.employeeShiftOverrides || {}) };
+    const nextLeaveAllowed = { ...(cfg.employeeLeaveAllowed || {}) };
+
+    if (req.body?.resetShift === true) {
+      delete nextShifts[employeeId];
+    } else if (req.body?.shiftStart && req.body?.shiftEnd) {
+      nextShifts[employeeId] = {
+        shiftStart: /^\d{2}:\d{2}$/.test(req.body.shiftStart) ? req.body.shiftStart : cfg.shiftStart,
+        shiftEnd: /^\d{2}:\d{2}$/.test(req.body.shiftEnd) ? req.body.shiftEnd : cfg.shiftEnd,
+        lunchStart: /^\d{2}:\d{2}$/.test(req.body.lunchStart) ? req.body.lunchStart : cfg.lunchStart,
+        lunchEnd: /^\d{2}:\d{2}$/.test(req.body.lunchEnd) ? req.body.lunchEnd : cfg.lunchEnd,
+        graceMinutes: Math.max(0, Math.min(120, Number(req.body.graceMinutes ?? cfg.graceMinutes) || 0)),
+      };
+    }
+
+    if (typeof req.body?.leaveAllowed === "boolean") {
+      nextLeaveAllowed[employeeId] = req.body.leaveAllowed;
+    }
+
+    await saveHqSettings({
+      workAttendanceConfig: {
+        ...cfg,
+        employeeShiftOverrides: nextShifts,
+        employeeLeaveAllowed: nextLeaveAllowed,
+      },
+    });
+
+    return res.json({ success: true, message: "Employee timing & leave settings updated!" });
+  } catch (err) {
+    console.error("Update employee attendance config error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update employee settings" });
+  }
+});
+
+// GET /api/work/leaves — List leave requests (Admin sees all/filtered; Staff sees own)
+router.get("/leaves", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const statusFilter = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
+    const employeeIdFilter = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
+
+    const where: any = {};
+    if (!manager) {
+      where.employeeId = user.id;
+    } else if (employeeIdFilter && employeeIdFilter !== "ALL") {
+      where.employeeId = employeeIdFilter;
+    }
+    if (statusFilter && statusFilter !== "ALL") {
+      where.status = statusFilter;
+    }
+
+    const leaves = await prisma.leaveRequest.findMany({
+      where,
+      include: {
+        employee: {
+          select: { id: true, name: true, email: true, employeeCode: true, designation: true, department: true, photoUrl: true },
+        },
+        reviewedBy: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+
+    return res.json({ success: true, leaves });
+  } catch (err) {
+    console.error("Fetch leave requests error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load leave requests" });
+  }
+});
+
+// POST /api/work/leaves — Submit leave request with advance-notice & permission validation
+router.post("/leaves", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const cfg = await getEffectiveAttendanceConfig();
+
+    if (cfg.employeeLeaveAllowed?.[user.id] === false) {
+      return res.status(403).json({
+        success: false,
+        error: "Leave applications are currently disabled for your account. Contact Master Admin.",
+      });
+    }
+
+    const fromDate = typeof req.body?.fromDate === "string" ? req.body.fromDate.trim() : "";
+    const toDate = typeof req.body?.toDate === "string" ? req.body.toDate.trim() : fromDate;
+    const leaveType = typeof req.body?.leaveType === "string" ? req.body.leaveType.trim().toUpperCase() : "CASUAL";
+    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+      return res.status(400).json({ success: false, error: "Valid From and To dates (YYYY-MM-DD) are required" });
+    }
+    if (toDate < fromDate) {
+      return res.status(400).json({ success: false, error: "To Date cannot be earlier than From Date" });
+    }
+    if (reason.length < 4) {
+      return res.status(400).json({ success: false, error: "Please provide a clear reason for your leave" });
+    }
+
+    const todayStr = toIstDateKey(new Date());
+    const diffDays = Math.round(
+      (new Date(`${fromDate}T00:00:00Z`).getTime() - new Date(`${todayStr}T00:00:00Z`).getTime()) / 86400000
+    );
+
+    const isUrgent = leaveType === "SICK" || leaveType === "EMERGENCY";
+    if (isUrgent && !cfg.allowEmergencyLeave && diffDays < cfg.minLeaveNoticeDays) {
+      return res.status(400).json({
+        success: false,
+        error: `Same-day / emergency leave is disabled. Leave must be applied at least ${cfg.minLeaveNoticeDays} day(s) in advance.`,
+      });
+    }
+    if (!isUrgent && diffDays < cfg.minLeaveNoticeDays) {
+      return res.status(400).json({
+        success: false,
+        error: `Planned ${leaveType.toLowerCase()} leave must be applied at least ${cfg.minLeaveNoticeDays} day(s) in advance (or choose Emergency/Sick Leave for urgent requests).`,
+      });
+    }
+
+    const created = await prisma.leaveRequest.create({
+      data: {
+        employeeId: user.id,
+        fromDate,
+        toDate,
+        leaveType,
+        reason,
+        status: "PENDING",
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "APPLIED_LEAVE",
+      "LEAVE_REQUEST",
+      created.id,
+      `${user.name} applied for ${leaveType} leave (${fromDate} to ${toDate})`
+    );
+
+    const admins = await prisma.adminUser.findMany({
+      where: { status: "ACTIVE", role: "admin" },
+      select: { id: true },
+    });
+    await Promise.all(
+      admins.map((adm) =>
+        notifyUser(
+          adm.id,
+          "New Leave Request",
+          `${user.name} requested ${leaveType} leave (${fromDate} to ${toDate}).`,
+          "LEAVE_REQUEST",
+          created.id
+        )
+      )
+    );
+
+    return res.json({ success: true, leave: created, message: "Leave request submitted to Master Admin!" });
+  } catch (err) {
+    console.error("Create leave request error:", err);
+    return res.status(500).json({ success: false, error: "Failed to submit leave request" });
+  }
+});
+
+// PATCH /api/work/leaves/:id/review — Admin Approve or Reject Leave Request
+router.patch("/leaves/:id/review", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const id = getParam(req.params.id);
+    const status = typeof req.body?.status === "string" ? req.body.status.trim().toUpperCase() : "";
+    const adminRemark = typeof req.body?.adminRemark === "string" ? req.body.adminRemark.trim() : "";
+
+    if (status !== "APPROVED" && status !== "REJECTED") {
+      return res.status(400).json({ success: false, error: "Status must be APPROVED or REJECTED" });
+    }
+
+    const existing = await prisma.leaveRequest.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Leave request not found" });
+    }
+
+    const adminUser = (req as any).user;
+    const updated = await prisma.leaveRequest.update({
+      where: { id },
+      data: {
+        status,
+        adminRemark,
+        reviewedById: adminUser.id,
+        reviewedAt: new Date(),
+      },
+    });
+
+    await notifyUser(
+      existing.employeeId,
+      `Leave ${status}`,
+      `Your ${existing.leaveType} leave (${existing.fromDate} to ${existing.toDate}) was ${status}${adminRemark ? `: ${adminRemark}` : "."}`,
+      "LEAVE_REQUEST",
+      updated.id
+    );
+    await logWorkActivity(
+      adminUser.id,
+      `LEAVE_${status}`,
+      "LEAVE_REQUEST",
+      updated.id,
+      `${status} leave request (${existing.fromDate} to ${existing.toDate})`
+    );
+
+    return res.json({ success: true, leave: updated, message: `Leave request ${status.toLowerCase()}!` });
+  } catch (err) {
+    console.error("Review leave request error:", err);
+    return res.status(500).json({ success: false, error: "Failed to review leave request" });
   }
 });
 

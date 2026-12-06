@@ -19,8 +19,9 @@ interface AttendanceDay {
   date: string;
   day: number;
   dayOfWeek: number;
-  status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "UPCOMING";
+  status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING";
   holidayName?: string | null;
+  leaveType?: string | null;
   firstCheckIn?: string | null;
   lastCheckOut?: string | null;
   workingHours: number;
@@ -35,6 +36,7 @@ const STATUS_STYLES: Record<string, string> = {
   ABSENT: "bg-red-100/80 border-red-300 text-red-900",
   WEEKLY_OFF: "bg-violet-100/80 border-violet-300 text-violet-900",
   HOLIDAY: "bg-blue-100/80 border-blue-300 text-blue-900",
+  ON_LEAVE: "bg-teal-100/80 border-teal-300 text-teal-900",
   UPCOMING: "bg-white border-slate-200 text-slate-400",
 };
 
@@ -46,21 +48,42 @@ export default function StaffAttendancePage() {
   const [data, setData] = useState<any>(null);
   const [selectedDay, setSelectedDay] = useState<AttendanceDay | null>(null);
   const [viewMode, setViewMode] = useState<"calendar" | "agenda">("calendar");
+  const [myLeaves, setMyLeaves] = useState<any[]>([]);
+  const [showLeaveForm, setShowLeaveForm] = useState(false);
+  const [leaveForm, setLeaveForm] = useState({
+    fromDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    toDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    leaveType: "CASUAL",
+    reason: "",
+  });
+  const [submittingLeave, setSubmittingLeave] = useState(false);
+  const [leaveMsg, setLeaveMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
   const loadCalendar = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/work/attendance/calendar?month=${encodeURIComponent(month)}`, {
-        credentials: "include",
-        cache: "no-store",
-        headers: STAFF_HEADERS,
-      });
+      const [res, lvRes] = await Promise.all([
+        fetch(`/api/work/attendance/calendar?month=${encodeURIComponent(month)}`, {
+          credentials: "include",
+          cache: "no-store",
+          headers: STAFF_HEADERS,
+        }),
+        fetch("/api/work/leaves", {
+          credentials: "include",
+          cache: "no-store",
+          headers: STAFF_HEADERS,
+        }),
+      ]);
       const json = await res.json();
+      const lvJson = await lvRes.json();
       if (json?.success) {
         setData(json);
         const todayStr = new Date().toISOString().slice(0, 10);
         const matchToday = (json.days || []).find((d: AttendanceDay) => d.date === todayStr);
         setSelectedDay(matchToday || (json.days || [])[0] || null);
+      }
+      if (lvJson?.success) {
+        setMyLeaves(lvJson.leaves || []);
       }
     } finally {
       setLoading(false);
@@ -71,9 +94,37 @@ export default function StaffAttendancePage() {
     loadCalendar();
   }, [loadCalendar]);
 
+  const handleApplyLeave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmittingLeave(true);
+    setLeaveMsg(null);
+    try {
+      const res = await fetch("/api/work/leaves", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+        credentials: "include",
+        body: JSON.stringify(leaveForm),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setLeaveMsg({ text: json.message || "Leave request submitted!", type: "success" });
+        setShowLeaveForm(false);
+        setLeaveForm({ ...leaveForm, reason: "" });
+        loadCalendar();
+      } else {
+        setLeaveMsg({ text: json.error || "Could not submit leave request", type: "error" });
+      }
+    } catch {
+      setLeaveMsg({ text: "Network error while submitting leave request", type: "error" });
+    } finally {
+      setSubmittingLeave(false);
+    }
+  };
+
   const firstDayOffset = data?.days?.[0]?.dayOfWeek ?? 0;
   const emp = data?.employee;
   const cfg = data?.config;
+  const shift = data?.effectiveShift;
 
   return (
     <div className="space-y-6">
@@ -85,17 +136,26 @@ export default function StaffAttendancePage() {
           <div>
             <h1 className="text-lg font-black text-slate-900">My Attendance &amp; Office Timing</h1>
             <p className="text-xs text-slate-500">
-              Office Shift: <strong>{cfg?.shiftStart || "09:30"} – {cfg?.shiftEnd || "18:30"}</strong> · Grace: <strong>{cfg?.graceMinutes ?? 15}m</strong>
+              Shift: <strong>{shift?.shiftStart || cfg?.shiftStart || "09:30"} – {shift?.shiftEnd || cfg?.shiftEnd || "18:30"}</strong> · Lunch: <strong>{shift?.lunchStart || cfg?.lunchStart || "13:30"} – {shift?.lunchEnd || cfg?.lunchEnd || "14:15"}</strong> · Grace: <strong>{shift?.graceMinutes ?? cfg?.graceMinutes ?? 15}m</strong>
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
             className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
           />
+          {data?.leaveAllowed !== false && (
+            <button
+              type="button"
+              onClick={() => setShowLeaveForm(!showLeaveForm)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+            >
+              <span>{showLeaveForm ? "Close Leave Form" : "Apply Leave"}</span>
+            </button>
+          )}
           <Link
             href="/staff/field"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
@@ -105,6 +165,57 @@ export default function StaffAttendancePage() {
           </Link>
         </div>
       </div>
+
+      {leaveMsg && (
+        <div className={`rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between border ${
+          leaveMsg.type === "success"
+            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+            : "bg-red-50 border-red-200 text-red-700"
+        }`}>
+          <span>{leaveMsg.text}</span>
+          <button type="button" onClick={() => setLeaveMsg(null)} className="cursor-pointer">✕</button>
+        </div>
+      )}
+
+      {showLeaveForm && (
+        <form onSubmit={handleApplyLeave} className="rounded-3xl bg-white border border-teal-200 shadow-sm p-5 space-y-4 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h2 className="text-sm font-black text-slate-900">Apply for Leave</h2>
+            <span className="text-[11px] font-mono text-teal-700 font-bold">
+              Planned leave rule: min {cfg?.minLeaveNoticeDays ?? 1} day(s) prior notice
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">From Date *</label>
+              <input type="date" required value={leaveForm.fromDate} onChange={(e) => setLeaveForm({ ...leaveForm, fromDate: e.target.value, toDate: e.target.value > leaveForm.toDate ? e.target.value : leaveForm.toDate })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">To Date *</label>
+              <input type="date" required value={leaveForm.toDate} onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Leave Type *</label>
+              <select value={leaveForm.leaveType} onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                <option value="CASUAL">Casual Leave (Advance Notice)</option>
+                <option value="HALF_DAY">Half-Day Leave</option>
+                <option value="SICK">Sick Leave</option>
+                <option value="EMERGENCY">Emergency Leave</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Reason *</label>
+            <textarea required rows={2} value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} placeholder="Explain your reason clearly..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowLeaveForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" disabled={submittingLeave} className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold cursor-pointer disabled:opacity-50">
+              {submittingLeave ? "Submitting..." : "Submit Leave Request"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {loading ? (
         <div className="py-16 text-center"><Loader2 className="w-7 h-7 animate-spin text-indigo-600 mx-auto" /></div>
@@ -217,6 +328,7 @@ export default function StaffAttendancePage() {
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-100 text-red-900"><span className="w-2 h-2 rounded-full bg-red-600" /> Absent</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-100 text-violet-900"><span className="w-2 h-2 rounded-full bg-violet-600" /> Sun / Off</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900"><span className="w-2 h-2 rounded-full bg-blue-600" /> Holiday</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-100 text-teal-900"><span className="w-2 h-2 rounded-full bg-teal-600" /> Leave</span>
               </div>
               {viewMode === "agenda" ? (
                 <div className="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
@@ -336,6 +448,39 @@ export default function StaffAttendancePage() {
                 <p className="text-xs text-slate-400">Tap any date to view attendance details.</p>
               )}
             </div>
+          </div>
+
+          {/* My Leave Requests Status List */}
+          <div className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3">
+            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-2.5">
+              My Leave Requests ({myLeaves.length})
+            </h3>
+            {myLeaves.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-4">No leave requests applied yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {myLeaves.map((lv) => (
+                  <div key={lv.id} className="py-3 flex items-start justify-between gap-3 text-xs">
+                    <div className="space-y-0.5">
+                      <p className="font-mono font-bold text-slate-900">
+                        {lv.fromDate} → {lv.toDate} · <span className="text-indigo-700">{lv.leaveType}</span>
+                      </p>
+                      <p className="text-slate-600">{lv.reason}</p>
+                      {lv.adminRemark && <p className="text-[11px] text-slate-400 italic">Admin: {lv.adminRemark}</p>}
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${
+                      lv.status === "APPROVED"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : lv.status === "REJECTED"
+                        ? "bg-red-50 text-red-700 border-red-200"
+                        : "bg-amber-50 text-amber-800 border-amber-200"
+                    }`}>
+                      {lv.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

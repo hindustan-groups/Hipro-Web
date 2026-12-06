@@ -329,6 +329,8 @@ model AdminUser {
   workNotifications     WorkNotification[]
   fieldCheckIns         FieldCheckIn[]
   siteVisits            SiteVisit[]
+  leaveRequests         LeaveRequest[]     @relation("LeaveEmployee")
+  reviewedLeaves        LeaveRequest[]     @relation("LeaveReviewer")
 }
 
 model AdminSession {
@@ -1267,6 +1269,27 @@ model FieldCheckIn {
 
   @@index([employeeId, timestamp])
   @@index([type])
+}
+
+model LeaveRequest {
+  id           String    @id @default(cuid())
+  employeeId   String
+  fromDate     String
+  toDate       String
+  leaveType    String    @default("CASUAL")
+  reason       String
+  status       String    @default("PENDING")
+  adminRemark  String    @default("")
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  employee   AdminUser  @relation("LeaveEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewedBy AdminUser? @relation("LeaveReviewer", fields: [reviewedById], references: [id])
+
+  @@index([employeeId, fromDate, toDate])
+  @@index([status])
 }
 
 model SiteVisit {
