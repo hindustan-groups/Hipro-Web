@@ -343,6 +343,9 @@ model AdminUser {
   createdQuotations     CrmQuotation[]     @relation("CrmQuotationCreator")
   stockMovementsLogged  ErpStockMovement[]
   assignedErpAssets     ErpAsset[]
+  submittedExpenses     ErpExpense[]       @relation("ErpExpenseEmployee")
+  reviewedExpenses      ErpExpense[]       @relation("ErpExpenseReviewer")
+  createdErpInvoices    ErpInvoice[]       @relation("ErpInvoiceCreator")
 }
 
 model AdminSession {
@@ -1577,5 +1580,58 @@ model ErpAsset {
 
   @@index([ventureKey, status])
   @@index([assignedToId])
+}
+
+model ErpExpense {
+  id           String    @id @default(cuid())
+  expenseCode  String    @unique
+  ventureKey   String    @default("HOLDING")
+  officeKey    String    @default("bhilwara-hq")
+  employeeId   String
+  category     String    @default("TRAVEL")
+  title        String
+  amount       Float
+  expenseDate  DateTime  @default(now())
+  receiptNote  String    @default("")
+  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED | PAID
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String    @default("")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  employee   AdminUser  @relation("ErpExpenseEmployee", fields: [employeeId], references: [id])
+  reviewedBy AdminUser? @relation("ErpExpenseReviewer", fields: [reviewedById], references: [id])
+
+  @@index([employeeId, status])
+  @@index([ventureKey, status])
+}
+
+model ErpInvoice {
+  id            String    @id @default(cuid())
+  invoiceNumber String    @unique
+  ventureKey    String    @default("HOLDING")
+  officeKey     String    @default("bhilwara-hq")
+  clientName    String
+  companyName   String    @default("")
+  phone         String    @default("")
+  email         String    @default("")
+  gstin         String    @default("")
+  subject       String
+  itemsJson     String    @db.Text
+  subtotal      Float     @default(0)
+  gstTotal      Float     @default(0)
+  grandTotal    Float     @default(0)
+  paidAmount    Float     @default(0)
+  status        String    @default("UNPAID") // UNPAID | PARTIAL | PAID | OVERDUE
+  dueDate       DateTime?
+  createdById   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  createdBy AdminUser @relation("ErpInvoiceCreator", fields: [createdById], references: [id])
+
+  @@index([ventureKey, status])
+  @@index([createdAt])
 }
 

@@ -1,0 +1,520 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import {
+  Wallet,
+  Receipt,
+  Plus,
+  Search,
+  Loader2,
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  Printer,
+  Trash2,
+  Download,
+  RefreshCw,
+  X,
+} from "lucide-react";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
+
+export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
+  const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
+  const backHref = portalMode === "admin" ? "/admin/work" : "/staff";
+
+  const [tab, setTab] = useState<"expenses" | "invoices">("expenses");
+  const [expenses, setExpenses] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
+  const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
+  const [isManager, setIsManager] = useState(portalMode === "admin");
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [ventureFilter, setVentureFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  const [showForm, setShowForm] = useState(false);
+  const [expForm, setExpForm] = useState({
+    ventureKey: "HOLDING",
+    category: "TRAVEL",
+    title: "",
+    amount: "",
+    expenseDate: new Date().toISOString().slice(0, 10),
+    receiptNote: "",
+  });
+
+  const [invForm, setInvForm] = useState({
+    ventureKey: "HIPRO",
+    clientName: "",
+    companyName: "",
+    phone: "",
+    gstin: "",
+    subject: "",
+    dueDate: "",
+  });
+  const [invItems, setInvItems] = useState([{ title: "Execution / Service Billing", qty: 1, unit: "Job", rate: 10000, gstPercent: 18 }]);
+  const [printInv, setPrintInv] = useState<any | null>(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const p = new URLSearchParams();
+      if (search.trim()) p.set("search", search.trim());
+      if (ventureFilter !== "ALL") p.set("ventureKey", ventureFilter);
+      if (statusFilter !== "ALL") p.set("status", statusFilter);
+
+      const reqs: Promise<Response>[] = [
+        fetch(`/api/erp/expenses?${p.toString()}`, { credentials: "include", cache: "no-store", headers }),
+        fetch("/api/work/org-config", { credentials: "include", cache: "no-store", headers }),
+      ];
+      if (portalMode === "admin") {
+        reqs.push(fetch(`/api/erp/invoices?${p.toString()}`, { credentials: "include", cache: "no-store", headers }));
+      }
+      const [eRes, oRes, iRes] = await Promise.all(reqs);
+      const eJson = await eRes.json();
+      const oJson = await oRes.json();
+      const iJson = iRes ? await iRes.json() : null;
+
+      if (eJson?.success) {
+        setExpenses(eJson.expenses || []);
+        setIsManager(Boolean(eJson.isManager) && portalMode === "admin");
+      }
+      if (iJson?.success) setInvoices(iJson.invoices || []);
+      if (oJson?.success && Array.isArray(oJson.ventures)) {
+        setVentures(
+          oJson.ventures
+            .filter((v: { enabled?: boolean }) => v.enabled !== false)
+            .map((v: { code?: string; id: string; name: string }) => ({ key: (v.code || v.id).toUpperCase(), name: v.name }))
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [search, ventureFilter, statusFilter, portalMode]);
+
+  useEffect(() => {
+    const t = setTimeout(loadData, 160);
+    return () => clearTimeout(t);
+  }, [loadData]);
+
+  useAutoRefresh(loadData, 30000, !showForm && !printInv);
+
+  const handleSubmitExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/erp/expenses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({ ...expForm, amount: Number(expForm.amount) }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      setShowForm(false);
+      setExpForm((p) => ({ ...p, title: "", amount: "", receiptNote: "" }));
+      loadData();
+    } else {
+      setToast({ message: json?.message || "Failed", type: "error" });
+    }
+  };
+
+  const handleExpenseAction = async (id: string, status: "APPROVED" | "REJECTED" | "PAID") => {
+    const res = await fetch(`/api/erp/expenses/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({ status }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      loadData();
+    }
+  };
+
+  const handleCreateInvoice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/erp/invoices", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({ ...invForm, items: invItems }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      setShowForm(false);
+      loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to create invoice", type: "error" });
+    }
+  };
+
+  const handleRecordPayment = async (inv: any) => {
+    const due = Math.max(0, (inv.grandTotal || 0) - (inv.paidAmount || 0));
+    const val = prompt(`Enter payment received for ${inv.invoiceNumber} (Due ₹${due}):`, String(due));
+    if (!val || Number(val) <= 0) return;
+    const res = await fetch(`/api/erp/invoices/${inv.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({ addPayment: Number(val) }),
+    });
+    if (res.ok) loadData();
+  };
+
+  const handleDelete = async (kind: "expenses" | "invoices", id: string) => {
+    if (!confirm("Delete permanently?")) return;
+    const res = await fetch(`/api/erp/${kind}/${id}`, { method: "DELETE", credentials: "include", headers });
+    if (res.ok) loadData();
+  };
+
+  const handleExportCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const cols = tab === "invoices"
+      ? ["Invoice #", "Client", "Venture", "Grand Total", "Paid", "Status"]
+      : ["Code", "Staff", "Title", "Category", "Venture", "Amount", "Status"];
+    const rows = tab === "invoices"
+      ? invoices.map((i) => [esc(i.invoiceNumber), esc(i.clientName), esc(i.ventureKey), esc(i.grandTotal), esc(i.paidAmount), esc(i.status)].join(","))
+      : expenses.map((e) => [esc(e.expenseCode), esc(e.employee?.name), esc(e.title), esc(e.category), esc(e.ventureKey), esc(e.amount), esc(e.status)].join(","));
+    const blob = new Blob([[cols.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `erp-${tab}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const pendingExpTotal = expenses.filter((e) => e.status === "PENDING").reduce((s, e) => s + (e.amount || 0), 0);
+  const unpaidInvTotal = invoices.reduce((s, i) => s + Math.max(0, (i.grandTotal || 0) - (i.paidAmount || 0)), 0);
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+        <div>
+          <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
+            <ArrowLeft className="w-3.5 h-3.5" /> <span>Back</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+              <Wallet className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-slate-900">
+                {portalMode === "staff" ? "My Expense Claims" : "ERP Expenses, Billing & Client Invoices"}
+              </h1>
+              <p className="text-xs text-slate-500">
+                {portalMode === "staff" ? "Submit travel/site expense claims & track approval status." : "Approve staff expenses and track GST invoices & payments."}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={loadData} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> <span>Refresh</span>
+          </button>
+          <button type="button" onClick={handleExportCsv} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
+            <Download className="w-3.5 h-3.5" /> <span>Export CSV</span>
+          </button>
+          <button type="button" onClick={() => setShowForm(!showForm)} className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold cursor-pointer">
+            <Plus className="w-4 h-4" /> <span>{tab === "invoices" ? "New Invoice" : "Submit Expense"}</span>
+          </button>
+        </div>
+      </div>
+
+      {toast && (
+        <div className={`p-3.5 rounded-2xl text-xs font-bold print:hidden ${toast.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
+          {toast.message}
+        </div>
+      )}
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:hidden">
+        <div className="rounded-2xl border bg-white border-slate-200 p-3.5">
+          <p className="text-[10px] font-bold uppercase text-slate-500">Total Expenses</p>
+          <p className="text-xl font-black text-slate-900 mt-0.5">{expenses.length}</p>
+        </div>
+        <div className="rounded-2xl border bg-amber-50/70 border-amber-200 text-amber-900 p-3.5">
+          <p className="text-[10px] font-bold uppercase opacity-75">Pending Expense Value</p>
+          <p className="text-xl font-black mt-0.5">₹{pendingExpTotal.toLocaleString("en-IN")}</p>
+        </div>
+        {portalMode === "admin" && (
+          <>
+            <div className="rounded-2xl border bg-indigo-50/70 border-indigo-200 text-indigo-900 p-3.5">
+              <p className="text-[10px] font-bold uppercase opacity-75">Total Invoices</p>
+              <p className="text-xl font-black mt-0.5">{invoices.length}</p>
+            </div>
+            <div className="rounded-2xl border bg-red-50/70 border-red-200 text-red-900 p-3.5">
+              <p className="text-[10px] font-bold uppercase opacity-75">Receivable Due</p>
+              <p className="text-xl font-black mt-0.5">₹{unpaidInvTotal.toLocaleString("en-IN")}</p>
+            </div>
+          </>
+        )}
+      </div>
+
+      {portalMode === "admin" && (
+        <div className="flex gap-2 text-xs print:hidden">
+          <button type="button" onClick={() => { setTab("expenses"); setShowForm(false); }} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "expenses" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+            Staff Expenses ({expenses.length})
+          </button>
+          <button type="button" onClick={() => { setTab("invoices"); setShowForm(false); }} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "invoices" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+            Client Invoices ({invoices.length})
+          </button>
+        </div>
+      )}
+
+      {/* Expense Form */}
+      {showForm && tab === "expenses" && (
+        <form onSubmit={handleSubmitExpense} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
+          <h3 className="text-sm font-black text-slate-900">Submit Expense Claim</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <input required value={expForm.title} onChange={(e) => setExpForm({ ...expForm, title: e.target.value })} placeholder="Expense Description (e.g. Bhilwara-Udaipur Fuel) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input required type="number" min="1" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} placeholder="Amount (₹) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <option value="TRAVEL">Travel / Fuel</option>
+              <option value="SITE_MATERIAL">Site Material</option>
+              <option value="OFFICE_SUPPLY">Office Supply</option>
+              <option value="FOOD">Food / Client Meeting</option>
+              <option value="MARKETING">Marketing / Ads</option>
+              <option value="OTHER">Other</option>
+            </select>
+            <select value={expForm.ventureKey} onChange={(e) => setExpForm({ ...expForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+            <input type="date" value={expForm.expenseDate} onChange={(e) => setExpForm({ ...expForm, expenseDate: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={expForm.receiptNote} onChange={(e) => setExpForm({ ...expForm, receiptNote: e.target.value })} placeholder="Bill No. / Receipt Link / Note" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Submit Claim</button>
+          </div>
+        </form>
+      )}
+
+      {/* Invoice Form */}
+      {showForm && tab === "invoices" && portalMode === "admin" && (
+        <form onSubmit={handleCreateInvoice} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
+          <h3 className="text-sm font-black text-slate-900">Create GST Client Invoice</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select value={invForm.ventureKey} onChange={(e) => setInvForm({ ...invForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+            <input required value={invForm.clientName} onChange={(e) => setInvForm({ ...invForm, clientName: e.target.value })} placeholder="Client Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={invForm.companyName} onChange={(e) => setInvForm({ ...invForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={invForm.gstin} onChange={(e) => setInvForm({ ...invForm, gstin: e.target.value })} placeholder="Client GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input required value={invForm.subject} onChange={(e) => setInvForm({ ...invForm, subject: e.target.value })} placeholder="Billing Subject *" className="sm:col-span-2 lg:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input type="date" value={invForm.dueDate} onChange={(e) => setInvForm({ ...invForm, dueDate: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+          </div>
+          {invItems.map((it, idx) => (
+            <div key={idx} className="grid grid-cols-12 gap-2">
+              <input required value={it.title} onChange={(e) => { const n = [...invItems]; n[idx].title = e.target.value; setInvItems(n); }} placeholder="Item description" className="col-span-5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...invItems]; n[idx].qty = Number(e.target.value); setInvItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+              <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...invItems]; n[idx].rate = Number(e.target.value); setInvItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+              <input type="number" min="0" value={it.gstPercent} onChange={(e) => { const n = [...invItems]; n[idx].gstPercent = Number(e.target.value); setInvItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+              <button type="button" onClick={() => setInvItems([...invItems, { title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="col-span-1 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">+</button>
+            </div>
+          ))}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create Invoice</button>
+          </div>
+        </form>
+      )}
+
+      {/* Filter Bar */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs print:hidden">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search code, title, client..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
+        </div>
+        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <option value="ALL">All Ventures</option>
+          {ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+        </select>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <option value="ALL">All Statuses</option>
+          {tab === "expenses" ? (
+            <>
+              <option value="PENDING">PENDING</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="PAID">PAID</option>
+              <option value="REJECTED">REJECTED</option>
+            </>
+          ) : (
+            <>
+              <option value="UNPAID">UNPAID</option>
+              <option value="PARTIAL">PARTIAL</option>
+              <option value="PAID">PAID</option>
+            </>
+          )}
+        </select>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm print:hidden">
+        {loading ? (
+          <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
+        ) : tab === "expenses" ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                  <th className="px-5 py-3.5 font-bold">Expense &amp; Staff</th>
+                  <th className="px-5 py-3.5 font-bold">Venture &amp; Category</th>
+                  <th className="px-5 py-3.5 font-bold">Amount</th>
+                  <th className="px-5 py-3.5 font-bold">Status</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {expenses.map((ex) => (
+                  <tr key={ex.id}>
+                    <td className="px-5 py-4">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{ex.expenseCode} · {new Date(ex.expenseDate).toLocaleDateString("en-IN")}</p>
+                      <p className="font-bold text-slate-900">{ex.title}</p>
+                      <p className="text-[11px] text-slate-500">{ex.employee?.name} {ex.receiptNote ? `· ${ex.receiptNote}` : ""}</p>
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-[10px]">{ex.ventureKey}</span>
+                      <p className="text-[10px] text-slate-400 font-mono mt-1">{ex.category}</p>
+                    </td>
+                    <td className="px-5 py-4 font-black text-slate-900">₹{Number(ex.amount).toLocaleString("en-IN")}</td>
+                    <td className="px-5 py-4 font-mono text-[10px] font-bold">{ex.status}</td>
+                    <td className="px-5 py-4 text-right space-x-1">
+                      {isManager && ex.status === "PENDING" && (
+                        <>
+                          <button type="button" onClick={() => handleExpenseAction(ex.id, "APPROVED")} className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 cursor-pointer" title="Approve">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => handleExpenseAction(ex.id, "REJECTED")} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer" title="Reject">
+                            <XCircle className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                      {isManager && ex.status === "APPROVED" && (
+                        <button type="button" onClick={() => handleExpenseAction(ex.id, "PAID")} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">
+                          Mark Paid
+                        </button>
+                      )}
+                      {(isManager || ex.status === "PENDING") && (
+                        <button type="button" onClick={() => handleDelete("expenses", ex.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                  <th className="px-5 py-3.5 font-bold">Invoice # &amp; Client</th>
+                  <th className="px-5 py-3.5 font-bold">Subject</th>
+                  <th className="px-5 py-3.5 font-bold">Total / Paid</th>
+                  <th className="px-5 py-3.5 font-bold">Status</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {invoices.map((inv) => (
+                  <tr key={inv.id}>
+                    <td className="px-5 py-4">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{inv.invoiceNumber} · {inv.ventureKey}</p>
+                      <p className="font-bold text-slate-900">{inv.clientName}</p>
+                      {inv.companyName && <p className="text-[11px] text-slate-500">{inv.companyName}</p>}
+                    </td>
+                    <td className="px-5 py-4">{inv.subject}</td>
+                    <td className="px-5 py-4 font-mono">
+                      <p className="font-black text-slate-900">₹{Number(inv.grandTotal).toLocaleString("en-IN")}</p>
+                      <p className="text-[10px] text-emerald-700">Paid: ₹{Number(inv.paidAmount).toLocaleString("en-IN")}</p>
+                    </td>
+                    <td className="px-5 py-4 font-mono text-[10px] font-bold">{inv.status}</td>
+                    <td className="px-5 py-4 text-right space-x-1.5">
+                      {inv.status !== "PAID" && (
+                        <button type="button" onClick={() => handleRecordPayment(inv)} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">
+                          + Payment
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setPrintInv(inv)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[10px] cursor-pointer">
+                        <Printer className="w-3 h-3" /> PDF
+                      </button>
+                      <button type="button" onClick={() => handleDelete("invoices", inv.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Printable Invoice Modal */}
+      {printInv && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
+          <div className="bg-white rounded-3xl max-w-3xl w-full p-8 space-y-6 text-xs print:shadow-none">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+              <div>
+                <p className="text-[10px] font-mono font-bold text-indigo-600 uppercase">HINDUSTAN PROJECTS · {printInv.ventureKey}</p>
+                <h2 className="text-2xl font-black text-slate-900">TAX INVOICE</h2>
+                <p className="text-slate-500 font-mono">{printInv.invoiceNumber} · {new Date(printInv.createdAt).toLocaleDateString("en-IN")}</p>
+              </div>
+              <div className="flex gap-2 print:hidden">
+                <button type="button" onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer inline-flex items-center gap-1">
+                  <Printer className="w-3.5 h-3.5" /> Print / PDF
+                </button>
+                <button type="button" onClick={() => setPrintInv(null)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold text-slate-400">Billed To</p>
+              <p className="font-black text-sm">{printInv.clientName}</p>
+              {printInv.companyName && <p>{printInv.companyName}</p>}
+              {printInv.gstin && <p className="font-mono">GSTIN: {printInv.gstin}</p>}
+            </div>
+            <table className="w-full border border-slate-200 text-left">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-mono uppercase">
+                  <th className="p-3">Description</th>
+                  <th className="p-3">Qty</th>
+                  <th className="p-3">Rate</th>
+                  <th className="p-3">GST %</th>
+                  <th className="p-3 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(JSON.parse(printInv.itemsJson || "[]") as any[]).map((it, idx) => (
+                  <tr key={idx}>
+                    <td className="p-3 font-semibold">{it.title}</td>
+                    <td className="p-3">{it.qty}</td>
+                    <td className="p-3">₹{Number(it.rate).toLocaleString("en-IN")}</td>
+                    <td className="p-3">{it.gstPercent}%</td>
+                    <td className="p-3 text-right font-bold">₹{Number(it.amount).toLocaleString("en-IN")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="flex justify-end font-mono">
+              <div className="w-64 space-y-1 text-right">
+                <p>Subtotal: <strong>₹{Number(printInv.subtotal).toLocaleString("en-IN")}</strong></p>
+                <p>GST: <strong>₹{Number(printInv.gstTotal).toLocaleString("en-IN")}</strong></p>
+                <p className="text-base font-black text-indigo-700 border-t pt-1">Total: ₹{Number(printInv.grandTotal).toLocaleString("en-IN")}</p>
+                <p className="text-emerald-700">Paid: ₹{Number(printInv.paidAmount).toLocaleString("en-IN")}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
