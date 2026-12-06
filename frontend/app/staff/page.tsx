@@ -12,6 +12,8 @@ import {
   Loader2,
   RefreshCw,
   CalendarDays,
+  Megaphone,
+  Building2,
 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -20,18 +22,26 @@ export default function StaffDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<any>(null);
   const [myTasks, setMyTasks] = useState<any[]>([]);
+  const [notices, setNotices] = useState<any[]>([]);
+  const [orgInfo, setOrgInfo] = useState<any>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [dRes, tRes] = await Promise.all([
+      const [dRes, tRes, nRes, oRes] = await Promise.all([
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/work/tasks?scope=mine", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+        fetch("/api/work/notices", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+        fetch("/api/work/org-config", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
       ]);
       const dJson = await dRes.json();
       const tJson = await tRes.json();
+      const nJson = await nRes.json();
+      const oJson = await oRes.json();
       if (dJson?.success) setStats(dJson.stats);
       if (tJson?.success) setMyTasks((tJson.tasks || []).slice(0, 6));
+      if (nJson?.success) setNotices(nJson.notices || []);
+      if (oJson?.success) setOrgInfo(oJson);
     } finally {
       setLoading(false);
     }
@@ -71,6 +81,61 @@ export default function StaffDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {/* My Office, Assigned Companies & Marketing Responsibility */}
+      {orgInfo?.myAssignment && (
+        <div className="rounded-3xl bg-white border border-slate-200 p-5 flex flex-wrap items-center gap-2.5 text-xs shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 font-black text-slate-800 uppercase text-[10px] font-mono mr-1">
+            <Building2 className="w-3.5 h-3.5 text-indigo-600" /> My Workspace:
+          </span>
+          {orgInfo.myAssignment.officeId && (
+            <span className="px-2.5 py-1 rounded-xl bg-slate-900 text-white font-bold text-[11px]">
+              Office: {(orgInfo.officeBranches || []).find((b: any) => b.id === orgInfo.myAssignment.officeId)?.name || orgInfo.myAssignment.officeId}
+            </span>
+          )}
+          {(orgInfo.myAssignment.ventureIds || []).map((vid: string) => (
+            <span key={vid} className="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[11px]">
+              {(orgInfo.ventures || []).find((v: any) => v.id === vid)?.name || vid}
+            </span>
+          ))}
+          {(orgInfo.myAssignment.marketingVentures || []).map((mid: string) => (
+            <span key={`mk-${mid}`} className="px-2.5 py-1 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[11px]">
+              Marketing: {(orgInfo.ventures || []).find((v: any) => v.id === mid)?.name || mid}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Official Company Notice Board */}
+      {notices.length > 0 && (
+        <div className="rounded-3xl bg-amber-50/70 border border-amber-200 p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Megaphone className="w-4 h-4 text-amber-600" />
+            <h2 className="text-xs font-black uppercase tracking-wider text-amber-950 font-mono">
+              Official Notice Board ({notices.length})
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {notices.slice(0, 4).map((n) => (
+              <div key={n.id} className="rounded-2xl bg-white border border-amber-200/80 p-3.5 space-y-1 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-slate-900">{n.title}</span>
+                  <span className={`px-2 py-0.5 rounded font-mono text-[9px] font-black ${
+                    n.priority === "URGENT"
+                      ? "bg-red-100 text-red-800"
+                      : n.priority === "IMPORTANT"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-slate-100 text-slate-600"
+                  }`}>
+                    {n.priority}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 leading-relaxed">{n.message}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <Link

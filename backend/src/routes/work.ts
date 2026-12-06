@@ -2040,4 +2040,321 @@ router.patch("/leaves/:id/review", async (req: Request, res: Response) => {
   }
 });
 
+// ==================================================
+// COMPANIES / VENTURES, OFFICES, BOSS CONTROLS & NOTICE BOARD
+// ==================================================
+
+async function getEffectiveOrgConfig() {
+  const hq = await getHqSettingsAsync();
+  const defaultVentures = [
+    { id: "general", name: "Holding HQ / General", code: "general", category: "Corporate", enabled: true, description: "Central HQ, HR, Finance & Admin operations" },
+    { id: "hipro", name: "HiPRO Civil", code: "hipro", category: "Construction", enabled: true, description: "Civil infrastructure & turnkey engineering" },
+    { id: "hbs", name: "Hind Building (HBS)", code: "hbs", category: "Waterproofing", enabled: true, description: "Waterproofing, structural repair & diagnostics" },
+    { id: "vendor", name: "Vendor Procurement", code: "vendor", category: "Procurement", enabled: true, description: "Empanelment, tenders & work orders" },
+    { id: "snaptech", name: "SnapTech", code: "snaptech", category: "Technology", enabled: true, description: "IT, software, digital & tech services" },
+    { id: "freshinbasket", name: "Fresh In Basket", code: "freshinbasket", category: "E-Commerce", enabled: true, description: "Fresh produce, store & dispatch operations" },
+  ];
+  const defaultBranches = [
+    { id: "hq-bhilwara", name: "Head Office (Bhilwara)", city: "Bhilwara", enabled: true },
+    { id: "jaipur-branch", name: "Jaipur Branch", city: "Jaipur", enabled: true },
+    { id: "udaipur-site", name: "Udaipur Office", city: "Udaipur", enabled: true },
+  ];
+  const defaultControls = {
+    dailySopEnabled: true,
+    noticeBoardEnabled: true,
+    fieldGpsEnabled: true,
+    leaveSystemEnabled: true,
+    marketingTrackingEnabled: true,
+  };
+  return {
+    ventures: Array.isArray(hq.ventures) && hq.ventures.length > 0 ? hq.ventures : defaultVentures,
+    officeBranches: Array.isArray(hq.officeBranches) && hq.officeBranches.length > 0 ? hq.officeBranches : defaultBranches,
+    workFeatureControls: {
+      ...defaultControls,
+      ...(hq.workFeatureControls || {}),
+    },
+    employeeAssignments:
+      hq.employeeAssignments && typeof hq.employeeAssignments === "object" ? hq.employeeAssignments : {},
+  };
+}
+
+// GET /api/work/org-config — Dynamic Companies/Ventures, Office Branches & Feature Controls
+router.get("/org-config", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const org = await getEffectiveOrgConfig();
+
+    if (manager) {
+      return res.json({ success: true, ...org });
+    }
+
+    return res.json({
+      success: true,
+      ventures: org.ventures.filter((v) => v.enabled),
+      officeBranches: org.officeBranches.filter((b) => b.enabled),
+      workFeatureControls: org.workFeatureControls,
+      myAssignment: org.employeeAssignments[user.id] || {
+        officeId: "",
+        ventureIds: [],
+        marketingVentures: [],
+      },
+    });
+  } catch (err) {
+    console.error("Get org config error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load organization config" });
+  }
+});
+
+// PUT /api/work/org-config — Save Companies/Ventures, Office Branches & Boss ON/OFF Controls (Admin only)
+router.put("/org-config", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const existing = await getEffectiveOrgConfig();
+    const incomingVentures = Array.isArray(req.body?.ventures) ? req.body.ventures : existing.ventures;
+    const incomingBranches = Array.isArray(req.body?.officeBranches) ? req.body.officeBranches : existing.officeBranches;
+    const incomingControls =
+      req.body?.workFeatureControls && typeof req.body.workFeatureControls === "object"
+        ? { ...existing.workFeatureControls, ...req.body.workFeatureControls }
+        : existing.workFeatureControls;
+
+    const cleanVentures = incomingVentures
+      .filter((v: any) => v && typeof v.name === "string" && v.name.trim())
+      .map((v: any) => {
+        const cleanCode = (typeof v.code === "string" && v.code.trim() ? v.code : v.name)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        return {
+          id: typeof v.id === "string" && v.id.trim() ? v.id.trim() : cleanCode,
+          name: v.name.trim(),
+          code: cleanCode,
+          category: typeof v.category === "string" && v.category.trim() ? v.category.trim() : "Business",
+          enabled: v.enabled !== false,
+          marketingLeadId: typeof v.marketingLeadId === "string" ? v.marketingLeadId.trim() : "",
+          description: typeof v.description === "string" ? v.description.trim() : "",
+        };
+      });
+
+    const cleanBranches = incomingBranches
+      .filter((b: any) => b && typeof b.name === "string" && b.name.trim())
+      .map((b: any) => {
+        const cleanId = (typeof b.id === "string" && b.id.trim() ? b.id.trim() : b.name)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        return {
+          id: cleanId,
+          name: b.name.trim(),
+          city: typeof b.city === "string" ? b.city.trim() : "",
+          enabled: b.enabled !== false,
+        };
+      });
+
+    await saveHqSettings({
+      ventures: cleanVentures,
+      officeBranches: cleanBranches,
+      workFeatureControls: incomingControls,
+    });
+
+    const adminUser = (req as any).user;
+    await logWorkActivity(
+      adminUser.id,
+      "UPDATED_ORG_CONFIG",
+      "ORG_CONFIG",
+      null,
+      `Updated companies (${cleanVentures.length}), offices (${cleanBranches.length}), and Boss module controls`
+    );
+
+    return res.json({
+      success: true,
+      ventures: cleanVentures,
+      officeBranches: cleanBranches,
+      workFeatureControls: incomingControls,
+      message: "Companies, offices & Boss controls saved!",
+    });
+  } catch (err) {
+    console.error("Save org config error:", err);
+    return res.status(500).json({ success: false, error: "Failed to save organization settings" });
+  }
+});
+
+// PATCH /api/work/org-config/employee — Assign employee to Office, Ventures & Marketing responsibility (Admin only)
+router.patch("/org-config/employee", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const employeeId = typeof req.body?.employeeId === "string" ? req.body.employeeId.trim() : "";
+    if (!employeeId) {
+      return res.status(400).json({ success: false, error: "employeeId is required" });
+    }
+
+    const existing = await getEffectiveOrgConfig();
+    const officeId = typeof req.body?.officeId === "string" ? req.body.officeId.trim() : "";
+    const ventureIds = Array.isArray(req.body?.ventureIds)
+      ? req.body.ventureIds.filter((x: unknown): x is string => typeof x === "string" && x.trim().length > 0)
+      : [];
+    const marketingVentures = Array.isArray(req.body?.marketingVentures)
+      ? req.body.marketingVentures.filter((x: unknown): x is string => typeof x === "string" && x.trim().length > 0)
+      : [];
+
+    const assignmentPayload = { officeId, ventureIds, marketingVentures };
+    const nextAssignments: Record<string, { officeId?: string; ventureIds?: string[]; marketingVentures?: string[] }> = {
+      ...(existing.employeeAssignments || {}),
+      [employeeId]: assignmentPayload,
+    };
+
+    await saveHqSettings({ employeeAssignments: nextAssignments });
+    return res.json({
+      success: true,
+      assignment: assignmentPayload,
+      message: "Employee office, venture & marketing assignment updated!",
+    });
+  } catch (err) {
+    console.error("Assign employee org error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update employee assignment" });
+  }
+});
+
+// GET /api/work/notices — Company-Wide Notice Board
+router.get("/notices", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const org = await getEffectiveOrgConfig();
+
+    if (!manager && !org.workFeatureControls.noticeBoardEnabled) {
+      return res.json({ success: true, disabled: true, notices: [] });
+    }
+
+    const now = new Date();
+    const notices = await prisma.workNotice.findMany({
+      where: manager
+        ? {}
+        : {
+            isActive: true,
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          },
+      include: {
+        createdBy: { select: { id: true, name: true, designation: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    });
+
+    if (manager) {
+      return res.json({ success: true, notices });
+    }
+
+    const myAssign = org.employeeAssignments[user.id] || { officeId: "", ventureIds: [] };
+    const filtered = notices.filter((n) => {
+      const officeMatch = n.officeId === "ALL" || !myAssign.officeId || n.officeId === myAssign.officeId;
+      const ventureMatch =
+        n.ventureCode === "ALL" ||
+        (myAssign.ventureIds || []).length === 0 ||
+        (myAssign.ventureIds || []).includes(n.ventureCode);
+      return officeMatch && ventureMatch;
+    });
+
+    return res.json({ success: true, notices: filtered });
+  } catch (err) {
+    console.error("Fetch work notices error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load notice board" });
+  }
+});
+
+// POST /api/work/notices — Publish official Notice (Admin only)
+router.post("/notices", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    const priority = typeof req.body?.priority === "string" ? req.body.priority.trim().toUpperCase() : "NORMAL";
+    const ventureCode = typeof req.body?.ventureCode === "string" && req.body.ventureCode.trim() ? req.body.ventureCode.trim() : "ALL";
+    const officeId = typeof req.body?.officeId === "string" && req.body.officeId.trim() ? req.body.officeId.trim() : "ALL";
+    const expiresAt = req.body?.expiresAt ? new Date(req.body.expiresAt) : null;
+
+    if (!title || !message) {
+      return res.status(400).json({ success: false, error: "Notice title and message are required" });
+    }
+
+    const adminUser = (req as any).user;
+    const created = await prisma.workNotice.create({
+      data: {
+        title,
+        message,
+        priority: ["NORMAL", "IMPORTANT", "URGENT"].includes(priority) ? priority : "NORMAL",
+        ventureCode,
+        officeId,
+        isActive: true,
+        expiresAt: expiresAt && !isNaN(expiresAt.getTime()) ? expiresAt : null,
+        createdById: adminUser.id,
+      },
+    });
+
+    await logWorkActivity(adminUser.id, "PUBLISHED_NOTICE", "WORK_NOTICE", created.id, `Published notice "${title}"`);
+
+    const activeStaff = await prisma.adminUser.findMany({
+      where: { status: "ACTIVE", role: "employee" },
+      select: { id: true },
+    });
+    await Promise.all(
+      activeStaff.map((s) =>
+        notifyUser(s.id, `Notice: ${title}`, message.slice(0, 140), "WORK_NOTICE", created.id)
+      )
+    );
+
+    return res.json({ success: true, notice: created, message: "Notice published to Notice Board!" });
+  } catch (err) {
+    console.error("Create notice error:", err);
+    return res.status(500).json({ success: false, error: "Failed to publish notice" });
+  }
+});
+
+// PATCH /api/work/notices/:id — Toggle ON/OFF or edit notice (Admin only)
+router.patch("/notices/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const id = getParam(req.params.id);
+    const existing = await prisma.workNotice.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Notice not found" });
+    }
+    const updated = await prisma.workNotice.update({
+      where: { id },
+      data: {
+        isActive: typeof req.body?.isActive === "boolean" ? req.body.isActive : !existing.isActive,
+      },
+    });
+    return res.json({ success: true, notice: updated });
+  } catch (err) {
+    console.error("Update notice error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update notice" });
+  }
+});
+
+// DELETE /api/work/notices/:id — Delete notice (Admin only)
+router.delete("/notices/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const id = getParam(req.params.id);
+    await prisma.workNotice.delete({ where: { id } });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Delete notice error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete notice" });
+  }
+});
+
 export default router;
