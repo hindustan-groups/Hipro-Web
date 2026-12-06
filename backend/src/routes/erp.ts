@@ -345,4 +345,256 @@ router.delete("/assets/:id", async (req: Request, res: Response) => {
   }
 });
 
+// =========================================================================
+// STAFF EXPENSE CLAIMS & APPROVALS
+// =========================================================================
+
+router.get("/expenses", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isErpManager(req);
+    const { ventureKey, status, search } = req.query as Record<string, string>;
+    const where: any = {};
+    if (!manager) where.employeeId = user.id;
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
+    if (status && status !== "ALL") where.status = status;
+    if (search && search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { expenseCode: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
+    const expenses = await prisma.erpExpense.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 250,
+      include: {
+        employee: { select: { id: true, name: true, department: true } },
+        reviewedBy: { select: { id: true, name: true } },
+      },
+    });
+    return res.json({ success: true, expenses, isManager: manager });
+  } catch (err) {
+    console.error("ERP expenses list error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load expenses" });
+  }
+});
+
+router.post("/expenses", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", category = "TRAVEL", title, amount, expenseDate, receiptNote = "" } = req.body || {};
+    const numAmount = Number(amount);
+    if (!title || !String(title).trim() || !Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, message: "Expense title and positive amount required" });
+    }
+
+    const expense = await prisma.erpExpense.create({
+      data: {
+        expenseCode: buildCode("EXP"),
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        employeeId: user.id,
+        category: String(category || "TRAVEL").trim(),
+        title: String(title).trim(),
+        amount: numAmount,
+        expenseDate: expenseDate ? new Date(expenseDate) : new Date(),
+        receiptNote: String(receiptNote || "").trim(),
+        status: "PENDING",
+      },
+      include: { employee: { select: { id: true, name: true, department: true } } },
+    });
+
+    return res.status(201).json({ success: true, expense, message: `Expense submitted (${expense.expenseCode})` });
+  } catch (err) {
+    console.error("ERP create expense error:", err);
+    return res.status(500).json({ success: false, message: "Failed to submit expense" });
+  }
+});
+
+router.patch("/expenses/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Admin/ERP Manager only" });
+    const user = (req as any).user;
+    const id = String(req.params.id);
+    const { status, reviewNote = "" } = req.body || {};
+    if (!["APPROVED", "REJECTED", "PAID"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid status" });
+    }
+    const updated = await prisma.erpExpense.update({
+      where: { id },
+      data: { status, reviewedById: user.id, reviewedAt: new Date(), reviewNote: String(reviewNote || "").trim() },
+      include: { employee: { select: { id: true, name: true } } },
+    });
+
+    await prisma.workNotification.create({
+      data: {
+        userId: updated.employeeId,
+        title: `Expense ${updated.status}: ${updated.expenseCode}`,
+        message: `${updated.title} (₹${updated.amount.toLocaleString("en-IN")}) marked ${updated.status}.`,
+        relatedEntityType: "ERP_EXPENSE",
+        relatedEntityId: updated.id,
+      },
+    }).catch(() => {});
+
+    return res.json({ success: true, expense: updated, message: `Expense marked ${status}` });
+  } catch (err) {
+    console.error("ERP update expense error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update expense" });
+  }
+});
+
+router.delete("/expenses/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isErpManager(req);
+    const id = String(req.params.id);
+    const existing = await prisma.erpExpense.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ success: false, message: "Expense not found" });
+    if (!manager && (existing.employeeId !== user.id || existing.status !== "PENDING")) {
+      return res.status(403).json({ success: false, message: "Cannot delete this expense" });
+    }
+    await prisma.erpExpense.delete({ where: { id } });
+    return res.json({ success: true, message: "Expense deleted" });
+  } catch (err) {
+    console.error("ERP delete expense error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete expense" });
+  }
+});
+
+// =========================================================================
+// CLIENT INVOICES & PAYMENT TRACKING
+// =========================================================================
+
+router.get("/invoices", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Admin/ERP Manager only" });
+    const { ventureKey, status, search } = req.query as Record<string, string>;
+    const where: any = {};
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
+    if (status && status !== "ALL") where.status = status;
+    if (search && search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { invoiceNumber: { contains: q, mode: "insensitive" } },
+        { clientName: { contains: q, mode: "insensitive" } },
+        { companyName: { contains: q, mode: "insensitive" } },
+      ];
+    }
+
+    const invoices = await prisma.erpInvoice.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 250,
+    });
+    return res.json({ success: true, invoices });
+  } catch (err) {
+    console.error("ERP invoices list error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load invoices" });
+  }
+});
+
+router.post("/invoices", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Admin/ERP Manager only" });
+    const user = (req as any).user;
+    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", clientName, companyName = "", phone = "", email = "", gstin = "", subject, items = [], dueDate } = req.body || {};
+
+    if (!clientName || !String(clientName).trim() || !subject || !String(subject).trim()) {
+      return res.status(400).json({ success: false, message: "Client name and subject required" });
+    }
+
+    const cleanItems = (Array.isArray(items) ? items : []).map((it: any) => {
+      const qty = Number(it.qty) || 0;
+      const rate = Number(it.rate) || 0;
+      const gstPercent = Number(it.gstPercent) || 0;
+      const base = qty * rate;
+      const gstAmt = (base * gstPercent) / 100;
+      return {
+        title: String(it.title || "Item").trim(),
+        qty,
+        unit: String(it.unit || "Nos").trim(),
+        rate,
+        gstPercent,
+        amount: Number((base + gstAmt).toFixed(2)),
+      };
+    });
+
+    const subtotal = cleanItems.reduce((s, it) => s + it.qty * it.rate, 0);
+    const gstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
+    const grandTotal = subtotal + gstTotal;
+
+    const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
+    const invoiceNumber = `INV-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+    const invoice = await prisma.erpInvoice.create({
+      data: {
+        invoiceNumber,
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        clientName: String(clientName).trim(),
+        companyName: String(companyName || "").trim(),
+        phone: String(phone || "").trim(),
+        email: String(email || "").trim(),
+        gstin: String(gstin || "").trim(),
+        subject: String(subject).trim(),
+        itemsJson: JSON.stringify(cleanItems),
+        subtotal: Number(subtotal.toFixed(2)),
+        gstTotal: Number(gstTotal.toFixed(2)),
+        grandTotal: Number(grandTotal.toFixed(2)),
+        paidAmount: 0,
+        status: "UNPAID",
+        dueDate: dueDate ? new Date(dueDate) : null,
+        createdById: user.id,
+      },
+    });
+
+    return res.status(201).json({ success: true, invoice, message: `Invoice ${invoiceNumber} created!` });
+  } catch (err) {
+    console.error("ERP create invoice error:", err);
+    return res.status(500).json({ success: false, message: "Failed to create invoice" });
+  }
+});
+
+router.patch("/invoices/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Admin/ERP Manager only" });
+    const id = String(req.params.id);
+    const existing = await prisma.erpInvoice.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ success: false, message: "Invoice not found" });
+
+    const addPayment = Number(req.body?.addPayment) || 0;
+    const paidAmount = Math.min(existing.grandTotal, existing.paidAmount + addPayment);
+    const status =
+      paidAmount >= existing.grandTotal
+        ? "PAID"
+        : paidAmount > 0
+        ? "PARTIAL"
+        : req.body?.status || existing.status;
+
+    const updated = await prisma.erpInvoice.update({
+      where: { id },
+      data: { paidAmount: Number(paidAmount.toFixed(2)), status },
+    });
+    return res.json({ success: true, invoice: updated, message: `Invoice updated (${updated.status})` });
+  } catch (err) {
+    console.error("ERP update invoice error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update invoice" });
+  }
+});
+
+router.delete("/invoices/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Admin/ERP Manager only" });
+    await prisma.erpInvoice.delete({ where: { id: String(req.params.id) } });
+    return res.json({ success: true, message: "Invoice deleted" });
+  } catch (err) {
+    console.error("ERP delete invoice error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete invoice" });
+  }
+});
+
 export default router;

@@ -18,6 +18,7 @@ import {
   TrendingUp,
   FileText,
   Package,
+  Wallet,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -31,6 +32,7 @@ const STAFF_NAV = [
   { href: "/staff/crm", label: "CRM Leads", icon: TrendingUp },
   { href: "/staff/quotations", label: "Quotations & Clients", icon: FileText },
   { href: "/staff/erp", label: "Inventory & Assets", icon: Package },
+  { href: "/staff/expenses", label: "My Expenses", icon: Wallet },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
