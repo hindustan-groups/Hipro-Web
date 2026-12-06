@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import {
   ListTodo,
   Plus,
@@ -151,6 +152,8 @@ export default function WorkTasksPage() {
     const t = setTimeout(loadTasks, 180);
     return () => clearTimeout(t);
   }, [loadTasks]);
+
+  useAutoRefresh(loadTasks, 30000, !showForm && !selectedTask && selectedIds.length === 0);
 
   const openTaskDetail = useCallback(async (taskId: string) => {
     try {
