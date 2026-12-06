@@ -15,6 +15,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   DoorOpen,
+  TrendingUp,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -25,6 +26,7 @@ const STAFF_NAV = [
   { href: "/staff/projects", label: "My Projects", icon: FolderKanban },
   { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },
   { href: "/staff/office-entry", label: "In-Office Entry", icon: DoorOpen },
+  { href: "/staff/crm", label: "CRM Leads", icon: TrendingUp },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
@@ -72,11 +74,15 @@ export default function StaffShell({
 
   const canUseOfficeEntry =
     staffPerms.includes("office-entry") || staffPerms.includes("work-manage");
+  const canUseCrm = ["crm", "leads", "marketing-ops", "office-entry", "work-manage"].some((k) =>
+    staffPerms.includes(k)
+  );
 
   const visibleNav = STAFF_NAV.filter((item) => {
     if (item.href === "/staff/sop" && featureControls.dailySopEnabled === false) return false;
     if (item.href === "/staff/field" && featureControls.fieldGpsEnabled === false) return false;
     if (item.href === "/staff/office-entry" && !canUseOfficeEntry) return false;
+    if (item.href === "/staff/crm" && !canUseCrm) return false;
     return true;
   });
 
