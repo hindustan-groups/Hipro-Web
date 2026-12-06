@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import {
   Briefcase,
   ListTodo,
@@ -51,6 +52,8 @@ export default function StaffDashboardPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useAutoRefresh(loadData, 30000);
 
   return (
     <div className="space-y-6">

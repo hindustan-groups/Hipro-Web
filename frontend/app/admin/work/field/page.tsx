@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
 
 export default function WorkFieldOpsPage() {
   const [tab, setTab] = useState<"map" | "checkins" | "visits">("checkins");
@@ -91,6 +92,8 @@ export default function WorkFieldOpsPage() {
     const t = setTimeout(loadData, 180);
     return () => clearTimeout(t);
   }, [loadData]);
+
+  useAutoRefresh(loadData, 30000, !modalOpen && !deleteTarget && !zoomedPhoto);
 
   const openAttendanceModal = (type: "CHECK_IN" | "CHECK_OUT") => {
     setModalMode("ATTENDANCE");

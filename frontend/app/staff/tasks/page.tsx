@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import {
   ListTodo,
   Search,
@@ -63,6 +64,8 @@ export default function StaffTasksPage() {
     const t = setTimeout(loadTasks, 180);
     return () => clearTimeout(t);
   }, [loadTasks]);
+
+  useAutoRefresh(loadTasks, 30000, !selectedTask);
 
   const openTaskDetail = useCallback(async (taskId: string) => {
     const res = await fetch(`/api/work/tasks/${taskId}`, {

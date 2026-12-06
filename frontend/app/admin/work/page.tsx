@@ -17,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
+import { useAutoRefresh } from "@/lib/useAutoRefresh";
 
 interface DashboardStats {
   totalProjects: number;
@@ -95,6 +96,8 @@ export default function WorkSphereOverviewPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useAutoRefresh(loadData, 30000, selectedLogIds.length === 0);
 
   const toggleSelectLog = (id: string) => {
     setSelectedLogIds((prev) =>
