@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   Sparkles,
   X,
+  CalendarPlus,
+  Pencil,
 } from "lucide-react";
 import PrintableDocumentModal from "./PrintableDocumentModal";
 
@@ -19,14 +21,31 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
   const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
   const backHref = portalMode === "admin" ? "/admin/work" : "/staff";
 
-  const [tab, setTab] = useState<"payroll" | "profiles">("payroll");
+  const [tab, setTab] = useState<"payroll" | "pending" | "profiles">("payroll");
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [slips, setSlips] = useState<any[]>([]);
   const [profiles, setProfiles] = useState<any[]>([]);
+  const [summary, setSummary] = useState({ pendingTotal: 0, pendingCount: 0, paidTotal: 0, paidCount: 0 });
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [printSlip, setPrintSlip] = useState<any | null>(null);
+
+  // Manual / Historical Month Entry Modal
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [savingManual, setSavingManual] = useState(false);
+  const [manualForm, setManualForm] = useState({
+    employeeId: "",
+    month: new Date().toISOString().slice(0, 7),
+    presentDays: "26",
+    paidLeaveDays: "0",
+    unpaidLeaveDays: "0",
+    grossSalary: "0",
+    reimbursements: "0",
+    deductions: "0",
+    status: "APPROVED",
+    paidAt: "",
+  });
 
   // Edit salary profile modal
   const [editEmp, setEditEmp] = useState<any | null>(null);
@@ -45,7 +64,14 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
     setLoading(true);
     try {
       const p = new URLSearchParams();
-      if (month && portalMode === "admin") p.set("month", month);
+      if (portalMode === "admin") {
+        if (tab === "pending") {
+          p.set("month", "ALL");
+          p.set("status", "PENDING");
+        } else if (month) {
+          p.set("month", month);
+        }
+      }
       const reqs: Promise<Response>[] = [
         fetch(`/api/erm/payslips?${p.toString()}`, { credentials: "include", cache: "no-store", headers }),
       ];
@@ -55,12 +81,15 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
       const [sRes, pRes] = await Promise.all(reqs);
       const sJson = await sRes.json();
       const pJson = pRes ? await pRes.json() : null;
-      if (sJson?.success) setSlips(sJson.slips || []);
+      if (sJson?.success) {
+        setSlips(sJson.slips || []);
+        if (sJson.summary) setSummary(sJson.summary);
+      }
       if (pJson?.success) setProfiles(pJson.staff || []);
     } finally {
       setLoading(false);
     }
-  }, [month, portalMode]);
+  }, [month, portalMode, tab]);
 
   useEffect(() => {
     loadData();
@@ -119,6 +148,74 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
     }
   };
 
+  const openManualModal = (existingSlip?: any) => {
+    if (existingSlip) {
+      setManualForm({
+        employeeId: existingSlip.employeeId,
+        month: existingSlip.month || month,
+        presentDays: String(existingSlip.presentDays ?? 26),
+        paidLeaveDays: String(existingSlip.paidLeaveDays ?? 0),
+        unpaidLeaveDays: String(existingSlip.unpaidLeaveDays ?? 0),
+        grossSalary: String(existingSlip.grossSalary ?? 0),
+        reimbursements: String(existingSlip.reimbursements ?? 0),
+        deductions: String(existingSlip.deductions ?? 0),
+        status: existingSlip.status || "APPROVED",
+        paidAt: existingSlip.paidAt ? new Date(existingSlip.paidAt).toISOString().slice(0, 10) : "",
+      });
+    } else {
+      const firstEmp = profiles[0];
+      const prof = firstEmp?.salaryProfile;
+      setManualForm({
+        employeeId: firstEmp?.id || "",
+        month,
+        presentDays: "26",
+        paidLeaveDays: "0",
+        unpaidLeaveDays: "0",
+        grossSalary: String(prof ? prof.baseSalary + prof.hra + prof.allowances : 0),
+        reimbursements: "0",
+        deductions: String(prof ? prof.pfDeduction + prof.tdsDeduction : 0),
+        status: "APPROVED",
+        paidAt: "",
+      });
+    }
+    setShowManualModal(true);
+  };
+
+  const handleManualEmployeeChange = (empId: string) => {
+    const emp = profiles.find((p) => p.id === empId);
+    const prof = emp?.salaryProfile;
+    setManualForm((prev) => ({
+      ...prev,
+      employeeId: empId,
+      grossSalary: String(prof ? prof.baseSalary + prof.hra + prof.allowances : 0),
+      deductions: String(prof ? prof.pfDeduction + prof.tdsDeduction : 0),
+    }));
+  };
+
+  const handleSaveManualPayroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingManual(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/erm/payroll/manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify(manualForm),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message, type: "success" });
+        setShowManualModal(false);
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to save payroll entry", type: "error" });
+      }
+    } finally {
+      setSavingManual(false);
+    }
+  };
+
   const handleExportCsv = () => {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const cols = ["Slip #", "Month", "Staff", "Present Days", "Paid Leave", "Unpaid Leave", "Gross", "Reimbursements", "Deductions", "Net Pay", "Status"];
@@ -165,6 +262,9 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
               <button type="button" disabled={generating} onClick={handleGenerate} className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50">
                 <Sparkles className="w-3.5 h-3.5" /> <span>{generating ? "Generating..." : "Generate Payroll"}</span>
               </button>
+              <button type="button" onClick={() => openManualModal()} className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold cursor-pointer">
+                <CalendarPlus className="w-3.5 h-3.5" /> <span>+ Past / Manual Entry</span>
+              </button>
               <button type="button" onClick={handleExportCsv} disabled={slips.length === 0} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50">
                 <Download className="w-3.5 h-3.5" /> <span>Export CSV</span>
               </button>
@@ -184,16 +284,24 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
 
       {portalMode === "admin" && (
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div className="flex gap-2 text-xs">
+          <div className="flex flex-wrap gap-2 text-xs">
             <button type="button" onClick={() => setTab("payroll")} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "payroll" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
-              Monthly Payroll ({slips.length})
+              Monthly Payroll ({tab === "payroll" ? slips.length : month})
+            </button>
+            <button type="button" onClick={() => setTab("pending")} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "pending" ? "bg-amber-600 text-white" : "bg-amber-50 border border-amber-200 text-amber-900"}`}>
+              Pending Salaries ({summary.pendingCount})
             </button>
             <button type="button" onClick={() => setTab("profiles")} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "profiles" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
               Salary Structures ({profiles.length})
             </button>
           </div>
-          <div className="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-black">
-            Total Net Payroll ({month}): ₹{totalNetPay.toLocaleString("en-IN")}
+          <div className="flex flex-wrap items-center gap-2 text-xs font-black">
+            <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+              All Pending: ₹{summary.pendingTotal.toLocaleString("en-IN")}
+            </div>
+            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+              {tab === "pending" ? `Total Paid: ₹${summary.paidTotal.toLocaleString("en-IN")}` : `Net (${month}): ₹${totalNetPay.toLocaleString("en-IN")}`}
+            </div>
           </div>
         </div>
       )}
@@ -201,10 +309,14 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
       <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm print:hidden">
         {loading ? (
           <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
-        ) : tab === "payroll" ? (
+        ) : tab === "payroll" || tab === "pending" ? (
           slips.length === 0 ? (
             <div className="p-12 text-center text-xs text-slate-500">
-              {portalMode === "admin" ? `No payroll generated for ${month} yet. Click "Generate Payroll" above.` : "No approved payslips available yet."}
+              {tab === "pending"
+                ? "Great! No pending salaries across any month."
+                : portalMode === "admin"
+                ? `No payroll generated for ${month} yet. Click "Generate Payroll" or "+ Past / Manual Entry" above.`
+                : "No approved payslips available yet."}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -248,6 +360,11 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                         {portalMode === "admin" && s.status === "APPROVED" && (
                           <button type="button" onClick={() => handleSlipStatus(s.id, "PAID")} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">
                             Mark Paid
+                          </button>
+                        )}
+                        {portalMode === "admin" && (
+                          <button type="button" onClick={() => openManualModal(s)} title="Edit attendance / salary" className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] cursor-pointer">
+                            <Pencil className="w-3 h-3" /> Edit
                           </button>
                         )}
                         <button type="button" onClick={() => setPrintSlip(s)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[10px] cursor-pointer">
@@ -361,6 +478,116 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
           terms="Computer-generated salary slip."
           onClose={() => setPrintSlip(null)}
         />
+      )}
+
+      {/* Past / Manual Month Attendance & Salary Modal */}
+      {showManualModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleSaveManualPayroll} className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Past / Manual Month Attendance &amp; Salary</h3>
+                <p className="text-[11px] text-slate-500">Enter 4–7 months old attendance, paid/pending salary or adjust deductions.</p>
+              </div>
+              <button type="button" onClick={() => setShowManualModal(false)} className="p-1.5 rounded-xl hover:bg-slate-100 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Employee *</label>
+                <select
+                  required
+                  value={manualForm.employeeId}
+                  onChange={(e) => handleManualEmployeeChange(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                >
+                  <option value="">Select Employee...</option>
+                  {profiles.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name} ({emp.employeeCode || emp.department})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Salary Month *</label>
+                <input
+                  type="month"
+                  required
+                  value={manualForm.month}
+                  onChange={(e) => setManualForm({ ...manualForm, month: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Present Days</label>
+                <input type="number" min="0" max="31" value={manualForm.presentDays} onChange={(e) => setManualForm({ ...manualForm, presentDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Absent (Unpaid) Days</label>
+                <input type="number" min="0" max="31" value={manualForm.unpaidLeaveDays} onChange={(e) => setManualForm({ ...manualForm, unpaidLeaveDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Paid Leave Days</label>
+                <input type="number" min="0" max="31" value={manualForm.paidLeaveDays} onChange={(e) => setManualForm({ ...manualForm, paidLeaveDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Monthly Gross (₹)</label>
+                <input type="number" min="0" value={manualForm.grossSalary} onChange={(e) => setManualForm({ ...manualForm, grossSalary: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bonus / Reimb. (₹)</label>
+                <input type="number" min="0" value={manualForm.reimbursements} onChange={(e) => setManualForm({ ...manualForm, reimbursements: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Advance / Deductions (₹)</label>
+                <input type="number" min="0" value={manualForm.deductions} onChange={(e) => setManualForm({ ...manualForm, deductions: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payment Status *</label>
+                <select value={manualForm.status} onChange={(e) => setManualForm({ ...manualForm, status: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+                  <option value="PAID">PAID (Already Paid)</option>
+                  <option value="APPROVED">APPROVED (Pending Payment)</option>
+                  <option value="DRAFT">DRAFT (Under Review)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Paid Date (If Paid)</label>
+                <input type="date" value={manualForm.paidAt} onChange={(e) => setManualForm({ ...manualForm, paidAt: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex items-center justify-between text-emerald-900 font-black">
+              <span>Estimated Net Pay (after unpaid days cut):</span>
+              <span>
+                ₹{Math.max(
+                  0,
+                  Math.round(
+                    (Number(manualForm.grossSalary) || 0) +
+                      (Number(manualForm.reimbursements) || 0) -
+                      (Number(manualForm.deductions) || 0) -
+                      ((Number(manualForm.unpaidLeaveDays) || 0) * ((Number(manualForm.grossSalary) || 0) / 30))
+                  )
+                ).toLocaleString("en-IN")}
+              </span>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setShowManualModal(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" disabled={savingManual} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer disabled:opacity-50">
+                {savingManual ? "Saving..." : "Save Month Entry"}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

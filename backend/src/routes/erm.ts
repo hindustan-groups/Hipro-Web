@@ -107,22 +107,44 @@ router.get("/payslips", async (req: Request, res: Response) => {
     const user = (req as any).user;
     const manager = isErmManager(req);
     const month = String(req.query.month || "").trim();
+    const statusFilter = String(req.query.status || "").trim().toUpperCase();
     const where: any = {};
-    if (month) where.month = month;
+    if (month && month.toUpperCase() !== "ALL") where.month = month;
     if (!manager) {
       where.employeeId = user.id;
       where.status = { in: ["APPROVED", "PAID"] };
+    } else if (statusFilter === "PENDING") {
+      where.status = { in: ["DRAFT", "APPROVED"] };
+    } else if (["DRAFT", "APPROVED", "PAID"].includes(statusFilter)) {
+      where.status = statusFilter;
     }
 
     const slips = await prisma.ermPayrollSlip.findMany({
       where,
       orderBy: [{ month: "desc" }, { createdAt: "desc" }],
-      take: 250,
+      take: 300,
       include: {
         employee: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
       },
     });
-    return res.json({ success: true, slips, isManager: manager });
+
+    let summary = { pendingTotal: 0, pendingCount: 0, paidTotal: 0, paidCount: 0 };
+    if (manager) {
+      const allForSummary = await prisma.ermPayrollSlip.findMany({
+        select: { netPay: true, status: true },
+      });
+      for (const s of allForSummary) {
+        if (s.status === "PAID") {
+          summary.paidTotal += Number(s.netPay) || 0;
+          summary.paidCount += 1;
+        } else {
+          summary.pendingTotal += Number(s.netPay) || 0;
+          summary.pendingCount += 1;
+        }
+      }
+    }
+
+    return res.json({ success: true, slips, summary, isManager: manager });
   } catch (err) {
     console.error("ERM payslips error:", err);
     return res.status(500).json({ success: false, message: "Failed to load payslips" });
@@ -226,6 +248,105 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("ERM generate payroll error:", err);
     return res.status(500).json({ success: false, message: "Failed to generate payroll" });
+  }
+});
+
+// POST /api/erm/payroll/manual — Add or update past/current month attendance & salary entry
+router.post("/payroll/manual", async (req: Request, res: Response) => {
+  try {
+    if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
+    const {
+      employeeId,
+      month,
+      presentDays = 0,
+      paidLeaveDays = 0,
+      unpaidLeaveDays = 0,
+      grossSalary,
+      reimbursements = 0,
+      deductions,
+      netPay,
+      status = "DRAFT",
+      paidAt,
+    } = req.body || {};
+
+    const cleanMonth = String(month || "").trim();
+    if (!employeeId || !/^\d{4}-\d{2}$/.test(cleanMonth)) {
+      return res.status(400).json({ success: false, message: "Employee and valid month (YYYY-MM) are required" });
+    }
+
+    const emp = await prisma.adminUser.findUnique({
+      where: { id: String(employeeId) },
+      include: { salaryProfile: true },
+    });
+    if (!emp) {
+      return res.status(404).json({ success: false, message: "Employee not found" });
+    }
+
+    const prof = emp.salaryProfile;
+    const resolvedGross =
+      grossSalary !== undefined && grossSalary !== ""
+        ? Number(grossSalary)
+        : prof
+        ? prof.baseSalary + prof.hra + prof.allowances
+        : 0;
+    const baseDed =
+      deductions !== undefined && deductions !== ""
+        ? Number(deductions)
+        : prof
+        ? prof.pfDeduction + prof.tdsDeduction
+        : 0;
+    const pDays = Math.max(0, Number(presentDays) || 0);
+    const plDays = Math.max(0, Number(paidLeaveDays) || 0);
+    const ulDays = Math.max(0, Number(unpaidLeaveDays) || 0);
+    const reimb = Math.max(0, Number(reimbursements) || 0);
+    const perDay = resolvedGross / 30;
+    const unpaidCut = ulDays * perDay;
+    const computedNet = Math.max(0, Math.round(resolvedGross + reimb - baseDed - unpaidCut));
+    const finalNet = netPay !== undefined && netPay !== "" ? Math.max(0, Math.round(Number(netPay))) : computedNet;
+    const finalStatus = ["DRAFT", "APPROVED", "PAID"].includes(String(status)) ? String(status) : "DRAFT";
+    const resolvedPaidAt = finalStatus === "PAID" ? (paidAt ? new Date(paidAt) : new Date()) : null;
+    const slipNumber = `PAY-${cleanMonth.replace("-", "")}-${emp.id.slice(-4).toUpperCase()}`;
+
+    const slip = await prisma.ermPayrollSlip.upsert({
+      where: { month_employeeId: { month: cleanMonth, employeeId: emp.id } },
+      update: {
+        presentDays: pDays,
+        paidLeaveDays: plDays,
+        unpaidLeaveDays: ulDays,
+        grossSalary: Math.round(resolvedGross),
+        reimbursements: Math.round(reimb),
+        deductions: Math.round(baseDed + unpaidCut),
+        netPay: finalNet,
+        status: finalStatus,
+        paidAt: resolvedPaidAt,
+      },
+      create: {
+        slipNumber,
+        month: cleanMonth,
+        employeeId: emp.id,
+        presentDays: pDays,
+        paidLeaveDays: plDays,
+        unpaidLeaveDays: ulDays,
+        grossSalary: Math.round(resolvedGross),
+        reimbursements: Math.round(reimb),
+        deductions: Math.round(baseDed + unpaidCut),
+        netPay: finalNet,
+        status: finalStatus,
+        paidAt: resolvedPaidAt,
+      },
+      include: {
+        employee: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
+      },
+    });
+
+    return res.json({
+      success: true,
+      slip,
+      message: `Saved ${cleanMonth} payroll entry for ${emp.name} (${finalStatus})`,
+    });
+  } catch (err) {
+    console.error("Manual payroll upsert error:", err);
+    return res.status(500).json({ success: false, message: "Failed to save payroll entry" });
   }
 });
 
