@@ -19,6 +19,9 @@ import {
   Clock,
   LayoutGrid,
   List,
+  UserPlus,
+  CheckCircle2,
+  RotateCcw,
 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -34,15 +37,39 @@ export default function StaffTasksPage() {
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [dueTodayOnly, setDueTodayOnly] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "board">("list");
+  const [taskScope, setTaskScope] = useState<"mine" | "delegated">("mine");
+  const [colleagues, setColleagues] = useState<any[]>([]);
+  const [ventures, setVentures] = useState<{ key: string; name: string }[]>([]);
+  const [showDelegateModal, setShowDelegateModal] = useState(false);
+  const [delegating, setDelegating] = useState(false);
+  const [delegateErr, setDelegateErr] = useState("");
+  const [delegateForm, setDelegateForm] = useState({
+    title: "",
+    description: "",
+    assignedToId: "",
+    ventureKey: "general",
+    priority: "MEDIUM",
+    deadline: new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0],
+  });
 
   const [selectedTask, setSelectedTask] = useState<any | null>(null);
   const [newSubtaskTitle, setNewSubtaskTitle] = useState("");
   const [newCommentText, setNewCommentText] = useState("");
 
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/work/colleagues", { credentials: "include", headers: STAFF_HEADERS }).then((r) => r.json()).catch(() => null),
+      fetch("/api/work/org-config", { credentials: "include", headers: STAFF_HEADERS }).then((r) => r.json()).catch(() => null),
+    ]).then(([colJson, orgJson]) => {
+      if (colJson?.success) setColleagues(colJson.colleagues || []);
+      if (orgJson?.success && Array.isArray(orgJson.ventures)) setVentures(orgJson.ventures);
+    });
+  }, []);
+
   const loadTasks = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ scope: "mine" });
+      const params = new URLSearchParams({ scope: taskScope });
       if (search.trim()) params.set("search", search.trim());
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (priorityFilter !== "ALL") params.set("priority", priorityFilter);
@@ -58,7 +85,7 @@ export default function StaffTasksPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, priorityFilter, dueTodayOnly]);
+  }, [taskScope, search, statusFilter, priorityFilter, dueTodayOnly]);
 
   useEffect(() => {
     const t = setTimeout(loadTasks, 180);
@@ -150,16 +177,99 @@ export default function StaffTasksPage() {
     }
   };
 
+  const handleDelegateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDelegateErr("");
+    setDelegating(true);
+    try {
+      const res = await fetch("/api/work/tasks/delegate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+        credentials: "include",
+        body: JSON.stringify(delegateForm),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setDelegateErr(json?.error || "Failed to assign task");
+        return;
+      }
+      setShowDelegateModal(false);
+      setDelegateForm({
+        title: "",
+        description: "",
+        assignedToId: "",
+        ventureKey: "general",
+        priority: "MEDIUM",
+        deadline: new Date(Date.now() + 2 * 86400000).toISOString().split("T")[0],
+      });
+      setTaskScope("delegated");
+      loadTasks();
+    } finally {
+      setDelegating(false);
+    }
+  };
+
+  const handleVerifyTask = async (taskId: string, action: "VERIFY" | "REOPEN") => {
+    const res = await fetch(`/api/work/tasks/${taskId}/verify`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+      credentials: "include",
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok) {
+      loadTasks();
+      if (selectedTask?.id === taskId) openTaskDetail(taskId);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-6 flex items-center gap-3 shadow-2xs">
-        <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
-          <ListTodo className="w-5 h-5" />
+      <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <ListTodo className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-black text-slate-900">Tasks &amp; Colleague Handoffs</h1>
+            <p className="text-xs text-slate-500">
+              Manage tasks assigned to you, or delegate work to colleagues with Admin visibility &amp; verification.
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-black text-slate-900">My Assigned Tasks</h1>
-          <p className="text-xs text-slate-500">Update task progress, complete subtasks, and post work comments.</p>
-        </div>
+        <button
+          type="button"
+          onClick={() => setShowDelegateModal(true)}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
+        >
+          <UserPlus className="w-4 h-4" />
+          <span>Assign to Colleague</span>
+        </button>
+      </div>
+
+      {/* Scope Tabs: Assigned to Me vs Delegated by Me */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setTaskScope("mine")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            taskScope === "mine"
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          Assigned to Me
+        </button>
+        <button
+          type="button"
+          onClick={() => setTaskScope("delegated")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            taskScope === "delegated"
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          Delegated by Me (Verify &amp; Track)
+        </button>
       </div>
 
       {/* Clickable KPI Strip */}
@@ -396,6 +506,35 @@ export default function StaffTasksPage() {
                       </button>
                     </div>
                   </div>
+                  {taskScope === "delegated" && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <span className="text-[11px] text-slate-600">
+                        To: <span className="font-bold text-slate-900">{t.assignedTo?.name}</span>
+                      </span>
+                      {t.status === "COMPLETED" && !t.verifiedByCreatorAt ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyTask(t.id, "VERIFY")}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3 h-3" /> Verify &amp; Close
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleVerifyTask(t.id, "REOPEN")}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" /> Reopen
+                          </button>
+                        </div>
+                      ) : t.verifiedByCreatorAt ? (
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                          ✓ Verified &amp; Closed
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -421,9 +560,19 @@ export default function StaffTasksPage() {
                       </button>
                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                         <p className="text-[11px] text-slate-500">{t.project?.title}</p>
-                        {t.project?.portal && (
+                        {(t.ventureKey && t.ventureKey !== "general" ? t.ventureKey : t.project?.portal) && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
-                            <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                            <Building2 className="w-2.5 h-2.5" /> {t.ventureKey && t.ventureKey !== "general" ? t.ventureKey : t.project?.portal}
+                          </span>
+                        )}
+                        {t.delegationType === "STAFF_HANDOFF" && (
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold">
+                            {taskScope === "delegated" ? `To: ${t.assignedTo?.name || "Colleague"}` : `By: ${t.createdBy?.name || "Colleague"}`}
+                          </span>
+                        )}
+                        {t.verifiedByCreatorAt && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
+                            ✓ Verified
                           </span>
                         )}
                       </div>
@@ -453,10 +602,30 @@ export default function StaffTasksPage() {
                         </span>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-right">
-                      <button type="button" onClick={() => openTaskDetail(t.id)} className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold text-[11px] cursor-pointer">
-                        Open
-                      </button>
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        {taskScope === "delegated" && t.status === "COMPLETED" && !t.verifiedByCreatorAt && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyTask(t.id, "VERIFY")}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] cursor-pointer"
+                            >
+                              <CheckCircle2 className="w-3 h-3" /> Verify
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleVerifyTask(t.id, "REOPEN")}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px] cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" /> Reopen
+                            </button>
+                          </>
+                        )}
+                        <button type="button" onClick={() => openTaskDetail(t.id)} className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 font-bold text-[11px] cursor-pointer">
+                          Open
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -522,6 +691,139 @@ export default function StaffTasksPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {showDelegateModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleDelegateSubmit}
+            className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base font-black text-slate-900">Assign Task to Colleague</h2>
+                <p className="text-[11px] text-slate-500">
+                  Admin automatically gets visibility &amp; you can verify once completed.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDelegateModal(false)}
+                className="p-2 rounded-xl hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {delegateErr && (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-semibold">
+                {delegateErr}
+              </div>
+            )}
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Colleague *</label>
+                <select
+                  required
+                  value={delegateForm.assignedToId}
+                  onChange={(e) => setDelegateForm({ ...delegateForm, assignedToId: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                >
+                  <option value="">Select colleague...</option>
+                  {colleagues.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.employeeCode || c.role}) · {c.department || "General"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Firm / Venture</label>
+                  <select
+                    value={delegateForm.ventureKey}
+                    onChange={(e) => setDelegateForm({ ...delegateForm, ventureKey: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  >
+                    <option value="general">General / Holding</option>
+                    {ventures.map((v) => (
+                      <option key={v.key} value={v.key}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Priority</label>
+                  <select
+                    value={delegateForm.priority}
+                    onChange={(e) => setDelegateForm({ ...delegateForm, priority: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  >
+                    <option value="LOW">LOW</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="URGENT">URGENT</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Task Title *</label>
+                <input
+                  required
+                  value={delegateForm.title}
+                  onChange={(e) => setDelegateForm({ ...delegateForm, title: e.target.value })}
+                  placeholder="e.g. Prepare BOQ & site measurements for Jaipur client"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Instructions / Details *</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={delegateForm.description}
+                  onChange={(e) => setDelegateForm({ ...delegateForm, description: e.target.value })}
+                  placeholder="Exact kaam kya karna hai aur kya deliverables chahiye..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Deadline *</label>
+                <input
+                  required
+                  type="date"
+                  value={delegateForm.deadline}
+                  onChange={(e) => setDelegateForm({ ...delegateForm, deadline: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowDelegateModal(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={delegating}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {delegating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
+                <span>{delegating ? "Assigning..." : "Assign Task"}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

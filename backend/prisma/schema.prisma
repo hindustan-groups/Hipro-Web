@@ -352,6 +352,9 @@ model AdminUser {
   reviewedWorkReports   DailyWorkReport[]  @relation("DailyReportReviewer")
   employeeDocuments     EmployeeDocument[] @relation("EmpDocOwner")
   verifiedDocuments     EmployeeDocument[] @relation("EmpDocVerifier")
+  requestedRequirements WorkRequirement[]  @relation("WorkReqRequester")
+  targetedRequirements  WorkRequirement[]  @relation("WorkReqTarget")
+  fulfilledRequirements WorkRequirement[]  @relation("WorkReqFulfiller")
 }
 
 model AdminSession {
@@ -1181,11 +1184,16 @@ model WorkTask {
   projectId    String
   assignedToId String
   createdById  String
-  priority     String            @default("MEDIUM") // "LOW" | "MEDIUM" | "HIGH" | "URGENT"
-  status       String            @default("PENDING") // "PENDING" | "IN_PROGRESS" | "COMPLETED"
-  startDate    DateTime          @default(now())
-  deadline     DateTime
-  completedAt  DateTime?
+  priority            String            @default("MEDIUM") // "LOW" | "MEDIUM" | "HIGH" | "URGENT"
+  status              String            @default("PENDING") // "PENDING" | "IN_PROGRESS" | "COMPLETED"
+  ventureKey          String            @default("general")
+  delegationType      String            @default("ADMIN") // "ADMIN" | "STAFF_HANDOFF"
+  verifiedByCreatorAt DateTime?
+  verifiedByCreatorId String?
+  verificationNote    String?
+  startDate           DateTime          @default(now())
+  deadline            DateTime
+  completedAt         DateTime?
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 
@@ -1230,6 +1238,37 @@ model WorkTaskComment {
   user      AdminUser @relation(fields: [userId], references: [id])
 
   @@index([taskId])
+}
+
+model WorkRequirement {
+  id               String     @id @default(cuid())
+  reqNumber        String     @unique
+  title            String
+  description      String     @db.Text
+  category         String     @default("COLLEAGUE_HELP")
+  ventureKey       String     @default("general")
+  priority         String     @default("MEDIUM")
+  neededBy         DateTime?
+  requesterId      String
+  targetUserId     String?
+  targetDepartment String?
+  status           String     @default("REQUESTED") // "REQUESTED" | "APPROVED" | "IN_PROGRESS" | "FULFILLED" | "CONFIRMED" | "REJECTED"
+  fulfillmentNote  String?    @db.Text
+  fulfilledById    String?
+  fulfilledAt      DateTime?
+  confirmedAt      DateTime?
+  rejectionReason  String?    @db.Text
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  requester        AdminUser  @relation("WorkReqRequester", fields: [requesterId], references: [id])
+  targetUser       AdminUser? @relation("WorkReqTarget", fields: [targetUserId], references: [id])
+  fulfilledBy      AdminUser? @relation("WorkReqFulfiller", fields: [fulfilledById], references: [id])
+
+  @@index([requesterId])
+  @@index([targetUserId])
+  @@index([status])
+  @@index([ventureKey])
 }
 
 model WorkActivityLog {

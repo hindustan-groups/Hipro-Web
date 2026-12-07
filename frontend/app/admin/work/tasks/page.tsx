@@ -36,8 +36,12 @@ interface WorkTask {
   status: "PENDING" | "IN_PROGRESS" | "COMPLETED";
   deadline: string;
   isOverdue: boolean;
+  ventureKey?: string;
+  delegationType?: string;
+  verifiedByCreatorAt?: string | null;
   project?: { id: string; title: string; portal?: string };
   assignedTo?: { id: string; name: string; designation?: string; department?: string };
+  createdBy?: { id: string; name: string };
   subtasks?: Array<{ id: string; title: string; isCompleted: boolean }>;
   comments?: Array<{ id: string; text: string; createdAt: string; user?: { name: string; designation?: string } }>;
   _count?: { comments: number };
@@ -74,6 +78,7 @@ export default function WorkTasksPage() {
   const [scopeFilter, setScopeFilter] = useState<"all" | "mine">("all");
   const [viewMode, setViewMode] = useState<"list" | "board">("list");
   const [ventureFilter, setVentureFilter] = useState("ALL");
+  const [delegationFilter, setDelegationFilter] = useState<"ALL" | "ADMIN" | "STAFF_HANDOFF">("ALL");
   const [dueWindowFilter, setDueWindowFilter] = useState<"ALL" | "TODAY" | "WEEK">("ALL");
   const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -106,6 +111,7 @@ export default function WorkTasksPage() {
       if (projectFilter !== "ALL") params.set("projectId", projectFilter);
       if (assigneeFilter !== "ALL") params.set("assignedToId", assigneeFilter);
       if (ventureFilter !== "ALL") params.set("venture", ventureFilter);
+      if (delegationFilter !== "ALL") params.set("delegationType", delegationFilter);
       if (dueWindowFilter !== "ALL") params.set("dueWindow", dueWindowFilter);
       if (scopeFilter === "mine") params.set("scope", "mine");
 
@@ -580,6 +586,11 @@ export default function WorkTasksPage() {
             <option key={v.key} value={v.key}>{v.name}</option>
           ))}
         </select>
+        <select value={delegationFilter} onChange={(e) => setDelegationFilter(e.target.value as any)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <option value="ALL">All Sources (Admin + Staff)</option>
+          <option value="STAFF_HANDOFF">Staff-to-Staff Handoffs Only</option>
+          <option value="ADMIN">Admin Assigned Only</option>
+        </select>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
           <option value="ALL">All Statuses</option>
           <option value="PENDING">PENDING</option>
@@ -905,9 +916,19 @@ export default function WorkTasksPage() {
                         </button>
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           <p className="text-[11px] text-slate-500">{t.project?.title}</p>
-                          {t.project?.portal && (
+                          {(t.ventureKey && t.ventureKey !== "general" ? t.ventureKey : t.project?.portal) && (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
-                              <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                              <Building2 className="w-2.5 h-2.5" /> {t.ventureKey && t.ventureKey !== "general" ? t.ventureKey : t.project?.portal}
+                            </span>
+                          )}
+                          {t.delegationType === "STAFF_HANDOFF" && (
+                            <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold">
+                              Staff Handoff · By {t.createdBy?.name || "Staff"}
+                            </span>
+                          )}
+                          {t.verifiedByCreatorAt && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold">
+                              ✓ Verified
                             </span>
                           )}
                         </div>

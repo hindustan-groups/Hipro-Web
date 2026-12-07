@@ -345,6 +345,34 @@ export async function ensureWorkErpSchema(): Promise<void> {
       "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "EmployeeDocument_pkey" PRIMARY KEY ("id")
     );`,
+    `ALTER TABLE "WorkTask" ADD COLUMN IF NOT EXISTS "ventureKey" TEXT NOT NULL DEFAULT 'general';`,
+    `ALTER TABLE "WorkTask" ADD COLUMN IF NOT EXISTS "delegationType" TEXT NOT NULL DEFAULT 'ADMIN';`,
+    `ALTER TABLE "WorkTask" ADD COLUMN IF NOT EXISTS "verifiedByCreatorAt" TIMESTAMP(3);`,
+    `ALTER TABLE "WorkTask" ADD COLUMN IF NOT EXISTS "verifiedByCreatorId" TEXT;`,
+    `ALTER TABLE "WorkTask" ADD COLUMN IF NOT EXISTS "verificationNote" TEXT;`,
+    `CREATE TABLE IF NOT EXISTS "WorkRequirement" (
+      "id" TEXT NOT NULL,
+      "reqNumber" TEXT NOT NULL,
+      "title" TEXT NOT NULL,
+      "description" TEXT NOT NULL,
+      "category" TEXT NOT NULL DEFAULT 'COLLEAGUE_HELP',
+      "ventureKey" TEXT NOT NULL DEFAULT 'general',
+      "priority" TEXT NOT NULL DEFAULT 'MEDIUM',
+      "neededBy" TIMESTAMP(3),
+      "requesterId" TEXT NOT NULL,
+      "targetUserId" TEXT,
+      "targetDepartment" TEXT,
+      "status" TEXT NOT NULL DEFAULT 'REQUESTED',
+      "fulfillmentNote" TEXT,
+      "fulfilledById" TEXT,
+      "fulfilledAt" TIMESTAMP(3),
+      "confirmedAt" TIMESTAMP(3),
+      "rejectionReason" TEXT,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "WorkRequirement_pkey" PRIMARY KEY ("id")
+    );`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "WorkRequirement_reqNumber_key" ON "WorkRequirement"("reqNumber");`,
   ];
 
   for (const sql of statements) {
