@@ -870,14 +870,50 @@ router.post("/:id/secure-delete", async (req: Request, res: Response) => {
 
     await prisma.adminSession.deleteMany({ where: { userId: id } }).catch(() => {});
 
-    try {
-      await prisma.adminUser.delete({ where: { id } });
-    } catch (fkErr: any) {
-      return res.status(409).json({
-        error:
-          "This employee has linked tasks, payslips, documents, or reports in the database. Please use 'Mark as Ex-Employee (Left Job)' instead so company records stay intact.",
-      });
-    }
+    await prisma.$transaction(async (tx) => {
+      // 1. Delete user's personal logs, sessions, check-ins, KYC docs, payroll, leaves & expenses
+      await tx.adminSession.deleteMany({ where: { userId: id } });
+      await tx.workNotification.deleteMany({ where: { userId: id } });
+      await tx.workActivityLog.deleteMany({ where: { userId: id } });
+      await tx.fieldCheckIn.deleteMany({ where: { employeeId: id } });
+      await tx.siteVisit.deleteMany({ where: { employeeId: id } });
+      await tx.sopSubmission.deleteMany({ where: { employeeId: id } });
+      await tx.dailyWorkReport.deleteMany({ where: { employeeId: id } });
+      await tx.employeeDocument.deleteMany({ where: { employeeId: id } });
+      await tx.ermPayrollSlip.deleteMany({ where: { employeeId: id } });
+      await tx.ermSalaryProfile.deleteMany({ where: { employeeId: id } });
+      await tx.leaveRequest.deleteMany({ where: { employeeId: id } });
+      await tx.erpExpense.deleteMany({ where: { employeeId: id } });
+      await tx.workTaskComment.deleteMany({ where: { userId: id } });
+      await tx.crmFollowUp.deleteMany({ where: { authorId: id } });
+      await tx.erpStockMovement.deleteMany({ where: { loggedById: id } });
+
+      // 2. Reassign/unlink shared company records to current Admin so no history breaks
+      await tx.workProject.updateMany({ where: { managerId: id }, data: { managerId: currentUser.id } });
+      await tx.workProject.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+      await tx.workTask.updateMany({ where: { assignedToId: id }, data: { assignedToId: currentUser.id } });
+      await tx.workTask.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+      await tx.workRequirement.updateMany({ where: { requesterId: id }, data: { requesterId: currentUser.id } });
+      await tx.workRequirement.updateMany({ where: { targetUserId: id }, data: { targetUserId: null } });
+      await tx.workRequirement.updateMany({ where: { fulfilledById: id }, data: { fulfilledById: null } });
+      await tx.dailyWorkReport.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } });
+      await tx.employeeDocument.updateMany({ where: { verifiedById: id }, data: { verifiedById: null } });
+      await tx.leaveRequest.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } });
+      await tx.workNotice.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+      await tx.sopTemplate.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+      await tx.sopTemplate.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } });
+      await tx.officeEntry.updateMany({ where: { whomToMeetId: id }, data: { whomToMeetId: null } });
+      await tx.officeEntry.updateMany({ where: { loggedById: id }, data: { loggedById: currentUser.id } });
+      await tx.crmLead.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } });
+      await tx.crmLead.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+      await tx.crmQuotation.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+      await tx.erpAsset.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } });
+      await tx.erpExpense.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } });
+      await tx.erpInvoice.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+
+      // 3. Finally delete the AdminUser record
+      await tx.adminUser.delete({ where: { id } });
+    });
 
     return res.json({ success: true });
   } catch (error) {
