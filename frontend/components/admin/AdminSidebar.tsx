@@ -50,6 +50,7 @@ import {
   Wallet,
   IndianRupee,
   Truck,
+  FileCheck2,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -235,7 +236,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
     title: "WORKSPHERE EXECUTION",
     items: [
       { href: "/admin/work", label: "Work Overview", icon: LayoutDashboard, badge: "Work", sectionKey: "work" },
-      { href: "/admin/work/projects", label: "Work Projects", icon: FolderOpen, sectionKey: "work" },
+      { href: "/admin/work/projects", label: "Work Projects", icon: FolderOpen, sectionKey: "work-manage" },
       { href: "/admin/work/tasks", label: "Task Board", icon: Briefcase, badge: "Live", sectionKey: "work" },
       { href: "/admin/work/sop", label: "Daily SOP & Reports", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
       { href: "/admin/work/field", label: "Field GPS & Visits", icon: MapPin, badge: "GPS", sectionKey: "work" },
@@ -244,27 +245,28 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
   {
     title: "RECEPTION & CRM SUITE",
     items: [
-      { href: "/admin/work/office-entry", label: "In-Office Entry", icon: DoorOpen, badge: "Gate", sectionKey: "work" },
-      { href: "/admin/work/crm", label: "CRM Pipeline", icon: TrendingUp, badge: "CRM", sectionKey: "work" },
-      { href: "/admin/work/quotations", label: "Quotations & Clients", icon: FileText, sectionKey: "work" },
+      { href: "/admin/work/office-entry", label: "In-Office Entry", icon: DoorOpen, badge: "Gate", sectionKey: "office-entry" },
+      { href: "/admin/work/crm", label: "CRM Pipeline", icon: TrendingUp, badge: "CRM", sectionKey: "crm" },
+      { href: "/admin/work/quotations", label: "Quotations & Clients", icon: FileText, sectionKey: "crm" },
     ],
   },
   {
     title: "ERP & ACCOUNTS",
     items: [
-      { href: "/admin/work/erp", label: "Products, Stock & Assets", icon: Package, badge: "ERP", sectionKey: "work" },
-      { href: "/admin/work/vendors", label: "Suppliers & POs", icon: Truck, badge: "PO", sectionKey: "work" },
-      { href: "/admin/work/finance", label: "Expenses & Invoices", icon: Wallet, badge: "GST", sectionKey: "work" },
+      { href: "/admin/work/erp", label: "Products, Stock & Assets", icon: Package, badge: "ERP", sectionKey: "erp" },
+      { href: "/admin/work/vendors", label: "Suppliers & POs", icon: Truck, badge: "PO", sectionKey: "erp" },
+      { href: "/admin/work/finance", label: "Expenses & Invoices", icon: Wallet, badge: "GST", sectionKey: "erp" },
     ],
   },
   {
     title: "ERM / HR & HQ",
     items: [
-      { href: "/admin/work/attendance", label: "Attendance & Leaves", icon: CalendarDays, badge: "HR", sectionKey: "work" },
-      { href: "/admin/work/payroll", label: "ERM & Payroll", icon: IndianRupee, badge: "Pay", sectionKey: "work" },
-      { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work" },
-      { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Boss", sectionKey: "work" },
-      { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work" },
+      { href: "/admin/work/attendance", label: "Attendance & Leaves", icon: CalendarDays, badge: "HR", sectionKey: "work-manage" },
+      { href: "/admin/work/documents", label: "Employee KYC & Docs", icon: FileCheck2, badge: "ID", sectionKey: "erm" },
+      { href: "/admin/work/payroll", label: "ERM & Payroll", icon: IndianRupee, badge: "Pay", sectionKey: "erm" },
+      { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work-manage" },
+      { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Boss", sectionKey: "work-manage" },
+      { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work-manage" },
     ],
   },
 ];
@@ -308,6 +310,9 @@ export default function AdminSidebar({ user }: { user: any }) {
       if (isAdmin) return true;
       const key = sectionKey || href.split("/")[2] || "dashboard";
       if (key === "dashboard" || key === "work") return true;
+      if (["office-entry", "crm", "erp", "erm", "work-manage"].includes(key)) {
+        return userPermissions.includes("work-manage") || userPermissions.includes(key);
+      }
       if (key === "leads") return userPermissions.includes("leads");
       if (key === "automail") return userPermissions.includes("automail");
       if (key === "hipro") {

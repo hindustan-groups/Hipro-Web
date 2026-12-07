@@ -55,7 +55,6 @@ function canAccessCrm(req: Request): boolean {
     hasPermission(user, "crm") ||
     hasPermission(user, "leads") ||
     hasPermission(user, "marketing-ops") ||
-    hasPermission(user, "office-entry") ||
     hasPermission(user, "work-manage")
   );
 }

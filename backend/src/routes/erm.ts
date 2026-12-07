@@ -262,4 +262,118 @@ router.patch("/payslips/:id", async (req: Request, res: Response) => {
   }
 });
 
+// =========================================================================
+// EMPLOYEE KYC & DOCUMENTS VAULT
+// =========================================================================
+
+router.get("/documents", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isErmManager(req);
+    const { employeeId, status, docType } = req.query as Record<string, string>;
+    const where: any = {};
+    if (!manager) where.employeeId = user.id;
+    else if (employeeId && employeeId !== "ALL") where.employeeId = employeeId;
+    if (status && status !== "ALL") where.status = status;
+    if (docType && docType !== "ALL") where.docType = docType;
+
+    const documents = await prisma.employeeDocument.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: 250,
+      include: {
+        employee: { select: { id: true, name: true, employeeCode: true, designation: true, department: true, photoUrl: true, phone: true, email: true, joiningDate: true } },
+        verifiedBy: { select: { id: true, name: true } },
+      },
+    });
+    return res.json({ success: true, documents, isManager: manager });
+  } catch (err) {
+    console.error("ERM documents list error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load documents" });
+  }
+});
+
+router.post("/documents", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isErmManager(req);
+    const { employeeId, docType = "AADHAAR_FRONT", docNumber = "", fileName = "", fileUrl } = req.body || {};
+    if (!fileUrl || !String(fileUrl).trim()) {
+      return res.status(400).json({ success: false, message: "Document file/photo is required" });
+    }
+    const targetEmpId = manager && employeeId ? String(employeeId) : user.id;
+    const doc = await prisma.employeeDocument.create({
+      data: {
+        employeeId: targetEmpId,
+        docType: String(docType || "OTHER").trim(),
+        docNumber: String(docNumber || "").trim(),
+        fileName: String(fileName || "Document").trim(),
+        fileUrl: String(fileUrl).trim(),
+        status: manager ? "VERIFIED" : "PENDING",
+        verifiedById: manager ? user.id : null,
+        verifiedAt: manager ? new Date() : null,
+      },
+      include: {
+        employee: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
+      },
+    });
+    return res.status(201).json({ success: true, document: doc, message: "Document uploaded!" });
+  } catch (err) {
+    console.error("ERM upload document error:", err);
+    return res.status(500).json({ success: false, message: "Failed to upload document" });
+  }
+});
+
+router.patch("/documents/:id/verify", async (req: Request, res: Response) => {
+  try {
+    if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
+    const user = (req as any).user;
+    const id = String(req.params.id);
+    const { status = "VERIFIED", remarks = "" } = req.body || {};
+    if (!["VERIFIED", "REJECTED"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid status" });
+    }
+    const updated = await prisma.employeeDocument.update({
+      where: { id },
+      data: {
+        status,
+        remarks: String(remarks || "").trim(),
+        verifiedById: user.id,
+        verifiedAt: new Date(),
+      },
+    });
+    await prisma.workNotification.create({
+      data: {
+        userId: updated.employeeId,
+        title: `Document ${status}: ${updated.docType}`,
+        message: remarks ? `${user.name}: ${remarks}` : `Your ${updated.docType} document was marked ${status}.`,
+        relatedEntityType: "EMPLOYEE_DOCUMENT",
+        relatedEntityId: updated.id,
+      },
+    }).catch(() => {});
+    return res.json({ success: true, document: updated, message: `Document marked ${status}` });
+  } catch (err) {
+    console.error("ERM verify document error:", err);
+    return res.status(500).json({ success: false, message: "Failed to verify document" });
+  }
+});
+
+router.delete("/documents/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isErmManager(req);
+    const id = String(req.params.id);
+    const existing = await prisma.employeeDocument.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ success: false, message: "Document not found" });
+    if (!manager && (existing.employeeId !== user.id || existing.status === "VERIFIED")) {
+      return res.status(403).json({ success: false, message: "Cannot delete verified document" });
+    }
+    await prisma.employeeDocument.delete({ where: { id } });
+    return res.json({ success: true, message: "Document deleted" });
+  } catch (err) {
+    console.error("ERM delete document error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete document" });
+  }
+});
+
 export default router;

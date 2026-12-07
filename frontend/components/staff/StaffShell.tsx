@@ -20,6 +20,7 @@ import {
   Package,
   Wallet,
   IndianRupee,
+  FileCheck2,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -35,6 +36,7 @@ const STAFF_NAV = [
   { href: "/staff/erp", label: "Inventory & Assets", icon: Package },
   { href: "/staff/expenses", label: "My Expenses", icon: Wallet },
   { href: "/staff/payslips", label: "My Payslips", icon: IndianRupee },
+  { href: "/staff/documents", label: "My ID & Documents", icon: FileCheck2 },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
@@ -82,7 +84,7 @@ export default function StaffShell({
 
   const canUseOfficeEntry =
     staffPerms.includes("office-entry") || staffPerms.includes("work-manage");
-  const canUseCrm = ["crm", "leads", "marketing-ops", "office-entry", "work-manage"].some((k) =>
+  const canUseCrm = ["crm", "leads", "marketing-ops", "work-manage"].some((k) =>
     staffPerms.includes(k)
   );
   const canUseErp = ["erp", "freshinbasket", "snaptech", "work-manage"].some((k) =>
