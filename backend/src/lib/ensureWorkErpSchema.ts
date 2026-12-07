@@ -329,6 +329,22 @@ export async function ensureWorkErpSchema(): Promise<void> {
       CONSTRAINT "DailyWorkReport_pkey" PRIMARY KEY ("id")
     );`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "DailyWorkReport_employeeId_date_key" ON "DailyWorkReport"("employeeId", "date");`,
+
+    `CREATE TABLE IF NOT EXISTS "EmployeeDocument" (
+      "id" TEXT NOT NULL,
+      "employeeId" TEXT NOT NULL,
+      "docType" TEXT NOT NULL,
+      "docNumber" TEXT NOT NULL DEFAULT '',
+      "fileName" TEXT NOT NULL DEFAULT '',
+      "fileUrl" TEXT NOT NULL,
+      "status" TEXT NOT NULL DEFAULT 'PENDING',
+      "remarks" TEXT NOT NULL DEFAULT '',
+      "verifiedById" TEXT,
+      "verifiedAt" TIMESTAMP(3),
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "EmployeeDocument_pkey" PRIMARY KEY ("id")
+    );`,
   ];
 
   for (const sql of statements) {

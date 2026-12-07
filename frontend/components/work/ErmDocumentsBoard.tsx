@@ -1,0 +1,352 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import {
+  FileCheck2,
+  Plus,
+  Loader2,
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  Trash2,
+  Upload,
+  BadgeCheck,
+  X,
+  Eye,
+} from "lucide-react";
+import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
+
+const DOC_TYPES = [
+  { key: "AADHAAR_FRONT", label: "Aadhaar Card (Front)" },
+  { key: "AADHAAR_BACK", label: "Aadhaar Card (Back)" },
+  { key: "PAN_CARD", label: "PAN Card" },
+  { key: "BANK_PASSBOOK", label: "Bank Passbook / Cancelled Cheque" },
+  { key: "PASSPORT_PHOTO", label: "Passport Photo" },
+  { key: "EDUCATION_CERT", label: "Education / Degree Certificate" },
+  { key: "EXPERIENCE_LETTER", label: "Experience / Relieving Letter" },
+  { key: "OFFER_LETTER", label: "Offer / Joining Letter" },
+  { key: "OTHER", label: "Other Document" },
+];
+
+export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalMode: "admin" | "staff"; currentUser?: any }) {
+  const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
+  const backHref = portalMode === "admin" ? "/admin/work" : "/staff";
+
+  const [documents, setDocuments] = useState<any[]>([]);
+  const [staff, setStaff] = useState<Array<{ id: string; name: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [employeeFilter, setEmployeeFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<any | null>(null);
+
+  const [showForm, setShowForm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm] = useState({
+    employeeId: "",
+    docType: "AADHAAR_FRONT",
+    docNumber: "",
+    fileName: "",
+    fileUrl: "",
+  });
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const p = new URLSearchParams();
+      if (portalMode === "admin" && employeeFilter !== "ALL") p.set("employeeId", employeeFilter);
+      if (statusFilter !== "ALL") p.set("status", statusFilter);
+
+      const reqs: Promise<Response>[] = [
+        fetch(`/api/erm/documents?${p.toString()}`, { credentials: "include", cache: "no-store", headers }),
+      ];
+      if (portalMode === "admin") {
+        reqs.push(fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" }));
+      }
+      const [dRes, sRes] = await Promise.all(reqs);
+      const dJson = await dRes.json();
+      const sJson = sRes ? await sRes.json() : null;
+      if (dJson?.success) setDocuments(dJson.documents || []);
+      if (sJson?.success) setStaff(sJson.staff || []);
+    } finally {
+      setLoading(false);
+    }
+  }, [portalMode, employeeFilter, statusFilter]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type.startsWith("image/")) {
+      const url = await compressImageToDataUrl(file, 1080);
+      setForm((p) => ({ ...p, fileUrl: url, fileName: file.name }));
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => setForm((p) => ({ ...p, fileUrl: String(reader.result || ""), fileName: file.name }));
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.fileUrl) {
+      setToast({ message: "Please select a photo or PDF file", type: "error" });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/erm/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify(form),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message, type: "success" });
+        setShowForm(false);
+        setForm({ employeeId: "", docType: "AADHAAR_FRONT", docNumber: "", fileName: "", fileUrl: "" });
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Upload failed", type: "error" });
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerify = async (id: string, status: "VERIFIED" | "REJECTED") => {
+    const remarks = status === "REJECTED" ? prompt("Enter rejection reason for employee:") || "" : "";
+    const res = await fetch(`/api/erm/documents/${id}/verify`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...headers },
+      credentials: "include",
+      body: JSON.stringify({ status, remarks }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      loadData();
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Delete this document?")) return;
+    const res = await fetch(`/api/erm/documents/${id}`, { method: "DELETE", credentials: "include", headers });
+    if (res.ok) loadData();
+  };
+
+  const verifiedCount = documents.filter((d) => d.status === "VERIFIED").length;
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
+            <ArrowLeft className="w-3.5 h-3.5" /> <span>Back</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+              <FileCheck2 className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-slate-900">
+                {portalMode === "staff" ? "My Digital Staff ID & KYC Documents" : "Employee KYC, Joining Docs & Verification"}
+              </h1>
+              <p className="text-xs text-slate-500">
+                Upload Aadhaar, PAN, Bank Passbook, Education/Experience certificates &amp; view verified status.
+              </p>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowForm(!showForm)}
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+        >
+          <Plus className="w-4 h-4" /> <span>Upload Document</span>
+        </button>
+      </div>
+
+      {/* Staff Digital ID Card Summary */}
+      {portalMode === "staff" && currentUser && (
+        <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden font-black text-xl shrink-0">
+              {currentUser.photoUrl ? (
+                <img src={currentUser.photoUrl} alt={currentUser.name} className="w-full h-full object-cover" />
+              ) : (
+                currentUser.name?.charAt(0) || "S"
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-black">{currentUser.name}</h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold">
+                  <BadgeCheck className="w-3 h-3" /> {verifiedCount} Docs Verified
+                </span>
+              </div>
+              <p className="text-xs text-indigo-200 font-mono mt-0.5">
+                {currentUser.employeeCode || "STAFF"} · {currentUser.designation || "Staff Officer"} · {currentUser.department || "General"}
+              </p>
+              <p className="text-[11px] text-slate-300 mt-1">{[currentUser.email, currentUser.phone].filter(Boolean).join(" · ")}</p>
+            </div>
+          </div>
+          <div className="text-left sm:text-right text-[11px] font-mono text-indigo-200">
+            <p>HINDUSTAN PROJECTS GROUP</p>
+            <p>Bhilwara Head Office</p>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`p-3.5 rounded-2xl text-xs font-bold ${toast.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
+          {toast.message}
+        </div>
+      )}
+
+      {showForm && (
+        <form onSubmit={handleUpload} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
+          <h3 className="text-sm font-black text-slate-900">Upload Employee Document</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {portalMode === "admin" && (
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Employee *</label>
+                <select required value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                  <option value="">Select Employee...</option>
+                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Document Type *</label>
+              <select value={form.docType} onChange={(e) => setForm({ ...form, docType: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                {DOC_TYPES.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Document / ID Number</label>
+              <input value={form.docNumber} onChange={(e) => setForm({ ...form, docNumber: e.target.value })} placeholder="e.g. Aadhaar / PAN / Account #" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Select Photo or PDF *</label>
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer w-full justify-center">
+                <Upload className="w-3.5 h-3.5" /> <span>{form.fileName ? form.fileName.slice(0, 18) : "Choose File"}</span>
+                <input type="file" accept="image/*,.pdf" onChange={handleFilePick} className="hidden" />
+              </label>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button disabled={submitting} type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
+              {submitting ? "Uploading..." : "Upload Document"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Filters */}
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        {portalMode === "admin" && (
+          <select value={employeeFilter} onChange={(e) => setEmployeeFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <option value="ALL">All Employees</option>
+            {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        )}
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <option value="ALL">All Verification Statuses</option>
+          <option value="PENDING">PENDING</option>
+          <option value="VERIFIED">VERIFIED</option>
+          <option value="REJECTED">REJECTED</option>
+        </select>
+      </div>
+
+      {/* Documents List */}
+      <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+        {loading ? (
+          <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
+        ) : documents.length === 0 ? (
+          <div className="p-12 text-center text-xs text-slate-500">No documents uploaded yet.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                  {portalMode === "admin" && <th className="px-5 py-3.5 font-bold">Employee</th>}
+                  <th className="px-5 py-3.5 font-bold">Document Type &amp; #</th>
+                  <th className="px-5 py-3.5 font-bold">Status</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {documents.map((doc) => (
+                  <tr key={doc.id}>
+                    {portalMode === "admin" && (
+                      <td className="px-5 py-4">
+                        <p className="font-bold text-slate-900">{doc.employee?.name}</p>
+                        <p className="text-[10px] font-mono text-slate-500">{doc.employee?.employeeCode || "Staff"} · {doc.employee?.department}</p>
+                      </td>
+                    )}
+                    <td className="px-5 py-4">
+                      <p className="font-bold text-slate-900">{DOC_TYPES.find((t) => t.key === doc.docType)?.label || doc.docType}</p>
+                      {doc.docNumber && <p className="text-[11px] font-mono text-indigo-600">{doc.docNumber}</p>}
+                      {doc.remarks && <p className="text-[11px] text-red-600 mt-0.5">Remark: {doc.remarks}</p>}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
+                        doc.status === "VERIFIED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : doc.status === "REJECTED" ? "bg-red-50 text-red-700 border-red-200" : "bg-amber-50 text-amber-800 border-amber-200"
+                      }`}>
+                        {doc.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4 text-right space-x-1">
+                      <button type="button" onClick={() => setPreviewDoc(doc)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[10px] cursor-pointer">
+                        <Eye className="w-3 h-3" /> View
+                      </button>
+                      {portalMode === "admin" && doc.status !== "VERIFIED" && (
+                        <button type="button" onClick={() => handleVerify(doc.id, "VERIFIED")} className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 cursor-pointer" title="Verify">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {portalMode === "admin" && doc.status !== "REJECTED" && (
+                        <button type="button" onClick={() => handleVerify(doc.id, "REJECTED")} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer" title="Reject">
+                          <XCircle className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {(portalMode === "admin" || doc.status !== "VERIFIED") && (
+                        <button type="button" onClick={() => handleDelete(doc.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Preview Modal */}
+      {previewDoc && (
+        <div className="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4" onClick={() => setPreviewDoc(null)}>
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b pb-2">
+              <p className="text-sm font-black">{previewDoc.docType} {previewDoc.docNumber ? `(${previewDoc.docNumber})` : ""}</p>
+              <button type="button" onClick={() => setPreviewDoc(null)} className="p-1.5 rounded-lg bg-slate-100 cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            {previewDoc.fileUrl?.startsWith("data:application/pdf") ? (
+              <iframe src={previewDoc.fileUrl} className="w-full h-[70vh] rounded-xl border" title="PDF Preview" />
+            ) : (
+              <img src={previewDoc.fileUrl} alt={previewDoc.docType} className="w-full max-h-[70vh] object-contain rounded-xl" />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
