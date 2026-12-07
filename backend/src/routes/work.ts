@@ -3381,7 +3381,6 @@ router.get("/colleagues", async (_req: Request, res: Response) => {
         employeeCode: true,
         designation: true,
         department: true,
-        photoUrl: true,
         role: true,
       },
       orderBy: { name: "asc" },

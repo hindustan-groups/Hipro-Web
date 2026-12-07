@@ -43,7 +43,11 @@ export default function WorkNotificationBell({
 
   useEffect(() => {
     fetchNotifications();
-    const timer = setInterval(fetchNotifications, 45000);
+    const timer = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) {
+        fetchNotifications();
+      }
+    }, 90000);
     return () => clearInterval(timer);
   }, [fetchNotifications]);
 

@@ -118,6 +118,18 @@ export default function StaffShell({
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = sessionStorage.getItem("hp_staff_features_v1");
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed?.ts && Date.now() - parsed.ts < 60000 && parsed.data) {
+            setFeatureControls(parsed.data);
+            return;
+          }
+        }
+      } catch {}
+    }
     fetch("/api/work/org-config", {
       credentials: "include",
       cache: "no-store",
@@ -127,6 +139,12 @@ export default function StaffShell({
       .then((json) => {
         if (json?.success && json.workFeatureControls) {
           setFeatureControls(json.workFeatureControls);
+          try {
+            sessionStorage.setItem(
+              "hp_staff_features_v1",
+              JSON.stringify({ ts: Date.now(), data: json.workFeatureControls })
+            );
+          } catch {}
         }
       })
       .catch(() => {});
