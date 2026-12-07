@@ -403,13 +403,22 @@ router.get("/tasks", async (req: Request, res: Response) => {
     const venture = typeof req.query.venture === "string" ? req.query.venture.trim().toLowerCase() : "";
     const dueWindow = typeof req.query.dueWindow === "string" ? req.query.dueWindow.trim().toUpperCase() : "";
     const scope = typeof req.query.scope === "string" ? req.query.scope.trim().toLowerCase() : "";
+    const delegationType = typeof req.query.delegationType === "string" ? req.query.delegationType.trim().toUpperCase() : "";
     const search = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
 
     const where: any = {};
-    if (!manager || scope === "mine") {
-      where.assignedToId = user.id;
+    if (!manager || scope === "mine" || scope === "delegated") {
+      if (scope === "delegated") {
+        where.createdById = user.id;
+        where.delegationType = "STAFF_HANDOFF";
+      } else {
+        where.assignedToId = user.id;
+      }
     } else if (assignedToId && assignedToId !== "ALL") {
       where.assignedToId = assignedToId;
+    }
+    if (delegationType && delegationType !== "ALL" && scope !== "delegated") {
+      where.delegationType = delegationType;
     }
 
     if (projectId && projectId !== "ALL") where.projectId = projectId;
@@ -439,7 +448,8 @@ router.get("/tasks", async (req: Request, res: Response) => {
 
     const filtered = tasks
       .filter((t) => {
-        if (venture && venture !== "all" && (t.project?.portal || "general").toLowerCase() !== venture) {
+        const effectiveVenture = (t.ventureKey && t.ventureKey !== "general" ? t.ventureKey : t.project?.portal || "general").toLowerCase();
+        if (venture && venture !== "all" && effectiveVenture !== venture) {
           return false;
         }
         if (dueWindow === "TODAY") {
@@ -542,7 +552,7 @@ router.get("/tasks/:id", async (req: Request, res: Response) => {
     if (!task) {
       return res.status(404).json({ success: false, error: "Task not found" });
     }
-    if (!isPortalManager(req) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id && task.createdById !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -748,7 +758,7 @@ router.post("/tasks/:id/comments", async (req: Request, res: Response) => {
     if (!task) {
       return res.status(404).json({ success: false, error: "Task not found" });
     }
-    if (!isPortalManager(req) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id && task.createdById !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -777,7 +787,7 @@ router.post("/tasks/:id/subtasks", async (req: Request, res: Response) => {
 
     const task = await prisma.workTask.findUnique({ where: { id } });
     if (!task) return res.status(404).json({ success: false, error: "Task not found" });
-    if (!isPortalManager(req) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id && task.createdById !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -805,7 +815,7 @@ router.patch("/tasks/:id/subtasks/:subtaskId", async (req: Request, res: Respons
 
     const task = await prisma.workTask.findUnique({ where: { id } });
     if (!task) return res.status(404).json({ success: false, error: "Task not found" });
-    if (!isPortalManager(req) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id && task.createdById !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -838,7 +848,7 @@ router.delete("/tasks/:id/subtasks/:subtaskId", async (req: Request, res: Respon
 
     const task = await prisma.workTask.findUnique({ where: { id } });
     if (!task) return res.status(404).json({ success: false, error: "Task not found" });
-    if (!isPortalManager(req) && task.assignedToId !== user.id) {
+    if (!isPortalManager(req) && task.assignedToId !== user.id && task.createdById !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden" });
     }
 
@@ -3231,6 +3241,404 @@ router.patch("/my-profile", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Update my profile error:", err);
     return res.status(500).json({ success: false, message: "Failed to update profile" });
+  }
+});
+
+// ── Colleagues Directory (for Staff Delegation & Requirements) ──
+router.get("/colleagues", async (_req: Request, res: Response) => {
+  try {
+    const users = await prisma.adminUser.findMany({
+      where: { status: "ACTIVE" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        employeeCode: true,
+        designation: true,
+        department: true,
+        photoUrl: true,
+        role: true,
+      },
+      orderBy: { name: "asc" },
+    });
+    return res.json({ success: true, colleagues: users });
+  } catch (err) {
+    console.error("Fetch colleagues error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load colleagues" });
+  }
+});
+
+// ── Employee-to-Employee Task Delegation (Admin Always Visible) ──
+router.post("/tasks/delegate", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const { title, description, assignedToId, projectId, ventureKey, priority, deadline } = req.body || {};
+    if (!title?.trim() || !description?.trim() || !assignedToId || !deadline) {
+      return res.status(400).json({
+        success: false,
+        error: "Title, description, colleague, and deadline are required",
+      });
+    }
+
+    const assignee = await prisma.adminUser.findUnique({
+      where: { id: assignedToId },
+      select: { id: true, name: true, status: true },
+    });
+    if (!assignee || assignee.status !== "ACTIVE") {
+      return res.status(400).json({ success: false, error: "Selected colleague is not active" });
+    }
+
+    let resolvedProjectId = typeof projectId === "string" && projectId.trim() ? projectId.trim() : "";
+    if (!resolvedProjectId) {
+      let defaultProj = await prisma.workProject.findFirst({
+        where: { status: { not: "ARCHIVED" } },
+        orderBy: { createdAt: "asc" },
+        select: { id: true },
+      });
+      if (!defaultProj) {
+        defaultProj = await prisma.workProject.create({
+          data: {
+            title: "General Operations & Inter-Staff Tasks",
+            description: "Shared workspace for cross-venture and inter-staff delegated tasks.",
+            portal: "general",
+            status: "ACTIVE",
+            deadline: new Date(Date.now() + 90 * 86400000),
+            managerId: user.id,
+            createdById: user.id,
+          },
+          select: { id: true },
+        });
+      }
+      resolvedProjectId = defaultProj.id;
+    }
+
+    const task = await prisma.workTask.create({
+      data: {
+        title: title.trim(),
+        description: description.trim(),
+        projectId: resolvedProjectId,
+        assignedToId,
+        createdById: user.id,
+        ventureKey: typeof ventureKey === "string" && ventureKey.trim() ? ventureKey.trim() : "general",
+        delegationType: "STAFF_HANDOFF",
+        priority: ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) ? priority : "MEDIUM",
+        status: "PENDING",
+        deadline: new Date(deadline),
+      },
+      include: {
+        project: { select: { id: true, title: true, portal: true } },
+        assignedTo: { select: { id: true, name: true, email: true } },
+        createdBy: { select: { id: true, name: true } },
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "TASK_DELEGATED",
+      "TASK",
+      task.id,
+      `${user.name} delegated "${task.title}" (${task.ventureKey}) to ${assignee.name}`
+    );
+
+    if (assignedToId !== user.id) {
+      await notifyUser(
+        assignedToId,
+        "Colleague Assigned You a Task",
+        `${user.name} handed off "${task.title}" (${task.ventureKey}) to you.`,
+        "TASK",
+        task.id
+      );
+    }
+
+    // Notify Admins for full oversight
+    const admins = await prisma.adminUser.findMany({
+      where: { role: "admin", status: "ACTIVE", id: { notIn: [user.id, assignedToId] } },
+      select: { id: true },
+    });
+    for (const adm of admins) {
+      await notifyUser(
+        adm.id,
+        "Staff-to-Staff Task Handoff",
+        `${user.name} delegated "${task.title}" (${task.ventureKey}) to ${assignee.name}.`,
+        "TASK",
+        task.id
+      );
+    }
+
+    return res.status(201).json({ success: true, task });
+  } catch (err) {
+    console.error("Delegate task error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delegate task" });
+  }
+});
+
+// ── Verify or Reopen Completed Delegated Task ──
+router.patch("/tasks/:id/verify", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const id = getParam(req.params.id);
+    const { action, note } = req.body || {};
+    if (!["VERIFY", "REOPEN"].includes(action)) {
+      return res.status(400).json({ success: false, error: "Invalid action (use VERIFY or REOPEN)" });
+    }
+
+    const existing = await prisma.workTask.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Task not found" });
+    }
+    if (!isPortalManager(req) && existing.createdById !== user.id) {
+      return res.status(403).json({ success: false, error: "Only the task creator or Admin can verify/reopen" });
+    }
+
+    const updated = await prisma.workTask.update({
+      where: { id },
+      data:
+        action === "VERIFY"
+          ? {
+              status: "COMPLETED",
+              completedAt: existing.completedAt || new Date(),
+              verifiedByCreatorAt: new Date(),
+              verifiedByCreatorId: user.id,
+              verificationNote: typeof note === "string" && note.trim() ? note.trim() : "Verified & Closed",
+            }
+          : {
+              status: "IN_PROGRESS",
+              completedAt: null,
+              verifiedByCreatorAt: null,
+              verifiedByCreatorId: null,
+              verificationNote: typeof note === "string" && note.trim() ? note.trim() : "Reopened for revision",
+            },
+    });
+
+    await logWorkActivity(
+      user.id,
+      action === "VERIFY" ? "TASK_VERIFIED" : "TASK_REOPENED",
+      "TASK",
+      id,
+      `${user.name} ${action === "VERIFY" ? "verified & closed" : "reopened"} "${existing.title}"`
+    );
+
+    if (existing.assignedToId !== user.id) {
+      await notifyUser(
+        existing.assignedToId,
+        action === "VERIFY" ? "Delegated Task Verified" : "Delegated Task Reopened",
+        `${user.name} ${action === "VERIFY" ? "verified & closed" : "reopened"} "${existing.title}".`,
+        "TASK",
+        id
+      );
+    }
+
+    return res.json({ success: true, task: updated });
+  } catch (err) {
+    console.error("Verify task error:", err);
+    return res.status(500).json({ success: false, error: "Failed to verify task" });
+  }
+});
+
+// ── Internal Requirements & Support Requests ──
+router.get("/requirements", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const scope = typeof req.query.scope === "string" ? req.query.scope.trim().toLowerCase() : "";
+    const status = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
+    const ventureKey = typeof req.query.ventureKey === "string" ? req.query.ventureKey.trim().toLowerCase() : "";
+    const category = typeof req.query.category === "string" ? req.query.category.trim().toUpperCase() : "";
+
+    const where: any = {};
+    if (!manager) {
+      if (scope === "mine") {
+        where.requesterId = user.id;
+      } else if (scope === "incoming") {
+        where.targetUserId = user.id;
+      } else {
+        where.OR = [{ requesterId: user.id }, { targetUserId: user.id }];
+      }
+    }
+    if (status && status !== "ALL") where.status = status;
+    if (ventureKey && ventureKey !== "all") where.ventureKey = ventureKey;
+    if (category && category !== "ALL") where.category = category;
+
+    const requirements = await prisma.workRequirement.findMany({
+      where,
+      include: {
+        requester: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
+        targetUser: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
+        fulfilledBy: { select: { id: true, name: true, employeeCode: true } },
+      },
+      orderBy: [{ createdAt: "desc" }],
+    });
+
+    return res.json({ success: true, count: requirements.length, requirements });
+  } catch (err) {
+    console.error("Fetch requirements error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load requirements" });
+  }
+});
+
+router.post("/requirements", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const { title, description, category, ventureKey, priority, neededBy, targetUserId, targetDepartment } = req.body || {};
+    if (!title?.trim() || !description?.trim()) {
+      return res.status(400).json({ success: false, error: "Title and description are required" });
+    }
+
+    const reqNumber = `REQ-${Date.now().toString().slice(-6)}`;
+    const requirement = await prisma.workRequirement.create({
+      data: {
+        reqNumber,
+        title: title.trim(),
+        description: description.trim(),
+        category: typeof category === "string" && category.trim() ? category.trim().toUpperCase() : "COLLEAGUE_HELP",
+        ventureKey: typeof ventureKey === "string" && ventureKey.trim() ? ventureKey.trim() : "general",
+        priority: ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) ? priority : "MEDIUM",
+        neededBy: neededBy ? new Date(neededBy) : null,
+        requesterId: user.id,
+        targetUserId: typeof targetUserId === "string" && targetUserId.trim() ? targetUserId.trim() : null,
+        targetDepartment: typeof targetDepartment === "string" && targetDepartment.trim() ? targetDepartment.trim() : null,
+        status: "REQUESTED",
+      },
+      include: {
+        requester: { select: { id: true, name: true, employeeCode: true } },
+        targetUser: { select: { id: true, name: true, employeeCode: true } },
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "REQUIREMENT_CREATED",
+      "REQUIREMENT",
+      requirement.id,
+      `${user.name} raised ${requirement.reqNumber}: "${requirement.title}" (${requirement.ventureKey})`
+    );
+
+    if (requirement.targetUserId && requirement.targetUserId !== user.id) {
+      await notifyUser(
+        requirement.targetUserId,
+        "New Requirement Assigned to You",
+        `${user.name} requested "${requirement.title}" (${requirement.reqNumber}).`,
+        "REQUIREMENT",
+        requirement.id
+      );
+    }
+
+    const admins = await prisma.adminUser.findMany({
+      where: { role: "admin", status: "ACTIVE", id: { notIn: [user.id, ...(requirement.targetUserId ? [requirement.targetUserId] : [])] } },
+      select: { id: true },
+    });
+    for (const adm of admins) {
+      await notifyUser(
+        adm.id,
+        `New Requirement (${requirement.reqNumber})`,
+        `${user.name} raised "${requirement.title}" for ${requirement.ventureKey}.`,
+        "REQUIREMENT",
+        requirement.id
+      );
+    }
+
+    return res.status(201).json({ success: true, requirement });
+  } catch (err) {
+    console.error("Create requirement error:", err);
+    return res.status(500).json({ success: false, error: "Failed to raise requirement" });
+  }
+});
+
+router.patch("/requirements/:id/status", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const id = getParam(req.params.id);
+    const { status, note, targetUserId } = req.body || {};
+
+    const validStatuses = ["APPROVED", "IN_PROGRESS", "FULFILLED", "CONFIRMED", "REJECTED", "REOPEN"];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ success: false, error: "Invalid requirement status" });
+    }
+
+    const existing = await prisma.workRequirement.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Requirement not found" });
+    }
+
+    const isRequester = existing.requesterId === user.id;
+    const isTarget = existing.targetUserId === user.id;
+
+    if (["CONFIRMED", "REOPEN"].includes(status)) {
+      if (!manager && !isRequester) {
+        return res.status(403).json({ success: false, error: "Only the requester or Admin can confirm or reopen" });
+      }
+    } else if (!manager && !isTarget) {
+      return res.status(403).json({ success: false, error: "Only Admin or assigned colleague can update this stage" });
+    }
+
+    const data: any = {};
+    if (typeof targetUserId === "string" && targetUserId.trim() && manager) {
+      data.targetUserId = targetUserId.trim();
+    }
+
+    if (status === "REOPEN") {
+      data.status = "IN_PROGRESS";
+      data.confirmedAt = null;
+      if (typeof note === "string" && note.trim()) data.fulfillmentNote = note.trim();
+    } else if (status === "FULFILLED") {
+      data.status = "FULFILLED";
+      data.fulfilledById = user.id;
+      data.fulfilledAt = new Date();
+      if (typeof note === "string" && note.trim()) data.fulfillmentNote = note.trim();
+    } else if (status === "CONFIRMED") {
+      data.status = "CONFIRMED";
+      data.confirmedAt = new Date();
+      if (typeof note === "string" && note.trim()) data.fulfillmentNote = note.trim();
+    } else if (status === "REJECTED") {
+      data.status = "REJECTED";
+      data.rejectionReason = typeof note === "string" && note.trim() ? note.trim() : "Rejected";
+    } else {
+      data.status = status;
+      if (typeof note === "string" && note.trim()) data.fulfillmentNote = note.trim();
+    }
+
+    const updated = await prisma.workRequirement.update({
+      where: { id },
+      data,
+      include: {
+        requester: { select: { id: true, name: true } },
+        targetUser: { select: { id: true, name: true } },
+        fulfilledBy: { select: { id: true, name: true } },
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "REQUIREMENT_UPDATED",
+      "REQUIREMENT",
+      id,
+      `${user.name} updated ${existing.reqNumber} to ${updated.status}`
+    );
+
+    if (existing.requesterId !== user.id) {
+      await notifyUser(
+        existing.requesterId,
+        `Requirement ${existing.reqNumber} Updated`,
+        `${user.name} marked "${existing.title}" as ${updated.status}.`,
+        "REQUIREMENT",
+        id
+      );
+    }
+    if (existing.targetUserId && existing.targetUserId !== user.id) {
+      await notifyUser(
+        existing.targetUserId,
+        `Requirement ${existing.reqNumber} ${updated.status}`,
+        `${user.name} updated "${existing.title}" to ${updated.status}.`,
+        "REQUIREMENT",
+        id
+      );
+    }
+
+    return res.json({ success: true, requirement: updated });
+  } catch (err) {
+    console.error("Update requirement status error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update requirement" });
   }
 });
 

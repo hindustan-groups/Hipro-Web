@@ -1,0 +1,436 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import {
+  HelpCircle,
+  Plus,
+  Loader2,
+  CheckCircle2,
+  RotateCcw,
+  Building2,
+  Clock,
+  X,
+  Send,
+} from "lucide-react";
+
+const STAFF_HEADERS = { "x-work-portal": "staff" };
+
+const CATEGORIES = [
+  { value: "MATERIAL", label: "Material / Stock" },
+  { value: "IT_DEV", label: "IT / Dev Support" },
+  { value: "DESIGN_MKT", label: "Design / Marketing" },
+  { value: "PURCHASE", label: "Purchase / Vendor" },
+  { value: "SITE_HELP", label: "Site / Field Help" },
+  { value: "ADMIN_APPROVAL", label: "Admin Approval" },
+  { value: "COLLEAGUE_HELP", label: "Colleague Help" },
+];
+
+const STATUS_BADGE: Record<string, string> = {
+  REQUESTED: "bg-amber-50 text-amber-800 border-amber-200",
+  APPROVED: "bg-sky-50 text-sky-800 border-sky-200",
+  IN_PROGRESS: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  FULFILLED: "bg-purple-50 text-purple-800 border-purple-200",
+  CONFIRMED: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  REJECTED: "bg-red-50 text-red-700 border-red-200",
+};
+
+export default function StaffRequestsPage() {
+  const [scope, setScope] = useState<"mine" | "incoming">("mine");
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [colleagues, setColleagues] = useState<any[]>([]);
+  const [ventures, setVentures] = useState<{ key: string; name: string }[]>([]);
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({
+    title: "",
+    description: "",
+    category: "COLLEAGUE_HELP",
+    ventureKey: "general",
+    priority: "MEDIUM",
+    neededBy: "",
+    targetUserId: "",
+  });
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/work/colleagues", { credentials: "include", headers: STAFF_HEADERS }).then((r) => r.json()).catch(() => null),
+      fetch("/api/work/org-config", { credentials: "include", headers: STAFF_HEADERS }).then((r) => r.json()).catch(() => null),
+    ]).then(([colJson, orgJson]) => {
+      if (colJson?.success) setColleagues(colJson.colleagues || []);
+      if (orgJson?.success && Array.isArray(orgJson.ventures)) setVentures(orgJson.ventures);
+    });
+  }, []);
+
+  const loadRequirements = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/work/requirements?scope=${scope}`, {
+        credentials: "include",
+        cache: "no-store",
+        headers: STAFF_HEADERS,
+      });
+      const json = await res.json();
+      if (json?.success) setItems(json.requirements || []);
+    } finally {
+      setLoading(false);
+    }
+  }, [scope]);
+
+  useEffect(() => {
+    loadRequirements();
+  }, [loadRequirements]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/work/requirements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+        credentials: "include",
+        body: JSON.stringify(form),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        setError(json?.error || "Failed to submit requirement");
+        return;
+      }
+      setShowCreate(false);
+      setForm({
+        title: "",
+        description: "",
+        category: "COLLEAGUE_HELP",
+        ventureKey: "general",
+        priority: "MEDIUM",
+        neededBy: "",
+        targetUserId: "",
+      });
+      setScope("mine");
+      loadRequirements();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const updateStatus = async (id: string, status: string, note?: string) => {
+    const res = await fetch(`/api/work/requirements/${id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+      credentials: "include",
+      body: JSON.stringify({ status, note }),
+    });
+    if (res.ok) loadRequirements();
+  };
+
+  const pendingConfirmationCount = items.filter((r) => r.status === "FULFILLED").length;
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+            <HelpCircle className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-black text-slate-900">Requirements &amp; Help Requests</h1>
+            <p className="text-xs text-slate-500">
+              Raise material, IT, purchase or colleague support requirements and confirm once fulfilled.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowCreate(true)}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Raise Requirement</span>
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setScope("mine")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            scope === "mine"
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          My Raised Requirements
+          {scope === "mine" && pendingConfirmationCount > 0 && (
+            <span className="ml-2 px-1.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px]">
+              {pendingConfirmationCount} to confirm
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setScope("incoming")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            scope === "incoming"
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          Assigned to Me (Help Colleagues)
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        {loading ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200">
+            <Loader2 className="w-6 h-6 animate-spin text-violet-600 mx-auto" />
+          </div>
+        ) : items.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 text-xs text-slate-500">
+            {scope === "mine"
+              ? "You haven't raised any requirements yet."
+              : "No colleague requirements are currently assigned to you."}
+          </div>
+        ) : (
+          items.map((r) => (
+            <div key={r.id} className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 shadow-2xs">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-black font-mono">
+                      {r.reqNumber}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
+                      {CATEGORIES.find((c) => c.value === r.category)?.label || r.category}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold uppercase">
+                      <Building2 className="w-3 h-3" /> {r.ventureKey}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-mono font-bold">
+                      {r.priority}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-black text-slate-900">{r.title}</h3>
+                  <p className="text-xs text-slate-600 whitespace-pre-line">{r.description}</p>
+                </div>
+
+                <span
+                  className={`px-3 py-1 rounded-full text-[10px] font-black font-mono border shrink-0 ${
+                    STATUS_BADGE[r.status] || "bg-slate-100 text-slate-700 border-slate-200"
+                  }`}
+                >
+                  {r.status}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>
+                    From: <strong className="text-slate-800">{r.requester?.name}</strong>
+                  </span>
+                  <span>
+                    To: <strong className="text-slate-800">{r.targetUser?.name || "Admin / Operations"}</strong>
+                  </span>
+                  {r.neededBy && (
+                    <span className="inline-flex items-center gap-1 font-mono">
+                      <Clock className="w-3 h-3" /> Need by {new Date(r.neededBy).toLocaleDateString("en-IN")}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {scope === "mine" && r.status === "FULFILLED" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => updateStatus(r.id, "CONFIRMED", "Confirmed received & fulfilled")}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Confirm Fulfilled ✓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateStatus(r.id, "REOPEN", "Requirement not yet fulfilled")}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" /> Not Done Yet
+                      </button>
+                    </>
+                  )}
+
+                  {scope === "incoming" && ["REQUESTED", "APPROVED", "IN_PROGRESS"].includes(r.status) && (
+                    <>
+                      {r.status !== "IN_PROGRESS" && (
+                        <button
+                          type="button"
+                          onClick={() => updateStatus(r.id, "IN_PROGRESS")}
+                          className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer"
+                        >
+                          Start Working
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => updateStatus(r.id, "FULFILLED", "Marked fulfilled by colleague")}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Mark Fulfilled
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {r.fulfillmentNote && (
+                <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-700">
+                  <strong>Note:</strong> {r.fulfillmentNote}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {showCreate && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreate}
+            className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-base font-black text-slate-900">Raise Internal Requirement</h2>
+                <p className="text-[11px] text-slate-500">
+                  Tracked by Admin &amp; stays open until you confirm it is fulfilled.
+                </p>
+              </div>
+              <button type="button" onClick={() => setShowCreate(false)} className="p-2 rounded-xl hover:bg-slate-100 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {error && (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-semibold">
+                {error}
+              </div>
+            )}
+
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Category *</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Firm / Venture</label>
+                  <select
+                    value={form.ventureKey}
+                    onChange={(e) => setForm({ ...form, ventureKey: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  >
+                    <option value="general">General / Holding</option>
+                    {ventures.map((v) => (
+                      <option key={v.key} value={v.key}>{v.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Request From (Colleague or Admin)</label>
+                <select
+                  value={form.targetUserId}
+                  onChange={(e) => setForm({ ...form, targetUserId: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                >
+                  <option value="">Admin / Operations Pool (Default)</option>
+                  {colleagues.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.employeeCode || c.role}) · {c.department || "General"}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Requirement Title *</label>
+                <input
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="e.g. Need 20 bags waterproofing chemical or Laptop charger"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Details / Quantity / Urgency *</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  placeholder="Kya chahiye, kitna chahiye, kis site/kaam ke liye..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Priority</label>
+                  <select
+                    value={form.priority}
+                    onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  >
+                    <option value="LOW">LOW</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="URGENT">URGENT</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Needed By</label>
+                  <input
+                    type="date"
+                    value={form.neededBy}
+                    onChange={(e) => setForm({ ...form, neededBy: e.target.value })}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                <span>{submitting ? "Submitting..." : "Submit Requirement"}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

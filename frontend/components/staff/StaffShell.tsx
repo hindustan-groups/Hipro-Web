@@ -22,12 +22,14 @@ import {
   IndianRupee,
   FileCheck2,
   UserCircle2,
+  HelpCircle,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
 const STAFF_NAV = [
   { href: "/staff", label: "My Dashboard", icon: LayoutDashboard },
   { href: "/staff/tasks", label: "My Tasks", icon: ListTodo },
+  { href: "/staff/requests", label: "Requests & Help", icon: HelpCircle },
   { href: "/staff/sop", label: "Daily SOP", icon: ClipboardCheck },
   { href: "/staff/projects", label: "My Projects", icon: FolderKanban },
   { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },

@@ -51,6 +51,7 @@ import {
   IndianRupee,
   Truck,
   FileCheck2,
+  HelpCircle,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -238,6 +239,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work", label: "Work Overview", icon: LayoutDashboard, badge: "Work", sectionKey: "work" },
       { href: "/admin/work/projects", label: "Work Projects", icon: FolderOpen, sectionKey: "work-manage" },
       { href: "/admin/work/tasks", label: "Task Board", icon: Briefcase, badge: "Live", sectionKey: "work" },
+      { href: "/admin/work/requests", label: "Staff Requests", icon: HelpCircle, badge: "Req", sectionKey: "work" },
       { href: "/admin/work/sop", label: "Daily SOP & Reports", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
       { href: "/admin/work/field", label: "Field GPS & Visits", icon: MapPin, badge: "GPS", sectionKey: "work" },
     ],
