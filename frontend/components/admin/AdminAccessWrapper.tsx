@@ -41,13 +41,29 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
   const pathname = usePathname();
   const [portalControls, setPortalControls] = useState<PortalControlsState | null>(null);
 
-  const fetchPortalControls = useCallback(async () => {
+  const fetchPortalControls = useCallback(async (force = false) => {
     try {
+      if (!force && typeof window !== "undefined") {
+        const cachedRaw = sessionStorage.getItem("hp_portal_controls_v1");
+        if (cachedRaw) {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed?.ts && Date.now() - parsed.ts < 60000 && parsed.data) {
+            setPortalControls(parsed.data);
+            return;
+          }
+        }
+      }
       const res = await fetch("/api/settings/hq/public", { cache: "no-store" });
       if (!res.ok) return;
       const json = await res.json();
       if (json?.data?.portalControls) {
         setPortalControls(json.data.portalControls);
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem(
+            "hp_portal_controls_v1",
+            JSON.stringify({ ts: Date.now(), data: json.data.portalControls })
+          );
+        }
       }
     } catch {
       // Fail open on transient network error
@@ -55,8 +71,8 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
   }, []);
 
   useEffect(() => {
-    fetchPortalControls();
-    const onUpdated = () => fetchPortalControls();
+    fetchPortalControls(false);
+    const onUpdated = () => fetchPortalControls(true);
     window.addEventListener("portal-controls-updated", onUpdated);
     return () => window.removeEventListener("portal-controls-updated", onUpdated);
   }, [fetchPortalControls]);

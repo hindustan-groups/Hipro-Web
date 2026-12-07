@@ -1695,6 +1695,131 @@ router.patch("/attendance/employee-off", async (req: Request, res: Response) => 
   }
 });
 
+// POST /api/work/attendance/manual-mark — Admin marks Present / Half-Day / Clear for a date or range
+router.post("/attendance/manual-mark", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const adminUser = (req as any).user;
+    const {
+      employeeId,
+      fromDate,
+      toDate,
+      mode = "PRESENT",
+      inTime,
+      outTime,
+      skipSundays = true,
+      note = "",
+    } = req.body || {};
+
+    if (!employeeId || !fromDate || !/^\d{4}-\d{2}-\d{2}$/.test(String(fromDate))) {
+      return res.status(400).json({ success: false, error: "Employee and valid From Date (YYYY-MM-DD) are required" });
+    }
+    const endStr = toDate && /^\d{4}-\d{2}-\d{2}$/.test(String(toDate)) ? String(toDate) : String(fromDate);
+    if (endStr < String(fromDate)) {
+      return res.status(400).json({ success: false, error: "To Date cannot be before From Date" });
+    }
+
+    const emp = await prisma.adminUser.findUnique({
+      where: { id: String(employeeId) },
+      select: { id: true, name: true },
+    });
+    if (!emp) {
+      return res.status(404).json({ success: false, error: "Employee not found" });
+    }
+
+    const cfg = await getEffectiveAttendanceConfig();
+    const empShift = cfg.employeeShiftOverrides?.[emp.id];
+    const defaultIn = typeof inTime === "string" && /^\d{2}:\d{2}$/.test(inTime) ? inTime : empShift?.shiftStart || cfg.shiftStart || "09:30";
+    const defaultOut =
+      typeof outTime === "string" && /^\d{2}:\d{2}$/.test(outTime)
+        ? outTime
+        : mode === "HALF_DAY"
+        ? "14:00"
+        : empShift?.shiftEnd || cfg.shiftEnd || "18:30";
+
+    const dates: string[] = [];
+    const cur = new Date(`${fromDate}T00:00:00.000Z`);
+    const end = new Date(`${endStr}T00:00:00.000Z`);
+    while (cur <= end && dates.length < 45) {
+      const iso = cur.toISOString().slice(0, 10);
+      if (!(skipSundays && cur.getUTCDay() === 0 && mode !== "CLEAR")) {
+        dates.push(iso);
+      }
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+
+    let updatedDays = 0;
+    for (const d of dates) {
+      const dayStart = new Date(`${d}T00:00:00.000+05:30`);
+      const dayEnd = new Date(`${d}T23:59:59.999+05:30`);
+      await prisma.fieldCheckIn.deleteMany({
+        where: {
+          employeeId: emp.id,
+          timestamp: { gte: dayStart, lte: dayEnd },
+        },
+      });
+
+      if (mode === "PRESENT" || mode === "HALF_DAY") {
+        const checkInTs = new Date(`${d}T${defaultIn}:00.000+05:30`);
+        const checkOutTs = new Date(`${d}T${defaultOut}:00.000+05:30`);
+        const reason = String(note || "").trim() || `Marked ${mode === "HALF_DAY" ? "Half-Day" : "Present"} by ${adminUser.name}`;
+
+        await prisma.fieldCheckIn.createMany({
+          data: [
+            {
+              employeeId: emp.id,
+              type: "CHECK_IN",
+              photo: "",
+              latitude: 0,
+              longitude: 0,
+              accuracy: 0,
+              address: "Admin Manual Attendance",
+              purpose: "OFFICE_ATTENDANCE",
+              notes: reason,
+              timestamp: checkInTs,
+            },
+            {
+              employeeId: emp.id,
+              type: "CHECK_OUT",
+              photo: "",
+              latitude: 0,
+              longitude: 0,
+              accuracy: 0,
+              address: "Admin Manual Attendance",
+              purpose: "OFFICE_ATTENDANCE",
+              notes: reason,
+              timestamp: checkOutTs,
+            },
+          ],
+        });
+      }
+      updatedDays += 1;
+    }
+
+    await logWorkActivity(
+      adminUser.id,
+      "MANUAL_ATTENDANCE_MARKED",
+      "ATTENDANCE",
+      emp.id,
+      `${adminUser.name} marked ${mode} for ${emp.name} (${fromDate} to ${endStr}, ${updatedDays} days)`
+    );
+
+    return res.json({
+      success: true,
+      updatedDays,
+      message:
+        mode === "CLEAR"
+          ? `Cleared attendance for ${emp.name} (${updatedDays} days)`
+          : `Marked ${mode === "HALF_DAY" ? "Half-Day" : "Present"} for ${emp.name} (${updatedDays} days)`,
+    });
+  } catch (err) {
+    console.error("Manual attendance mark error:", err);
+    return res.status(500).json({ success: false, error: "Failed to mark manual attendance" });
+  }
+});
+
 // GET /api/work/attendance/calendar — Monthly attendance calendar for an employee (strictly isolated)
 router.get("/attendance/calendar", async (req: Request, res: Response) => {
   try {
@@ -3256,7 +3381,6 @@ router.get("/colleagues", async (_req: Request, res: Response) => {
         employeeCode: true,
         designation: true,
         department: true,
-        photoUrl: true,
         role: true,
       },
       orderBy: { name: "asc" },
