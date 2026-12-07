@@ -346,7 +346,7 @@ export default function AdminWorkAttendancePage() {
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
           >
             <Settings className="w-3.5 h-3.5" />
-            <span>Office Timing Rules</span>
+            <span>Company Shift Timing</span>
           </button>
           <button
             type="button"
@@ -538,9 +538,9 @@ export default function AdminWorkAttendancePage() {
                 <button
                   type="button"
                   onClick={() => setShowEmpShiftEdit(!showEmpShiftEdit)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold border bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold border bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700 cursor-pointer shadow-xs"
                 >
-                  <Clock className="w-3.5 h-3.5" /> Shift &amp; Lunch
+                  <Clock className="w-3.5 h-3.5" /> Set Employee Shift Time
                 </button>
                 <button
                   type="button"
