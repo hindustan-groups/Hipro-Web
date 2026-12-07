@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
-import { hashPassword } from "../lib/auth";
+import { hashPassword, verifyPassword } from "../lib/auth";
 import { adminGuard, getUserPermissions } from "../middleware/authGuard";
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 import {
@@ -225,6 +225,9 @@ router.get("/", async (req: Request, res: Response) => {
         department: true,
         role: true,
         status: true,
+        exitType: true,
+        exitDate: true,
+        exitReason: true,
         joiningDate: true,
         lastLoginAt: true,
         permissions: true,
@@ -421,6 +424,9 @@ router.post("/", async (req: Request, res: Response) => {
         department: true,
         role: true,
         status: true,
+        exitType: true,
+        exitDate: true,
+        exitReason: true,
         joiningDate: true,
         lastLoginAt: true,
         permissions: true,
@@ -581,6 +587,9 @@ router.put("/:id", async (req: Request, res: Response) => {
         department: true,
         role: true,
         status: true,
+        exitType: true,
+        exitDate: true,
+        exitReason: true,
         joiningDate: true,
         lastLoginAt: true,
         permissions: true,
@@ -620,11 +629,14 @@ router.patch("/:id/status", async (req: Request, res: Response) => {
       return res.status(403).json({ error: "Cannot deactivate a Super Admin account through staff management" });
     }
 
-    const nextStatus = targetUser.status === "INACTIVE" ? "ACTIVE" : "INACTIVE";
+    const nextStatus = targetUser.status === "INACTIVE" || targetUser.status === "LEFT" ? "ACTIVE" : "INACTIVE";
     const updated = await prisma.adminUser.update({
       where: { id },
-      data: { status: nextStatus },
-      select: { id: true, name: true, email: true, status: true },
+      data:
+        nextStatus === "ACTIVE"
+          ? { status: "ACTIVE", exitType: "", exitDate: null, exitReason: "" }
+          : { status: nextStatus },
+      select: { id: true, name: true, email: true, status: true, exitType: true, exitDate: true, exitReason: true },
     });
 
     if (nextStatus === "INACTIVE") {
@@ -779,6 +791,98 @@ router.delete("/:id", async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Delete user error:", error);
     return res.status(500).json({ error: "Failed to delete user" });
+  }
+});
+
+// POST /api/admin-users/:id/offboard — Mark staff as Ex-Employee / Left Job (preserves full history)
+router.post("/:id/offboard", async (req: Request, res: Response) => {
+  try {
+    const id = typeof req.params.id === "string" ? req.params.id : "";
+    const currentUser = (req as any).user;
+    const { exitType, exitDate, exitReason } = req.body || {};
+
+    if (!id) return res.status(400).json({ error: "User ID is required" });
+    if (currentUser.id === id) return res.status(400).json({ error: "Cannot offboard yourself" });
+
+    const targetUser = await prisma.adminUser.findUnique({ where: { id } });
+    if (!targetUser) return res.status(404).json({ error: "User not found" });
+    if (targetUser.role === "admin" || targetUser.email === ROOT_ADMIN_EMAIL) {
+      return res.status(403).json({ error: "Cannot offboard a Super Admin account" });
+    }
+
+    const allowedExitTypes = ["RESIGNED", "TERMINATED", "CONTRACT_ENDED", "RETIRED"];
+    const normalizedExitType = allowedExitTypes.includes(String(exitType || "").toUpperCase())
+      ? String(exitType).toUpperCase()
+      : "RESIGNED";
+    const parsedExitDate = exitDate ? new Date(exitDate) : new Date();
+
+    await prisma.adminSession.deleteMany({ where: { userId: id } }).catch(() => {});
+
+    const updated = await prisma.adminUser.update({
+      where: { id },
+      data: {
+        status: "LEFT",
+        exitType: normalizedExitType,
+        exitDate: isNaN(parsedExitDate.getTime()) ? new Date() : parsedExitDate,
+        exitReason: typeof exitReason === "string" ? exitReason.trim() : "",
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        status: true,
+        exitType: true,
+        exitDate: true,
+        exitReason: true,
+      },
+    });
+
+    return res.json({ success: true, user: updated });
+  } catch (error) {
+    console.error("Offboard staff error:", error);
+    return res.status(500).json({ error: "Failed to mark employee as Left / Ex-Employee" });
+  }
+});
+
+// POST /api/admin-users/:id/secure-delete — Permanently delete staff ONLY after verifying Admin password
+router.post("/:id/secure-delete", async (req: Request, res: Response) => {
+  try {
+    const id = typeof req.params.id === "string" ? req.params.id : "";
+    const currentUser = (req as any).user;
+    const { adminPassword } = req.body || {};
+
+    if (!id) return res.status(400).json({ error: "User ID is required" });
+    if (currentUser.id === id) return res.status(400).json({ error: "Cannot delete yourself" });
+    if (typeof adminPassword !== "string" || !adminPassword.trim()) {
+      return res.status(400).json({ error: "Admin password is required to permanently delete a staff account" });
+    }
+
+    const adminAccount = await prisma.adminUser.findUnique({ where: { id: currentUser.id } });
+    if (!adminAccount || !verifyPassword(adminPassword, adminAccount.password)) {
+      return res.status(403).json({ error: "Incorrect Admin password. Permanent deletion blocked." });
+    }
+
+    const targetUser = await prisma.adminUser.findUnique({ where: { id } });
+    if (!targetUser) return res.status(404).json({ error: "User not found" });
+    if (targetUser.role === "admin" || targetUser.email === ROOT_ADMIN_EMAIL) {
+      return res.status(403).json({ error: "Cannot delete a Super Admin account" });
+    }
+
+    await prisma.adminSession.deleteMany({ where: { userId: id } }).catch(() => {});
+
+    try {
+      await prisma.adminUser.delete({ where: { id } });
+    } catch (fkErr: any) {
+      return res.status(409).json({
+        error:
+          "This employee has linked tasks, payslips, documents, or reports in the database. Please use 'Mark as Ex-Employee (Left Job)' instead so company records stay intact.",
+      });
+    }
+
+    return res.json({ success: true });
+  } catch (error) {
+    console.error("Secure delete user error:", error);
+    return res.status(500).json({ error: "Failed to permanently delete user" });
   }
 });
 

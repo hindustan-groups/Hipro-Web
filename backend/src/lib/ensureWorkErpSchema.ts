@@ -373,6 +373,9 @@ export async function ensureWorkErpSchema(): Promise<void> {
       CONSTRAINT "WorkRequirement_pkey" PRIMARY KEY ("id")
     );`,
     `CREATE UNIQUE INDEX IF NOT EXISTS "WorkRequirement_reqNumber_key" ON "WorkRequirement"("reqNumber");`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "exitType" TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "exitDate" TIMESTAMP(3);`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "exitReason" TEXT NOT NULL DEFAULT '';`,
   ];
 
   for (const sql of statements) {
