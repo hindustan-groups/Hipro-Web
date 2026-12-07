@@ -1538,6 +1538,10 @@ model ErpInventoryItem {
   currentStock      Float    @default(0)
   lowStockThreshold Float    @default(5)
   unitCost          Float    @default(0)
+  sellingPrice      Float    @default(0)
+  hsnCode           String   @default("")
+  barcode           String   @default("")
+  imageUrl          String   @default("") @db.Text
   supplierName      String   @default("")
   notes             String   @default("")
   createdAt         DateTime @default(now())
@@ -1573,6 +1577,9 @@ model ErpAsset {
   category      String    @default("IT_EQUIPMENT")
   serialNo      String    @default("")
   purchaseValue Float     @default(0)
+  condition     String    @default("GOOD")
+  warrantyUntil DateTime?
+  imageUrl      String    @default("") @db.Text
   status        String    @default("AVAILABLE") // AVAILABLE | ASSIGNED | MAINTENANCE | RETIRED
   assignedToId  String?
   assignedAt    DateTime?
@@ -1597,6 +1604,7 @@ model ErpExpense {
   amount       Float
   expenseDate  DateTime  @default(now())
   receiptNote  String    @default("")
+  receiptUrl   String    @default("") @db.Text
   status       String    @default("PENDING") // PENDING | APPROVED | REJECTED | PAID
   reviewedById String?
   reviewedAt   DateTime?
@@ -1634,6 +1642,53 @@ model ErpInvoice {
   updatedAt     DateTime  @updatedAt
 
   createdBy AdminUser @relation("ErpInvoiceCreator", fields: [createdById], references: [id])
+
+  @@index([ventureKey, status])
+  @@index([createdAt])
+}
+
+model ErpVendor {
+  id            String   @id @default(cuid())
+  vendorCode    String   @unique
+  ventureKey    String   @default("HOLDING")
+  name          String
+  contactPerson String   @default("")
+  phone         String   @default("")
+  email         String   @default("")
+  gstin         String   @default("")
+  city          String   @default("Bhilwara")
+  address       String   @default("")
+  category      String   @default("MATERIAL")
+  notes         String   @default("")
+  status        String   @default("ACTIVE")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  purchaseOrders ErpPurchaseOrder[]
+
+  @@index([ventureKey, status])
+}
+
+model ErpPurchaseOrder {
+  id           String    @id @default(cuid())
+  poNumber     String    @unique
+  ventureKey   String    @default("HOLDING")
+  officeKey    String    @default("bhilwara-hq")
+  vendorId     String?
+  vendorName   String
+  itemsJson    String    @db.Text
+  subtotal     Float     @default(0)
+  gstTotal     Float     @default(0)
+  grandTotal   Float     @default(0)
+  status       String    @default("DRAFT") // DRAFT | ORDERED | RECEIVED | CANCELLED
+  expectedDate DateTime?
+  receivedAt   DateTime?
+  notes        String    @default("")
+  createdById  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  vendor ErpVendor? @relation(fields: [vendorId], references: [id])
 
   @@index([ventureKey, status])
   @@index([createdAt])

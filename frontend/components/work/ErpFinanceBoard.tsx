@@ -16,8 +16,11 @@ import {
   Download,
   RefreshCw,
   X,
+  Upload,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
+import PrintableDocumentModal from "./PrintableDocumentModal";
 
 export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
   const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
@@ -42,6 +45,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
     amount: "",
     expenseDate: new Date().toISOString().slice(0, 10),
     receiptNote: "",
+    receiptUrl: "",
   });
 
   const [invForm, setInvForm] = useState({
@@ -112,7 +116,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
     if (json?.success) {
       setToast({ message: json.message, type: "success" });
       setShowForm(false);
-      setExpForm((p) => ({ ...p, title: "", amount: "", receiptNote: "" }));
+      setExpForm((p) => ({ ...p, title: "", amount: "", receiptNote: "", receiptUrl: "" }));
       loadData();
     } else {
       setToast({ message: json?.message || "Failed", type: "error" });
@@ -285,7 +289,22 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
             <input type="date" value={expForm.expenseDate} onChange={(e) => setExpForm({ ...expForm, expenseDate: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input value={expForm.receiptNote} onChange={(e) => setExpForm({ ...expForm, receiptNote: e.target.value })} placeholder="Bill No. / Receipt Link / Note" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input value={expForm.receiptNote} onChange={(e) => setExpForm({ ...expForm, receiptNote: e.target.value })} placeholder="Bill No. / Note" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">
+                <Upload className="w-3.5 h-3.5" /> <span>Upload Bill Photo</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setExpForm({ ...expForm, receiptUrl: await compressImageToDataUrl(f) });
+                  }}
+                  className="hidden"
+                />
+              </label>
+              {expForm.receiptUrl && <img src={expForm.receiptUrl} alt="Bill" className="w-9 h-9 rounded-lg object-cover border" />}
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
@@ -376,6 +395,11 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
                       <p className="font-mono font-bold text-indigo-600 text-[10px]">{ex.expenseCode} · {new Date(ex.expenseDate).toLocaleDateString("en-IN")}</p>
                       <p className="font-bold text-slate-900">{ex.title}</p>
                       <p className="text-[11px] text-slate-500">{ex.employee?.name} {ex.receiptNote ? `· ${ex.receiptNote}` : ""}</p>
+                      {ex.receiptUrl && (
+                        <a href={ex.receiptUrl} target="_blank" rel="noreferrer" className="inline-block mt-1">
+                          <img src={ex.receiptUrl} alt="Receipt" className="w-10 h-10 rounded-lg object-cover border border-slate-200" />
+                        </a>
+                      )}
                     </td>
                     <td className="px-5 py-4">
                       <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-[10px]">{ex.ventureKey}</span>
@@ -459,61 +483,26 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
 
       {/* Printable Invoice Modal */}
       {printInv && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-8 space-y-6 text-xs print:shadow-none">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-              <div>
-                <p className="text-[10px] font-mono font-bold text-indigo-600 uppercase">HINDUSTAN PROJECTS · {printInv.ventureKey}</p>
-                <h2 className="text-2xl font-black text-slate-900">TAX INVOICE</h2>
-                <p className="text-slate-500 font-mono">{printInv.invoiceNumber} · {new Date(printInv.createdAt).toLocaleDateString("en-IN")}</p>
-              </div>
-              <div className="flex gap-2 print:hidden">
-                <button type="button" onClick={() => window.print()} className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer inline-flex items-center gap-1">
-                  <Printer className="w-3.5 h-3.5" /> Print / PDF
-                </button>
-                <button type="button" onClick={() => setPrintInv(null)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div>
-              <p className="text-[10px] uppercase font-bold text-slate-400">Billed To</p>
-              <p className="font-black text-sm">{printInv.clientName}</p>
-              {printInv.companyName && <p>{printInv.companyName}</p>}
-              {printInv.gstin && <p className="font-mono">GSTIN: {printInv.gstin}</p>}
-            </div>
-            <table className="w-full border border-slate-200 text-left">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-mono uppercase">
-                  <th className="p-3">Description</th>
-                  <th className="p-3">Qty</th>
-                  <th className="p-3">Rate</th>
-                  <th className="p-3">GST %</th>
-                  <th className="p-3 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(JSON.parse(printInv.itemsJson || "[]") as any[]).map((it, idx) => (
-                  <tr key={idx}>
-                    <td className="p-3 font-semibold">{it.title}</td>
-                    <td className="p-3">{it.qty}</td>
-                    <td className="p-3">₹{Number(it.rate).toLocaleString("en-IN")}</td>
-                    <td className="p-3">{it.gstPercent}%</td>
-                    <td className="p-3 text-right font-bold">₹{Number(it.amount).toLocaleString("en-IN")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="flex justify-end font-mono">
-              <div className="w-64 space-y-1 text-right">
-                <p>Subtotal: <strong>₹{Number(printInv.subtotal).toLocaleString("en-IN")}</strong></p>
-                <p>GST: <strong>₹{Number(printInv.gstTotal).toLocaleString("en-IN")}</strong></p>
-                <p className="text-base font-black text-indigo-700 border-t pt-1">Total: ₹{Number(printInv.grandTotal).toLocaleString("en-IN")}</p>
-                <p className="text-emerald-700">Paid: ₹{Number(printInv.paidAmount).toLocaleString("en-IN")}</p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <PrintableDocumentModal
+          docType="TAX INVOICE"
+          docNumber={printInv.invoiceNumber}
+          date={printInv.createdAt}
+          ventureName={printInv.ventureKey}
+          partyTitle="Billed To"
+          partyName={printInv.clientName}
+          partyCompany={printInv.companyName}
+          partyPhone={printInv.phone}
+          partyEmail={printInv.email}
+          partyGstin={printInv.gstin}
+          subject={printInv.subject}
+          items={JSON.parse(printInv.itemsJson || "[]")}
+          subtotal={printInv.subtotal}
+          gstTotal={printInv.gstTotal}
+          grandTotal={printInv.grandTotal}
+          paidAmount={printInv.paidAmount}
+          terms="Subject to Bhilwara jurisdiction. Thank you for your business."
+          onClose={() => setPrintInv(null)}
+        />
       )}
     </div>
   );

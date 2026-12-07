@@ -1,0 +1,319 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import { Truck, Plus, Search, Loader2, ArrowLeft, Printer, Trash2, CheckCircle2, RefreshCw } from "lucide-react";
+import PrintableDocumentModal from "./PrintableDocumentModal";
+
+export default function ErpVendorsPoBoard() {
+  const [tab, setTab] = useState<"pos" | "vendors">("pos");
+  const [vendors, setVendors] = useState<any[]>([]);
+  const [pos, setPos] = useState<any[]>([]);
+  const [inventory, setInventory] = useState<any[]>([]);
+  const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [printPo, setPrintPo] = useState<any | null>(null);
+
+  const [showForm, setShowForm] = useState(false);
+  const [vendorForm, setVendorForm] = useState({ ventureKey: "HOLDING", name: "", contactPerson: "", phone: "", gstin: "", city: "Bhilwara", category: "MATERIAL" });
+  const [poForm, setPoForm] = useState({ ventureKey: "HOLDING", vendorId: "", vendorName: "", expectedDate: "", notes: "" });
+  const [poItems, setPoItems] = useState<Array<{ inventoryItemId: string; title: string; qty: number; unit: string; rate: number; gstPercent: number }>>([
+    { inventoryItemId: "", title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 },
+  ]);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const p = new URLSearchParams();
+      if (search.trim()) p.set("search", search.trim());
+      const [vRes, poRes, invRes, orgRes] = await Promise.all([
+        fetch(`/api/erp/vendors?${p.toString()}`, { credentials: "include", cache: "no-store" }),
+        fetch("/api/erp/purchase-orders", { credentials: "include", cache: "no-store" }),
+        fetch("/api/erp/inventory", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/org-config", { credentials: "include", cache: "no-store" }),
+      ]);
+      const vJson = await vRes.json();
+      const poJson = await poRes.json();
+      const invJson = await invRes.json();
+      const orgJson = await orgRes.json();
+      if (vJson?.success) setVendors(vJson.vendors || []);
+      if (poJson?.success) setPos(poJson.purchaseOrders || []);
+      if (invJson?.success) setInventory(invJson.items || []);
+      if (orgJson?.success && Array.isArray(orgJson.ventures)) {
+        setVentures(
+          orgJson.ventures
+            .filter((v: { enabled?: boolean }) => v.enabled !== false)
+            .map((v: { code?: string; id: string; name: string }) => ({ key: (v.code || v.id).toUpperCase(), name: v.name }))
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [search]);
+
+  useEffect(() => {
+    const t = setTimeout(loadData, 160);
+    return () => clearTimeout(t);
+  }, [loadData]);
+
+  const handleAddVendor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/erp/vendors", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(vendorForm),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      setShowForm(false);
+      setVendorForm({ ventureKey: "HOLDING", name: "", contactPerson: "", phone: "", gstin: "", city: "Bhilwara", category: "MATERIAL" });
+      loadData();
+    }
+  };
+
+  const handleAddPo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch("/api/erp/purchase-orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ ...poForm, items: poItems }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      setShowForm(false);
+      loadData();
+    }
+  };
+
+  const handlePoStatus = async (id: string, status: string) => {
+    const res = await fetch(`/api/erp/purchase-orders/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ status }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message, type: "success" });
+      loadData();
+    }
+  };
+
+  const handleDelete = async (kind: "vendors" | "purchase-orders", id: string) => {
+    if (!confirm("Delete permanently?")) return;
+    const res = await fetch(`/api/erp/${kind}/${id}`, { method: "DELETE", credentials: "include" });
+    if (res.ok) loadData();
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
+            <ArrowLeft className="w-3.5 h-3.5" /> <span>Back to Overview</span>
+          </Link>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+              <Truck className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-black text-slate-900">Suppliers &amp; Purchase Orders (Auto Stock-In)</h1>
+              <p className="text-xs text-slate-500">Create POs, print PDF, and auto-increment Inventory when marked Received.</p>
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={loadData} className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold cursor-pointer"><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></button>
+          <button type="button" onClick={() => setShowForm(!showForm)} className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold cursor-pointer">
+            <Plus className="w-4 h-4" /> <span>{tab === "pos" ? "Create PO" : "Add Supplier"}</span>
+          </button>
+        </div>
+      </div>
+
+      {toast && <div className={`p-3.5 rounded-2xl text-xs font-bold ${toast.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>{toast.message}</div>}
+
+      <div className="flex gap-2 text-xs">
+        <button type="button" onClick={() => { setTab("pos"); setShowForm(false); }} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "pos" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>Purchase Orders ({pos.length})</button>
+        <button type="button" onClick={() => { setTab("vendors"); setShowForm(false); }} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "vendors" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>Suppliers / Vendors ({vendors.length})</button>
+      </div>
+
+      {showForm && tab === "vendors" && (
+        <form onSubmit={handleAddVendor} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
+          <h3 className="text-sm font-black">Add Supplier / Vendor</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input required value={vendorForm.name} onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })} placeholder="Vendor / Shop Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={vendorForm.contactPerson} onChange={(e) => setVendorForm({ ...vendorForm, contactPerson: e.target.value })} placeholder="Contact Person" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input value={vendorForm.phone} onChange={(e) => setVendorForm({ ...vendorForm, phone: e.target.value })} placeholder="Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input value={vendorForm.gstin} onChange={(e) => setVendorForm({ ...vendorForm, gstin: e.target.value })} placeholder="GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input value={vendorForm.city} onChange={(e) => setVendorForm({ ...vendorForm, city: e.target.value })} placeholder="City" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <select value={vendorForm.ventureKey} onChange={(e) => setVendorForm({ ...vendorForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Vendor</button>
+          </div>
+        </form>
+      )}
+
+      {showForm && tab === "pos" && (
+        <form onSubmit={handleAddPo} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
+          <h3 className="text-sm font-black">Create Purchase Order</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <select
+              value={poForm.vendorId}
+              onChange={(e) => {
+                const v = vendors.find((x) => x.id === e.target.value);
+                setPoForm({ ...poForm, vendorId: e.target.value, vendorName: v?.name || poForm.vendorName });
+              }}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+            >
+              <option value="">-- Select Saved Vendor --</option>
+              {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+            <input required value={poForm.vendorName} onChange={(e) => setPoForm({ ...poForm, vendorName: e.target.value })} placeholder="Or Type Vendor Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <select value={poForm.ventureKey} onChange={(e) => setPoForm({ ...poForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+          </div>
+          <div className="space-y-2">
+            <p className="text-[10px] font-bold uppercase text-slate-500">PO Items (Link Inventory item for auto stock-in on Receive)</p>
+            {poItems.map((it, idx) => (
+              <div key={idx} className="grid grid-cols-12 gap-2">
+                <select
+                  value={it.inventoryItemId}
+                  onChange={(e) => {
+                    const inv = inventory.find((x) => x.id === e.target.value);
+                    const n = [...poItems];
+                    n[idx].inventoryItemId = e.target.value;
+                    if (inv) {
+                      n[idx].title = inv.name;
+                      n[idx].unit = inv.unit;
+                      n[idx].rate = inv.unitCost;
+                    }
+                    setPoItems(n);
+                  }}
+                  className="col-span-4 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2"
+                >
+                  <option value="">Link Inventory SKU (Optional)</option>
+                  {inventory.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.sku})</option>)}
+                </select>
+                <input required value={it.title} onChange={(e) => { const n = [...poItems]; n[idx].title = e.target.value; setPoItems(n); }} placeholder="Item description" className="col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+                <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value); setPoItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+                <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...poItems]; n[idx].rate = Number(e.target.value); setPoItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
+                <button type="button" onClick={() => setPoItems([...poItems, { inventoryItemId: "", title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="col-span-1 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">+</button>
+              </div>
+            ))}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create PO</button>
+          </div>
+        </form>
+      )}
+
+      {tab === "vendors" && (
+        <div className="rounded-2xl bg-white border border-slate-200 p-4 text-xs">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search vendor..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+        {loading ? (
+          <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
+        ) : tab === "pos" ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                  <th className="px-5 py-3.5 font-bold">PO # &amp; Vendor</th>
+                  <th className="px-5 py-3.5 font-bold">Venture</th>
+                  <th className="px-5 py-3.5 font-bold">Grand Total</th>
+                  <th className="px-5 py-3.5 font-bold">Status</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {pos.map((po) => (
+                  <tr key={po.id}>
+                    <td className="px-5 py-4">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{po.poNumber}</p>
+                      <p className="font-bold text-slate-900">{po.vendorName}</p>
+                    </td>
+                    <td className="px-5 py-4"><span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-[10px]">{po.ventureKey}</span></td>
+                    <td className="px-5 py-4 font-black text-slate-900">₹{Number(po.grandTotal).toLocaleString("en-IN")}</td>
+                    <td className="px-5 py-4 font-mono text-[10px] font-bold">{po.status}</td>
+                    <td className="px-5 py-4 text-right space-x-1.5">
+                      {po.status !== "RECEIVED" && (
+                        <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">
+                          <CheckCircle2 className="w-3 h-3" /> Receive &amp; Stock-In
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setPrintPo(po)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[10px] cursor-pointer">
+                        <Printer className="w-3 h-3" /> PDF
+                      </button>
+                      <button type="button" onClick={() => handleDelete("purchase-orders", po.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
+                  <th className="px-5 py-3.5 font-bold">Vendor</th>
+                  <th className="px-5 py-3.5 font-bold">Contact</th>
+                  <th className="px-5 py-3.5 font-bold">GSTIN &amp; City</th>
+                  <th className="px-5 py-3.5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {vendors.map((v) => (
+                  <tr key={v.id}>
+                    <td className="px-5 py-4">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{v.vendorCode}</p>
+                      <p className="font-bold text-slate-900">{v.name}</p>
+                    </td>
+                    <td className="px-5 py-4">{[v.contactPerson, v.phone].filter(Boolean).join(" · ") || "-"}</td>
+                    <td className="px-5 py-4">{[v.gstin, v.city].filter(Boolean).join(" · ") || "-"}</td>
+                    <td className="px-5 py-4 text-right"><button type="button" onClick={() => handleDelete("vendors", v.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {printPo && (
+        <PrintableDocumentModal
+          docType="PURCHASE ORDER"
+          docNumber={printPo.poNumber}
+          date={printPo.createdAt}
+          ventureName={printPo.ventureKey}
+          partyTitle="Supplier / Vendor"
+          partyName={printPo.vendorName}
+          items={JSON.parse(printPo.itemsJson || "[]")}
+          subtotal={printPo.subtotal}
+          gstTotal={printPo.gstTotal}
+          grandTotal={printPo.grandTotal}
+          terms={printPo.notes || "Deliver material at Bhilwara site/office with GST bill."}
+          onClose={() => setPrintPo(null)}
+        />
+      )}
+    </div>
+  );
+}
