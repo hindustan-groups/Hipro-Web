@@ -213,13 +213,15 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
       data: { lastLoginAt: new Date() },
     }).catch(() => {});
 
-    void dispatchAdminSecurityEmail({
-      to: user.email,
-      adminName: user.name,
-      eventTitle: "Master Admin Login Detected",
-      eventSummary: `Your admin account (${user.email}) signed in to the HiPRO Master Cockpit.`,
-      req,
-    });
+    if ((user as any).loginAlertEmailEnabled !== false) {
+      void dispatchAdminSecurityEmail({
+        to: user.email,
+        adminName: user.name,
+        eventTitle: "Master Admin Login Detected",
+        eventSummary: `Your admin account (${user.email}) signed in to the HiPRO Master Cockpit.`,
+        req,
+      });
+    }
 
     return res.json({
       success: true,
@@ -380,13 +382,15 @@ router.post("/login/verify-2fa", authLoginLimiter, async (req: Request, res: Res
     // 2FA passed! Issue session cookie
     await createSession(user.id, res);
 
-    void dispatchAdminSecurityEmail({
-      to: user.email,
-      adminName: user.name,
-      eventTitle: "Master Admin Login Verified (2FA)",
-      eventSummary: `Your admin account (${user.email}) completed Google Authenticator 2FA sign-in${backupCodeUsed ? " using a backup code" : ""}.`,
-      req,
-    });
+    if ((user as any).loginAlertEmailEnabled !== false) {
+      void dispatchAdminSecurityEmail({
+        to: user.email,
+        adminName: user.name,
+        eventTitle: "Master Admin Login Verified (2FA)",
+        eventSummary: `Your admin account (${user.email}) completed Google Authenticator 2FA sign-in${backupCodeUsed ? " using a backup code" : ""}.`,
+        req,
+      });
+    }
 
     return res.json({
       success: true,
@@ -460,12 +464,38 @@ router.get("/2fa/status", async (req: Request, res: Response) => {
       success: true,
       data: {
         isTwoFactorEnabled: !!user.isTwoFactorEnabled,
+        loginAlertEmailEnabled: (user as any).loginAlertEmailEnabled !== false,
         backupCodesCount,
       },
     });
   } catch (error) {
     console.error("2FA status error:", error);
     return res.status(500).json({ success: false, error: "Internal server error" });
+  }
+});
+
+// PATCH /api/auth/login-alert-toggle — Enable or disable Master Admin login alert emails
+router.patch("/login-alert-toggle", async (req: Request, res: Response) => {
+  try {
+    const user = await getSessionUser(req, res);
+    if (!user) {
+      return res.status(401).json({ success: false, error: "Not authenticated" });
+    }
+    const enabled = Boolean(req.body?.enabled);
+    await prisma.adminUser.update({
+      where: { id: user.id },
+      data: { loginAlertEmailEnabled: enabled },
+    });
+    return res.json({
+      success: true,
+      loginAlertEmailEnabled: enabled,
+      message: enabled
+        ? "Login alert emails enabled"
+        : "Login alert emails turned OFF (important security emails like password/email change remain active)",
+    });
+  } catch (error) {
+    console.error("Toggle login alert email error:", error);
+    return res.status(500).json({ success: false, error: "Failed to update login alert setting" });
   }
 });
 

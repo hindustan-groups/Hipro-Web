@@ -376,6 +376,7 @@ export async function ensureWorkErpSchema(): Promise<void> {
     `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "exitType" TEXT NOT NULL DEFAULT '';`,
     `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "exitDate" TIMESTAMP(3);`,
     `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "exitReason" TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "loginAlertEmailEnabled" BOOLEAN NOT NULL DEFAULT true;`,
   ];
 
   for (const sql of statements) {

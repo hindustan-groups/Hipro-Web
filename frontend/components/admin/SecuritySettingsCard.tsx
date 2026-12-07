@@ -20,6 +20,8 @@ import TwoFactorSetupModal from "./TwoFactorSetupModal";
 
 export default function SecuritySettingsCard() {
   const [is2FaEnabled, setIs2FaEnabled] = useState(false);
+  const [loginAlertEmailEnabled, setLoginAlertEmailEnabled] = useState(true);
+  const [togglingLoginAlert, setTogglingLoginAlert] = useState(false);
   const [backupCodesCount, setBackupCodesCount] = useState(0);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [showSetupModal, setShowSetupModal] = useState(false);
@@ -58,6 +60,7 @@ export default function SecuritySettingsCard() {
       const [json, meJson] = await Promise.all([twoFaRes.json(), meRes.json()]);
       if (json.success && json.data) {
         setIs2FaEnabled(json.data.isTwoFactorEnabled);
+        setLoginAlertEmailEnabled(json.data.loginAlertEmailEnabled !== false);
         setBackupCodesCount(json.data.backupCodesCount || 0);
       }
       if (meJson.success && meJson.data) {
@@ -74,6 +77,25 @@ export default function SecuritySettingsCard() {
   useEffect(() => {
     fetch2FaStatus();
   }, []);
+
+  const handleToggleLoginAlert = async () => {
+    setTogglingLoginAlert(true);
+    try {
+      const next = !loginAlertEmailEnabled;
+      const res = await fetch("/api/auth/login-alert-toggle", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ enabled: next }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setLoginAlertEmailEnabled(json.loginAlertEmailEnabled);
+      }
+    } finally {
+      setTogglingLoginAlert(false);
+    }
+  };
 
   const handleDisable2Fa = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,6 +280,40 @@ export default function SecuritySettingsCard() {
             </div>
           </div>
         )}
+
+        {/* Login Alert Email ON/OFF Toggle */}
+        <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <BellRing className={`w-4 h-4 mt-0.5 shrink-0 ${loginAlertEmailEnabled ? "text-blue-600" : "text-slate-400"}`} />
+            <div>
+              <p className="text-xs font-bold text-slate-800">
+                Email Alert on Every Master Admin Login
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {loginAlertEmailEnabled
+                  ? "ON — Sends a security email every time you sign in. Turn OFF when 2FA is active to keep your inbox clean."
+                  : "OFF — Routine login alert emails are paused. Critical alerts (password/email changes) still send."}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={togglingLoginAlert}
+            onClick={handleToggleLoginAlert}
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer shrink-0 disabled:opacity-50 ${
+              loginAlertEmailEnabled
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                loginAlertEmailEnabled ? "bg-emerald-500" : "bg-slate-400"
+              }`}
+            />
+            <span>{togglingLoginAlert ? "Saving..." : loginAlertEmailEnabled ? "ON · Click to Turn OFF" : "OFF · Click to Turn ON"}</span>
+          </button>
+        </div>
 
         {/* Disable Form */}
         {showDisableForm && (

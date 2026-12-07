@@ -320,6 +320,7 @@ model AdminUser {
   twoFactorSecret       String?
   twoFactorTempSecret   String?
   isTwoFactorEnabled    Boolean   @default(false)
+  loginAlertEmailEnabled Boolean  @default(true)
   twoFactorBackupCodes  String?   // JSON array of hashed or plain emergency backup recovery codes
   createdAt             DateTime  @default(now())
 
