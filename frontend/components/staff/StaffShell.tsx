@@ -230,7 +230,7 @@ export default function StaffShell({
 
         <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">{children}</main>
 
-        {/* Mobile App-Style Bottom Navigation Bar (4 core tabs + More drawer trigger) */}
+        {/* Mobile App-Style Bottom Navigation Bar (4 core quick tabs; full menu in top-left drawer) */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-1 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
           {visibleNav
             .filter((item) =>
@@ -258,14 +258,6 @@ export default function StaffShell({
                 </Link>
               );
             })}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-slate-600 hover:text-indigo-600 cursor-pointer"
-          >
-            <Menu className="w-5 h-5 text-slate-500" />
-            <span>More</span>
-          </button>
         </nav>
       </div>
     </div>
