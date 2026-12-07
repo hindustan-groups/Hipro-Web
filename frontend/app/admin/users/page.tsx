@@ -1724,6 +1724,13 @@ export default function UsersPage() {
                               >
                                 <Copy className="w-4 h-4" />
                               </button>
+                              <Link
+                                href="/admin/work/attendance"
+                                title="Set Employee Shift Timing & Attendance"
+                                className="p-1.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                              >
+                                <Clock className="w-4 h-4" />
+                              </Link>
                             </>
                           )}
                           {!isRoot && user.role !== "admin" ? (
