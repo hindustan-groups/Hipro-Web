@@ -23,6 +23,8 @@ import {
   FileCheck2,
   UserCircle2,
   HelpCircle,
+  Download,
+  Smartphone,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -57,6 +59,63 @@ export default function StaffShell({
     dailySopEnabled?: boolean;
     fieldGpsEnabled?: boolean;
   }>({ dailySopEnabled: true, fieldGpsEnabled: true });
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [isInstalledApp, setIsInstalledApp] = useState(false);
+  const [installHint, setInstallHint] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const standalone =
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      (window.navigator as any)?.standalone === true;
+    setIsInstalledApp(Boolean(standalone));
+
+    if ((window as any).__hiproDeferredInstallPrompt) {
+      setInstallPrompt((window as any).__hiproDeferredInstallPrompt);
+    }
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      (window as any).__hiproDeferredInstallPrompt = e;
+      setInstallPrompt(e);
+    };
+    const onPromptReady = () => {
+      if ((window as any).__hiproDeferredInstallPrompt) {
+        setInstallPrompt((window as any).__hiproDeferredInstallPrompt);
+      }
+    };
+    const onInstalled = () => {
+      (window as any).__hiproDeferredInstallPrompt = null;
+      setInstallPrompt(null);
+      setIsInstalledApp(true);
+      setInstallHint(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("hipro-pwa-prompt-ready", onPromptReady);
+    window.addEventListener("appinstalled", onInstalled);
+    window.addEventListener("hipro-pwa-installed", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("hipro-pwa-prompt-ready", onPromptReady);
+      window.removeEventListener("appinstalled", onInstalled);
+      window.removeEventListener("hipro-pwa-installed", onInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    const promptObj = installPrompt || (window as any).__hiproDeferredInstallPrompt;
+    if (promptObj && typeof promptObj.prompt === "function") {
+      promptObj.prompt();
+      const choice = await promptObj.userChoice?.catch(() => null);
+      if (choice?.outcome === "accepted") {
+        setInstallPrompt(null);
+        setIsInstalledApp(true);
+      }
+    } else {
+      setInstallHint((prev) => !prev);
+    }
+  };
 
   useEffect(() => {
     fetch("/api/work/org-config", {
@@ -205,6 +264,24 @@ export default function StaffShell({
               </p>
             </div>
           </Link>
+          {!isInstalledApp && (
+            <div className="md:hidden space-y-1.5">
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Install Staff App</span>
+                <Download className="w-3.5 h-3.5 opacity-80" />
+              </button>
+              {installHint && (
+                <p className="text-[10px] text-slate-600 bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-1.5 leading-snug">
+                  Tap browser menu (<strong>⋮</strong> or <strong>Share</strong>) → <strong>Add to Home Screen</strong> / <strong>Install App</strong>.
+                </p>
+              )}
+            </div>
+          )}
           <button
             type="button"
             onClick={handleLogout}

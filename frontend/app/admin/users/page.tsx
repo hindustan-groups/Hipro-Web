@@ -221,6 +221,17 @@ const ROLE_PRESETS: Array<{ label: string; department: string; designation: stri
   },
 ];
 
+const DEPT_PERMISSION_MAP: Record<string, string[]> = {
+  Engineering: ["work-manage", "projects", "services", "cost-estimator", "hbs-services", "hbs-projects", "empanelment-gate-passes", "empanelment-work-orders"],
+  Operations: ["work-manage", "office-entry", "freshinbasket", "hbs-overview", "hbs-leads", "empanelment-overview", "empanelment-gate-passes", "empanelment-tickets"],
+  Procurement: ["erp", "empanelment", "empanelment-overview", "empanelment-applications", "empanelment-directory", "empanelment-categories", "empanelment-tenders", "empanelment-work-orders"],
+  "Marketing & CMS": ["hipro", "hero", "about", "projects", "services", "blogs", "testimonials", "team", "stats", "image-showcase", "navigation", "hbs", "hbs-home", "hbs-about", "hbs-why-choose-us", "hbs-branding", "hbs-seo", "empanelment-content", "marketing-ops", "automail"],
+  "Sales & Leads": ["crm", "quotes", "contacts", "leads", "cost-estimator", "hbs-leads", "newsletter", "automail", "office-entry"],
+  "Finance & Billing": ["erp", "erm", "quotes", "empanelment-work-orders"],
+  "IT & Digital": ["snaptech", "marketing-ops", "security", "api-keys", "backup", "data-tools", "hq-settings"],
+  "HR & Admin": ["erm", "users", "applications", "work-manage", "office-entry", "data-tools"],
+};
+
 function parsePerms(raw: string | string[] | undefined): string[] {
   if (Array.isArray(raw)) return raw;
   if (typeof raw === "string") {
@@ -257,6 +268,7 @@ export default function UsersPage() {
   const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [permSearch, setPermSearch] = useState("");
+  const [permDeptFilter, setPermDeptFilter] = useState("ALL");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   // Add Department inline state
@@ -289,8 +301,18 @@ export default function UsersPage() {
 
   const groupedSections = useMemo(() => {
     const q = permSearch.trim().toLowerCase();
+    const deptKeys =
+      permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED"
+        ? DEPT_PERMISSION_MAP[permDeptFilter] || null
+        : null;
     const groups: Record<string, typeof AVAILABLE_SECTIONS> = {};
     for (const sec of AVAILABLE_SECTIONS) {
+      if (permDeptFilter === "SELECTED" && !formData.permissions.includes(sec.key)) {
+        continue;
+      }
+      if (deptKeys && !deptKeys.includes(sec.key)) {
+        continue;
+      }
       if (q && !sec.label.toLowerCase().includes(q) && !sec.key.toLowerCase().includes(q) && !sec.group.toLowerCase().includes(q)) {
         continue;
       }
@@ -298,7 +320,7 @@ export default function UsersPage() {
       groups[sec.group].push(sec);
     }
     return groups;
-  }, [permSearch]);
+  }, [permSearch, permDeptFilter, formData.permissions]);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -1108,15 +1130,49 @@ export default function UsersPage() {
                     Granular module permissions across HiPRO Civil, Hind Building (HBS), Vendor Hub &amp; Global Operations.
                   </p>
                 </div>
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={permSearch}
-                    onChange={(e) => setPermSearch(e.target.value)}
-                    placeholder="Filter permissions..."
-                    className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white outline-none"
-                  />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <select
+                    value={permDeptFilter}
+                    onChange={(e) => setPermDeptFilter(e.target.value)}
+                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none"
+                  >
+                    <option value="ALL">All Departments (Show All)</option>
+                    <option value="SELECTED">Selected Only ({formData.permissions.length})</option>
+                    {Object.keys(DEPT_PERMISSION_MAP).map((dept) => (
+                      <option key={dept} value={dept}>
+                        Dept: {dept}
+                      </option>
+                    ))}
+                  </select>
+                  {DEPT_PERMISSION_MAP[permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED" ? permDeptFilter : formData.department] && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetDept =
+                          permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED"
+                            ? permDeptFilter
+                            : formData.department;
+                        const keys = DEPT_PERMISSION_MAP[targetDept] || [];
+                        setFormData((prev) => ({
+                          ...prev,
+                          permissions: Array.from(new Set([...prev.permissions, ...keys])),
+                        }));
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                    >
+                      + Auto-Select {permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED" ? permDeptFilter : formData.department}
+                    </button>
+                  )}
+                  <div className="relative w-full sm:w-52">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={permSearch}
+                      onChange={(e) => setPermSearch(e.target.value)}
+                      placeholder="Filter permissions..."
+                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 
