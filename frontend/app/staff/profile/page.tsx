@@ -1,0 +1,194 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
+import {
+  UserCircle2,
+  Loader2,
+  Upload,
+  Save,
+  BadgeCheck,
+  FileCheck2,
+  IndianRupee,
+  Wallet,
+  Building2,
+} from "lucide-react";
+import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
+
+const STAFF_HEADERS = { "x-work-portal": "staff" };
+
+export default function StaffProfilePage() {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [profile, setProfile] = useState<any>(null);
+  const [verifiedDocs, setVerifiedDocs] = useState(0);
+  const [salaryProfile, setSalaryProfile] = useState<any>(null);
+  const [orgInfo, setOrgInfo] = useState<any>(null);
+  const [phone, setPhone] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [pRes, oRes] = await Promise.all([
+        fetch("/api/work/my-profile", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+        fetch("/api/work/org-config", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+      ]);
+      const pJson = await pRes.json();
+      const oJson = await oRes.json();
+      if (pJson?.success) {
+        setProfile(pJson.profile);
+        setPhone(pJson.profile?.phone || "");
+        setPhotoUrl(pJson.profile?.photoUrl || "");
+        setVerifiedDocs(pJson.verifiedDocsCount || 0);
+        setSalaryProfile(pJson.salaryProfile || null);
+      }
+      if (oJson?.success) setOrgInfo(oJson);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/work/my-profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+        credentials: "include",
+        body: JSON.stringify({ phone, photoUrl }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast("Profile updated! Refresh page to see sidebar photo.");
+        loadData();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="py-16 text-center"><Loader2 className="w-7 h-7 animate-spin text-indigo-600 mx-auto" /></div>;
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 pb-20">
+      <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden font-black text-xl shrink-0">
+            {photoUrl ? <img src={photoUrl} alt={profile?.name} className="w-full h-full object-cover" /> : profile?.name?.charAt(0) || "S"}
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl font-black">{profile?.name}</h1>
+              {profile?.employeeCode && (
+                <span className="px-2 py-0.5 rounded-full bg-indigo-500/30 border border-indigo-400/40 text-[10px] font-mono font-bold">
+                  {profile.employeeCode}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold">
+                <BadgeCheck className="w-3 h-3" /> {verifiedDocs} Docs Verified
+              </span>
+            </div>
+            <p className="text-xs text-indigo-200 font-mono mt-0.5">
+              {profile?.designation || "Staff Officer"} · {profile?.department || "General"}
+            </p>
+            <p className="text-[11px] text-slate-300 mt-1">{profile?.email}</p>
+          </div>
+        </div>
+        <div className="text-left sm:text-right text-[11px] font-mono text-indigo-200">
+          <p>Joined: {profile?.joiningDate ? new Date(profile.joiningDate).toLocaleDateString("en-IN") : "-"}</p>
+          <p>Status: {profile?.status || "ACTIVE"}</p>
+        </div>
+      </div>
+
+      {toast && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold">
+          {toast}
+        </div>
+      )}
+
+      {/* Quick Shortcuts */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <Link href="/staff/documents" className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3 hover:border-indigo-300 shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><FileCheck2 className="w-5 h-5" /></div>
+          <div><p className="font-black text-slate-900">My ID &amp; Documents</p><p className="text-[11px] text-slate-500">Upload Aadhaar, PAN, Bank</p></div>
+        </Link>
+        <Link href="/staff/payslips" className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3 hover:border-indigo-300 shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><IndianRupee className="w-5 h-5" /></div>
+          <div><p className="font-black text-slate-900">My Payslips</p><p className="text-[11px] text-slate-500">Monthly Salary &amp; PDF</p></div>
+        </Link>
+        <Link href="/staff/expenses" className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3 hover:border-indigo-300 shadow-2xs">
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><Wallet className="w-5 h-5" /></div>
+          <div><p className="font-black text-slate-900">My Expenses</p><p className="text-[11px] text-slate-500">Submit bills &amp; claims</p></div>
+        </Link>
+      </div>
+
+      {/* Assigned Office & Ventures */}
+      {orgInfo?.myAssignment && (
+        <div className="rounded-3xl bg-white border border-slate-200 p-5 text-xs space-y-2">
+          <p className="font-black text-slate-900 flex items-center gap-1.5"><Building2 className="w-4 h-4 text-indigo-600" /> Assigned Office &amp; Companies</p>
+          <p className="text-slate-600">
+            <strong>Office:</strong> {orgInfo.myAssignment.officeId || "Bhilwara Head Office"} ·{" "}
+            <strong>Companies:</strong> {(orgInfo.myAssignment.ventureIds || []).join(", ") || "All"}
+          </p>
+        </div>
+      )}
+
+      {/* Salary Info Summary (Read-Only) */}
+      {salaryProfile && (
+        <div className="rounded-3xl bg-white border border-slate-200 p-5 text-xs space-y-2">
+          <p className="font-black text-slate-900">Configured Salary &amp; Bank Info</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+            <div><span className="text-slate-400 block text-[10px]">Gross Monthly</span><strong>₹{(salaryProfile.baseSalary + salaryProfile.hra + salaryProfile.allowances).toLocaleString("en-IN")}</strong></div>
+            <div><span className="text-slate-400 block text-[10px]">Bank Account</span><strong>{salaryProfile.bankAccount || "-"}</strong></div>
+            <div><span className="text-slate-400 block text-[10px]">IFSC</span><strong>{salaryProfile.ifscCode || "-"}</strong></div>
+            <div><span className="text-slate-400 block text-[10px]">UPI ID</span><strong>{salaryProfile.upiId || "-"}</strong></div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Phone & Photo Form */}
+      <form onSubmit={handleSave} className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4 text-xs">
+        <h2 className="text-sm font-black text-slate-900 flex items-center gap-2"><UserCircle2 className="w-4 h-4 text-indigo-600" /> Update My Contact &amp; Photo</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Phone Number</label>
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Profile Photo</label>
+            <div className="flex items-center gap-3">
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">
+                <Upload className="w-3.5 h-3.5" /> <span>Upload Photo</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setPhotoUrl(await compressImageToDataUrl(f, 512));
+                  }}
+                  className="hidden"
+                />
+              </label>
+              {photoUrl && <img src={photoUrl} alt="Profile" className="w-10 h-10 rounded-xl object-cover border" />}
+            </div>
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <button disabled={saving} type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+            <Save className="w-3.5 h-3.5" /> <span>{saving ? "Saving..." : "Save My Profile"}</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

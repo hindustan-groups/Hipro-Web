@@ -3166,4 +3166,72 @@ router.patch("/sop/work-reports/:id/review", async (req: Request, res: Response)
   }
 });
 
+// =========================================================================
+// EMPLOYEE SELF PROFILE (VIEW + UPDATE PHONE / PHOTO)
+// =========================================================================
+
+router.get("/my-profile", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const [profile, docsCount, salaryProfile] = await Promise.all([
+      prisma.adminUser.findUnique({
+        where: { id: user.id },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          photoUrl: true,
+          employeeCode: true,
+          designation: true,
+          department: true,
+          role: true,
+          status: true,
+          joiningDate: true,
+          lastLoginAt: true,
+        },
+      }),
+      prisma.employeeDocument.count({ where: { employeeId: user.id, status: "VERIFIED" } }),
+      prisma.ermSalaryProfile.findUnique({
+        where: { employeeId: user.id },
+        select: { baseSalary: true, hra: true, allowances: true, bankAccount: true, ifscCode: true, upiId: true },
+      }),
+    ]);
+
+    return res.json({ success: true, profile, verifiedDocsCount: docsCount, salaryProfile });
+  } catch (err) {
+    console.error("Get my profile error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load profile" });
+  }
+});
+
+router.patch("/my-profile", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const { phone, photoUrl } = req.body || {};
+    const data: any = {};
+    if (typeof phone === "string") data.phone = phone.trim();
+    if (typeof photoUrl === "string") data.photoUrl = photoUrl.trim();
+
+    const updated = await prisma.adminUser.update({
+      where: { id: user.id },
+      data,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        photoUrl: true,
+        employeeCode: true,
+        designation: true,
+        department: true,
+      },
+    });
+    return res.json({ success: true, profile: updated, message: "Profile updated!" });
+  } catch (err) {
+    console.error("Update my profile error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update profile" });
+  }
+});
+
 export default router;
