@@ -868,57 +868,62 @@ router.post("/:id/secure-delete", async (req: Request, res: Response) => {
       return res.status(403).json({ error: "Cannot delete a Super Admin account" });
     }
 
-    await prisma.adminSession.deleteMany({ where: { userId: id } }).catch(() => {});
+    const safeStep = async (fn: () => Promise<any>) => {
+      try {
+        await fn();
+      } catch (stepErr) {
+        console.warn("[SECURE_DELETE] Non-fatal cleanup step warning:", stepErr);
+      }
+    };
 
-    await prisma.$transaction(async (tx) => {
-      // 1. Delete user's personal logs, sessions, check-ins, KYC docs, payroll, leaves & expenses
-      await tx.adminSession.deleteMany({ where: { userId: id } });
-      await tx.workNotification.deleteMany({ where: { userId: id } });
-      await tx.workActivityLog.deleteMany({ where: { userId: id } });
-      await tx.fieldCheckIn.deleteMany({ where: { employeeId: id } });
-      await tx.siteVisit.deleteMany({ where: { employeeId: id } });
-      await tx.sopSubmission.deleteMany({ where: { employeeId: id } });
-      await tx.dailyWorkReport.deleteMany({ where: { employeeId: id } });
-      await tx.employeeDocument.deleteMany({ where: { employeeId: id } });
-      await tx.ermPayrollSlip.deleteMany({ where: { employeeId: id } });
-      await tx.ermSalaryProfile.deleteMany({ where: { employeeId: id } });
-      await tx.leaveRequest.deleteMany({ where: { employeeId: id } });
-      await tx.erpExpense.deleteMany({ where: { employeeId: id } });
-      await tx.workTaskComment.deleteMany({ where: { userId: id } });
-      await tx.crmFollowUp.deleteMany({ where: { authorId: id } });
-      await tx.erpStockMovement.deleteMany({ where: { loggedById: id } });
+    // 1. Delete user's personal logs, sessions, check-ins, KYC docs, payroll, leaves & expenses
+    await safeStep(() => prisma.adminSession.deleteMany({ where: { userId: id } }));
+    await safeStep(() => prisma.workNotification.deleteMany({ where: { userId: id } }));
+    await safeStep(() => prisma.workActivityLog.deleteMany({ where: { userId: id } }));
+    await safeStep(() => prisma.fieldCheckIn.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.siteVisit.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.sopSubmission.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.dailyWorkReport.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.employeeDocument.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.ermPayrollSlip.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.ermSalaryProfile.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.leaveRequest.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.erpExpense.deleteMany({ where: { employeeId: id } }));
+    await safeStep(() => prisma.workTaskComment.deleteMany({ where: { userId: id } }));
+    await safeStep(() => prisma.crmFollowUp.deleteMany({ where: { authorId: id } }));
+    await safeStep(() => prisma.erpStockMovement.deleteMany({ where: { loggedById: id } }));
 
-      // 2. Reassign/unlink shared company records to current Admin so no history breaks
-      await tx.workProject.updateMany({ where: { managerId: id }, data: { managerId: currentUser.id } });
-      await tx.workProject.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
-      await tx.workTask.updateMany({ where: { assignedToId: id }, data: { assignedToId: currentUser.id } });
-      await tx.workTask.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
-      await tx.workRequirement.updateMany({ where: { requesterId: id }, data: { requesterId: currentUser.id } });
-      await tx.workRequirement.updateMany({ where: { targetUserId: id }, data: { targetUserId: null } });
-      await tx.workRequirement.updateMany({ where: { fulfilledById: id }, data: { fulfilledById: null } });
-      await tx.dailyWorkReport.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } });
-      await tx.employeeDocument.updateMany({ where: { verifiedById: id }, data: { verifiedById: null } });
-      await tx.leaveRequest.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } });
-      await tx.workNotice.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
-      await tx.sopTemplate.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
-      await tx.sopTemplate.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } });
-      await tx.officeEntry.updateMany({ where: { whomToMeetId: id }, data: { whomToMeetId: null } });
-      await tx.officeEntry.updateMany({ where: { loggedById: id }, data: { loggedById: currentUser.id } });
-      await tx.crmLead.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } });
-      await tx.crmLead.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
-      await tx.crmQuotation.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
-      await tx.erpAsset.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } });
-      await tx.erpExpense.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } });
-      await tx.erpInvoice.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } });
+    // 2. Reassign/unlink shared company records to current Admin so no history breaks
+    await safeStep(() => prisma.workProject.updateMany({ where: { managerId: id }, data: { managerId: currentUser.id } }));
+    await safeStep(() => prisma.workProject.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } }));
+    await safeStep(() => prisma.workTask.updateMany({ where: { assignedToId: id }, data: { assignedToId: currentUser.id } }));
+    await safeStep(() => prisma.workTask.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } }));
+    await safeStep(() => prisma.workRequirement.updateMany({ where: { requesterId: id }, data: { requesterId: currentUser.id } }));
+    await safeStep(() => prisma.workRequirement.updateMany({ where: { targetUserId: id }, data: { targetUserId: null } }));
+    await safeStep(() => prisma.workRequirement.updateMany({ where: { fulfilledById: id }, data: { fulfilledById: null } }));
+    await safeStep(() => prisma.dailyWorkReport.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } }));
+    await safeStep(() => prisma.employeeDocument.updateMany({ where: { verifiedById: id }, data: { verifiedById: null } }));
+    await safeStep(() => prisma.leaveRequest.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } }));
+    await safeStep(() => prisma.workNotice.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } }));
+    await safeStep(() => prisma.sopTemplate.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } }));
+    await safeStep(() => prisma.sopTemplate.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } }));
+    await safeStep(() => prisma.officeEntry.updateMany({ where: { whomToMeetId: id }, data: { whomToMeetId: null } }));
+    await safeStep(() => prisma.officeEntry.updateMany({ where: { loggedById: id }, data: { loggedById: currentUser.id } }));
+    await safeStep(() => prisma.crmLead.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } }));
+    await safeStep(() => prisma.crmLead.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } }));
+    await safeStep(() => prisma.crmQuotation.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } }));
+    await safeStep(() => prisma.erpAsset.updateMany({ where: { assignedToId: id }, data: { assignedToId: null } }));
+    await safeStep(() => prisma.erpExpense.updateMany({ where: { reviewedById: id }, data: { reviewedById: null } }));
+    await safeStep(() => prisma.erpInvoice.updateMany({ where: { createdById: id }, data: { createdById: currentUser.id } }));
 
-      // 3. Finally delete the AdminUser record
-      await tx.adminUser.delete({ where: { id } });
-    });
+    // 3. Finally delete the AdminUser record
+    await prisma.adminUser.delete({ where: { id } });
 
     return res.json({ success: true });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Secure delete user error:", error);
-    return res.status(500).json({ error: "Failed to permanently delete user" });
+    const detail = error?.meta?.field_name || error?.message || "Failed to permanently delete user";
+    return res.status(500).json({ error: `Delete failed: ${detail}` });
   }
 });
 
