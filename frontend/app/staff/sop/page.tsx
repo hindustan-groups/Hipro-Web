@@ -205,19 +205,45 @@ export default function StaffSopPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div>
-              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1">Company / Venture</label>
-              <select
-                value={reportForm.ventureKey}
-                onChange={(e) => setReportForm({ ...reportForm, ventureKey: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
-              >
-                {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
-              </select>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="sm:col-span-2">
+              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1.5">
+                Companies / Ventures Worked On Today (Multi-Select)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {(ventures.length === 0 ? [{ key: "HOLDING", name: "Holding HQ" }] : ventures).map((v) => {
+                  const selectedList = reportForm.ventureKey
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  const active = selectedList.includes(v.key);
+                  return (
+                    <button
+                      key={v.key}
+                      type="button"
+                      onClick={() => {
+                        const next = active
+                          ? selectedList.filter((x) => x !== v.key)
+                          : [...selectedList, v.key];
+                        setReportForm({
+                          ...reportForm,
+                          ventureKey: next.length > 0 ? next.join(", ") : v.key,
+                        });
+                      }}
+                      className={`px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer ${
+                        active
+                          ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                          : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {active ? `✓ ${v.name}` : v.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div>
-              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1">Hours Worked Today</label>
+              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1.5">Hours Worked Today</label>
               <input
                 type="number"
                 min="0.5"

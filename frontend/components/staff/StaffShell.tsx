@@ -21,6 +21,7 @@ import {
   Wallet,
   IndianRupee,
   FileCheck2,
+  UserCircle2,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
@@ -37,6 +38,7 @@ const STAFF_NAV = [
   { href: "/staff/expenses", label: "My Expenses", icon: Wallet },
   { href: "/staff/payslips", label: "My Payslips", icon: IndianRupee },
   { href: "/staff/documents", label: "My ID & Documents", icon: FileCheck2 },
+  { href: "/staff/profile", label: "My Profile", icon: UserCircle2 },
   { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
 ];
 
@@ -174,7 +176,11 @@ export default function StaffShell({
         </div>
 
         <div className="p-4 border-t border-slate-100 space-y-3">
-          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 flex items-center gap-3">
+          <Link
+            href="/staff/profile"
+            onClick={() => setMobileOpen(false)}
+            className="rounded-2xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-200/80 p-3 flex items-center gap-3 transition"
+          >
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs uppercase shrink-0 overflow-hidden border border-slate-200">
               {user?.photoUrl ? (
                 <img src={user.photoUrl} alt={user?.name || "Staff"} className="w-full h-full object-cover" />
@@ -193,10 +199,10 @@ export default function StaffShell({
               </div>
               <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
               <p className="text-[10px] font-mono text-indigo-700 font-bold mt-0.5 truncate">
-                {user?.designation || "Staff Officer"} · {user?.department || "General"}
+                {user?.designation || "Staff Officer"} · Open Profile →
               </p>
             </div>
-          </div>
+          </Link>
           <button
             type="button"
             onClick={handleLogout}
