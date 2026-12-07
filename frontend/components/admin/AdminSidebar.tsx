@@ -49,6 +49,7 @@ import {
   Package,
   Wallet,
   IndianRupee,
+  Truck,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -236,20 +237,31 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work", label: "Work Overview", icon: LayoutDashboard, badge: "Work", sectionKey: "work" },
       { href: "/admin/work/projects", label: "Work Projects", icon: FolderOpen, sectionKey: "work" },
       { href: "/admin/work/tasks", label: "Task Board", icon: Briefcase, badge: "Live", sectionKey: "work" },
-      { href: "/admin/work/sop", label: "Daily SOPs", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
+      { href: "/admin/work/sop", label: "Daily SOP & Reports", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
       { href: "/admin/work/field", label: "Field GPS & Visits", icon: MapPin, badge: "GPS", sectionKey: "work" },
-      { href: "/admin/work/office-entry", label: "In-Office Entry", icon: DoorOpen, badge: "Gate", sectionKey: "work" },
-      { href: "/admin/work/crm", label: "CRM Pipeline", icon: TrendingUp, badge: "CRM", sectionKey: "work" },
-      { href: "/admin/work/quotations", label: "Quotations & Clients", icon: FileText, sectionKey: "work" },
-      { href: "/admin/work/erp", label: "Inventory & Assets", icon: Package, badge: "ERP", sectionKey: "work" },
-      { href: "/admin/work/finance", label: "Expenses & Invoices", icon: Wallet, badge: "Accounts", sectionKey: "work" },
-      { href: "/admin/work/payroll", label: "ERM & Payroll", icon: IndianRupee, badge: "HR", sectionKey: "work" },
     ],
   },
   {
-    title: "ATTENDANCE, NOTICES & HQ",
+    title: "RECEPTION & CRM SUITE",
+    items: [
+      { href: "/admin/work/office-entry", label: "In-Office Entry", icon: DoorOpen, badge: "Gate", sectionKey: "work" },
+      { href: "/admin/work/crm", label: "CRM Pipeline", icon: TrendingUp, badge: "CRM", sectionKey: "work" },
+      { href: "/admin/work/quotations", label: "Quotations & Clients", icon: FileText, sectionKey: "work" },
+    ],
+  },
+  {
+    title: "ERP & ACCOUNTS",
+    items: [
+      { href: "/admin/work/erp", label: "Products, Stock & Assets", icon: Package, badge: "ERP", sectionKey: "work" },
+      { href: "/admin/work/vendors", label: "Suppliers & POs", icon: Truck, badge: "PO", sectionKey: "work" },
+      { href: "/admin/work/finance", label: "Expenses & Invoices", icon: Wallet, badge: "GST", sectionKey: "work" },
+    ],
+  },
+  {
+    title: "ERM / HR & HQ",
     items: [
       { href: "/admin/work/attendance", label: "Attendance & Leaves", icon: CalendarDays, badge: "HR", sectionKey: "work" },
+      { href: "/admin/work/payroll", label: "ERM & Payroll", icon: IndianRupee, badge: "Pay", sectionKey: "work" },
       { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work" },
       { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Boss", sectionKey: "work" },
       { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work" },

@@ -237,10 +237,16 @@ router.patch("/leads/:id", async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: "You can only update your own assigned leads" });
     }
 
-    const { stage, priority, estimatedValue, nextFollowUpAt, assignedToId, lostReason, requirements, ventureKey, officeKey } =
+    const { name, phone, email, companyName, city, source, stage, priority, estimatedValue, nextFollowUpAt, assignedToId, lostReason, requirements, ventureKey, officeKey } =
       req.body || {};
 
     const data: any = {};
+    if (typeof name === "string" && name.trim()) data.name = name.trim();
+    if (typeof phone === "string") data.phone = phone.trim();
+    if (typeof email === "string") data.email = email.trim();
+    if (typeof companyName === "string") data.companyName = companyName.trim();
+    if (typeof city === "string") data.city = city.trim();
+    if (typeof source === "string" && source.trim()) data.source = source.trim();
     if (stage && VALID_STAGES.has(stage)) data.stage = stage;
     if (priority && VALID_PRIORITIES.has(priority)) data.priority = priority;
     if (estimatedValue !== undefined) data.estimatedValue = Number(estimatedValue) || 0;
@@ -477,6 +483,25 @@ router.delete("/leads/bulk", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("CRM bulk delete error:", err);
     return res.status(500).json({ success: false, message: "Failed to bulk delete leads" });
+  }
+});
+
+router.patch("/leads/bulk", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can bulk update leads" });
+    }
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(Boolean) : [];
+    if (ids.length === 0) return res.status(400).json({ success: false, message: "No lead IDs provided" });
+    const data: any = {};
+    if (req.body?.stage && VALID_STAGES.has(req.body.stage)) data.stage = req.body.stage;
+    if (req.body?.assignedToId !== undefined) data.assignedToId = req.body.assignedToId ? String(req.body.assignedToId) : null;
+    if (Object.keys(data).length === 0) return res.status(400).json({ success: false, message: "Nothing to update" });
+    const result = await prisma.crmLead.updateMany({ where: { id: { in: ids } }, data });
+    return res.json({ success: true, updatedCount: result.count, message: `Updated ${result.count} lead(s)` });
+  } catch (err) {
+    console.error("CRM bulk update error:", err);
+    return res.status(500).json({ success: false, message: "Failed to bulk update leads" });
   }
 });
 

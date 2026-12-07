@@ -14,7 +14,9 @@ import {
   Trash2,
   Download,
   X,
+  Receipt,
 } from "lucide-react";
+import PrintableDocumentModal from "./PrintableDocumentModal";
 
 interface QuoteLineItem {
   title: string;
@@ -193,6 +195,22 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
     if (!confirm("Delete this record permanently?")) return;
     const res = await fetch(`/api/crm/${kind}/${id}`, { method: "DELETE", credentials: "include", headers });
     if (res.ok) loadData();
+  };
+
+  const handleConvertToInvoice = async (quoteId: string) => {
+    if (!confirm("Convert this Quotation into a Tax Invoice in ERP Accounts?")) return;
+    const res = await fetch(`/api/erp/invoices/from-quotation/${quoteId}`, {
+      method: "POST",
+      credentials: "include",
+      headers,
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast({ message: json.message || "Invoice created!", type: "success" });
+      loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to convert", type: "error" });
+    }
   };
 
   const handleExportClientsCsv = () => {
@@ -392,6 +410,11 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                         </select>
                       </td>
                       <td className="px-5 py-4 text-right space-x-1.5">
+                        {isManager && (
+                          <button type="button" onClick={() => handleConvertToInvoice(q.id)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] cursor-pointer" title="Convert to Tax Invoice">
+                            <Receipt className="w-3 h-3" /> → Invoice
+                          </button>
+                        )}
                         <button type="button" onClick={() => setPrintQuote(q)} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px] cursor-pointer">
                           <Printer className="w-3 h-3" /> Print / PDF
                         </button>
@@ -449,80 +472,24 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
 
       {/* Printable Quotation Modal */}
       {printQuote && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-8 space-y-6 text-xs print:shadow-none print:max-h-none">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-              <div>
-                <p className="text-[10px] font-mono uppercase tracking-widest text-indigo-600 font-bold">HINDUSTAN PROJECTS · {printQuote.ventureKey}</p>
-                <h2 className="text-2xl font-black text-slate-900 mt-1">QUOTATION</h2>
-                <p className="text-slate-500 font-mono">{printQuote.quoteNumber} · Date: {new Date(printQuote.createdAt).toLocaleDateString("en-IN")}</p>
-              </div>
-              <div className="flex gap-2 print:hidden">
-                <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
-                  <Printer className="w-3.5 h-3.5" /> Print / Save PDF
-                </button>
-                <button type="button" onClick={() => setPrintQuote(null)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase text-slate-400">Quotation To</p>
-                <p className="font-black text-sm text-slate-900">{printQuote.clientName}</p>
-                {printQuote.companyName && <p className="text-slate-700 font-semibold">{printQuote.companyName}</p>}
-                <p className="text-slate-500">{[printQuote.phone, printQuote.email].filter(Boolean).join(" · ")}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Subject</p>
-                <p className="font-bold text-slate-900">{printQuote.subject}</p>
-              </div>
-            </div>
-
-            <table className="w-full border border-slate-200 text-left">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 font-mono text-[10px] uppercase">
-                  <th className="p-3">#</th>
-                  <th className="p-3">Description</th>
-                  <th className="p-3">Qty</th>
-                  <th className="p-3">Rate</th>
-                  <th className="p-3">GST %</th>
-                  <th className="p-3 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {(JSON.parse(printQuote.itemsJson || "[]") as any[]).map((it, idx) => (
-                  <tr key={idx}>
-                    <td className="p-3">{idx + 1}</td>
-                    <td className="p-3 font-semibold">{it.title}</td>
-                    <td className="p-3">{it.qty} {it.unit}</td>
-                    <td className="p-3">₹{Number(it.rate).toLocaleString("en-IN")}</td>
-                    <td className="p-3">{it.gstPercent}%</td>
-                    <td className="p-3 text-right font-bold">₹{Number(it.amount).toLocaleString("en-IN")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div className="flex justify-end">
-              <div className="w-64 space-y-1 text-right font-mono">
-                <p>Subtotal: <strong>₹{Number(printQuote.subtotal).toLocaleString("en-IN")}</strong></p>
-                <p>GST Total: <strong>₹{Number(printQuote.gstTotal).toLocaleString("en-IN")}</strong></p>
-                <p className="text-base font-black text-indigo-700 pt-1 border-t border-slate-200">
-                  Grand Total: ₹{Number(printQuote.grandTotal).toLocaleString("en-IN")}
-                </p>
-              </div>
-            </div>
-
-            {printQuote.terms && (
-              <div className="border-t border-slate-200 pt-3 text-[11px] text-slate-600">
-                <p className="font-bold text-slate-800 mb-1">Terms &amp; Conditions:</p>
-                <p>{printQuote.terms}</p>
-              </div>
-            )}
-          </div>
-        </div>
+        <PrintableDocumentModal
+          docType="QUOTATION"
+          docNumber={printQuote.quoteNumber}
+          date={printQuote.createdAt}
+          ventureName={printQuote.ventureKey}
+          partyTitle="Quotation To"
+          partyName={printQuote.clientName}
+          partyCompany={printQuote.companyName}
+          partyPhone={printQuote.phone}
+          partyEmail={printQuote.email}
+          subject={printQuote.subject}
+          items={JSON.parse(printQuote.itemsJson || "[]")}
+          subtotal={printQuote.subtotal}
+          gstTotal={printQuote.gstTotal}
+          grandTotal={printQuote.grandTotal}
+          terms={printQuote.terms}
+          onClose={() => setPrintQuote(null)}
+        />
       )}
     </div>
   );

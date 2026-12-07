@@ -107,6 +107,10 @@ router.post("/inventory", async (req: Request, res: Response) => {
       currentStock = 0,
       lowStockThreshold = 5,
       unitCost = 0,
+      sellingPrice = 0,
+      hsnCode = "",
+      barcode = "",
+      imageUrl = "",
       supplierName = "",
       notes = "",
     } = req.body || {};
@@ -127,6 +131,10 @@ router.post("/inventory", async (req: Request, res: Response) => {
         currentStock: qty,
         lowStockThreshold: Number(lowStockThreshold) || 0,
         unitCost: Number(unitCost) || 0,
+        sellingPrice: Number(sellingPrice) || 0,
+        hsnCode: String(hsnCode || "").trim(),
+        barcode: String(barcode || "").trim(),
+        imageUrl: String(imageUrl || "").trim(),
         supplierName: String(supplierName || "").trim(),
         notes: String(notes || "").trim(),
       },
@@ -149,6 +157,34 @@ router.post("/inventory", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("ERP create inventory error:", err);
     return res.status(500).json({ success: false, message: "Failed to add inventory item" });
+  }
+});
+
+router.patch("/inventory/:id", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessErp(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const id = String(req.params.id);
+    const b = req.body || {};
+    const data: any = {};
+    if (typeof b.name === "string" && b.name.trim()) data.name = b.name.trim();
+    if (typeof b.category === "string") data.category = b.category.trim();
+    if (typeof b.unit === "string") data.unit = b.unit.trim();
+    if (typeof b.ventureKey === "string") data.ventureKey = b.ventureKey.trim();
+    if (typeof b.officeKey === "string") data.officeKey = b.officeKey.trim();
+    if (b.lowStockThreshold !== undefined) data.lowStockThreshold = Number(b.lowStockThreshold) || 0;
+    if (b.unitCost !== undefined) data.unitCost = Number(b.unitCost) || 0;
+    if (b.sellingPrice !== undefined) data.sellingPrice = Number(b.sellingPrice) || 0;
+    if (typeof b.hsnCode === "string") data.hsnCode = b.hsnCode.trim();
+    if (typeof b.barcode === "string") data.barcode = b.barcode.trim();
+    if (typeof b.imageUrl === "string") data.imageUrl = b.imageUrl.trim();
+    if (typeof b.supplierName === "string") data.supplierName = b.supplierName.trim();
+    if (typeof b.notes === "string") data.notes = b.notes.trim();
+
+    const updated = await prisma.erpInventoryItem.update({ where: { id }, data });
+    return res.json({ success: true, item: updated, message: `Updated ${updated.name}` });
+  } catch (err) {
+    console.error("ERP update inventory error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update inventory item" });
   }
 });
 
@@ -271,6 +307,9 @@ router.post("/assets", async (req: Request, res: Response) => {
       category = "IT_EQUIPMENT",
       serialNo = "",
       purchaseValue = 0,
+      condition = "GOOD",
+      warrantyUntil,
+      imageUrl = "",
       assignedToId,
       notes = "",
     } = req.body || {};
@@ -289,6 +328,9 @@ router.post("/assets", async (req: Request, res: Response) => {
         category: String(category || "IT_EQUIPMENT").trim(),
         serialNo: String(serialNo || "").trim(),
         purchaseValue: Number(purchaseValue) || 0,
+        condition: String(condition || "GOOD").trim(),
+        warrantyUntil: warrantyUntil ? new Date(warrantyUntil) : null,
+        imageUrl: String(imageUrl || "").trim(),
         status: hasAssignee ? "ASSIGNED" : "AVAILABLE",
         assignedToId: hasAssignee ? String(assignedToId) : null,
         assignedAt: hasAssignee ? new Date() : null,
@@ -308,8 +350,17 @@ router.patch("/assets/:id", async (req: Request, res: Response) => {
   try {
     if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
     const id = String(req.params.id);
-    const { status, assignedToId, notes } = req.body || {};
+    const { status, assignedToId, notes, name, category, serialNo, purchaseValue, condition, warrantyUntil, imageUrl, ventureKey, officeKey } = req.body || {};
     const data: any = {};
+    if (typeof name === "string" && name.trim()) data.name = name.trim();
+    if (typeof category === "string") data.category = category.trim();
+    if (typeof serialNo === "string") data.serialNo = serialNo.trim();
+    if (purchaseValue !== undefined) data.purchaseValue = Number(purchaseValue) || 0;
+    if (typeof condition === "string") data.condition = condition.trim();
+    if (warrantyUntil !== undefined) data.warrantyUntil = warrantyUntil ? new Date(warrantyUntil) : null;
+    if (typeof imageUrl === "string") data.imageUrl = imageUrl.trim();
+    if (typeof ventureKey === "string") data.ventureKey = ventureKey.trim();
+    if (typeof officeKey === "string") data.officeKey = officeKey.trim();
     if (typeof notes === "string") data.notes = notes.trim();
     if (assignedToId !== undefined) {
       data.assignedToId = assignedToId ? String(assignedToId) : null;
@@ -385,7 +436,7 @@ router.get("/expenses", async (req: Request, res: Response) => {
 router.post("/expenses", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", category = "TRAVEL", title, amount, expenseDate, receiptNote = "" } = req.body || {};
+    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", category = "TRAVEL", title, amount, expenseDate, receiptNote = "", receiptUrl = "" } = req.body || {};
     const numAmount = Number(amount);
     if (!title || !String(title).trim() || !Number.isFinite(numAmount) || numAmount <= 0) {
       return res.status(400).json({ success: false, message: "Expense title and positive amount required" });
@@ -402,6 +453,7 @@ router.post("/expenses", async (req: Request, res: Response) => {
         amount: numAmount,
         expenseDate: expenseDate ? new Date(expenseDate) : new Date(),
         receiptNote: String(receiptNote || "").trim(),
+        receiptUrl: String(receiptUrl || "").trim(),
         status: "PENDING",
       },
       include: { employee: { select: { id: true, name: true, department: true } } },
@@ -594,6 +646,277 @@ router.delete("/invoices/:id", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("ERP delete invoice error:", err);
     return res.status(500).json({ success: false, message: "Failed to delete invoice" });
+  }
+});
+
+// 1-Click Automation: Convert Quotation -> Tax Invoice
+router.post("/invoices/from-quotation/:quotationId", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Admin/ERP Manager only" });
+    const user = (req as any).user;
+    const quotationId = String(req.params.quotationId);
+    const quote = await prisma.crmQuotation.findUnique({ where: { id: quotationId } });
+    if (!quote) return res.status(404).json({ success: false, message: "Quotation not found" });
+
+    const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
+    const invoiceNumber = `INV-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+    const invoice = await prisma.erpInvoice.create({
+      data: {
+        invoiceNumber,
+        ventureKey: quote.ventureKey,
+        officeKey: quote.officeKey,
+        clientName: quote.clientName,
+        companyName: quote.companyName,
+        phone: quote.phone,
+        email: quote.email,
+        subject: quote.subject,
+        itemsJson: quote.itemsJson,
+        subtotal: quote.subtotal,
+        gstTotal: quote.gstTotal,
+        grandTotal: quote.grandTotal,
+        paidAmount: 0,
+        status: "UNPAID",
+        dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
+        createdById: user.id,
+      },
+    });
+
+    await prisma.crmQuotation.update({ where: { id: quote.id }, data: { status: "APPROVED" } }).catch(() => {});
+    return res.status(201).json({ success: true, invoice, message: `Invoice ${invoiceNumber} generated from ${quote.quoteNumber}!` });
+  } catch (err) {
+    console.error("Quote to invoice error:", err);
+    return res.status(500).json({ success: false, message: "Failed to convert quotation to invoice" });
+  }
+});
+
+// =========================================================================
+// VENDORS & PURCHASE ORDERS (PO -> AUTO INVENTORY STOCK IN)
+// =========================================================================
+
+router.get("/vendors", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessErp(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const { ventureKey, search } = req.query as Record<string, string>;
+    const where: any = {};
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
+    if (search && search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { name: { contains: q, mode: "insensitive" } },
+        { vendorCode: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
+      ];
+    }
+    const vendors = await prisma.erpVendor.findMany({ where, orderBy: { createdAt: "desc" }, take: 250 });
+    return res.json({ success: true, vendors, isManager: isErpManager(req) });
+  } catch (err) {
+    console.error("ERP vendors error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load vendors" });
+  }
+});
+
+router.post("/vendors", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
+    const { ventureKey = "HOLDING", name, contactPerson = "", phone = "", email = "", gstin = "", city = "Bhilwara", address = "", category = "MATERIAL", notes = "" } = req.body || {};
+    if (!name || !String(name).trim()) return res.status(400).json({ success: false, message: "Vendor name required" });
+
+    const vendor = await prisma.erpVendor.create({
+      data: {
+        vendorCode: buildCode("VND"),
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        name: String(name).trim(),
+        contactPerson: String(contactPerson || "").trim(),
+        phone: String(phone || "").trim(),
+        email: String(email || "").trim(),
+        gstin: String(gstin || "").trim(),
+        city: String(city || "Bhilwara").trim(),
+        address: String(address || "").trim(),
+        category: String(category || "MATERIAL").trim(),
+        notes: String(notes || "").trim(),
+      },
+    });
+    return res.status(201).json({ success: true, vendor, message: `Vendor added (${vendor.vendorCode})` });
+  } catch (err) {
+    console.error("ERP create vendor error:", err);
+    return res.status(500).json({ success: false, message: "Failed to add vendor" });
+  }
+});
+
+router.delete("/vendors/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
+    await prisma.erpVendor.delete({ where: { id: String(req.params.id) } });
+    return res.json({ success: true, message: "Vendor deleted" });
+  } catch (err) {
+    console.error("ERP delete vendor error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete vendor" });
+  }
+});
+
+router.get("/purchase-orders", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessErp(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const pos = await prisma.erpPurchaseOrder.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 200,
+      include: { vendor: { select: { id: true, name: true, phone: true } } },
+    });
+    return res.json({ success: true, purchaseOrders: pos, isManager: isErpManager(req) });
+  } catch (err) {
+    console.error("ERP PO list error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load purchase orders" });
+  }
+});
+
+router.post("/purchase-orders", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
+    const user = (req as any).user;
+    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", vendorId, vendorName, items = [], expectedDate, notes = "" } = req.body || {};
+    if (!vendorName || !String(vendorName).trim()) {
+      return res.status(400).json({ success: false, message: "Vendor name is required" });
+    }
+
+    const cleanItems = (Array.isArray(items) ? items : []).map((it: any) => {
+      const qty = Number(it.qty) || 0;
+      const rate = Number(it.rate) || 0;
+      const gstPercent = Number(it.gstPercent) || 0;
+      const base = qty * rate;
+      const gstAmt = (base * gstPercent) / 100;
+      return {
+        inventoryItemId: it.inventoryItemId ? String(it.inventoryItemId) : undefined,
+        title: String(it.title || "Material").trim(),
+        qty,
+        unit: String(it.unit || "Nos").trim(),
+        rate,
+        gstPercent,
+        amount: Number((base + gstAmt).toFixed(2)),
+      };
+    });
+
+    const subtotal = cleanItems.reduce((s, it) => s + it.qty * it.rate, 0);
+    const gstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
+    const grandTotal = subtotal + gstTotal;
+
+    const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
+    const poNumber = `PO-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+    const po = await prisma.erpPurchaseOrder.create({
+      data: {
+        poNumber,
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        vendorId: vendorId ? String(vendorId) : null,
+        vendorName: String(vendorName).trim(),
+        itemsJson: JSON.stringify(cleanItems),
+        subtotal: Number(subtotal.toFixed(2)),
+        gstTotal: Number(gstTotal.toFixed(2)),
+        grandTotal: Number(grandTotal.toFixed(2)),
+        status: "ORDERED",
+        expectedDate: expectedDate ? new Date(expectedDate) : null,
+        notes: String(notes || "").trim(),
+        createdById: user.id,
+      },
+    });
+    return res.status(201).json({ success: true, purchaseOrder: po, message: `PO ${poNumber} created!` });
+  } catch (err) {
+    console.error("ERP create PO error:", err);
+    return res.status(500).json({ success: false, message: "Failed to create purchase order" });
+  }
+});
+
+router.patch("/purchase-orders/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
+    const user = (req as any).user;
+    const id = String(req.params.id);
+    const { status } = req.body || {};
+    const existing = await prisma.erpPurchaseOrder.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ success: false, message: "PO not found" });
+    if (!["DRAFT", "ORDERED", "RECEIVED", "CANCELLED"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid PO status" });
+    }
+
+    const updated = await prisma.erpPurchaseOrder.update({
+      where: { id },
+      data: { status, receivedAt: status === "RECEIVED" ? new Date() : existing.receivedAt },
+    });
+
+    // Automation: When PO is marked RECEIVED, auto-increment linked inventory items!
+    let stockAddedCount = 0;
+    if (status === "RECEIVED" && existing.status !== "RECEIVED") {
+      try {
+        const items = JSON.parse(existing.itemsJson || "[]") as any[];
+        for (const it of items) {
+          if (it.inventoryItemId && Number(it.qty) > 0) {
+            await prisma.$transaction([
+              prisma.erpInventoryItem.update({
+                where: { id: String(it.inventoryItemId) },
+                data: { currentStock: { increment: Number(it.qty) } },
+              }),
+              prisma.erpStockMovement.create({
+                data: {
+                  itemId: String(it.inventoryItemId),
+                  type: "IN",
+                  quantity: Number(it.qty),
+                  reference: `PO:${existing.poNumber}`,
+                  notes: `Auto stock-in from ${existing.vendorName}`,
+                  loggedById: user.id,
+                },
+              }),
+            ]);
+            stockAddedCount += 1;
+          }
+        }
+      } catch {
+        // non-fatal
+      }
+    }
+
+    return res.json({
+      success: true,
+      purchaseOrder: updated,
+      message: stockAddedCount > 0 ? `PO Received & ${stockAddedCount} inventory item(s) auto-stocked!` : `PO marked ${status}`,
+    });
+  } catch (err) {
+    console.error("ERP update PO error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update PO" });
+  }
+});
+
+router.delete("/purchase-orders/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
+    await prisma.erpPurchaseOrder.delete({ where: { id: String(req.params.id) } });
+    return res.json({ success: true, message: "PO deleted" });
+  } catch (err) {
+    console.error("ERP delete PO error:", err);
+    return res.status(500).json({ success: false, message: "Failed to delete PO" });
+  }
+});
+
+router.get("/automation-alerts", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const [allItems, unpaidInvoices, pendingExpenses, overdueFollowUps, pendingReports] = await Promise.all([
+      prisma.erpInventoryItem.findMany({ select: { currentStock: true, lowStockThreshold: true } }),
+      prisma.erpInvoice.count({ where: { status: { in: ["UNPAID", "PARTIAL", "OVERDUE"] } } }),
+      prisma.erpExpense.count({ where: { status: "PENDING" } }),
+      prisma.crmLead.count({ where: { nextFollowUpAt: { lt: new Date() }, stage: { notIn: ["WON", "LOST"] } } }),
+      prisma.dailyWorkReport.count({ where: { status: "SUBMITTED" } }),
+    ]);
+    const lowStockCount = allItems.filter((i) => i.currentStock <= i.lowStockThreshold).length;
+    return res.json({
+      success: true,
+      alerts: { lowStockCount, unpaidInvoices, pendingExpenses, overdueFollowUps, pendingReports },
+    });
+  } catch (err) {
+    console.error("Automation alerts error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load alerts" });
   }
 });
 

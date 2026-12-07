@@ -845,6 +845,16 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                 <p className="text-[10px] font-mono font-bold text-indigo-600">{selectedLead.leadCode} · {selectedLead.ventureKey}</p>
                 <h2 className="text-lg font-black text-slate-900 mt-0.5">{selectedLead.name}</h2>
                 <p className="text-slate-500">{[selectedLead.companyName, selectedLead.phone, selectedLead.email].filter(Boolean).join(" · ")}</p>
+                {selectedLead.phone && (
+                  <div className="flex items-center gap-2 mt-2">
+                    <a href={`tel:${selectedLead.phone}`} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[10px]">
+                      <Phone className="w-3 h-3" /> Call
+                    </a>
+                    <a href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                      WhatsApp
+                    </a>
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <Link

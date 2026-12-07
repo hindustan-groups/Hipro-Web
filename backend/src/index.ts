@@ -156,10 +156,12 @@ async function ensureDefaultAdmin() {
 }
 
 import { ensureEmpanelmentSchema } from "./lib/ensureEmpanelmentSchema";
+import { ensureWorkErpSchema } from "./lib/ensureWorkErpSchema";
 
 app.listen(PORT, async () => {
   console.log(`Standalone Express backend is running on port ${PORT}`);
   await ensureEmpanelmentSchema();
+  await ensureWorkErpSchema();
   await ensureDefaultAdmin();
   // Start self-pinging keep-alive service
   startKeepAlive();
