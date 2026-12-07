@@ -18,6 +18,8 @@ export default function AdminWorkSopPage() {
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<any[]>([]);
   const [compliance, setCompliance] = useState<{ summary?: any; rows: any[] }>({ rows: [] });
+  const [workReports, setWorkReports] = useState<any[]>([]);
+  const [remarkDrafts, setRemarkDrafts] = useState<Record<string, string>>({});
   const [ventures, setVentures] = useState<Array<{ id: string; name: string }>>([]);
   const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([]);
   const [staff, setStaff] = useState<Array<{ id: string; name: string; department?: string }>>([]);
@@ -41,21 +43,24 @@ export default function AdminWorkSopPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [tRes, dRes, oRes, sRes, depRes] = await Promise.all([
+      const [tRes, dRes, oRes, sRes, depRes, rRes] = await Promise.all([
         fetch("/api/work/sop/templates", { credentials: "include", cache: "no-store" }),
         fetch(`/api/work/sop/daily?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }),
         fetch("/api/work/org-config", { credentials: "include", cache: "no-store" }),
         fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" }),
         fetch("/api/admin-users/departments", { credentials: "include", cache: "no-store" }),
+        fetch(`/api/work/sop/work-reports?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }),
       ]);
       const tJson = await tRes.json();
       const dJson = await dRes.json();
       const oJson = await oRes.json();
       const sJson = await sRes.json();
       const depJson = await depRes.json();
+      const rJson = await rRes.json();
 
       if (tJson?.success) setTemplates(tJson.templates || []);
       if (dJson?.success) setCompliance({ summary: dJson.summary, rows: dJson.rows || [] });
+      if (rJson?.success) setWorkReports(rJson.reports || []);
       if (oJson?.success) {
         setVentures(oJson.ventures || []);
         setBranches(oJson.officeBranches || []);
@@ -124,6 +129,20 @@ export default function AdminWorkSopPage() {
     if (!window.confirm("Delete this Daily SOP template?")) return;
     await fetch(`/api/work/sop/templates/${id}`, { method: "DELETE", credentials: "include" });
     loadData();
+  };
+
+  const handleReviewReport = async (id: string, status: "REVIEWED" | "NEEDS_REVISION") => {
+    const res = await fetch(`/api/work/sop/work-reports/${id}/review`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ status, adminRemark: remarkDrafts[id] || "" }),
+    });
+    const json = await res.json();
+    if (json?.success) {
+      setToast(json.message);
+      loadData();
+    }
   };
 
   return (
@@ -358,6 +377,53 @@ export default function AdminWorkSopPage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Employee Daily Work Reports Review */}
+      {!loading && (
+        <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+          <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
+            Employee Daily Work Reports ({date}) — {workReports.length} Submitted
+          </h2>
+          {workReports.length === 0 ? (
+            <p className="text-xs text-slate-400 text-center py-6">No employee work reports submitted for {date} yet.</p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {workReports.map((rep) => (
+                <div key={rep.id} className="py-4 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-black text-slate-900">{rep.employee?.name}</span>{" "}
+                      <span className="text-[10px] font-mono text-indigo-600 font-bold">({rep.ventureKey} · {rep.hoursWorked}h)</span>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
+                      rep.status === "REVIEWED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : rep.status === "NEEDS_REVISION" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                    }`}>
+                      {rep.status}
+                    </span>
+                  </div>
+                  <p className="text-slate-800 whitespace-pre-line">{rep.workSummary}</p>
+                  {rep.tasksCompleted && <p className="text-[11px] text-slate-600"><strong>Deliverables:</strong> {rep.tasksCompleted}</p>}
+                  {rep.blockers && <p className="text-[11px] text-red-600"><strong>Blockers:</strong> {rep.blockers}</p>}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <input
+                      value={remarkDrafts[rep.id] ?? rep.adminRemark ?? ""}
+                      onChange={(e) => setRemarkDrafts((p) => ({ ...p, [rep.id]: e.target.value }))}
+                      placeholder="Review remark for employee (optional)..."
+                      className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
+                    />
+                    <button type="button" onClick={() => handleReviewReport(rep.id, "REVIEWED")} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                      Mark Reviewed
+                    </button>
+                    <button type="button" onClick={() => handleReviewReport(rep.id, "NEEDS_REVISION")} className="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">
+                      Needs Revision
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

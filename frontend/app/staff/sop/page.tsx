@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { ClipboardCheck, Clock, CheckSquare, Square, Loader2, Send } from "lucide-react";
+import { ClipboardCheck, Clock, CheckSquare, Square, Loader2, Send, FileText, CheckCircle2 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -15,15 +15,42 @@ export default function StaffSopPage() {
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Employee Daily Work Report
+  const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
+  const [todayReport, setTodayReport] = useState<any | null>(null);
+  const [recentReports, setRecentReports] = useState<any[]>([]);
+  const [reportForm, setReportForm] = useState({
+    ventureKey: "HOLDING",
+    hoursWorked: "8",
+    workSummary: "",
+    tasksCompleted: "",
+    blockers: "",
+  });
+  const [savingReport, setSavingReport] = useState(false);
+
   const loadSops = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/work/sop/daily", {
-        credentials: "include",
-        cache: "no-store",
-        headers: STAFF_HEADERS,
-      });
+      const [res, repRes, orgRes] = await Promise.all([
+        fetch("/api/work/sop/daily", {
+          credentials: "include",
+          cache: "no-store",
+          headers: STAFF_HEADERS,
+        }),
+        fetch("/api/work/sop/work-reports", {
+          credentials: "include",
+          cache: "no-store",
+          headers: STAFF_HEADERS,
+        }),
+        fetch("/api/work/org-config", {
+          credentials: "include",
+          cache: "no-store",
+          headers: STAFF_HEADERS,
+        }),
+      ]);
       const json = await res.json();
+      const repJson = await repRes.json();
+      const orgJson = await orgRes.json();
       if (json?.success) {
         setDisabled(Boolean(json.disabled));
         setCurrentTime(json.currentTimeIst || "");
@@ -39,6 +66,26 @@ export default function StaffSopPage() {
         }
         setCheckedMap(nextChecked);
         setRemarksMap(nextRemarks);
+      }
+      if (repJson?.success) {
+        setRecentReports(repJson.reports || []);
+        setTodayReport(repJson.todayReport || null);
+        if (repJson.todayReport) {
+          setReportForm({
+            ventureKey: repJson.todayReport.ventureKey || "HOLDING",
+            hoursWorked: String(repJson.todayReport.hoursWorked ?? 8),
+            workSummary: repJson.todayReport.workSummary || "",
+            tasksCompleted: repJson.todayReport.tasksCompleted || "",
+            blockers: repJson.todayReport.blockers || "",
+          });
+        }
+      }
+      if (orgJson?.success && Array.isArray(orgJson.ventures)) {
+        setVentures(
+          orgJson.ventures
+            .filter((v: { enabled?: boolean }) => v.enabled !== false)
+            .map((v: { code?: string; id: string; name: string }) => ({ key: (v.code || v.id).toUpperCase(), name: v.name }))
+        );
       }
     } finally {
       setLoading(false);
@@ -81,6 +128,30 @@ export default function StaffSopPage() {
     }
   };
 
+  const handleSubmitWorkReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingReport(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/work/sop/work-reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+        credentials: "include",
+        body: JSON.stringify({
+          ...reportForm,
+          hoursWorked: Number(reportForm.hoursWorked) || 8,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setToast(json.message || "Daily Work Report submitted!");
+        loadSops();
+      }
+    } finally {
+      setSavingReport(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="rounded-3xl bg-white border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
@@ -102,6 +173,125 @@ export default function StaffSopPage() {
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
         </div>
+      )}
+
+      {/* Employee Self Daily Work Report */}
+      {!loading && !disabled && (
+        <form onSubmit={handleSubmitWorkReport} className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-indigo-600" />
+              <div>
+                <h2 className="text-sm font-black text-slate-900">Today&apos;s Daily Work Report</h2>
+                <p className="text-[11px] text-slate-500">Aaj aapne kya kaam kiya, kitne ghante kaam hua — Manager review ke liye submit karein.</p>
+              </div>
+            </div>
+            {todayReport && (
+              <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black border ${
+                todayReport.status === "REVIEWED"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : todayReport.status === "NEEDS_REVISION"
+                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                  : "bg-indigo-50 text-indigo-700 border-indigo-200"
+              }`}>
+                <CheckCircle2 className="w-3 h-3" /> {todayReport.status}
+              </span>
+            )}
+          </div>
+
+          {todayReport?.adminRemark && (
+            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+              <strong>Manager Remark:</strong> {todayReport.adminRemark}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1">Company / Venture</label>
+              <select
+                value={reportForm.ventureKey}
+                onChange={(e) => setReportForm({ ...reportForm, ventureKey: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+              >
+                {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1">Hours Worked Today</label>
+              <input
+                type="number"
+                min="0.5"
+                max="24"
+                step="0.5"
+                value={reportForm.hoursWorked}
+                onChange={(e) => setReportForm({ ...reportForm, hoursWorked: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div>
+              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1">Work Done Today (Summary) *</label>
+              <textarea
+                required
+                rows={3}
+                value={reportForm.workSummary}
+                onChange={(e) => setReportForm({ ...reportForm, workSummary: e.target.value })}
+                placeholder="Aaj aapne kya-kya kaam complete kiya (calls, client visits, coding, site supervision, dispatch...)..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1">Key Deliverables / Counts (Optional)</label>
+                <input
+                  value={reportForm.tasksCompleted}
+                  onChange={(e) => setReportForm({ ...reportForm, tasksCompleted: e.target.value })}
+                  placeholder="e.g. 15 follow-up calls, 2 quotes sent"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1">Blockers / Support Needed (Optional)</label>
+                <input
+                  value={reportForm.blockers}
+                  onChange={(e) => setReportForm({ ...reportForm, blockers: e.target.value })}
+                  placeholder="Koi dikkat ya approval pending ho to likhein..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={savingReport}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{savingReport ? "Submitting..." : todayReport ? "Update Today's Report" : "Submit Daily Work Report"}</span>
+            </button>
+          </div>
+
+          {recentReports.length > 0 && (
+            <div className="pt-3 border-t border-slate-100 space-y-2">
+              <p className="text-[10px] font-bold uppercase text-slate-400">Recent Work Reports</p>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                {recentReports.map((r) => (
+                  <div key={r.id} className="rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-xs flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-mono font-bold text-[10px] text-indigo-700">{r.date} · {r.ventureKey} · {r.hoursWorked}h</p>
+                      <p className="text-slate-700 line-clamp-2">{r.workSummary}</p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold shrink-0">{r.status}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </form>
       )}
 
       {loading ? (

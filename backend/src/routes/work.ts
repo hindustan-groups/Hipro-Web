@@ -3042,4 +3042,128 @@ router.delete("/office-entries/:id", async (req: Request, res: Response) => {
   }
 });
 
+// =========================================================================
+// EMPLOYEE DAILY WORK REPORTS (PART OF DAILY SOP & ADMIN REVIEW)
+// =========================================================================
+
+router.get("/sop/work-reports", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const date = String(req.query.date || "").trim();
+
+    if (manager) {
+      const targetDate = date || toIstDateKey(new Date());
+      const reports = await prisma.dailyWorkReport.findMany({
+        where: { date: targetDate },
+        orderBy: { updatedAt: "desc" },
+        include: {
+          employee: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
+          reviewedBy: { select: { id: true, name: true } },
+        },
+      });
+      return res.json({ success: true, date: targetDate, reports, isManager: true });
+    }
+
+    const todayStr = toIstDateKey(new Date());
+    const reports = await prisma.dailyWorkReport.findMany({
+      where: { employeeId: user.id },
+      orderBy: { date: "desc" },
+      take: 14,
+      include: {
+        reviewedBy: { select: { id: true, name: true } },
+      },
+    });
+    const todayReport = reports.find((r) => r.date === todayStr) || null;
+    return res.json({ success: true, date: todayStr, todayReport, reports, isManager: false });
+  } catch (err) {
+    console.error("Daily work reports error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load daily work reports" });
+  }
+});
+
+router.post("/sop/work-reports", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const { ventureKey = "HOLDING", workSummary, tasksCompleted = "", hoursWorked = 8, blockers = "" } = req.body || {};
+    if (!workSummary || !String(workSummary).trim()) {
+      return res.status(400).json({ success: false, message: "Please describe today's work summary" });
+    }
+
+    const todayStr = toIstDateKey(new Date());
+    const report = await prisma.dailyWorkReport.upsert({
+      where: { employeeId_date: { employeeId: user.id, date: todayStr } },
+      update: {
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        workSummary: String(workSummary).trim(),
+        tasksCompleted: String(tasksCompleted || "").trim(),
+        hoursWorked: Number(hoursWorked) || 8,
+        blockers: String(blockers || "").trim(),
+        status: "SUBMITTED",
+      },
+      create: {
+        employeeId: user.id,
+        date: todayStr,
+        ventureKey: String(ventureKey || "HOLDING").trim(),
+        workSummary: String(workSummary).trim(),
+        tasksCompleted: String(tasksCompleted || "").trim(),
+        hoursWorked: Number(hoursWorked) || 8,
+        blockers: String(blockers || "").trim(),
+        status: "SUBMITTED",
+      },
+    });
+
+    await logWorkActivity(
+      user.id,
+      "DAILY_WORK_REPORT_SUBMITTED",
+      "DAILY_WORK_REPORT",
+      report.id,
+      `${user.name} submitted Daily Work Report for ${todayStr}`
+    );
+
+    return res.json({ success: true, report, message: "Daily Work Report submitted for review!" });
+  } catch (err) {
+    console.error("Submit daily work report error:", err);
+    return res.status(500).json({ success: false, message: "Failed to submit daily work report" });
+  }
+});
+
+router.patch("/sop/work-reports/:id/review", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/Manager can review daily work reports" });
+    }
+    const user = (req as any).user;
+    const id = String(req.params.id);
+    const { status = "REVIEWED", adminRemark = "" } = req.body || {};
+    if (!["REVIEWED", "NEEDS_REVISION"].includes(status)) {
+      return res.status(400).json({ success: false, message: "Invalid review status" });
+    }
+
+    const updated = await prisma.dailyWorkReport.update({
+      where: { id },
+      data: {
+        status,
+        adminRemark: String(adminRemark || "").trim(),
+        reviewedById: user.id,
+        reviewedAt: new Date(),
+      },
+      include: { employee: { select: { id: true, name: true } } },
+    });
+
+    await notifyUser(
+      updated.employeeId,
+      `Daily Report ${status === "REVIEWED" ? "Reviewed" : "Needs Revision"} (${updated.date})`,
+      adminRemark ? `${user.name}: ${adminRemark}` : `Your Daily Work Report for ${updated.date} was marked ${status}.`,
+      "DAILY_WORK_REPORT",
+      updated.id
+    );
+
+    return res.json({ success: true, report: updated, message: `Report marked ${status}` });
+  } catch (err) {
+    console.error("Review daily work report error:", err);
+    return res.status(500).json({ success: false, message: "Failed to review report" });
+  }
+});
+
 export default router;
