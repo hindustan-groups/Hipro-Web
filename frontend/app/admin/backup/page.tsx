@@ -151,6 +151,36 @@ export default function DatabaseBackupVaultPage() {
   const [restoreTesting, setRestoreTesting] = useState(false);
   const [restoreResult, setRestoreResult] = useState<string | null>(null);
 
+  // Live Real Database Export State
+  const [liveBackupScope, setLiveBackupScope] = useState<"all" | "worksphere" | "crm" | "erp" | "erm" | "cms">("all");
+  const [downloadingLive, setDownloadingLive] = useState(false);
+
+  const handleDownloadLiveBackup = async () => {
+    setDownloadingLive(true);
+    try {
+      const res = await fetch(`/api/settings/backup-export?scope=${liveBackupScope}&download=1`, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        setSuccessMsg("Failed to export live backup (check Super Admin permissions).");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hipro_holding_backup_${liveBackupScope}_${new Date().toISOString().split("T")[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setSuccessMsg(`Live PostgreSQL JSON backup (${liveBackupScope.toUpperCase()}) downloaded successfully!`);
+      setTimeout(() => setSuccessMsg(""), 5000);
+    } finally {
+      setDownloadingLive(false);
+    }
+  };
+
   // Filtered Snapshots
   const filteredSnapshots = useMemo(() => {
     if (activeFilter === "all") return snapshots;
@@ -388,6 +418,43 @@ export default function DatabaseBackupVaultPage() {
           <span>{successMsg}</span>
         </div>
       )}
+
+      {/* ── Real Live PostgreSQL Holding Backup (Includes WorkSphere, CRM, ERP, ERM, SOP, Requests & Staff) ── */}
+      <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 text-white p-6 md:p-7 shadow-lg border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-1.5">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold uppercase font-mono">
+            Live Database Export (Real Data)
+          </span>
+          <h2 className="text-lg font-black">Download Full Holding Backup (All New &amp; Existing Modules)</h2>
+          <p className="text-xs text-slate-300 max-w-2xl">
+            Includes Staff &amp; Ex-Employees, WorkSphere Tasks, Inter-Staff Delegations, Requirements, Daily SOP Reports, Field GPS, CRM Leads &amp; Quotations, ERP Stock/Expenses/Invoices, ERM Salary &amp; KYC Docs, and CMS Data.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+          <select
+            value={liveBackupScope}
+            onChange={(e) => setLiveBackupScope(e.target.value as any)}
+            className="bg-white/10 border border-white/20 text-white rounded-xl px-3.5 py-2.5 text-xs font-bold outline-none"
+          >
+            <option value="all" className="text-slate-900">Full Holding (All Modules)</option>
+            <option value="worksphere" className="text-slate-900">WorkSphere (Tasks, Requests, SOP, GPS)</option>
+            <option value="erm" className="text-slate-900">ERM (Staff, Ex-Staff, Payroll, KYC)</option>
+            <option value="crm" className="text-slate-900">CRM (Leads, Follow-ups, Quotations)</option>
+            <option value="erp" className="text-slate-900">ERP (Stock, Assets, Expenses, POs)</option>
+            <option value="cms" className="text-slate-900">CMS &amp; Empanelment</option>
+          </select>
+          <button
+            type="button"
+            disabled={downloadingLive}
+            onClick={handleDownloadLiveBackup}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" />
+            <span>{downloadingLive ? "Exporting..." : "Download Live JSON"}</span>
+          </button>
+        </div>
+      </div>
 
       {/* ── 1. ISOLATED PORTAL BACKUP DECK ("Alag Alag Backup") ── */}
       <div>

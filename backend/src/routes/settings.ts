@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { findAll, updateOne, insertOne } from "../lib/db";
+import { findAll, updateOne, insertOne, prisma } from "../lib/db";
 import { adminGuard } from "../middleware/authGuard";
 import { getSessionUser } from "../lib/auth";
 import type { Settings } from "../lib/types";
@@ -216,6 +216,124 @@ router.patch("/", adminGuard, async (req: Request, res: Response) => {
     return res.json({ success: true, data: updated });
   } catch (error) {
     return res.status(500).json({ success: false, error: "Failed to update settings" });
+  }
+});
+
+// GET /api/settings/backup-export — Real full-database JSON backup (Super Admin ONLY)
+router.get("/backup-export", adminGuard, async (req: Request, res: Response) => {
+  try {
+    const scope = typeof req.query.scope === "string" ? req.query.scope.toLowerCase() : "all";
+    const include = (group: string) => scope === "all" || scope === group;
+
+    const safeQuery = async <T>(fn: () => Promise<T[]>): Promise<T[]> => {
+      try {
+        return await fn();
+      } catch {
+        return [];
+      }
+    };
+
+    const data: Record<string, any[]> = {};
+
+    if (include("erm") || include("all")) {
+      data.staffAndUsers = await safeQuery(() =>
+        prisma.adminUser.findMany({
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            phone: true,
+            employeeCode: true,
+            designation: true,
+            department: true,
+            role: true,
+            status: true,
+            exitType: true,
+            exitDate: true,
+            exitReason: true,
+            joiningDate: true,
+            lastLoginAt: true,
+            permissions: true,
+            createdAt: true,
+          },
+        })
+      );
+      data.ermSalaryProfiles = await safeQuery(() => prisma.ermSalaryProfile.findMany());
+      data.ermPayrollSlips = await safeQuery(() => prisma.ermPayrollSlip.findMany());
+      data.employeeDocuments = await safeQuery(() => prisma.employeeDocument.findMany());
+    }
+
+    if (include("worksphere") || include("all")) {
+      data.workProjects = await safeQuery(() => prisma.workProject.findMany());
+      data.workTasks = await safeQuery(() => prisma.workTask.findMany());
+      data.workSubtasks = await safeQuery(() => prisma.workSubtask.findMany());
+      data.workRequirements = await safeQuery(() => prisma.workRequirement.findMany());
+      data.dailyWorkReports = await safeQuery(() => prisma.dailyWorkReport.findMany());
+      data.sopTemplates = await safeQuery(() => prisma.sopTemplate.findMany());
+      data.sopSubmissions = await safeQuery(() => prisma.sopSubmission.findMany());
+      data.fieldCheckIns = await safeQuery(() => prisma.fieldCheckIn.findMany());
+      data.siteVisits = await safeQuery(() => prisma.siteVisit.findMany());
+      data.officeEntries = await safeQuery(() => prisma.officeEntry.findMany());
+      data.leaveRequests = await safeQuery(() => prisma.leaveRequest.findMany());
+      data.workNotices = await safeQuery(() => prisma.workNotice.findMany());
+    }
+
+    if (include("crm") || include("all")) {
+      data.crmLeads = await safeQuery(() => prisma.crmLead.findMany());
+      data.crmFollowUps = await safeQuery(() => prisma.crmFollowUp.findMany());
+      data.crmQuotations = await safeQuery(() => prisma.crmQuotation.findMany());
+      data.quoteRequests = await safeQuery(() => prisma.quoteRequest.findMany());
+      data.contactMessages = await safeQuery(() => prisma.contactMessage.findMany());
+      data.hbsLeads = await safeQuery(() => prisma.hbsLead.findMany());
+    }
+
+    if (include("erp") || include("all")) {
+      data.erpInventoryItems = await safeQuery(() => prisma.erpInventoryItem.findMany());
+      data.erpStockMovements = await safeQuery(() => prisma.erpStockMovement.findMany());
+      data.erpAssets = await safeQuery(() => prisma.erpAsset.findMany());
+      data.erpExpenses = await safeQuery(() => prisma.erpExpense.findMany());
+      data.erpInvoices = await safeQuery(() => prisma.erpInvoice.findMany());
+      data.erpVendors = await safeQuery(() => prisma.erpVendor.findMany());
+      data.erpPurchaseOrders = await safeQuery(() => prisma.erpPurchaseOrder.findMany());
+    }
+
+    if (include("cms") || include("all")) {
+      data.projects = await safeQuery(() => prisma.project.findMany());
+      data.services = await safeQuery(() => prisma.service.findMany());
+      data.blogs = await safeQuery(() => prisma.blogPost.findMany());
+      data.vendorApplications = await safeQuery(() => prisma.vendorApplication.findMany());
+    }
+
+    const recordCounts: Record<string, number> = {};
+    let totalRecords = 0;
+    for (const [k, arr] of Object.entries(data)) {
+      recordCounts[k] = arr.length;
+      totalRecords += arr.length;
+    }
+
+    const payload = {
+      exportedBy: (req as any).user?.email || "admin",
+      generatedAt: new Date().toISOString(),
+      scope,
+      totalRecords,
+      recordCounts,
+      data,
+    };
+
+    if (req.query.download === "1") {
+      const dateStr = new Date().toISOString().split("T")[0];
+      res.setHeader("Content-Type", "application/json");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="hipro_holding_backup_${scope}_${dateStr}.json"`
+      );
+      return res.send(JSON.stringify(payload, null, 2));
+    }
+
+    return res.json({ success: true, ...payload });
+  } catch (error) {
+    console.error("Backup export error:", error);
+    return res.status(500).json({ success: false, error: "Failed to generate live database backup" });
   }
 });
 

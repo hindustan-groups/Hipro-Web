@@ -311,6 +311,9 @@ model AdminUser {
   department            String    @default("General")
   role                  String    @default("employee")
   status                String    @default("ACTIVE")
+  exitType              String    @default("") // "" | "RESIGNED" | "TERMINATED" | "CONTRACT_ENDED" | "RETIRED"
+  exitDate              DateTime?
+  exitReason            String    @default("")
   joiningDate           DateTime  @default(now())
   lastLoginAt           DateTime?
   permissions           String?

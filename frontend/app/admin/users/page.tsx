@@ -61,7 +61,10 @@ interface StaffUser {
   designation?: string;
   department?: string;
   role: "admin" | "employee" | string;
-  status?: "ACTIVE" | "INACTIVE" | string;
+  status?: "ACTIVE" | "INACTIVE" | "LEFT" | string;
+  exitType?: string;
+  exitDate?: string | null;
+  exitReason?: string;
   joiningDate?: string;
   lastLoginAt?: string | null;
   permissions?: string | string[];
@@ -650,19 +653,73 @@ export default function UsersPage() {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to permanently delete user account "${name}"?`)) return;
+  const [offboardTarget, setOffboardTarget] = useState<StaffUser | null>(null);
+  const [offboardMode, setOffboardMode] = useState<"offboard" | "delete">("offboard");
+  const [exitType, setExitType] = useState("RESIGNED");
+  const [exitDate, setExitDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [exitReason, setExitReason] = useState("");
+  const [deleteAdminPassword, setDeleteAdminPassword] = useState("");
+  const [offboardErr, setOffboardErr] = useState("");
+  const [offboardSubmitting, setOffboardSubmitting] = useState(false);
+
+  const openOffboardModal = (user: StaffUser) => {
+    setOffboardTarget(user);
+    setOffboardMode(user.status === "LEFT" ? "delete" : "offboard");
+    setExitType(user.exitType || "RESIGNED");
+    setExitDate(
+      user.exitDate ? new Date(user.exitDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0]
+    );
+    setExitReason(user.exitReason || "");
+    setDeleteAdminPassword("");
+    setOffboardErr("");
+  };
+
+  const handleOffboardOrDeleteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!offboardTarget) return;
+    setOffboardErr("");
+    setOffboardSubmitting(true);
     try {
-      const res = await fetch(`/api/admin-users/${id}`, { method: "DELETE", credentials: "include" });
-      if (res.ok) {
-        setToast({ message: `User "${name}" deleted successfully.`, type: "success" });
-        fetchUsers();
+      if (offboardMode === "offboard") {
+        const res = await fetch(`/api/admin-users/${offboardTarget.id}/offboard`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ exitType, exitDate, exitReason }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setOffboardErr(json.error || "Failed to mark employee as Left");
+          return;
+        }
+        setToast({
+          message: `"${offboardTarget.name}" marked as Ex-Employee (${exitType}). Login blocked & full records preserved.`,
+          type: "success",
+        });
       } else {
-        const err = await res.json();
-        setToast({ message: err.error || "Failed to delete user", type: "error" });
+        if (!deleteAdminPassword.trim()) {
+          setOffboardErr("Please enter your Admin password to confirm permanent deletion.");
+          return;
+        }
+        const res = await fetch(`/api/admin-users/${offboardTarget.id}/secure-delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ adminPassword: deleteAdminPassword }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setOffboardErr(json.error || "Failed to permanently delete account");
+          return;
+        }
+        setToast({ message: `User "${offboardTarget.name}" permanently deleted.`, type: "success" });
       }
+      setOffboardTarget(null);
+      fetchUsers();
     } catch {
-      setToast({ message: "Network error occurred while deleting user", type: "error" });
+      setOffboardErr("Network error occurred. Please try again.");
+    } finally {
+      setOffboardSubmitting(false);
     }
   };
 
@@ -1206,6 +1263,7 @@ export default function UsersPage() {
             <option value="ALL">All Status</option>
             <option value="ACTIVE">Active Only</option>
             <option value="INACTIVE">Inactive / Suspended</option>
+            <option value="LEFT">Ex-Employees / Left Job</option>
           </select>
 
           <select
@@ -1302,12 +1360,14 @@ export default function UsersPage() {
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[9px] font-bold font-mono border shrink-0 ${
-                          isActive
+                          user.status === "LEFT"
+                            ? "bg-slate-800 text-white border-slate-900"
+                            : isActive
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                             : "bg-red-50 text-red-700 border-red-200"
                         }`}
                       >
-                        {isActive ? "ACTIVE" : "INACTIVE"}
+                        {user.status === "LEFT" ? `EX · ${user.exitType || "LEFT"}` : isActive ? "ACTIVE" : "INACTIVE"}
                       </span>
                     </div>
 
@@ -1337,15 +1397,25 @@ export default function UsersPage() {
                         <Pencil className="w-3.5 h-3.5" /> {isRoot ? "Edit Admin" : "Edit"}
                       </button>
                       {!isRoot && (
-                        <button
-                          type="button"
-                          disabled={invitingId === user.id}
-                          onClick={() => handleSendInvite(user)}
-                          className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer"
-                          title="Send login credentials email"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            disabled={invitingId === user.id}
+                            onClick={() => handleSendInvite(user)}
+                            className="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer"
+                            title="Send login credentials email"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openOffboardModal(user)}
+                            className="px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer"
+                            title="Offboard (Mark Left) or Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
                       )}
                       {user.phone && (
                         <a
@@ -1443,6 +1513,21 @@ export default function UsersPage() {
                             <CheckCircle2 className="w-3 h-3" />
                             <span>ACTIVE</span>
                           </span>
+                        ) : user.status === "LEFT" ? (
+                          <div className="space-y-1">
+                            <span
+                              title={user.exitReason || "Ex-Employee / Left Job"}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-white border border-slate-900 font-mono whitespace-nowrap"
+                            >
+                              <XCircle className="w-3 h-3 text-rose-400" />
+                              <span>EX-EMP · {user.exitType || "LEFT"}</span>
+                            </span>
+                            {user.exitDate && (
+                              <p className="text-[9px] text-slate-500 font-mono">
+                                Left {new Date(user.exitDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "2-digit" })}
+                              </p>
+                            )}
+                          </div>
                         ) : (
                           <button
                             type="button"
@@ -1588,8 +1673,8 @@ export default function UsersPage() {
                           {!isRoot && user.role !== "admin" ? (
                             <button
                               type="button"
-                              onClick={() => handleDelete(user.id, user.name)}
-                              title="Delete user"
+                              onClick={() => openOffboardModal(user)}
+                              title="Offboard (Mark Left) or Permanently Delete"
                               className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1817,6 +1902,168 @@ export default function UsersPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Modern Staff Offboarding & Password-Protected Delete Modal */}
+      {offboardTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setOffboardTarget(null)}
+        >
+          <form
+            onSubmit={handleOffboardOrDeleteSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden"
+          >
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                  Staff Separation &amp; Account Control
+                </p>
+                <h3 className="text-base font-black">
+                  {offboardTarget.name} ({offboardTarget.employeeCode || "Staff"})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOffboardTarget(null)}
+                className="p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {/* Mode Switcher */}
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOffboardMode("offboard");
+                    setOffboardErr("");
+                  }}
+                  className={`py-2 px-3 rounded-xl font-bold transition cursor-pointer ${
+                    offboardMode === "offboard"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Mark as Ex-Employee
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOffboardMode("delete");
+                    setOffboardErr("");
+                  }}
+                  className={`py-2 px-3 rounded-xl font-bold transition cursor-pointer ${
+                    offboardMode === "delete"
+                      ? "bg-red-600 text-white shadow-xs"
+                      : "text-slate-600 hover:text-red-700"
+                  }`}
+                >
+                  Permanent Delete
+                </button>
+              </div>
+
+              {offboardErr && (
+                <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 font-semibold">
+                  {offboardErr}
+                </div>
+              )}
+
+              {offboardMode === "offboard" ? (
+                <div className="space-y-3 text-xs">
+                  <div className="rounded-2xl bg-blue-50 border border-blue-200 p-3 text-[11px] text-blue-900">
+                    <strong>Recommended:</strong> Marks employee as <strong>EX-EMPLOYEE (LEFT)</strong>, blocks login immediately, and keeps all their tasks, Daily SOP reports, attendance, payslips &amp; KYC documents safely in company records.
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Separation Type *</label>
+                      <select
+                        value={exitType}
+                        onChange={(e) => setExitType(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                      >
+                        <option value="RESIGNED">Resigned (Self Exit)</option>
+                        <option value="TERMINATED">Terminated</option>
+                        <option value="CONTRACT_ENDED">Contract Ended</option>
+                        <option value="RETIRED">Retired</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">Last Working / Exit Date</label>
+                      <input
+                        type="date"
+                        value={exitDate}
+                        onChange={(e) => setExitDate(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Exit Remarks / Handover Note</label>
+                    <textarea
+                      rows={2}
+                      value={exitReason}
+                      onChange={(e) => setExitReason(e.target.value)}
+                      placeholder="e.g. Left for personal reasons, ID card & assets returned..."
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3 text-xs">
+                  <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-[11px] text-red-900">
+                    <strong>Warning:</strong> Permanently deleting an account cannot be undone. Enter your <strong>Master Admin Password</strong> to authorize this deletion.
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Your Admin Password *</label>
+                    <div className="relative">
+                      <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="password"
+                        required
+                        value={deleteAdminPassword}
+                        onChange={(e) => setDeleteAdminPassword(e.target.value)}
+                        placeholder="Enter your Admin login password..."
+                        className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:bg-white focus:border-red-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setOffboardTarget(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={offboardSubmitting}
+                  className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-white text-xs font-bold cursor-pointer disabled:opacity-50 ${
+                    offboardMode === "offboard"
+                      ? "bg-slate-900 hover:bg-slate-800"
+                      : "bg-red-600 hover:bg-red-700"
+                  }`}
+                >
+                  {offboardSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  <span>
+                    {offboardSubmitting
+                      ? "Processing..."
+                      : offboardMode === "offboard"
+                      ? "Mark as Ex-Employee & Block Login"
+                      : "Verify Password & Delete"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
     </div>
