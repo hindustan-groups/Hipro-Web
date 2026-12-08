@@ -37,6 +37,17 @@ export default function WorkSphereOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [isManager, setIsManager] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [staffSnapshot, setStaffSnapshot] = useState<{
+    date: string;
+    totalStaff: number;
+    presentCount: number;
+    presentNames: string[];
+    onLeaveCount: number;
+    onLeaveNames: string[];
+    notCheckedInCount: number;
+    notCheckedInNames: string[];
+    openRequirementsCount: number;
+  } | null>(null);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [myTasks, setMyTasks] = useState<any[]>([]);
   const [selectedLogIds, setSelectedLogIds] = useState<string[]>([]);
@@ -70,6 +81,7 @@ export default function WorkSphereOverviewPage() {
       if (dashJson?.success) {
         setIsManager(Boolean(dashJson.isManager));
         setStats(dashJson.stats);
+        if (dashJson.todayStaffSnapshot) setStaffSnapshot(dashJson.todayStaffSnapshot);
         setRecentActivity(dashJson.recentActivity || []);
         if (typeof dashJson.autoCleanup7Days === "boolean") {
           setAutoCleanup7Days(dashJson.autoCleanup7Days);
@@ -210,6 +222,38 @@ export default function WorkSphereOverviewPage() {
           </Link>
         </div>
       </div>
+
+      {/* Today's Live Staff Strength (Total, Present, On Leave, Not Checked-In) */}
+      {isManager && staffSnapshot && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <Link href="/admin/users" className="rounded-2xl bg-white border border-slate-200 p-4 hover:border-slate-300 transition">
+            <p className="text-[10px] font-bold uppercase text-slate-500 font-mono">Total Active Staff</p>
+            <p className="text-2xl font-black text-slate-900 mt-1">{staffSnapshot.totalStaff}</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">{staffSnapshot.openRequirementsCount} open request(s)</p>
+          </Link>
+          <Link href="/admin/work/attendance" className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 hover:bg-emerald-100/70 transition">
+            <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Present Today</p>
+            <p className="text-2xl font-black text-emerald-900 mt-1">{staffSnapshot.presentCount}</p>
+            <p className="text-[10px] text-emerald-800 mt-0.5 truncate" title={staffSnapshot.presentNames.join(", ")}>
+              {staffSnapshot.presentNames.length > 0 ? staffSnapshot.presentNames.join(", ") : "No check-ins yet"}
+            </p>
+          </Link>
+          <Link href="/admin/work/attendance" className="rounded-2xl bg-teal-50 border border-teal-200 p-4 hover:bg-teal-100/70 transition">
+            <p className="text-[10px] font-bold uppercase text-teal-700 font-mono">On Leave Today</p>
+            <p className="text-2xl font-black text-teal-900 mt-1">{staffSnapshot.onLeaveCount}</p>
+            <p className="text-[10px] text-teal-800 mt-0.5 truncate" title={staffSnapshot.onLeaveNames.join(", ")}>
+              {staffSnapshot.onLeaveNames.length > 0 ? staffSnapshot.onLeaveNames.join(", ") : "None on approved leave"}
+            </p>
+          </Link>
+          <Link href="/admin/work/attendance" className="rounded-2xl bg-rose-50 border border-rose-200 p-4 hover:bg-rose-100/70 transition">
+            <p className="text-[10px] font-bold uppercase text-rose-700 font-mono">Not Checked-In Today</p>
+            <p className="text-2xl font-black text-rose-900 mt-1">{staffSnapshot.notCheckedInCount}</p>
+            <p className="text-[10px] text-rose-800 mt-0.5 truncate" title={staffSnapshot.notCheckedInNames.join(", ")}>
+              {staffSnapshot.notCheckedInNames.length > 0 ? staffSnapshot.notCheckedInNames.join(", ") : "Everyone accounted for!"}
+            </p>
+          </Link>
+        </div>
+      )}
 
       {/* Today's Operations Strip (SOPs, Leaves & Notices) */}
       {isManager && (
