@@ -153,10 +153,54 @@ router.get("/dashboard", async (req: Request, res: Response) => {
       }),
     ]);
 
+    let todayStaffSnapshot: any = null;
+    if (manager) {
+      const todayStr = toIstDateKey(now);
+      const dayStart = new Date(`${todayStr}T00:00:00.000+05:30`);
+      const dayEnd = new Date(`${todayStr}T23:59:59.999+05:30`);
+      const [activeEmployees, todayCheckIns, todayLeaves, openReqCount] = await Promise.all([
+        prisma.adminUser.findMany({
+          where: { status: "ACTIVE", role: "employee" },
+          select: { id: true, name: true, department: true },
+          orderBy: { name: "asc" },
+        }),
+        prisma.fieldCheckIn.findMany({
+          where: { timestamp: { gte: dayStart, lte: dayEnd } },
+          select: { employeeId: true },
+        }),
+        prisma.leaveRequest.findMany({
+          where: { status: "APPROVED", fromDate: { lte: todayStr }, toDate: { gte: todayStr } },
+          select: { employeeId: true },
+        }),
+        prisma.workRequirement.count({
+          where: { status: { in: ["REQUESTED", "APPROVED", "IN_PROGRESS", "FULFILLED"] } },
+        }),
+      ]);
+
+      const presentSet = new Set(todayCheckIns.map((c) => c.employeeId));
+      const leaveSet = new Set(todayLeaves.map((l) => l.employeeId));
+      const presentNames = activeEmployees.filter((e) => presentSet.has(e.id)).map((e) => e.name);
+      const leaveNames = activeEmployees.filter((e) => !presentSet.has(e.id) && leaveSet.has(e.id)).map((e) => e.name);
+      const absentNames = activeEmployees.filter((e) => !presentSet.has(e.id) && !leaveSet.has(e.id)).map((e) => e.name);
+
+      todayStaffSnapshot = {
+        date: todayStr,
+        totalStaff: activeEmployees.length,
+        presentCount: presentNames.length,
+        presentNames,
+        onLeaveCount: leaveNames.length,
+        onLeaveNames: leaveNames,
+        notCheckedInCount: absentNames.length,
+        notCheckedInNames: absentNames,
+        openRequirementsCount: openReqCount,
+      };
+    }
+
     return res.json({
       success: true,
       isManager: manager,
       autoCleanup7Days,
+      todayStaffSnapshot,
       stats: {
         totalProjects,
         activeProjects,

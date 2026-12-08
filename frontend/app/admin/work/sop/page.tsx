@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 
 export default function AdminWorkSopPage() {
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10));
+  const [sopTab, setSopTab] = useState<"reports" | "checklists">("reports");
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<any[]>([]);
   const [compliance, setCompliance] = useState<{ summary?: any; rows: any[] }>({ rows: [] });
@@ -190,6 +191,96 @@ export default function AdminWorkSopPage() {
         </div>
       )}
 
+      {/* Clear 2-Tab Navigation: Daily Work Reports vs Checklist Templates */}
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          type="button"
+          onClick={() => setSopTab("reports")}
+          className={`px-4 py-2 rounded-xl font-bold border transition cursor-pointer ${
+            sopTab === "reports"
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          Daily Work Reports ({workReports.length} Submitted)
+        </button>
+        <button
+          type="button"
+          onClick={() => setSopTab("checklists")}
+          className={`px-4 py-2 rounded-xl font-bold border transition cursor-pointer ${
+            sopTab === "checklists"
+              ? "bg-slate-900 text-white border-slate-900"
+              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          }`}
+        >
+          SOP Checklists &amp; Compliance ({templates.length})
+        </button>
+      </div>
+
+      {/* Tab 1: Employee Daily Work Reports Review + Missing List */}
+      {sopTab === "reports" && !loading && (
+        <div className="space-y-4">
+          {(() => {
+            const submittedIds = new Set(workReports.map((r) => r.employeeId));
+            const missingStaff = staff.filter((s) => !submittedIds.has(s.id));
+            return missingStaff.length > 0 ? (
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs">
+                <p className="font-bold text-amber-900">
+                  Not Submitted Yet ({date}) — {missingStaff.length} Staff:
+                </p>
+                <p className="text-amber-800 mt-0.5">
+                  {missingStaff.map((s) => s.name).join(", ")}
+                </p>
+              </div>
+            ) : null;
+          })()}
+
+          <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
+              Employee Daily Work Reports ({date}) — {workReports.length} Submitted
+            </h2>
+            {workReports.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-8">No employee work reports submitted for {date} yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {workReports.map((rep) => (
+                  <div key={rep.id} className="py-4 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-black text-slate-900">{rep.employee?.name}</span>{" "}
+                        <span className="text-[10px] font-mono text-indigo-600 font-bold">({rep.ventureKey} · {rep.hoursWorked}h)</span>
+                      </div>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
+                        rep.status === "REVIEWED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : rep.status === "NEEDS_REVISION" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                      }`}>
+                        {rep.status}
+                      </span>
+                    </div>
+                    <p className="text-slate-800 whitespace-pre-line">{rep.workSummary}</p>
+                    {rep.tasksCompleted && <p className="text-[11px] text-slate-600"><strong>Deliverables:</strong> {rep.tasksCompleted}</p>}
+                    {rep.blockers && <p className="text-[11px] text-red-600"><strong>Blockers:</strong> {rep.blockers}</p>}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <input
+                        value={remarkDrafts[rep.id] ?? rep.adminRemark ?? ""}
+                        onChange={(e) => setRemarkDrafts((p) => ({ ...p, [rep.id]: e.target.value }))}
+                        placeholder="Review remark for employee (optional)..."
+                        className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
+                      />
+                      <button type="button" onClick={() => handleReviewReport(rep.id, "REVIEWED")} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                        Mark Reviewed
+                      </button>
+                      <button type="button" onClick={() => handleReviewReport(rep.id, "NEEDS_REVISION")} className="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">
+                        Needs Revision
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {showForm && (
         <form onSubmit={handleCreateTemplate} className="rounded-3xl bg-white border border-slate-200 shadow-md p-6 space-y-4 text-xs">
           <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">Create Daily SOP Template</h2>
@@ -264,7 +355,7 @@ export default function AdminWorkSopPage() {
       )}
 
       {/* Daily Compliance Summary */}
-      {compliance.summary && (
+      {sopTab === "checklists" && compliance.summary && (
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="rounded-2xl bg-white border border-slate-200 p-4">
             <p className="text-[10px] font-bold uppercase text-slate-500 font-mono">Expected</p>
@@ -289,7 +380,7 @@ export default function AdminWorkSopPage() {
         </div>
       )}
 
-      {loading ? (
+      {sopTab === "checklists" && (loading ? (
         <div className="py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -378,54 +469,7 @@ export default function AdminWorkSopPage() {
             )}
           </div>
         </div>
-      )}
-
-      {/* Employee Daily Work Reports Review */}
-      {!loading && (
-        <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
-          <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
-            Employee Daily Work Reports ({date}) — {workReports.length} Submitted
-          </h2>
-          {workReports.length === 0 ? (
-            <p className="text-xs text-slate-400 text-center py-6">No employee work reports submitted for {date} yet.</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {workReports.map((rep) => (
-                <div key={rep.id} className="py-4 space-y-2 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-black text-slate-900">{rep.employee?.name}</span>{" "}
-                      <span className="text-[10px] font-mono text-indigo-600 font-bold">({rep.ventureKey} · {rep.hoursWorked}h)</span>
-                    </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
-                      rep.status === "REVIEWED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : rep.status === "NEEDS_REVISION" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                    }`}>
-                      {rep.status}
-                    </span>
-                  </div>
-                  <p className="text-slate-800 whitespace-pre-line">{rep.workSummary}</p>
-                  {rep.tasksCompleted && <p className="text-[11px] text-slate-600"><strong>Deliverables:</strong> {rep.tasksCompleted}</p>}
-                  {rep.blockers && <p className="text-[11px] text-red-600"><strong>Blockers:</strong> {rep.blockers}</p>}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <input
-                      value={remarkDrafts[rep.id] ?? rep.adminRemark ?? ""}
-                      onChange={(e) => setRemarkDrafts((p) => ({ ...p, [rep.id]: e.target.value }))}
-                      placeholder="Review remark for employee (optional)..."
-                      className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
-                    />
-                    <button type="button" onClick={() => handleReviewReport(rep.id, "REVIEWED")} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
-                      Mark Reviewed
-                    </button>
-                    <button type="button" onClick={() => handleReviewReport(rep.id, "NEEDS_REVISION")} className="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">
-                      Needs Revision
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      ))}
 
       <div className="hidden">
         <CheckCircle2 />

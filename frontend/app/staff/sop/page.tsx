@@ -122,6 +122,8 @@ export default function StaffSopPage() {
       if (res.ok && json.success) {
         setToast(json.message || "Daily SOP submitted!");
         loadSops();
+      } else {
+        setToast(json?.message || json?.error || "Failed to submit Daily SOP");
       }
     } finally {
       setSubmittingId(null);
@@ -146,6 +148,8 @@ export default function StaffSopPage() {
       if (res.ok && json?.success) {
         setToast(json.message || "Daily Work Report submitted!");
         loadSops();
+      } else {
+        setToast(json?.message || json?.error || "Failed to submit Daily Work Report");
       }
     } finally {
       setSavingReport(false);
@@ -327,8 +331,8 @@ export default function StaffSopPage() {
           Daily SOP module is currently turned OFF by Master Admin.
         </div>
       ) : sops.length === 0 ? (
-        <div className="rounded-3xl bg-white border border-slate-200 p-10 text-center text-xs text-slate-500">
-          No Daily SOP checklists are assigned to your department/role yet.
+        <div className="rounded-2xl bg-slate-100/80 border border-slate-200 px-5 py-4 text-center text-xs text-slate-600">
+          No extra SOP checklist templates are assigned to your role today — submitting your <strong>Today&apos;s Daily Work Report</strong> above completes your daily reporting.
         </div>
       ) : (
         <div className="space-y-4">
