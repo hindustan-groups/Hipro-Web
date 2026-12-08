@@ -27,6 +27,7 @@ import {
   Loader2,
   X,
 } from "lucide-react";
+import { getCachedFirm, setCachedFirm } from "@/lib/qrHubCache";
 
 interface ContactItem {
   id: string;
@@ -99,10 +100,11 @@ function getPlatformMeta(platform: string) {
 export default function ConnectFirmPage() {
   const params = useParams<{ slug: string }>();
   const slug = String(params?.slug || "");
+  const initialFirm = slug ? getCachedFirm(slug) : null;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialFirm);
   const [notFound, setNotFound] = useState(false);
-  const [firm, setFirm] = useState<FirmDetail | null>(null);
+  const [firm, setFirm] = useState<FirmDetail | null>(initialFirm);
   const [selectedReviewIdx, setSelectedReviewIdx] = useState(0);
   const [reviewToast, setReviewToast] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -114,12 +116,15 @@ export default function ConnectFirmPage() {
       .then((r) => r.json())
       .then((json) => {
         if (!json.success || !json.data?.firm) {
-          setNotFound(true);
+          if (!initialFirm) setNotFound(true);
         } else {
           setFirm(json.data.firm);
+          setCachedFirm(slug, json.data.firm);
         }
       })
-      .catch(() => setNotFound(true))
+      .catch(() => {
+        if (!initialFirm) setNotFound(true);
+      })
       .finally(() => setLoading(false));
   }, [slug]);
 

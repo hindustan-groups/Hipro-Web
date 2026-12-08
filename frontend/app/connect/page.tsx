@@ -13,6 +13,7 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
+import { getCachedHub, setCachedHub, prefetchFirm } from "@/lib/qrHubCache";
 
 interface HubSettings {
   groupName: string;
@@ -37,9 +38,10 @@ interface HubFirmSummary {
 }
 
 export default function ConnectHubPage() {
-  const [loading, setLoading] = useState(true);
-  const [settings, setSettings] = useState<HubSettings | null>(null);
-  const [firms, setFirms] = useState<HubFirmSummary[]>([]);
+  const initial = getCachedHub();
+  const [loading, setLoading] = useState(!initial);
+  const [settings, setSettings] = useState<HubSettings | null>(initial?.settings || null);
+  const [firms, setFirms] = useState<HubFirmSummary[]>(initial?.firms || []);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -48,7 +50,11 @@ export default function ConnectHubPage() {
       .then((json) => {
         if (json.success && json.data) {
           setSettings(json.data.settings);
-          setFirms(json.data.firms || []);
+          const list: HubFirmSummary[] = json.data.firms || [];
+          setFirms(list);
+          setCachedHub(json.data);
+          // Background-prefetch top firms so clicking is instant
+          list.slice(0, 6).forEach((f) => prefetchFirm(f.slug));
         }
       })
       .catch(() => {})
@@ -195,6 +201,8 @@ export default function ConnectHubPage() {
                 <Link
                   key={firm.id}
                   href={`/connect/${firm.slug}`}
+                  onMouseEnter={() => prefetchFirm(firm.slug)}
+                  onTouchStart={() => prefetchFirm(firm.slug)}
                   className="group flex flex-col justify-between rounded-[24px] bg-white/95 hover:bg-white border border-black/[0.06] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] hover:shadow-[0_14px_34px_rgba(0,0,0,0.09)] hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-200"
                 >
                   <div className="flex items-start gap-4">
