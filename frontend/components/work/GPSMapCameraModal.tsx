@@ -613,7 +613,7 @@ export default function GPSMapCameraModal({
                     type="button"
                     onClick={() => {
                       setCheckType("CHECK_IN");
-                      if (purpose === "SHIFT_END" || purpose === "CLIENT_VISIT") setPurpose("SHIFT_START");
+                      setPurpose("SHIFT_START");
                     }}
                     className={`py-2 rounded-xl border font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                       checkType === "CHECK_IN" ? "bg-emerald-50 border-emerald-300 text-emerald-800" : "bg-slate-50 border-slate-200 text-slate-600"
@@ -625,7 +625,7 @@ export default function GPSMapCameraModal({
                     type="button"
                     onClick={() => {
                       setCheckType("CHECK_OUT");
-                      if (purpose === "SHIFT_START" || purpose === "CLIENT_VISIT") setPurpose("SHIFT_END");
+                      setPurpose("SHIFT_END");
                     }}
                     className={`py-2 rounded-xl border font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                       checkType === "CHECK_OUT" ? "bg-amber-50 border-amber-300 text-amber-800" : "bg-slate-50 border-slate-200 text-slate-600"
@@ -636,19 +636,27 @@ export default function GPSMapCameraModal({
                 </div>
               </div>
               <div>
-                <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Purpose</label>
+                <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">
+                  {checkType === "CHECK_IN" ? "Check-In Mode" : "Check-Out Mode"}
+                </label>
                 <select
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
                 >
-                  <option value="SHIFT_START">Shift Start (Office / Site In)</option>
-                  <option value="SHIFT_END">Shift End (Office / Site Out)</option>
-                  <option value="CLIENT_VISIT">Client Visit</option>
-                  <option value="SITE_INSPECTION">Site Inspection</option>
-                  <option value="MAINTENANCE">Maintenance / Repair</option>
-                  <option value="DELIVERY">Material Delivery</option>
-                  <option value="OTHER">Other</option>
+                  {checkType === "CHECK_IN" ? (
+                    <>
+                      <option value="SHIFT_START">Shift Start (Office / Work In)</option>
+                      <option value="RE_ENTRY">Re-Entry / 2nd Session In</option>
+                      <option value="FIELD_START">Field Duty Start (Direct Site)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="SHIFT_END">Shift End (Office / Work Out)</option>
+                      <option value="TEMP_OUT">Temporary Out / Break</option>
+                      <option value="FIELD_END">Field Duty End</option>
+                    </>
+                  )}
                 </select>
               </div>
               <div className="sm:col-span-2">
