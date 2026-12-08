@@ -52,6 +52,7 @@ import {
   Truck,
   FileCheck2,
   HelpCircle,
+  QrCode,
 } from "lucide-react";
 
 export interface SubNavItem {
@@ -91,6 +92,7 @@ export const MASTER_HQ_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/hipro", label: "HiPRO Corporate", icon: Building2, badge: "Web 1", sectionKey: "hipro" },
       { href: "/admin/hbs", label: "Hind Building (HBS)", icon: Flame, badge: "Web 2", sectionKey: "hbs" },
       { href: "/admin/empanelment", label: "Vendor Procurement", icon: ShieldCheck, badge: "Web 3", sectionKey: "empanelment" },
+      { href: "/admin/qr-hub", label: "QR & Link Hub", icon: QrCode, badge: "QR", sectionKey: "qr-hub" },
     ],
   },
   {
