@@ -243,7 +243,7 @@ router.get("/staff-options", async (req: Request, res: Response) => {
     }
 
     const staff = await prisma.adminUser.findMany({
-      where: { status: "ACTIVE" },
+      where: { status: "ACTIVE", role: "employee" },
       select: {
         id: true,
         name: true,
