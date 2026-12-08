@@ -102,6 +102,7 @@ export default function AdminWorkAttendancePage() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [togglingSunday, setTogglingSunday] = useState(false);
   const [togglingLeave, setTogglingLeave] = useState(false);
+  const [togglingFlexible, setTogglingFlexible] = useState(false);
   const [showEmpShiftEdit, setShowEmpShiftEdit] = useState(false);
   const [empShiftForm, setEmpShiftForm] = useState({
     shiftStart: "09:30",
@@ -274,6 +275,27 @@ export default function AdminWorkAttendancePage() {
       }
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleToggleEmployeeFlexible = async () => {
+    if (!employeeId || !data) return;
+    setTogglingFlexible(true);
+    setToast(null);
+    try {
+      const res = await fetch("/api/work/attendance/employee-flexible", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ employeeId, flexibleMode: !data.flexibleMode }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        setToast(json.message);
+        loadCalendar();
+      }
+    } finally {
+      setTogglingFlexible(false);
     }
   };
 
@@ -626,6 +648,19 @@ export default function AdminWorkAttendancePage() {
                   }`}
                 >
                   <span>Leave: {data?.leaveAllowed !== false ? "Allowed" : "Disabled"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={togglingFlexible}
+                  onClick={handleToggleEmployeeFlexible}
+                  title="For Content Creators / Part-Time staff: no Late or Absent marks, exact multi-visit hours"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold border cursor-pointer disabled:opacity-50 ${
+                    data?.flexibleMode
+                      ? "bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200"
+                      : "bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200"
+                  }`}
+                >
+                  <span>Flexible Mode: {data?.flexibleMode ? "ON (Creator)" : "OFF (Fixed)"}</span>
                 </button>
                 {emp.phone && (
                   <a href={`tel:${emp.phone}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold">

@@ -1613,6 +1613,10 @@ async function getEffectiveAttendanceConfig() {
       cfg?.employeeLeaveAllowed && typeof cfg.employeeLeaveAllowed === "object"
         ? cfg.employeeLeaveAllowed
         : {},
+    employeeFlexibleMode:
+      cfg?.employeeFlexibleMode && typeof cfg.employeeFlexibleMode === "object"
+        ? cfg.employeeFlexibleMode
+        : {},
   };
 }
 
@@ -1690,6 +1694,7 @@ router.put("/attendance/settings", async (req: Request, res: Response) => {
       employeeWeeklyOffOverrides: existingCfg.employeeWeeklyOffOverrides || {},
       employeeShiftOverrides: existingCfg.employeeShiftOverrides || {},
       employeeLeaveAllowed: existingCfg.employeeLeaveAllowed || {},
+      employeeFlexibleMode: existingCfg.employeeFlexibleMode || {},
     };
 
     await saveHqSettings({ workAttendanceConfig: cleanConfig });
@@ -1745,6 +1750,41 @@ router.patch("/attendance/employee-off", async (req: Request, res: Response) => 
   } catch (err) {
     console.error("Toggle employee Sunday off error:", err);
     return res.status(500).json({ success: false, error: "Failed to update employee Sunday off rule" });
+  }
+});
+
+// PATCH /api/work/attendance/employee-flexible — Toggle Flexible / Part-Time Mode (e.g. Content Creators)
+router.patch("/attendance/employee-flexible", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const { employeeId, flexibleMode } = req.body || {};
+    if (!employeeId) {
+      return res.status(400).json({ success: false, error: "Employee ID is required" });
+    }
+    const cfg = await getEffectiveAttendanceConfig();
+    const nextMap = {
+      ...(cfg.employeeFlexibleMode || {}),
+      [String(employeeId)]: Boolean(flexibleMode),
+    };
+    await saveHqSettings({
+      workAttendanceConfig: {
+        ...cfg,
+        employeeFlexibleMode: nextMap,
+      },
+    });
+    return res.json({
+      success: true,
+      employeeId,
+      flexibleMode: Boolean(flexibleMode),
+      message: flexibleMode
+        ? "Flexible / Part-Time mode enabled (no Late/Absent penalties)"
+        : "Regular fixed-shift mode restored",
+    });
+  } catch (err) {
+    console.error("Toggle flexible mode error:", err);
+    return res.status(500).json({ success: false, error: "Failed to update flexible mode" });
   }
 });
 
@@ -1947,6 +1987,8 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       isCustom: Boolean(empShiftOverride),
     };
     const leaveAllowed = config.employeeLeaveAllowed?.[targetEmployeeId] !== false;
+    const isFlexibleMode = config.employeeFlexibleMode?.[targetEmployeeId] === true;
+    const nowIstMins = toIstMinutes(new Date());
 
     const shiftStartMins = parseTimeToMinutes(effectiveShift.shiftStart, 9 * 60 + 30);
     const lateCutoffMins = shiftStartMins + effectiveShift.graceMinutes;
@@ -1984,14 +2026,28 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       const lastOut = checkOutLogs[checkOutLogs.length - 1] || null;
 
       let workingHours = 0;
-      if (firstIn && lastOut && new Date(lastOut.timestamp) > new Date(firstIn.timestamp)) {
-        workingHours =
-          Math.round(
-            ((new Date(lastOut.timestamp).getTime() - new Date(firstIn.timestamp).getTime()) / 3600000) * 10
-          ) / 10;
+      let openSessionStart: Date | null = null;
+      for (const lg of dayLogs) {
+        if (lg.type === "CHECK_IN") {
+          if (!openSessionStart) openSessionStart = new Date(lg.timestamp);
+        } else if (lg.type === "CHECK_OUT" && openSessionStart) {
+          const outTs = new Date(lg.timestamp);
+          if (outTs > openSessionStart) {
+            workingHours += (outTs.getTime() - openSessionStart.getTime()) / 3600000;
+          }
+          openSessionStart = null;
+        }
       }
+      if (workingHours === 0 && firstIn && lastOut && new Date(lastOut.timestamp) > new Date(firstIn.timestamp)) {
+        workingHours = (new Date(lastOut.timestamp).getTime() - new Date(firstIn.timestamp).getTime()) / 3600000;
+      }
+      workingHours = Math.round(workingHours * 10) / 10;
 
-      const lateMinutes = firstIn ? Math.max(0, toIstMinutes(new Date(firstIn.timestamp)) - lateCutoffMins) : 0;
+      const lateMinutes = isFlexibleMode
+        ? 0
+        : firstIn
+        ? Math.max(0, toIstMinutes(new Date(firstIn.timestamp)) - lateCutoffMins)
+        : 0;
       const holidayName = holidayMap.get(dateStr) || null;
       const isWeeklyOff = effectiveWeeklyOffDays.includes(dayOfWeek);
       const matchingLeave = approvedLeaves.find((lv) => dateStr >= lv.fromDate && dateStr <= lv.toDate) || null;
@@ -2009,12 +2065,19 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       } else if (dateStr > nowIstKey) {
         status = "UPCOMING";
       } else if (dayLogs.length === 0) {
-        status = "ABSENT";
-        absent++;
-      } else if (lastOut && workingHours > 0 && workingHours < config.halfDayHours) {
+        if (isFlexibleMode) {
+          status = "WEEKLY_OFF";
+        } else if (dateStr === nowIstKey && nowIstMins < 20 * 60) {
+          // Do not mark today ABSENT until 8:00 PM IST
+          status = "UPCOMING";
+        } else {
+          status = "ABSENT";
+          absent++;
+        }
+      } else if (!isFlexibleMode && lastOut && workingHours > 0 && workingHours < config.halfDayHours) {
         status = "HALF_DAY";
         halfDay++;
-      } else if (lateMinutes > 0) {
+      } else if (!isFlexibleMode && lateMinutes > 0) {
         status = "LATE";
         late++;
       } else {
@@ -2049,6 +2112,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       effectiveWeeklyOffDays,
       sundayOffEnabled: effectiveWeeklyOffDays.includes(0),
       leaveAllowed,
+      flexibleMode: isFlexibleMode,
       leavesInMonth: approvedLeaves,
       employee: {
         ...employee,
