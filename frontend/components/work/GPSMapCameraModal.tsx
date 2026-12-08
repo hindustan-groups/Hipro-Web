@@ -60,8 +60,20 @@ export default function GPSMapCameraModal({
   const [contactPerson, setContactPerson] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [workDone, setWorkDone] = useState("");
-  const [purpose, setPurpose] = useState(isDestinationMode ? "CLIENT_MEETING" : "CLIENT_VISIT");
+  const [purpose, setPurpose] = useState(
+    isDestinationMode ? "CLIENT_MEETING" : initialType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START"
+  );
   const [notes, setNotes] = useState("");
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (mode === "DESTINATION") {
+      setPurpose("CLIENT_MEETING");
+    } else {
+      setCheckType(initialType);
+      setPurpose(initialType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START");
+    }
+  }, [isOpen, initialType, mode]);
 
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [cameraActive, setCameraActive] = useState(false);
@@ -599,7 +611,10 @@ export default function GPSMapCameraModal({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setCheckType("CHECK_IN")}
+                    onClick={() => {
+                      setCheckType("CHECK_IN");
+                      if (purpose === "SHIFT_END" || purpose === "CLIENT_VISIT") setPurpose("SHIFT_START");
+                    }}
                     className={`py-2 rounded-xl border font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                       checkType === "CHECK_IN" ? "bg-emerald-50 border-emerald-300 text-emerald-800" : "bg-slate-50 border-slate-200 text-slate-600"
                     }`}
@@ -608,7 +623,10 @@ export default function GPSMapCameraModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCheckType("CHECK_OUT")}
+                    onClick={() => {
+                      setCheckType("CHECK_OUT");
+                      if (purpose === "SHIFT_START" || purpose === "CLIENT_VISIT") setPurpose("SHIFT_END");
+                    }}
                     className={`py-2 rounded-xl border font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
                       checkType === "CHECK_OUT" ? "bg-amber-50 border-amber-300 text-amber-800" : "bg-slate-50 border-slate-200 text-slate-600"
                     }`}
@@ -624,12 +642,12 @@ export default function GPSMapCameraModal({
                   onChange={(e) => setPurpose(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
                 >
+                  <option value="SHIFT_START">Shift Start (Office / Site In)</option>
+                  <option value="SHIFT_END">Shift End (Office / Site Out)</option>
                   <option value="CLIENT_VISIT">Client Visit</option>
                   <option value="SITE_INSPECTION">Site Inspection</option>
                   <option value="MAINTENANCE">Maintenance / Repair</option>
                   <option value="DELIVERY">Material Delivery</option>
-                  <option value="SHIFT_START">Shift Start</option>
-                  <option value="SHIFT_END">Shift End</option>
                   <option value="OTHER">Other</option>
                 </select>
               </div>
