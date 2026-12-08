@@ -1088,7 +1088,7 @@ export default function AdminQrHubPage() {
                           checked={selectedFirm.showSaveContact}
                           onChange={(e) => updateSelectedFirmLocal({ showSaveContact: e.target.checked })}
                         />
-                        Show "Save Contact (.vcf)" button on public page
+                        Show &ldquo;Save Contact (.vcf)&rdquo; button on public page
                       </label>
                     </div>
                   )}
