@@ -56,6 +56,9 @@ interface StaffUser {
   name: string;
   email: string;
   phone?: string;
+  emergencyContact?: string;
+  homeAddress?: string;
+  dateOfBirth?: string | null;
   photoUrl?: string;
   employeeCode?: string;
   designation?: string;
@@ -288,6 +291,9 @@ export default function UsersPage() {
     name: "",
     email: "",
     phone: "",
+    emergencyContact: "",
+    homeAddress: "",
+    dateOfBirth: "",
     photoUrl: "",
     employeeCode: "",
     designation: "Staff Officer",
@@ -389,6 +395,9 @@ export default function UsersPage() {
       name: "",
       email: "",
       phone: "",
+      emergencyContact: "",
+      homeAddress: "",
+      dateOfBirth: "",
       photoUrl: "",
       employeeCode: "",
       designation: "Staff Officer",
@@ -418,6 +427,9 @@ export default function UsersPage() {
       name: user.name || "",
       email: user.email || "",
       phone: user.phone || "",
+      emergencyContact: user.emergencyContact || "",
+      homeAddress: user.homeAddress || "",
+      dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().split("T")[0] : "",
       photoUrl: user.photoUrl || "",
       employeeCode: user.employeeCode || "",
       designation: user.designation || "Staff Officer",
@@ -440,6 +452,9 @@ export default function UsersPage() {
       name: "",
       email: "",
       phone: "",
+      emergencyContact: "",
+      homeAddress: "",
+      dateOfBirth: "",
       photoUrl: "",
       employeeCode: "",
       designation: user.designation || "Staff Officer",
@@ -932,6 +947,53 @@ export default function UsersPage() {
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   placeholder="+91 98765 43210"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Emergency Contact Number
+              </label>
+              <div className="relative">
+                <Phone className="w-3.5 h-3.5 text-rose-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  value={formData.emergencyContact}
+                  onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  placeholder="Family / Guardian +91..."
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Date of Birth (DOB)
+              </label>
+              <div className="relative">
+                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="date"
+                  value={formData.dateOfBirth}
+                  onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
+                Home / Permanent Address
+              </label>
+              <div className="relative">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  value={formData.homeAddress}
+                  onChange={(e) => setFormData({ ...formData, homeAddress: e.target.value })}
+                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  placeholder="House No., Street, City, PIN Code"
                 />
               </div>
             </div>

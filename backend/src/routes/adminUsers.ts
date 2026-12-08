@@ -219,6 +219,9 @@ router.get("/", async (req: Request, res: Response) => {
         email: true,
         name: true,
         phone: true,
+        emergencyContact: true,
+        homeAddress: true,
+        dateOfBirth: true,
         photoUrl: true,
         employeeCode: true,
         designation: true,
@@ -360,6 +363,9 @@ router.post("/", async (req: Request, res: Response) => {
       password,
       name,
       phone,
+      emergencyContact,
+      homeAddress,
+      dateOfBirth,
       photoUrl,
       employeeCode,
       designation,
@@ -404,6 +410,9 @@ router.post("/", async (req: Request, res: Response) => {
         password: hashPassword(cleanPassword),
         name: cleanName,
         phone: typeof phone === "string" ? phone.trim() : "",
+        emergencyContact: typeof emergencyContact === "string" ? emergencyContact.trim() : "",
+        homeAddress: typeof homeAddress === "string" ? homeAddress.trim() : "",
+        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
         photoUrl: typeof photoUrl === "string" ? photoUrl.trim() : "",
         employeeCode: resolvedEmployeeCode,
         designation: typeof designation === "string" && designation.trim() ? designation.trim() : "Staff Officer",
@@ -418,6 +427,9 @@ router.post("/", async (req: Request, res: Response) => {
         email: true,
         name: true,
         phone: true,
+        emergencyContact: true,
+        homeAddress: true,
+        dateOfBirth: true,
         photoUrl: true,
         employeeCode: true,
         designation: true,
@@ -486,6 +498,9 @@ router.put("/:id", async (req: Request, res: Response) => {
       email,
       password,
       phone,
+      emergencyContact,
+      homeAddress,
+      dateOfBirth,
       photoUrl,
       employeeCode,
       designation,
@@ -519,6 +534,20 @@ router.put("/:id", async (req: Request, res: Response) => {
 
     if (typeof phone === "string") {
       updateData.phone = phone.trim();
+    }
+    if (typeof emergencyContact === "string") {
+      updateData.emergencyContact = emergencyContact.trim();
+    }
+    if (typeof homeAddress === "string") {
+      updateData.homeAddress = homeAddress.trim();
+    }
+    if (dateOfBirth !== undefined) {
+      if (!dateOfBirth) {
+        updateData.dateOfBirth = null;
+      } else {
+        const parsedDob = new Date(dateOfBirth);
+        if (!isNaN(parsedDob.getTime())) updateData.dateOfBirth = parsedDob;
+      }
     }
     if (typeof photoUrl === "string") {
       updateData.photoUrl = photoUrl.trim();
@@ -581,6 +610,9 @@ router.put("/:id", async (req: Request, res: Response) => {
         email: true,
         name: true,
         phone: true,
+        emergencyContact: true,
+        homeAddress: true,
+        dateOfBirth: true,
         photoUrl: true,
         employeeCode: true,
         designation: true,

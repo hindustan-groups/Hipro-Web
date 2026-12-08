@@ -25,6 +25,9 @@ export default function StaffProfilePage() {
   const [salaryProfile, setSalaryProfile] = useState<any>(null);
   const [orgInfo, setOrgInfo] = useState<any>(null);
   const [phone, setPhone] = useState("");
+  const [emergencyContact, setEmergencyContact] = useState("");
+  const [homeAddress, setHomeAddress] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -40,6 +43,9 @@ export default function StaffProfilePage() {
       if (pJson?.success) {
         setProfile(pJson.profile);
         setPhone(pJson.profile?.phone || "");
+        setEmergencyContact(pJson.profile?.emergencyContact || "");
+        setHomeAddress(pJson.profile?.homeAddress || "");
+        setDateOfBirth(pJson.profile?.dateOfBirth ? new Date(pJson.profile.dateOfBirth).toISOString().split("T")[0] : "");
         setPhotoUrl(pJson.profile?.photoUrl || "");
         setVerifiedDocs(pJson.verifiedDocsCount || 0);
         setSalaryProfile(pJson.salaryProfile || null);
@@ -63,7 +69,7 @@ export default function StaffProfilePage() {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
         credentials: "include",
-        body: JSON.stringify({ phone, photoUrl }),
+        body: JSON.stringify({ phone, emergencyContact, homeAddress, dateOfBirth, photoUrl }),
       });
       const json = await res.json();
       if (json?.success) {
@@ -163,6 +169,18 @@ export default function StaffProfilePage() {
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Phone Number</label>
             <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Emergency Contact Number</label>
+            <input value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="Family / Guardian +91..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Date of Birth (DOB)</label>
+            <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Home Address</label>
+            <input value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} placeholder="House No., Street, City, PIN Code" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Profile Photo</label>

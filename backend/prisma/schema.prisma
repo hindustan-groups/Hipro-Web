@@ -305,6 +305,9 @@ model AdminUser {
   password              String
   name                  String
   phone                 String    @default("")
+  emergencyContact      String    @default("")
+  homeAddress           String    @default("")
+  dateOfBirth           DateTime?
   photoUrl              String    @default("")
   employeeCode          String    @default("")
   designation           String    @default("Staff Officer")
