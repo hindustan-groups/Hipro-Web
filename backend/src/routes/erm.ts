@@ -41,7 +41,7 @@ router.get("/profiles", async (req: Request, res: Response) => {
   try {
     if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
     const staff = await prisma.adminUser.findMany({
-      where: { status: "ACTIVE" },
+      where: { status: "ACTIVE", role: "employee" },
       orderBy: { name: "asc" },
       select: {
         id: true,
@@ -167,7 +167,7 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
 
     const [staff, checkIns, leaves, expenses] = await Promise.all([
       prisma.adminUser.findMany({
-        where: { status: "ACTIVE" },
+        where: { status: "ACTIVE", role: "employee" },
         include: { salaryProfile: true },
       }),
       prisma.fieldCheckIn.findMany({

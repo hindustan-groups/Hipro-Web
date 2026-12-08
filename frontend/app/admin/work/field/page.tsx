@@ -236,30 +236,34 @@ export default function WorkFieldOpsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openAttendanceModal("CHECK_IN")}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
-          >
-            <LogIn className="w-3.5 h-3.5" />
-            <span>Field Check-In</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => openAttendanceModal("CHECK_OUT")}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Field Check-Out</span>
-          </button>
-          <button
-            type="button"
-            onClick={openSiteVisitModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
-          >
-            <Camera className="w-3.5 h-3.5" />
-            <span>Log Site Visit</span>
-          </button>
+          {!isManager && (
+            <>
+              <button
+                type="button"
+                onClick={() => openAttendanceModal("CHECK_IN")}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Field Check-In</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openAttendanceModal("CHECK_OUT")}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Field Check-Out</span>
+              </button>
+              <button
+                type="button"
+                onClick={openSiteVisitModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Log Site Visit</span>
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={handleExportFieldCsv}
