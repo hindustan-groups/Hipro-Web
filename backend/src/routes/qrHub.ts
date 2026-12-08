@@ -485,9 +485,31 @@ router.get("/public/firms/:slug/vcard", async (req: Request, res: Response) => {
     });
     if (!firm) return res.status(404).send("Not found");
 
-    const primary = firm.contacts[0];
     const website = firm.links.find((l) => l.platform === "website")?.url || firm.links[0]?.url || "";
     const loc = firm.locations[0];
+
+    const seenPhones = new Set<string>();
+    const seenEmails = new Set<string>();
+    const contactLines: string[] = [];
+
+    for (const c of firm.contacts) {
+      if (c.phone && !seenPhones.has(c.phone.trim())) {
+        seenPhones.add(c.phone.trim());
+        contactLines.push(`TEL;TYPE=WORK,VOICE:${c.phone.trim()}`);
+      }
+      if (c.whatsapp) {
+        const waDigits = c.whatsapp.trim();
+        const waFormatted = waDigits.startsWith("+") ? waDigits : `+${waDigits}`;
+        if (!seenPhones.has(waFormatted)) {
+          seenPhones.add(waFormatted);
+          contactLines.push(`TEL;TYPE=CELL:${waFormatted}`);
+        }
+      }
+      if (c.email && !seenEmails.has(c.email.trim().toLowerCase())) {
+        seenEmails.add(c.email.trim().toLowerCase());
+        contactLines.push(`EMAIL;TYPE=WORK:${c.email.trim()}`);
+      }
+    }
 
     const lines = [
       "BEGIN:VCARD",
@@ -495,15 +517,14 @@ router.get("/public/firms/:slug/vcard", async (req: Request, res: Response) => {
       `FN:${firm.name}`,
       `ORG:${firm.name}`,
       firm.tagline ? `NOTE:${firm.tagline}` : "",
-      primary?.phone ? `TEL;TYPE=WORK,VOICE:${primary.phone}` : "",
-      primary?.email ? `EMAIL;TYPE=WORK:${primary.email}` : "",
+      ...contactLines,
       website ? `URL:${website}` : "",
       loc?.address ? `ADR;TYPE=WORK:;;${loc.address.replace(/\r?\n/g, ", ")};;;;` : "",
       "END:VCARD",
     ].filter(Boolean);
 
     res.setHeader("Content-Type", "text/vcard; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="${firm.slug}.vcf"`);
+    res.setHeader("Content-Disposition", `inline; filename="${firm.slug}.vcf"`);
     return res.send(lines.join("\r\n"));
   } catch {
     return res.status(500).send("Failed to generate vCard");
