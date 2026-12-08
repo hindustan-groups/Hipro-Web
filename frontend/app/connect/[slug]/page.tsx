@@ -254,7 +254,7 @@ export default function ConnectFirmPage() {
                 </div>
               )}
 
-              <div className="px-6 pb-6 -mt-11 text-center space-y-3">
+              <div className="relative z-10 px-6 pb-6 -mt-11 text-center space-y-3">
                 <div
                   className="w-[84px] h-[84px] mx-auto rounded-[22px] border-[4px] border-white shadow-[0_10px_28px_rgba(0,0,0,0.14)] flex items-center justify-center text-white font-bold text-2xl overflow-hidden"
                   style={{ backgroundColor: accent }}

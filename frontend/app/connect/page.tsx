@@ -40,7 +40,6 @@ export default function ConnectHubPage() {
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<HubSettings | null>(null);
   const [firms, setFirms] = useState<HubFirmSummary[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -55,10 +54,6 @@ export default function ConnectHubPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
-
-  const categories = ["All", ...Array.from(new Set(firms.map((f) => f.category).filter(Boolean)))];
-  const visibleFirms =
-    selectedCategory === "All" ? firms : firms.filter((f) => f.category === selectedCategory);
 
   const shareHub = async () => {
     const url = window.location.href;
@@ -129,7 +124,7 @@ export default function ConnectHubPage() {
                 </div>
               )}
 
-              <div className="px-6 pb-6 -mt-11 text-center space-y-3">
+              <div className="relative z-10 px-6 pb-6 -mt-11 text-center space-y-3">
                 <div
                   className="w-[84px] h-[84px] mx-auto rounded-[22px] border-[4px] border-white shadow-[0_10px_28px_rgba(0,0,0,0.12)] flex items-center justify-center text-white font-bold text-2xl overflow-hidden"
                   style={{ backgroundColor: accent }}
@@ -186,35 +181,17 @@ export default function ConnectHubPage() {
             </div>
           </div>
 
-          {/* Right Column: Filter + Firms Bento Grid */}
+          {/* Right Column: Firms Bento Grid */}
           <div className="lg:col-span-8 space-y-4">
-            {categories.length > 2 && (
-              <div className="flex gap-1.5 overflow-x-auto p-1.5 rounded-2xl bg-[#E8E8ED]/80 backdrop-blur-md w-full md:w-fit">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                      selectedCategory === cat
-                        ? "bg-white text-[#1D1D1F] shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
-                        : "text-[#6E6E73] hover:text-[#1D1D1F]"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            )}
-
             <div className="flex items-center justify-between px-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
                 Our Companies
               </p>
-              <span className="text-[11px] font-medium text-[#86868B]">{visibleFirms.length} Active</span>
+              <span className="text-[11px] font-medium text-[#86868B]">{firms.length} Active</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {visibleFirms.map((firm) => (
+              {firms.map((firm) => (
                 <Link
                   key={firm.id}
                   href={`/connect/${firm.slug}`}
@@ -255,7 +232,7 @@ export default function ConnectHubPage() {
                 </Link>
               ))}
 
-              {visibleFirms.length === 0 && (
+              {firms.length === 0 && (
                 <div className="md:col-span-2 rounded-[24px] bg-white border border-black/[0.06] p-10 text-center text-sm text-[#86868B]">
                   No companies available right now.
                 </div>
