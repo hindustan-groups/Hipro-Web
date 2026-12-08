@@ -1831,7 +1831,7 @@ export default function UsersPage() {
           onClick={() => setIdCardUser(null)}
         >
           <div
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white px-6 py-5 flex items-center justify-between">
@@ -1874,12 +1874,16 @@ export default function UsersPage() {
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono border ${
-                        (idCardUser.status || "ACTIVE") === "ACTIVE"
+                        idCardUser.status === "LEFT"
+                          ? "bg-slate-800 text-white border-slate-900"
+                          : (idCardUser.status || "ACTIVE") === "ACTIVE"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : "bg-red-50 text-red-700 border-red-200"
                       }`}
                     >
-                      {(idCardUser.status || "ACTIVE").toUpperCase()}
+                      {idCardUser.status === "LEFT"
+                        ? `EX-EMP · ${idCardUser.exitType || "LEFT"}`
+                        : (idCardUser.status || "ACTIVE").toUpperCase()}
                     </span>
                   </div>
                   <h4 className="text-lg font-black text-slate-900 truncate">{idCardUser.name}</h4>
@@ -1918,6 +1922,26 @@ export default function UsersPage() {
                   <p className="font-mono font-semibold text-slate-800">
                     {idCardUser.lastLoginAt ? "✓ Activated" : "⏳ Pending"}
                   </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Date of Birth (DOB)</p>
+                  <p className="font-mono font-semibold text-slate-800">
+                    {idCardUser.dateOfBirth
+                      ? new Date(idCardUser.dateOfBirth).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })
+                      : "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase text-rose-500">Emergency Contact</p>
+                  <p className="font-mono font-semibold text-slate-800">{idCardUser.emergencyContact || "—"}</p>
+                </div>
+                <div className="col-span-2">
+                  <p className="text-[10px] font-bold uppercase text-slate-400">Home Address</p>
+                  <p className="font-semibold text-slate-800 leading-snug">{idCardUser.homeAddress || "—"}</p>
                 </div>
               </div>
 
