@@ -1891,6 +1891,9 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
           name: true,
           email: true,
           phone: true,
+          emergencyContact: true,
+          homeAddress: true,
+          dateOfBirth: true,
           photoUrl: true,
           employeeCode: true,
           designation: true,
@@ -3360,6 +3363,9 @@ router.get("/my-profile", async (req: Request, res: Response) => {
           name: true,
           email: true,
           phone: true,
+          emergencyContact: true,
+          homeAddress: true,
+          dateOfBirth: true,
           photoUrl: true,
           employeeCode: true,
           designation: true,
@@ -3387,9 +3393,18 @@ router.get("/my-profile", async (req: Request, res: Response) => {
 router.patch("/my-profile", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const { phone, photoUrl } = req.body || {};
+    const { phone, emergencyContact, homeAddress, dateOfBirth, photoUrl } = req.body || {};
     const data: any = {};
     if (typeof phone === "string") data.phone = phone.trim();
+    if (typeof emergencyContact === "string") data.emergencyContact = emergencyContact.trim();
+    if (typeof homeAddress === "string") data.homeAddress = homeAddress.trim();
+    if (dateOfBirth !== undefined) {
+      if (!dateOfBirth) data.dateOfBirth = null;
+      else {
+        const parsedDob = new Date(dateOfBirth);
+        if (!isNaN(parsedDob.getTime())) data.dateOfBirth = parsedDob;
+      }
+    }
     if (typeof photoUrl === "string") data.photoUrl = photoUrl.trim();
 
     const updated = await prisma.adminUser.update({
@@ -3400,6 +3415,9 @@ router.patch("/my-profile", async (req: Request, res: Response) => {
         name: true,
         email: true,
         phone: true,
+        emergencyContact: true,
+        homeAddress: true,
+        dateOfBirth: true,
         photoUrl: true,
         employeeCode: true,
         designation: true,
