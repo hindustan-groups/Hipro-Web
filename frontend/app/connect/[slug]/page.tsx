@@ -370,24 +370,38 @@ export default function ConnectFirmPage() {
                 <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B] px-1">
                   Contact Directory
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {firm.contacts.map((c) => (
                     <div
                       key={c.id}
-                      className="rounded-[22px] bg-white border border-black/[0.06] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-3 flex flex-col justify-between"
+                      className="rounded-[22px] bg-white border border-black/[0.06] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-3"
                     >
-                      <div>
-                        <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#007AFF]/10 text-[#007AFF] text-[10px] font-bold uppercase tracking-wide">
-                          {c.category}
-                        </span>
-                        <p className="text-[15px] font-semibold text-[#1D1D1F] mt-1.5">{c.name || c.category}</p>
-                        {c.role && <p className="text-[12px] text-[#6E6E73]">{c.role}</p>}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold uppercase tracking-wide">
+                            {c.category}
+                          </span>
+                          {c.phone && (
+                            <span className="text-[11px] font-medium text-[#86868B] tabular-nums">
+                              {c.phone}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[15px] font-semibold text-[#1D1D1F] tracking-[-0.01em] pt-0.5">
+                          {c.name || c.category}
+                        </p>
+                        {(c.role || c.email) && (
+                          <p className="text-[12px] text-[#6E6E73] truncate">
+                            {[c.role, c.email].filter(Boolean).join(" · ")}
+                          </p>
+                        )}
                       </div>
-                      <div className="flex flex-wrap gap-2">
+
+                      <div className="flex items-center gap-2 pt-0.5">
                         {c.phone && (
                           <a
                             href={`tel:${c.phone}`}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#007AFF]/10 hover:bg-[#007AFF]/15 text-[#007AFF] text-xs font-semibold active:scale-95 transition"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold active:scale-95 transition"
                           >
                             <Phone className="w-3.5 h-3.5" /> Call
                           </a>
@@ -397,7 +411,7 @@ export default function ConnectFirmPage() {
                             href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#34C759]/12 hover:bg-[#34C759]/20 text-[#1F8A3D] text-xs font-semibold active:scale-95 transition"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold active:scale-95 transition"
                           >
                             <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                           </a>
@@ -405,9 +419,9 @@ export default function ConnectFirmPage() {
                         {c.email && (
                           <a
                             href={`mailto:${c.email}`}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] text-xs font-semibold active:scale-95 transition"
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold active:scale-95 transition"
                           >
-                            <Mail className="w-3.5 h-3.5 text-[#5856D6]" /> {c.email}
+                            <Mail className="w-3.5 h-3.5" /> Email
                           </a>
                         )}
                       </div>
