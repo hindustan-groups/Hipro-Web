@@ -23,6 +23,15 @@ function normalizeStringArray(val: unknown): string[] {
 }
 
 let schemaEnsured = false;
+let seededOnce = false;
+let publicHubCache: { data: any; ts: number } | null = null;
+const publicFirmCache = new Map<string, { data: any; ts: number }>();
+const CACHE_TTL_MS = 60_000;
+
+function invalidatePublicCache() {
+  publicHubCache = null;
+  publicFirmCache.clear();
+}
 
 async function ensureQrHubSchema() {
   if (schemaEnsured) return;
@@ -133,9 +142,13 @@ async function ensureSettings() {
 }
 
 async function seedQrHubIfEmpty() {
+  if (seededOnce) return;
   await ensureSettings();
   const count = await prisma.qrHubFirm.count();
-  if (count > 0) return;
+  if (count > 0) {
+    seededOnce = true;
+    return;
+  }
 
   await prisma.qrHubFirm.create({
     data: {
@@ -353,27 +366,29 @@ async function seedQrHubIfEmpty() {
 // GET /api/qr-hub/public — Group settings + active firms
 router.get("/public", async (_req: Request, res: Response) => {
   try {
+    if (publicHubCache && Date.now() - publicHubCache.ts < CACHE_TTL_MS) {
+      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+      return res.json({ success: true, data: publicHubCache.data });
+    }
     await seedQrHubIfEmpty();
     const settings = await ensureSettings();
     const firms = await prisma.qrHubFirm.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-      include: {
-        contacts: {
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          take: 2,
-        },
-        _count: {
-          select: {
-            contacts: { where: { isActive: true } },
-            links: { where: { isActive: true } },
-            locations: { where: { isActive: true } },
-          },
-        },
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        tagline: true,
+        category: true,
+        logo: true,
+        accentColor: true,
       },
     });
-    return res.json({ success: true, data: { settings, firms } });
+    const payload = { settings, firms };
+    publicHubCache = { data: payload, ts: Date.now() };
+    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+    return res.json({ success: true, data: payload });
   } catch (err) {
     console.error("[qr-hub/public]", err);
     return res.status(500).json({ success: false, error: "Failed to load QR Hub" });
@@ -383,32 +398,47 @@ router.get("/public", async (_req: Request, res: Response) => {
 // GET /api/qr-hub/public/firms/:slug — Full firm profile
 router.get("/public/firms/:slug", async (req: Request, res: Response) => {
   try {
-    await seedQrHubIfEmpty();
     const slug = String(req.params.slug || "").trim().toLowerCase();
     const isPreview = req.query.preview === "1";
 
-    const firm = await prisma.qrHubFirm.findUnique({
-      where: { slug },
-      include: {
-        contacts: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }] },
-        links: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }] },
-        locations: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }] },
-      },
-    });
+    const cached = !isPreview ? publicFirmCache.get(slug) : undefined;
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      void prisma.qrHubFirm
+        .update({ where: { id: cached.data.firm.id }, data: { viewCount: { increment: 1 } } })
+        .catch(() => {});
+      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+      return res.json({ success: true, data: cached.data });
+    }
+
+    await seedQrHubIfEmpty();
+    const [firm, settings] = await Promise.all([
+      prisma.qrHubFirm.findUnique({
+        where: { slug },
+        include: {
+          contacts: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }] },
+          links: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }] },
+          locations: { where: { isActive: true }, orderBy: [{ sortOrder: "asc" }] },
+        },
+      }),
+      ensureSettings(),
+    ]);
 
     if (!firm || (!firm.isActive && !isPreview)) {
       return res.status(404).json({ success: false, error: "Firm not found" });
     }
 
     if (!isPreview) {
-      await prisma.qrHubFirm.update({
-        where: { id: firm.id },
-        data: { viewCount: { increment: 1 } },
-      }).catch(() => {});
+      void prisma.qrHubFirm
+        .update({ where: { id: firm.id }, data: { viewCount: { increment: 1 } } })
+        .catch(() => {});
     }
 
-    const settings = await ensureSettings();
-    return res.json({ success: true, data: { settings, firm } });
+    const payload = { settings, firm };
+    if (firm.isActive) {
+      publicFirmCache.set(slug, { data: payload, ts: Date.now() });
+    }
+    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+    return res.json({ success: true, data: payload });
   } catch (err) {
     console.error("[qr-hub/public/firms/:slug]", err);
     return res.status(500).json({ success: false, error: "Failed to load firm" });
@@ -455,9 +485,31 @@ router.get("/public/firms/:slug/vcard", async (req: Request, res: Response) => {
     });
     if (!firm) return res.status(404).send("Not found");
 
-    const primary = firm.contacts[0];
     const website = firm.links.find((l) => l.platform === "website")?.url || firm.links[0]?.url || "";
     const loc = firm.locations[0];
+
+    const seenPhones = new Set<string>();
+    const seenEmails = new Set<string>();
+    const contactLines: string[] = [];
+
+    for (const c of firm.contacts) {
+      if (c.phone && !seenPhones.has(c.phone.trim())) {
+        seenPhones.add(c.phone.trim());
+        contactLines.push(`TEL;TYPE=WORK,VOICE:${c.phone.trim()}`);
+      }
+      if (c.whatsapp) {
+        const waDigits = c.whatsapp.trim();
+        const waFormatted = waDigits.startsWith("+") ? waDigits : `+${waDigits}`;
+        if (!seenPhones.has(waFormatted)) {
+          seenPhones.add(waFormatted);
+          contactLines.push(`TEL;TYPE=CELL:${waFormatted}`);
+        }
+      }
+      if (c.email && !seenEmails.has(c.email.trim().toLowerCase())) {
+        seenEmails.add(c.email.trim().toLowerCase());
+        contactLines.push(`EMAIL;TYPE=WORK:${c.email.trim()}`);
+      }
+    }
 
     const lines = [
       "BEGIN:VCARD",
@@ -465,15 +517,14 @@ router.get("/public/firms/:slug/vcard", async (req: Request, res: Response) => {
       `FN:${firm.name}`,
       `ORG:${firm.name}`,
       firm.tagline ? `NOTE:${firm.tagline}` : "",
-      primary?.phone ? `TEL;TYPE=WORK,VOICE:${primary.phone}` : "",
-      primary?.email ? `EMAIL;TYPE=WORK:${primary.email}` : "",
+      ...contactLines,
       website ? `URL:${website}` : "",
       loc?.address ? `ADR;TYPE=WORK:;;${loc.address.replace(/\r?\n/g, ", ")};;;;` : "",
       "END:VCARD",
     ].filter(Boolean);
 
     res.setHeader("Content-Type", "text/vcard; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="${firm.slug}.vcf"`);
+    res.setHeader("Content-Disposition", `inline; filename="${firm.slug}.vcf"`);
     return res.send(lines.join("\r\n"));
   } catch {
     return res.status(500).send("Failed to generate vCard");
@@ -521,6 +572,15 @@ router.get("/public/qr", async (req: Request, res: Response) => {
 // ---------------------------------------------------------------------------
 // ADMIN ENDPOINTS
 // ---------------------------------------------------------------------------
+
+router.use("/admin", (req: Request, res: Response, next) => {
+  if (req.method !== "GET") {
+    res.on("finish", () => {
+      if (res.statusCode < 400) invalidatePublicCache();
+    });
+  }
+  next();
+});
 
 // GET /api/qr-hub/admin — Full settings + all firms + analytics
 router.get("/admin", qrHubAdminGuard, async (_req: Request, res: Response) => {

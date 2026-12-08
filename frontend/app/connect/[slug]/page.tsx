@@ -27,6 +27,7 @@ import {
   Loader2,
   X,
 } from "lucide-react";
+import { getCachedFirm, setCachedFirm } from "@/lib/qrHubCache";
 
 interface ContactItem {
   id: string;
@@ -99,14 +100,17 @@ function getPlatformMeta(platform: string) {
 export default function ConnectFirmPage() {
   const params = useParams<{ slug: string }>();
   const slug = String(params?.slug || "");
+  const initialFirm = slug ? getCachedFirm(slug) : null;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialFirm);
   const [notFound, setNotFound] = useState(false);
-  const [firm, setFirm] = useState<FirmDetail | null>(null);
+  const [firm, setFirm] = useState<FirmDetail | null>(initialFirm);
   const [selectedReviewIdx, setSelectedReviewIdx] = useState(0);
   const [reviewToast, setReviewToast] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
+  const [showSaveSheet, setShowSaveSheet] = useState(false);
+  const [copiedNum, setCopiedNum] = useState<string>("");
 
   useEffect(() => {
     if (!slug) return;
@@ -114,12 +118,15 @@ export default function ConnectFirmPage() {
       .then((r) => r.json())
       .then((json) => {
         if (!json.success || !json.data?.firm) {
-          setNotFound(true);
+          if (!initialFirm) setNotFound(true);
         } else {
           setFirm(json.data.firm);
+          setCachedFirm(slug, json.data.firm);
         }
       })
-      .catch(() => setNotFound(true))
+      .catch(() => {
+        if (!initialFirm) setNotFound(true);
+      })
       .finally(() => setLoading(false));
   }, [slug]);
 
@@ -280,12 +287,13 @@ export default function ConnectFirmPage() {
 
                 {firm.showSaveContact && (
                   <div className="pt-1">
-                    <a
-                      href={`/api/qr-hub/public/firms/${encodeURIComponent(firm.slug)}/vcard`}
+                    <button
+                      type="button"
+                      onClick={() => setShowSaveSheet(true)}
                       className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-2xl bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold active:scale-[0.99] transition shadow-[0_4px_14px_rgba(0,0,0,0.12)]"
                     >
                       <UserPlus className="w-4 h-4" /> Save Contact
-                    </a>
+                    </button>
                   </div>
                 )}
               </div>
@@ -583,6 +591,85 @@ export default function ConnectFirmPage() {
             <X className="w-5 h-5" />
           </button>
           <img src={lightboxImg} alt="Office View" className="max-w-full max-h-[85vh] rounded-3xl object-contain shadow-2xl" />
+        </div>
+      )}
+
+      {/* Apple Save Contact Sheet */}
+      {showSaveSheet && (
+        <div
+          onClick={() => setShowSaveSheet(false)}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-[17px] font-bold text-[#1D1D1F]">Save {firm.name}</h3>
+                <p className="text-[12px] text-[#6E6E73]">
+                  Direct mobile me save karein ya dialer me open karein
+                </p>
+              </div>
+              <button
+                onClick={() => setShowSaveSheet(false)}
+                className="w-8 h-8 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#6E6E73]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {firm.contacts.length > 0 && (
+              <div className="rounded-2xl bg-[#F5F5F7] divide-y divide-black/[0.06] overflow-hidden">
+                {firm.contacts.map((c) => (
+                  <div key={c.id} className="p-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-bold uppercase text-[#007AFF]">{c.category}</p>
+                      <p className="text-[13px] font-semibold text-[#1D1D1F] truncate">
+                        {c.phone || (c.whatsapp ? `+${c.whatsapp.replace(/\D/g, "")}` : c.email)}
+                      </p>
+                      {c.name && <p className="text-[11px] text-[#6E6E73] truncate">{c.name}</p>}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {(c.phone || c.whatsapp) && (
+                        <>
+                          <a
+                            href={`tel:${c.phone || c.whatsapp}`}
+                            className="px-3 py-1.5 rounded-full bg-[#007AFF] text-white text-[11px] font-semibold"
+                          >
+                            Dial &amp; Save
+                          </a>
+                          <button
+                            onClick={async () => {
+                              const num = c.phone || c.whatsapp;
+                              await navigator.clipboard.writeText(num);
+                              setCopiedNum(num);
+                              setTimeout(() => setCopiedNum(""), 1800);
+                            }}
+                            className="p-2 rounded-full bg-white text-[#1D1D1F] border border-black/[0.06]"
+                            title="Copy number"
+                          >
+                            {copiedNum === (c.phone || c.whatsapp) ? (
+                              <Check className="w-3.5 h-3.5 text-[#34C759]" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <a
+              href={`/api/qr-hub/public/firms/${encodeURIComponent(firm.slug)}/vcard`}
+              className="w-full py-3 px-4 rounded-2xl bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold flex items-center justify-center gap-2 transition"
+            >
+              <UserPlus className="w-4 h-4" /> Add All to Phone Contacts (.vcf)
+            </a>
+          </div>
         </div>
       )}
     </div>
