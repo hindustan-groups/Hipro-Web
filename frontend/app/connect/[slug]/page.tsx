@@ -15,7 +15,7 @@ import {
   Youtube,
   Twitter,
   FileText,
-  ExternalLink,
+  ChevronRight,
   Smartphone,
   Star,
   Copy,
@@ -77,22 +77,22 @@ interface FirmDetail {
   locations: LocationItem[];
 }
 
-function getPlatformIcon(platform: string) {
+function getPlatformMeta(platform: string) {
   switch (platform) {
     case "instagram":
-      return Instagram;
+      return { Icon: Instagram, bg: "bg-pink-50", color: "text-pink-600" };
     case "facebook":
-      return Facebook;
+      return { Icon: Facebook, bg: "bg-blue-50", color: "text-blue-600" };
     case "linkedin":
-      return Linkedin;
+      return { Icon: Linkedin, bg: "bg-sky-50", color: "text-sky-700" };
     case "youtube":
-      return Youtube;
+      return { Icon: Youtube, bg: "bg-red-50", color: "text-red-600" };
     case "twitter":
-      return Twitter;
+      return { Icon: Twitter, bg: "bg-slate-100", color: "text-slate-900" };
     case "catalog":
-      return FileText;
+      return { Icon: FileText, bg: "bg-amber-50", color: "text-amber-600" };
     default:
-      return Globe;
+      return { Icon: Globe, bg: "bg-[#F5F5F7]", color: "text-[#007AFF]" };
   }
 }
 
@@ -179,17 +179,17 @@ export default function ConnectFirmPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-white" />
+      <div className="min-h-screen bg-[#F5F5F7] flex items-center justify-center">
+        <Loader2 className="w-7 h-7 animate-spin text-[#1D1D1F]" />
       </div>
     );
   }
 
   if (notFound || !firm) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <p className="text-lg font-bold">Company profile not found</p>
-        <Link href="/connect" className="px-4 py-2 rounded-xl bg-white text-slate-900 text-sm font-semibold">
+      <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <p className="text-lg font-bold tracking-tight">Company profile not found</p>
+        <Link href="/connect" className="px-5 py-2.5 rounded-full bg-[#1D1D1F] text-white text-sm font-semibold">
           Back to Group Hub
         </Link>
       </div>
@@ -201,47 +201,58 @@ export default function ConnectFirmPage() {
   const templates = Array.isArray(firm.reviewTemplates) ? firm.reviewTemplates : [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white px-4 py-6 pb-14">
-      {/* Review Copied Toast */}
+    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased pb-16 selection:bg-[#007AFF]/15">
+      {/* Ambient Accent Glow */}
+      <div
+        className="fixed inset-x-0 top-0 h-72 pointer-events-none opacity-20 blur-3xl"
+        style={{ background: `radial-gradient(circle at 50% 0%, ${accent}, transparent 70%)` }}
+      />
+
+      {/* Dynamic Island Style Toast */}
       {reviewToast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow-xl flex items-center gap-2">
-          <Check className="w-4 h-4" /> Review copied! Paste it on Google
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1D1D1F] text-white text-xs font-semibold shadow-[0_12px_32px_rgba(0,0,0,0.25)] flex items-center gap-2">
+          <Check className="w-4 h-4 text-[#34C759]" /> Review copied! Paste on Google
         </div>
       )}
 
-      <div className="max-w-md mx-auto space-y-5">
-        {/* Top Nav */}
-        <div className="flex items-center justify-between">
+      {/* Sticky Frosted Header */}
+      <div className="sticky top-0 z-30 bg-[#F5F5F7]/80 backdrop-blur-xl border-b border-black/[0.04]">
+        <div className="max-w-[440px] mx-auto px-4 py-3 flex items-center justify-between">
           <Link
             href="/connect"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-medium text-white"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-black/[0.06] shadow-[0_2px_8px_rgba(0,0,0,0.04)] text-xs font-semibold text-[#1D1D1F] active:scale-95 transition"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> All Firms
           </Link>
           <button
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-xs font-medium text-white"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-black/[0.06] shadow-[0_2px_8px_rgba(0,0,0,0.04)] text-xs font-semibold text-[#1D1D1F] active:scale-95 transition"
           >
-            {copiedShare ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
+            {copiedShare ? <Check className="w-3.5 h-3.5 text-[#34C759]" /> : <Share2 className="w-3.5 h-3.5 text-[#007AFF]" />}
             {copiedShare ? "Copied" : "Share"}
           </button>
         </div>
+      </div>
 
+      <div className="relative max-w-[440px] mx-auto px-4 pt-4 space-y-5">
         {/* Hero / Identity Card */}
-        <div className="rounded-3xl overflow-hidden bg-white/5 border border-white/10 backdrop-blur-xl shadow-2xl">
+        <div className="rounded-[28px] overflow-hidden bg-white border border-black/[0.06] shadow-[0_12px_40px_rgba(0,0,0,0.06)]">
           {firm.coverImage ? (
             <div className="h-32 w-full overflow-hidden">
               <img src={firm.coverImage} alt="" className="w-full h-full object-cover" />
             </div>
           ) : (
             <div
-              className="h-24 w-full"
-              style={{ background: `linear-gradient(135deg, ${accent}, #0f172a)` }}
-            />
+              className="h-24 w-full relative overflow-hidden"
+              style={{ background: `linear-gradient(135deg, ${accent} 0%, #1D1D1F 100%)` }}
+            >
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.22),transparent_60%)]" />
+            </div>
           )}
-          <div className="px-6 pb-6 -mt-10 text-center space-y-3">
+
+          <div className="px-6 pb-6 -mt-11 text-center space-y-3">
             <div
-              className="w-20 h-20 mx-auto rounded-2xl border-4 border-slate-900 shadow-lg flex items-center justify-center text-white font-bold text-xl overflow-hidden"
+              className="w-[84px] h-[84px] mx-auto rounded-[22px] border-[4px] border-white shadow-[0_10px_28px_rgba(0,0,0,0.14)] flex items-center justify-center text-white font-bold text-2xl overflow-hidden"
               style={{ backgroundColor: accent }}
             >
               {firm.logo ? (
@@ -250,23 +261,26 @@ export default function ConnectFirmPage() {
                 firm.name.slice(0, 2).toUpperCase()
               )}
             </div>
+
             <div>
               {firm.category && (
-                <span className="inline-block mb-1.5 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">
+                <span className="inline-block mb-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] px-2.5 py-0.5 rounded-full bg-[#F5F5F7] text-[#6E6E73]">
                   {firm.category}
                 </span>
               )}
-              <h1 className="text-xl font-bold text-white">{firm.name}</h1>
-              {firm.tagline && <p className="text-xs text-slate-300 mt-1">{firm.tagline}</p>}
+              <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[#1D1D1F]">{firm.name}</h1>
+              {firm.tagline && (
+                <p className="text-[13px] text-[#6E6E73] mt-1 leading-relaxed">{firm.tagline}</p>
+              )}
             </div>
 
             {firm.showSaveContact && (
               <div className="pt-1">
                 <a
                   href={`/api/qr-hub/public/firms/${encodeURIComponent(firm.slug)}/vcard`}
-                  className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition shadow"
+                  className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-2xl bg-[#1D1D1F] hover:bg-black text-white text-[13px] font-semibold active:scale-[0.99] transition shadow-[0_4px_14px_rgba(0,0,0,0.12)]"
                 >
-                  <UserPlus className="w-4 h-4" /> Save Contact to Phone
+                  <UserPlus className="w-4 h-4" /> Save Contact
                 </a>
               </div>
             )}
@@ -275,35 +289,37 @@ export default function ConnectFirmPage() {
 
         {/* About Us */}
         {firm.about && (
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-5 space-y-1.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">About Us</h2>
-            <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">{firm.about}</p>
+          <div className="rounded-[22px] bg-white border border-black/[0.06] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-1.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">About</h2>
+            <p className="text-[13px] text-[#1D1D1F] leading-relaxed whitespace-pre-line">{firm.about}</p>
           </div>
         )}
 
-        {/* Categorized Contacts (Support, HR, Sales, etc.) */}
+        {/* Categorized Contacts Directory (iOS Grouped Card Style) */}
         {firm.contacts.length > 0 && (
-          <div className="rounded-2xl bg-white/5 border border-white/10 p-5 space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">Contact Directory</h2>
-            <div className="space-y-3">
+          <div className="space-y-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B] px-2">
+              Contact Directory
+            </h2>
+            <div className="rounded-[22px] bg-white border border-black/[0.06] shadow-[0_4px_20px_rgba(0,0,0,0.03)] divide-y divide-black/[0.06] overflow-hidden">
               {firm.contacts.map((c) => (
-                <div key={c.id} className="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div key={c.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="inline-block px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-[10px] font-bold uppercase">
+                      <span className="inline-block px-2 py-0.5 rounded-md bg-[#007AFF]/10 text-[#007AFF] text-[10px] font-bold uppercase tracking-wide">
                         {c.category}
                       </span>
-                      <p className="text-sm font-semibold text-white mt-1">{c.name || c.category}</p>
-                      {c.role && <p className="text-[11px] text-slate-400">{c.role}</p>}
+                      <p className="text-[15px] font-semibold text-[#1D1D1F] mt-1">{c.name || c.category}</p>
+                      {c.role && <p className="text-[12px] text-[#6E6E73]">{c.role}</p>}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {c.phone && (
                       <a
                         href={`tel:${c.phone}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#007AFF]/10 hover:bg-[#007AFF]/15 text-[#007AFF] text-xs font-semibold active:scale-95 transition"
                       >
-                        <Phone className="w-3.5 h-3.5 text-sky-400" /> Call
+                        <Phone className="w-3.5 h-3.5" /> Call
                       </a>
                     )}
                     {c.whatsapp && (
@@ -311,7 +327,7 @@ export default function ConnectFirmPage() {
                         href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-medium"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#34C759]/12 hover:bg-[#34C759]/20 text-[#1F8A3D] text-xs font-semibold active:scale-95 transition"
                       >
                         <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                       </a>
@@ -319,9 +335,9 @@ export default function ConnectFirmPage() {
                     {c.email && (
                       <a
                         href={`mailto:${c.email}`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] text-xs font-semibold active:scale-95 transition"
                       >
-                        <Mail className="w-3.5 h-3.5 text-amber-300" /> {c.email}
+                        <Mail className="w-3.5 h-3.5 text-[#5856D6]" /> {c.email}
                       </a>
                     )}
                   </div>
@@ -331,36 +347,43 @@ export default function ConnectFirmPage() {
           </div>
         )}
 
-        {/* Universal App Download (Android + iOS) */}
+        {/* Universal App Download (App Store Style Card) */}
         {hasApp && (
-          <div className="rounded-2xl bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-400/25 p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-500/30 flex items-center justify-center">
-                  <Smartphone className="w-5 h-5 text-blue-300" />
+          <div className="rounded-[24px] bg-white border border-black/[0.06] p-5 shadow-[0_6px_24px_rgba(0,0,0,0.04)] space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-12 h-12 rounded-[14px] flex items-center justify-center text-white shadow-sm overflow-hidden"
+                  style={{ backgroundColor: accent }}
+                >
+                  {firm.logo ? (
+                    <img src={firm.logo} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <Smartphone className="w-6 h-6" />
+                  )}
                 </div>
                 <div>
-                  <h2 className="text-sm font-bold text-white">{firm.appName || `${firm.name} App`}</h2>
-                  <p className="text-[11px] text-slate-300">Available on Mobile</p>
+                  <h2 className="text-[15px] font-bold text-[#1D1D1F]">{firm.appName || `${firm.name} App`}</h2>
+                  <p className="text-[12px] text-[#6E6E73]">iOS &amp; Android Mobile App</p>
                 </div>
               </div>
               <button
                 onClick={handleUniversalAppClick}
-                className="px-3.5 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100"
+                className="px-4 py-1.5 rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white text-xs font-bold active:scale-95 transition"
               >
-                Get App
+                GET
               </button>
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-2 gap-2">
               {firm.androidAppUrl && (
                 <a
                   href={firm.androidAppUrl}
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => track("app")}
-                  className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-center text-xs font-semibold"
+                  className="py-2 px-3 rounded-xl bg-[#F5F5F7] hover:bg-[#E8E8ED] text-center text-xs font-semibold text-[#1D1D1F] transition"
                 >
-                  Android (Play Store)
+                  Google Play
                 </a>
               )}
               {firm.iosAppUrl && (
@@ -369,82 +392,90 @@ export default function ConnectFirmPage() {
                   target="_blank"
                   rel="noreferrer"
                   onClick={() => track("app")}
-                  className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-center text-xs font-semibold"
+                  className="py-2 px-3 rounded-xl bg-[#F5F5F7] hover:bg-[#E8E8ED] text-center text-xs font-semibold text-[#1D1D1F] transition"
                 >
-                  iOS (App Store)
+                  App Store
                 </a>
               )}
             </div>
           </div>
         )}
 
-        {/* Links & Social Media */}
+        {/* Links & Social Media (iOS Grouped Inset List) */}
         {firm.links.length > 0 && (
-          <div className="space-y-2.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">
-              Links & Social Media
+          <div className="space-y-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B] px-2">
+              Links &amp; Social
             </h2>
-            {firm.links.map((l) => {
-              const Icon = getPlatformIcon(l.platform);
-              return (
-                <a
-                  key={l.id}
-                  href={l.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => track("link", l.id)}
-                  className="flex items-center justify-between p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/25 transition"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4 text-white" />
+            <div className="rounded-[22px] bg-white border border-black/[0.06] shadow-[0_4px_20px_rgba(0,0,0,0.03)] divide-y divide-black/[0.06] overflow-hidden">
+              {firm.links.map((l) => {
+                const { Icon, bg, color } = getPlatformMeta(l.platform);
+                return (
+                  <a
+                    key={l.id}
+                    href={l.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => track("link", l.id)}
+                    className="flex items-center justify-between px-4 py-3.5 hover:bg-[#F5F5F7]/70 active:bg-[#E8E8ED]/60 transition"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-9 h-9 rounded-[11px] ${bg} ${color} flex items-center justify-center shrink-0`}>
+                        <Icon className="w-[18px] h-[18px]" />
+                      </div>
+                      <span className="font-semibold text-[14px] text-[#1D1D1F] truncate">{l.label}</span>
                     </div>
-                    <span className="font-semibold text-sm text-white truncate">{l.label}</span>
-                  </div>
-                  <ExternalLink className="w-4 h-4 text-slate-400 shrink-0" />
-                </a>
-              );
-            })}
+                    <ChevronRight className="w-4 h-4 text-[#C7C7CC] shrink-0" />
+                  </a>
+                );
+              })}
+            </div>
           </div>
         )}
 
         {/* Google Review + Auto-Copy */}
         {firm.googleReviewUrl && (
-          <div className="rounded-2xl bg-gradient-to-br from-amber-500/15 to-orange-500/10 border border-amber-400/30 p-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
-              <h2 className="text-sm font-bold text-white">Rate Us on Google</h2>
+          <div className="rounded-[24px] bg-white border border-black/[0.06] p-5 shadow-[0_6px_24px_rgba(0,0,0,0.04)] space-y-3.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-[10px] bg-amber-50 flex items-center justify-center">
+                  <Star className="w-4 h-4 text-[#FF9F0A] fill-[#FF9F0A]" />
+                </div>
+                <div>
+                  <h2 className="text-[15px] font-bold text-[#1D1D1F]">Rate Us on Google</h2>
+                  <p className="text-[11px] text-[#6E6E73]">Auto-copies review for quick posting</p>
+                </div>
+              </div>
             </div>
+
             {templates.length > 0 && (
               <div className="space-y-2">
-                <p className="text-[11px] text-slate-300">
-                  Tap button below — review text will auto-copy so you can paste it directly on Google:
-                </p>
                 {templates.length > 1 && (
-                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                  <div className="flex gap-1.5 overflow-x-auto pb-0.5">
                     {templates.map((_, i) => (
                       <button
                         key={i}
                         onClick={() => setSelectedReviewIdx(i)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap ${
+                        className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${
                           selectedReviewIdx === i
-                            ? "bg-amber-400 text-slate-900"
-                            : "bg-white/10 text-slate-300"
+                            ? "bg-[#1D1D1F] text-white"
+                            : "bg-[#F5F5F7] text-[#6E6E73]"
                         }`}
                       >
-                        Template {i + 1}
+                        Option {i + 1}
                       </button>
                     ))}
                   </div>
                 )}
-                <div className="p-3 rounded-xl bg-black/30 border border-white/10 text-xs text-slate-200 italic">
+                <div className="p-3.5 rounded-2xl bg-[#F5F5F7] text-[12px] text-[#1D1D1F] italic leading-relaxed">
                   &ldquo;{templates[selectedReviewIdx] || templates[0]}&rdquo;
                 </div>
               </div>
             )}
+
             <button
               onClick={handleGoogleReview}
-              className="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition shadow-lg"
+              className="w-full py-3 px-4 rounded-2xl bg-[#FF9F0A] hover:bg-[#F59300] text-white font-bold text-[13px] flex items-center justify-center gap-2 active:scale-[0.99] transition shadow-[0_4px_14px_rgba(255,159,10,0.3)]"
             >
               {templates.length > 0 ? <Copy className="w-4 h-4" /> : <Star className="w-4 h-4" />}
               {templates.length > 0 ? "Copy Review & Open Google" : "Write a Google Review"}
@@ -454,28 +485,29 @@ export default function ConnectFirmPage() {
 
         {/* Locations & Office View */}
         {firm.locations.length > 0 && (
-          <div className="space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">
-              Location & Office View
+          <div className="space-y-2.5">
+            <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B] px-2">
+              Location &amp; Office View
             </h2>
             {firm.locations.map((loc) => (
-              <div key={loc.id} className="rounded-2xl bg-white/5 border border-white/10 p-5 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1">
-                    <p className="font-bold text-sm text-white flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-rose-400 shrink-0" /> {loc.label}
+              <div
+                key={loc.id}
+                className="rounded-[24px] bg-white border border-black/[0.06] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-3.5"
+              >
+                <div className="space-y-1">
+                  <p className="font-bold text-[15px] text-[#1D1D1F] flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-[#FF3B30] shrink-0" /> {loc.label}
+                  </p>
+                  {loc.address && <p className="text-[12px] text-[#6E6E73] leading-relaxed">{loc.address}</p>}
+                  {loc.timings && (
+                    <p className="text-[11px] text-[#86868B] flex items-center gap-1 pt-0.5">
+                      <Clock className="w-3 h-3" /> {loc.timings}
                     </p>
-                    {loc.address && <p className="text-xs text-slate-300 leading-relaxed">{loc.address}</p>}
-                    {loc.timings && (
-                      <p className="text-[11px] text-slate-400 flex items-center gap-1 pt-0.5">
-                        <Clock className="w-3 h-3" /> {loc.timings}
-                      </p>
-                    )}
-                  </div>
+                  )}
                 </div>
 
                 {loc.mapEmbedUrl && (
-                  <div className="rounded-xl overflow-hidden border border-white/10 h-44">
+                  <div className="rounded-2xl overflow-hidden border border-black/[0.06] h-44">
                     <iframe
                       src={loc.mapEmbedUrl}
                       className="w-full h-full border-0"
@@ -487,13 +519,13 @@ export default function ConnectFirmPage() {
 
                 {Array.isArray(loc.officeImages) && loc.officeImages.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-slate-400">Office View</p>
+                    <p className="text-[11px] font-semibold text-[#86868B]">Office View</p>
                     <div className="grid grid-cols-3 gap-2">
                       {loc.officeImages.map((img, i) => (
                         <button
                           key={i}
                           onClick={() => setLightboxImg(img)}
-                          className="aspect-square rounded-xl overflow-hidden border border-white/10"
+                          className="aspect-square rounded-2xl overflow-hidden border border-black/[0.06] active:scale-95 transition"
                         >
                           <img src={img} alt="Office" className="w-full h-full object-cover" />
                         </button>
@@ -507,9 +539,9 @@ export default function ConnectFirmPage() {
                     href={loc.mapUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold"
+                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-2xl bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] text-xs font-semibold transition"
                   >
-                    <MapPin className="w-3.5 h-3.5 text-rose-400" /> Get Directions on Google Maps
+                    <MapPin className="w-3.5 h-3.5 text-[#FF3B30]" /> Get Directions
                   </a>
                 )}
               </div>
@@ -522,12 +554,12 @@ export default function ConnectFirmPage() {
       {lightboxImg && (
         <div
           onClick={() => setLightboxImg(null)}
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
         >
-          <button className="absolute top-4 right-4 text-white p-2 rounded-full bg-white/10">
+          <button className="absolute top-4 right-4 text-white p-2.5 rounded-full bg-white/15">
             <X className="w-5 h-5" />
           </button>
-          <img src={lightboxImg} alt="Office View" className="max-w-full max-h-[85vh] rounded-2xl object-contain" />
+          <img src={lightboxImg} alt="Office View" className="max-w-full max-h-[85vh] rounded-3xl object-contain shadow-2xl" />
         </div>
       )}
     </div>
