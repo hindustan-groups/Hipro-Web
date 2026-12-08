@@ -21,6 +21,7 @@ import {
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import { fetchCachedJson } from "@/lib/fastCache";
 
 export default function WorkFieldOpsPage() {
   const [tab, setTab] = useState<"map" | "checkins" | "visits">("checkins");
@@ -65,17 +66,12 @@ export default function WorkFieldOpsPage() {
       const ciParams = new URLSearchParams(params);
       if (tab === "checkins" && typeFilter !== "ALL") ciParams.set("type", typeFilter);
 
-      const [ciRes, svRes, dRes, sRes] = await Promise.all([
-        fetch(`/api/work/field-checkins?${ciParams.toString()}`, { credentials: "include", cache: "no-store" }),
-        fetch(`/api/work/site-visits?${params.toString()}`, { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/dashboard", { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" }),
+      const [ciJson, svJson, dJson, sJson] = await Promise.all([
+        fetch(`/api/work/field-checkins?${ciParams.toString()}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
+        fetch(`/api/work/site-visits?${params.toString()}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
+        fetchCachedJson("/api/work/dashboard", { ttlMs: 30000 }),
+        fetchCachedJson("/api/work/staff-options", { ttlMs: 60000 }),
       ]);
-
-      const ciJson = await ciRes.json();
-      const svJson = await svRes.json();
-      const dJson = await dRes.json();
-      const sJson = await sRes.json();
 
       if (ciJson?.success) setCheckIns(ciJson.checkIns || []);
       if (svJson?.success) setSiteVisits(svJson.siteVisits || []);

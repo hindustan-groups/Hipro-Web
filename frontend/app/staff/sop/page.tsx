@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { fetchCachedJson } from "@/lib/fastCache";
 import { ClipboardCheck, Clock, CheckSquare, Square, Loader2, Send, FileText, CheckCircle2 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -31,26 +32,19 @@ export default function StaffSopPage() {
   const loadSops = useCallback(async () => {
     setLoading(true);
     try {
-      const [res, repRes, orgRes] = await Promise.all([
+      const [json, repJson, orgJson] = await Promise.all([
         fetch("/api/work/sop/daily", {
           credentials: "include",
           cache: "no-store",
           headers: STAFF_HEADERS,
-        }),
+        }).then((r) => r.json()),
         fetch("/api/work/sop/work-reports", {
           credentials: "include",
           cache: "no-store",
           headers: STAFF_HEADERS,
-        }),
-        fetch("/api/work/org-config", {
-          credentials: "include",
-          cache: "no-store",
-          headers: STAFF_HEADERS,
-        }),
+        }).then((r) => r.json()),
+        fetchCachedJson("/api/work/org-config", { headers: STAFF_HEADERS, ttlMs: 60000 }),
       ]);
-      const json = await res.json();
-      const repJson = await repRes.json();
-      const orgJson = await orgRes.json();
       if (json?.success) {
         setDisabled(Boolean(json.disabled));
         setCurrentTime(json.currentTimeIst || "");

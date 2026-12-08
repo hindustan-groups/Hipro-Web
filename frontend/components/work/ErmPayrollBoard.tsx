@@ -435,7 +435,7 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
       {/* Edit Salary Structure Modal */}
       {editEmp && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 text-xs shadow-2xl">
+          <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl">
             <h3 className="text-sm font-black text-slate-900">Salary Structure: {editEmp.name}</h3>
             <div className="grid grid-cols-2 gap-3">
               <div><label className="text-[10px] font-bold uppercase text-slate-500">Base Salary (₹)</label><input type="number" value={profForm.baseSalary} onChange={(e) => setProfForm({ ...profForm, baseSalary: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" /></div>
@@ -483,7 +483,7 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
       {/* Past / Manual Month Attendance & Salary Modal */}
       {showManualModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveManualPayroll} className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
+          <form onSubmit={handleSaveManualPayroll} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-900">Past / Manual Month Attendance &amp; Salary</h3>

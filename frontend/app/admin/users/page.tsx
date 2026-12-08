@@ -2039,7 +2039,7 @@ export default function UsersPage() {
           <form
             onSubmit={handleOffboardOrDeleteSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden"
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto"
           >
             <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
               <div>
