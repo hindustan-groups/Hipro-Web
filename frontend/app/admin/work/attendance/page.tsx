@@ -74,6 +74,8 @@ export default function AdminWorkAttendancePage() {
     fromDate: new Date().toISOString().slice(0, 10),
     toDate: new Date().toISOString().slice(0, 10),
     mode: "PRESENT" as "PRESENT" | "HALF_DAY" | "CLEAR",
+    inTime: "09:30",
+    outTime: "18:30",
     skipSundays: true,
     note: "",
   });
@@ -174,6 +176,8 @@ export default function AdminWorkAttendancePage() {
       fromDate: d,
       toDate: d,
       mode: "PRESENT",
+      inTime: data?.effectiveShift?.shiftStart || config.shiftStart || "09:30",
+      outTime: data?.effectiveShift?.shiftEnd || config.shiftEnd || "18:30",
       skipSundays: true,
       note: "",
     });
@@ -957,7 +961,19 @@ export default function AdminWorkAttendancePage() {
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Mark As *</label>
                 <select
                   value={manualMarkForm.mode}
-                  onChange={(e) => setManualMarkForm({ ...manualMarkForm, mode: e.target.value as any })}
+                  onChange={(e) => {
+                    const nextMode = e.target.value as "PRESENT" | "HALF_DAY" | "CLEAR";
+                    setManualMarkForm((prev) => ({
+                      ...prev,
+                      mode: nextMode,
+                      outTime:
+                        nextMode === "HALF_DAY"
+                          ? "14:00"
+                          : nextMode === "PRESENT"
+                          ? data?.effectiveShift?.shiftEnd || config.shiftEnd || "18:30"
+                          : prev.outTime,
+                    }));
+                  }}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
                 >
                   <option value="PRESENT">PRESENT (Full Shift)</option>
@@ -965,6 +981,31 @@ export default function AdminWorkAttendancePage() {
                   <option value="CLEAR">CLEAR / REMOVE Attendance</option>
                 </select>
               </div>
+
+              {manualMarkForm.mode !== "CLEAR" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Check-In Time (Start) *</label>
+                    <input
+                      type="time"
+                      required
+                      value={manualMarkForm.inTime}
+                      onChange={(e) => setManualMarkForm({ ...manualMarkForm, inTime: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Check-Out Time (End) *</label>
+                    <input
+                      type="time"
+                      required
+                      value={manualMarkForm.outTime}
+                      onChange={(e) => setManualMarkForm({ ...manualMarkForm, outTime: e.target.value })}
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold"
+                    />
+                  </div>
+                </div>
+              )}
 
               <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
                 <input
