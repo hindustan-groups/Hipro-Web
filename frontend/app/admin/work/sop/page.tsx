@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { fetchCachedJson } from "@/lib/fastCache";
 import {
   ArrowLeft,
   ClipboardCheck,
@@ -44,20 +45,14 @@ export default function AdminWorkSopPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [tRes, dRes, oRes, sRes, depRes, rRes] = await Promise.all([
-        fetch("/api/work/sop/templates", { credentials: "include", cache: "no-store" }),
-        fetch(`/api/work/sop/daily?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/org-config", { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" }),
-        fetch("/api/admin-users/departments", { credentials: "include", cache: "no-store" }),
-        fetch(`/api/work/sop/work-reports?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }),
+      const [tJson, dJson, oJson, sJson, depJson, rJson] = await Promise.all([
+        fetch("/api/work/sop/templates", { credentials: "include", cache: "no-store" }).then((r) => r.json()),
+        fetch(`/api/work/sop/daily?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
+        fetchCachedJson("/api/work/org-config", { ttlMs: 60000 }),
+        fetchCachedJson("/api/work/staff-options", { ttlMs: 60000 }),
+        fetchCachedJson("/api/admin-users/departments", { ttlMs: 60000 }),
+        fetch(`/api/work/sop/work-reports?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
       ]);
-      const tJson = await tRes.json();
-      const dJson = await dRes.json();
-      const oJson = await oRes.json();
-      const sJson = await sRes.json();
-      const depJson = await depRes.json();
-      const rJson = await rRes.json();
 
       if (tJson?.success) setTemplates(tJson.templates || []);
       if (dJson?.success) setCompliance({ summary: dJson.summary, rows: dJson.rows || [] });

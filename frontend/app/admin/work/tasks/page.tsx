@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import { fetchCachedJson } from "@/lib/fastCache";
 import {
   ListTodo,
   Plus,
@@ -115,19 +116,13 @@ export default function WorkTasksPage() {
       if (dueWindowFilter !== "ALL") params.set("dueWindow", dueWindowFilter);
       if (scopeFilter === "mine") params.set("scope", "mine");
 
-      const [tRes, pRes, sRes, dRes, oRes] = await Promise.all([
-        fetch(`/api/work/tasks?${params.toString()}`, { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/projects", { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/dashboard", { credentials: "include", cache: "no-store" }),
-        fetch("/api/work/org-config", { credentials: "include", cache: "no-store" }),
+      const [tJson, pJson, sJson, dJson, oJson] = await Promise.all([
+        fetch(`/api/work/tasks?${params.toString()}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
+        fetchCachedJson("/api/work/projects", { ttlMs: 60000 }),
+        fetchCachedJson("/api/work/staff-options", { ttlMs: 60000 }),
+        fetchCachedJson("/api/work/dashboard", { ttlMs: 30000 }),
+        fetchCachedJson("/api/work/org-config", { ttlMs: 60000 }),
       ]);
-
-      const tJson = await tRes.json();
-      const pJson = await pRes.json();
-      const sJson = await sRes.json();
-      const dJson = await dRes.json();
-      const oJson = await oRes.json();
 
       if (tJson?.success) {
         setTasks(tJson.tasks || []);

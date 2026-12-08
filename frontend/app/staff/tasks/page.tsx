@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import { fetchCachedJson } from "@/lib/fastCache";
 import {
   ListTodo,
   Search,
@@ -58,8 +59,8 @@ export default function StaffTasksPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/work/colleagues", { credentials: "include", headers: STAFF_HEADERS }).then((r) => r.json()).catch(() => null),
-      fetch("/api/work/org-config", { credentials: "include", headers: STAFF_HEADERS }).then((r) => r.json()).catch(() => null),
+      fetchCachedJson("/api/work/colleagues", { headers: STAFF_HEADERS, ttlMs: 60000 }),
+      fetchCachedJson("/api/work/org-config", { headers: STAFF_HEADERS, ttlMs: 60000 }),
     ]).then(([colJson, orgJson]) => {
       if (colJson?.success) setColleagues(colJson.colleagues || []);
       if (orgJson?.success && Array.isArray(orgJson.ventures)) setVentures(orgJson.ventures);
@@ -698,7 +699,7 @@ export default function StaffTasksPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form
             onSubmit={handleDelegateSubmit}
-            className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4"
+            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>

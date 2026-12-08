@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { fetchCachedJson } from "@/lib/fastCache";
 import {
   UserCircle2,
   Loader2,
@@ -34,12 +35,10 @@ export default function StaffProfilePage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [pRes, oRes] = await Promise.all([
-        fetch("/api/work/my-profile", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
-        fetch("/api/work/org-config", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+      const [pJson, oJson] = await Promise.all([
+        fetch("/api/work/my-profile", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }).then((r) => r.json()),
+        fetchCachedJson("/api/work/org-config", { headers: STAFF_HEADERS, ttlMs: 60000 }),
       ]);
-      const pJson = await pRes.json();
-      const oJson = await oRes.json();
       if (pJson?.success) {
         setProfile(pJson.profile);
         setPhone(pJson.profile?.phone || "");

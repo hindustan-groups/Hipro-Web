@@ -84,16 +84,25 @@ async function notifyUser(
   }
 }
 
+let lastCleanupRunAt = 0;
+let lastCleanupEnabled = true;
+
 async function syncAndCheckAutoCleanup7Days(): Promise<boolean> {
   try {
+    const now = Date.now();
+    if (now - lastCleanupRunAt < 15 * 60 * 1000) {
+      return lastCleanupEnabled;
+    }
     const hq = await getHqSettingsAsync();
     const enabled = hq.workActivityAutoCleanup7Days !== false;
     if (enabled) {
-      const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+      const cutoff = new Date(now - 7 * 24 * 60 * 60 * 1000);
       await prisma.workActivityLog.deleteMany({
         where: { createdAt: { lt: cutoff } },
       });
     }
+    lastCleanupRunAt = now;
+    lastCleanupEnabled = enabled;
     return enabled;
   } catch (err) {
     console.warn("[WORK ACTIVITY AUTO-CLEANUP] Failed:", err);

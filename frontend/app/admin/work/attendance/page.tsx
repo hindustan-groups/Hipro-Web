@@ -909,7 +909,7 @@ export default function AdminWorkAttendancePage() {
 
       {showManualMark && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleManualMarkSubmit} className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
+          <form onSubmit={handleManualMarkSubmit} className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-900">Admin Manual Attendance</h3>
