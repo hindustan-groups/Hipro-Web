@@ -595,7 +595,13 @@ export default function GPSMapCameraModal({
         </div>
 
         {/* Live Camera / Captured Preview */}
-        <div className="rounded-2xl overflow-hidden bg-slate-950 relative aspect-video flex items-center justify-center">
+        <div
+          className={`rounded-2xl overflow-hidden bg-slate-950 relative flex items-center justify-center mx-auto ${
+            isDestinationMode
+              ? "aspect-video w-full"
+              : "aspect-[3/4] sm:aspect-[4/3] max-h-[54vh] w-full max-w-[340px] sm:max-w-full"
+          }`}
+        >
           {capturedPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={capturedPhoto} alt="Captured GPS Proof" className="w-full h-full object-cover" />
@@ -614,41 +620,49 @@ export default function GPSMapCameraModal({
             </div>
           ) : (
             <>
-              <video ref={videoRef} playsInline muted autoPlay className="w-full h-full object-cover" />
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                className={`w-full h-full object-cover ${!isDestinationMode ? "-scale-x-100" : ""}`}
+              />
               {!isDestinationMode && !cameraLoading && (
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <div
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold shadow-md mb-2 flex items-center gap-1.5 backdrop-blur-xs ${
-                      faceCheck.status === "verified"
-                        ? "bg-emerald-600/90 text-white"
-                        : faceCheck.status === "no_face" ||
-                          faceCheck.status === "multi_face" ||
-                          faceCheck.status === "error"
-                        ? "bg-rose-600/90 text-white"
-                        : "bg-amber-500/90 text-slate-950"
-                    }`}
-                  >
-                    {faceCheck.status === "verified" ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    ) : (
-                      <AlertCircle className="w-3.5 h-3.5" />
-                    )}
-                    <span>{faceCheck.message}</span>
-                    {faceCheck.status === "error" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFaceCheck({ status: "loading", message: "Retrying scanner...", confidence: 0 });
-                          preloadFaceDetector().catch(() => {});
-                        }}
-                        className="pointer-events-auto ml-1 underline text-white cursor-pointer"
-                      >
-                        Retry
-                      </button>
-                    )}
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="absolute top-2.5 inset-x-3 flex justify-center">
+                    <div
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold shadow-md flex items-center gap-1.5 backdrop-blur-xs max-w-full text-center ${
+                        faceCheck.status === "verified"
+                          ? "bg-emerald-600/90 text-white"
+                          : faceCheck.status === "no_face" ||
+                            faceCheck.status === "multi_face" ||
+                            faceCheck.status === "error"
+                          ? "bg-rose-600/90 text-white"
+                          : "bg-amber-500/90 text-slate-950"
+                      }`}
+                    >
+                      {faceCheck.status === "verified" ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span className="truncate">{faceCheck.message}</span>
+                      {faceCheck.status === "error" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFaceCheck({ status: "loading", message: "Retrying scanner...", confidence: 0 });
+                            preloadFaceDetector().catch(() => {});
+                          }}
+                          className="pointer-events-auto ml-1 underline text-white shrink-0 cursor-pointer"
+                        >
+                          Retry
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div
-                    className={`w-36 h-48 sm:w-44 sm:h-56 rounded-[50%] border-[3px] transition-all duration-200 ${
+                    className={`w-[58%] h-[68%] max-w-[210px] max-h-[270px] rounded-[50%] border-[3px] transition-all duration-200 ${
                       faceCheck.status === "verified"
                         ? "border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.6)]"
                         : faceCheck.status === "no_face" ||

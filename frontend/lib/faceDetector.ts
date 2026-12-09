@@ -98,7 +98,7 @@ export async function detectLiveFace(
     const centerX = (box.originX + box.width / 2) / video.videoWidth;
     const centerY = (box.originY + box.height / 2) / video.videoHeight;
 
-    if (widthRatio < 0.16) {
+    if (widthRatio < 0.12) {
       return {
         status: "too_small",
         message: "Move slightly closer to the camera",
@@ -106,7 +106,7 @@ export async function detectLiveFace(
       };
     }
 
-    if (centerX < 0.22 || centerX > 0.78 || centerY < 0.15 || centerY > 0.85) {
+    if (centerX < 0.18 || centerX > 0.82 || centerY < 0.12 || centerY > 0.88) {
       return {
         status: "off_center",
         message: "Center your full face inside the oval",
