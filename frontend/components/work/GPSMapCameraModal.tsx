@@ -255,7 +255,34 @@ export default function GPSMapCameraModal({
           country = addr.country || "India";
         }
       } catch {
-        // Reverse geocode failed; coordinates are still exact
+        // Nominatim failed; fallback below
+      }
+
+      // Fallback reverse geocode (CORS-friendly BigDataCloud) if Nominatim returned no street/city name
+      if (!city && address === `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
+        try {
+          const bdcResp = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+          );
+          if (bdcResp.ok) {
+            const bdc = await bdcResp.json();
+            const parts = [
+              bdc.locality,
+              bdc.city && bdc.city !== bdc.locality ? bdc.city : "",
+              bdc.principalSubdivision,
+              bdc.countryName,
+            ].filter(Boolean);
+            if (parts.length > 0) {
+              placeName = bdc.locality || bdc.city || "";
+              address = parts.join(", ");
+              city = bdc.city || bdc.locality || "";
+              state = bdc.principalSubdivision || "";
+              country = bdc.countryName || "India";
+            }
+          }
+        } catch {
+          // Keep coordinates if both reverse geocoders fail
+        }
       }
 
       setGeoData({ latitude: lat, longitude: lng, accuracy: acc, placeName, address, city, state, country });
