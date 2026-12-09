@@ -6,6 +6,7 @@ export type FaceCheckStatus =
   | "multi_face"
   | "too_small"
   | "off_center"
+  | "blink_required"
   | "verified"
   | "error";
 
@@ -13,45 +14,68 @@ export interface FaceCheckResult {
   status: FaceCheckStatus;
   message: string;
   confidence: number;
+  blinkDetected: boolean;
+  eyeClosedNow?: boolean;
 }
 
-let detectorPromise: Promise<any> | null = null;
+export class LivenessSession {
+  sawEyesOpen = false;
+  sawEyesClosed = false;
+  blinkVerified = false;
+  lastFaceSeenAt = 0;
 
-async function getFaceDetector() {
-  if (detectorPromise) return detectorPromise;
+  reset() {
+    this.sawEyesOpen = false;
+    this.sawEyesClosed = false;
+    this.blinkVerified = false;
+    this.lastFaceSeenAt = 0;
+  }
+}
 
-  detectorPromise = (async () => {
-    const { FilesetResolver, FaceDetector } = await import("@mediapipe/tasks-vision");
+let landmarkerPromise: Promise<any> | null = null;
+
+async function getFaceLandmarker() {
+  if (landmarkerPromise) return landmarkerPromise;
+
+  landmarkerPromise = (async () => {
+    const { FilesetResolver, FaceLandmarker } = await import("@mediapipe/tasks-vision");
     const vision = await FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm"
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm"
     );
     const modelAssetPath =
-      "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+      "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+
+    const baseOpts = {
+      runningMode: "VIDEO" as const,
+      numFaces: 2,
+      minFaceDetectionConfidence: 0.65,
+      minFacePresenceConfidence: 0.65,
+      minTrackingConfidence: 0.65,
+      outputFaceBlendshapes: true,
+    };
 
     try {
-      return await FaceDetector.createFromOptions(vision, {
+      return await FaceLandmarker.createFromOptions(vision, {
+        ...baseOpts,
         baseOptions: { modelAssetPath, delegate: "GPU" },
-        runningMode: "VIDEO",
-        minDetectionConfidence: 0.7,
       });
     } catch {
-      return await FaceDetector.createFromOptions(vision, {
+      return await FaceLandmarker.createFromOptions(vision, {
+        ...baseOpts,
         baseOptions: { modelAssetPath, delegate: "CPU" },
-        runningMode: "VIDEO",
-        minDetectionConfidence: 0.7,
       });
     }
   })().catch((err) => {
-    detectorPromise = null;
+    landmarkerPromise = null;
     throw err;
   });
 
-  return detectorPromise;
+  return landmarkerPromise;
 }
 
 export async function preloadFaceDetector(): Promise<boolean> {
   try {
-    await getFaceDetector();
+    await getFaceLandmarker();
     return true;
   } catch {
     return false;
@@ -60,49 +84,67 @@ export async function preloadFaceDetector(): Promise<boolean> {
 
 export async function detectLiveFace(
   video: HTMLVideoElement,
-  timestampMs: number
+  timestampMs: number,
+  session: LivenessSession
 ): Promise<FaceCheckResult> {
   if (!video || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
-    return { status: "loading", message: "Starting camera...", confidence: 0 };
+    return {
+      status: "loading",
+      message: "Starting camera...",
+      confidence: 0,
+      blinkDetected: false,
+    };
   }
 
   try {
-    const detector = await getFaceDetector();
-    const result = detector.detectForVideo(video, timestampMs);
-    const detections = result?.detections || [];
+    const landmarker = await getFaceLandmarker();
+    const result = landmarker.detectForVideo(video, timestampMs);
+    const landmarksList = result?.faceLandmarks || [];
 
-    if (detections.length === 0) {
+    if (landmarksList.length === 0) {
+      if (session.blinkVerified && timestampMs - session.lastFaceSeenAt > 1200) {
+        session.reset();
+      }
       return {
         status: "no_face",
         message: "Face not detected — look straight into the oval",
         confidence: 0,
+        blinkDetected: session.blinkVerified,
       };
     }
 
-    if (detections.length > 1) {
+    if (landmarksList.length > 1) {
+      session.reset();
       return {
         status: "multi_face",
         message: "Multiple faces detected — only 1 person allowed",
         confidence: 0,
+        blinkDetected: false,
       };
     }
 
-    const det = detections[0];
-    const score = Math.round(((det.categories?.[0]?.score ?? 0.85) as number) * 100);
-    const box = det.boundingBox;
-    if (!box) {
-      return { status: "no_face", message: "Hold steady inside the frame", confidence: 0 };
+    const landmarks = landmarksList[0];
+    let minX = 1;
+    let maxX = 0;
+    let minY = 1;
+    let maxY = 0;
+    for (const pt of landmarks) {
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
     }
 
-    const widthRatio = box.width / video.videoWidth;
-    const centerX = (box.originX + box.width / 2) / video.videoWidth;
-    const centerY = (box.originY + box.height / 2) / video.videoHeight;
+    const widthRatio = maxX - minX;
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
 
-    if (widthRatio < 0.12) {
+    if (widthRatio < 0.14) {
       return {
         status: "too_small",
         message: "Move slightly closer to the camera",
-        confidence: score,
+        confidence: 80,
+        blinkDetected: session.blinkVerified,
       };
     }
 
@@ -110,20 +152,64 @@ export async function detectLiveFace(
       return {
         status: "off_center",
         message: "Center your full face inside the oval",
-        confidence: score,
+        confidence: 85,
+        blinkDetected: session.blinkVerified,
+      };
+    }
+
+    session.lastFaceSeenAt = timestampMs;
+
+    const categories = result?.faceBlendshapes?.[0]?.categories || [];
+    const blinkLeft = categories.find((c: any) => c.categoryName === "eyeBlinkLeft")?.score ?? 0;
+    const blinkRight = categories.find((c: any) => c.categoryName === "eyeBlinkRight")?.score ?? 0;
+    const avgBlink = (blinkLeft + blinkRight) / 2;
+    const confidence = 95;
+
+    if (!session.blinkVerified) {
+      if (avgBlink < 0.28) {
+        session.sawEyesOpen = true;
+      }
+      if (session.sawEyesOpen && (avgBlink >= 0.38 || (blinkLeft >= 0.42 && blinkRight >= 0.42))) {
+        session.sawEyesClosed = true;
+      }
+      if (session.sawEyesOpen && session.sawEyesClosed && avgBlink < 0.28) {
+        session.blinkVerified = true;
+      }
+    }
+
+    if (session.blinkVerified) {
+      return {
+        status: "verified",
+        message: "Liveness Verified ✓ · Ready to Capture",
+        confidence,
+        blinkDetected: true,
+        eyeClosedNow: false,
+      };
+    }
+
+    if (session.sawEyesClosed) {
+      return {
+        status: "blink_required",
+        message: "Blink detected · Open eyes to confirm",
+        confidence,
+        blinkDetected: false,
+        eyeClosedNow: true,
       };
     }
 
     return {
-      status: "verified",
-      message: `Face Verified ✓ (${score}%) — Ready to Capture`,
-      confidence: score,
+      status: "blink_required",
+      message: "Face OK · Blink your eyes once (1 baar aankh jhapkayein)",
+      confidence,
+      blinkDetected: false,
+      eyeClosedNow: false,
     };
   } catch {
     return {
       status: "error",
       message: "Face scanner loading error — check internet & retry",
       confidence: 0,
+      blinkDetected: false,
     };
   }
 }

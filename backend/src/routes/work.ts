@@ -967,6 +967,7 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       projectId,
       taskId,
       faceVerified,
+      blinkVerified,
       faceConfidence,
     } = req.body;
 
@@ -990,7 +991,9 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       : null;
     const faceTag =
       faceVerified === true
-        ? `[Face Verified ✓${confidencePct !== null ? ` ${confidencePct}%` : ""}]`
+        ? blinkVerified === true
+          ? `[Liveness: Face + Eye Blink Verified ✓${confidencePct !== null ? ` ${confidencePct}%` : ""}]`
+          : `[Face Verified ✓${confidencePct !== null ? ` ${confidencePct}%` : ""}]`
         : "";
     const finalNotes = faceTag ? (baseNotes ? `${faceTag} ${baseNotes}` : faceTag) : baseNotes;
 
