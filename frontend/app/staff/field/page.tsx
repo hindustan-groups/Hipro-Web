@@ -9,6 +9,7 @@ const STAFF_HEADERS = { "x-work-portal": "staff" };
 
 export default function StaffFieldPage() {
   const [tab, setTab] = useState<"checkins" | "visits" | "map">("checkins");
+  const [selectedDate, setSelectedDate] = useState(() => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10));
   const [checkIns, setCheckIns] = useState<any[]>([]);
   const [siteVisits, setSiteVisits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,8 +39,18 @@ export default function StaffFieldPage() {
     loadData();
   }, [loadData]);
 
+  const toIstDateStr = (ts: string) =>
+    new Date(new Date(ts).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+
+  const visibleCheckIns = selectedDate
+    ? checkIns.filter((ci) => toIstDateStr(ci.timestamp) === selectedDate)
+    : checkIns;
+  const visibleSiteVisits = selectedDate
+    ? siteVisits.filter((sv) => toIstDateStr(sv.timestamp) === selectedDate)
+    : siteVisits;
+
   const combinedRouteStops: RouteStopItem[] = [
-    ...checkIns.map((ci) => ({
+    ...visibleCheckIns.map((ci) => ({
       id: ci.id,
       kind: (ci.type === "CHECK_OUT" ? "CHECK_OUT" : "CHECK_IN") as "CHECK_IN" | "CHECK_OUT",
       label: ci.type,
@@ -53,7 +64,7 @@ export default function StaffFieldPage() {
       timestamp: ci.timestamp,
       notes: ci.notes || "",
     })),
-    ...siteVisits.map((sv) => ({
+    ...visibleSiteVisits.map((sv) => ({
       id: sv.id,
       kind: "SITE_VISIT" as const,
       label: `STOP #${sv.stopNumber} · ${sv.destinationName}`,
@@ -147,16 +158,52 @@ export default function StaffFieldPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setTab("checkins")} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "checkins" ? "bg-slate-900 text-white" : "bg-white border border-slate-200"}`}>
-          Check-Ins ({checkIns.length})
-        </button>
-        <button type="button" onClick={() => setTab("visits")} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "visits" ? "bg-slate-900 text-white" : "bg-white border border-slate-200"}`}>
-          Site Visits ({siteVisits.length})
-        </button>
-        <button type="button" onClick={() => setTab("map")} className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "map" ? "bg-blue-600 text-white" : "bg-white border border-slate-200 text-blue-700"}`}>
-          <Map className="w-3.5 h-3.5" /> My Daily Route Map ({combinedRouteStops.length})
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setTab("checkins")} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "checkins" ? "bg-slate-900 text-white" : "bg-white border border-slate-200"}`}>
+            Check-Ins ({visibleCheckIns.length})
+          </button>
+          <button type="button" onClick={() => setTab("visits")} className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "visits" ? "bg-slate-900 text-white" : "bg-white border border-slate-200"}`}>
+            Site Visits ({visibleSiteVisits.length})
+          </button>
+          <button type="button" onClick={() => setTab("map")} className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "map" ? "bg-blue-600 text-white" : "bg-white border border-slate-200 text-blue-700"}`}>
+            <Map className="w-3.5 h-3.5" /> My Daily Route Map ({combinedRouteStops.length})
+          </button>
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => {
+              setSelectedDate(e.target.value);
+              setSelectedStopId(null);
+            }}
+            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-mono font-bold text-slate-800"
+          />
+          {selectedDate ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDate("");
+                setSelectedStopId(null);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+            >
+              All Dates
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDate(todayIst);
+                setSelectedStopId(null);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold cursor-pointer"
+            >
+              Today
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (
@@ -170,7 +217,7 @@ export default function StaffFieldPage() {
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {(tab === "checkins" ? checkIns : siteVisits).map((item) => (
+          {(tab === "checkins" ? visibleCheckIns : visibleSiteVisits).map((item) => (
             <div key={item.id} className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xs">
               <button type="button" onClick={() => setZoomedPhoto(item.photo)} className="aspect-video w-full bg-slate-900 cursor-pointer">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
