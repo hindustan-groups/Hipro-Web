@@ -255,6 +255,8 @@ router.get("/backup-export", adminGuard, async (req: Request, res: Response) => 
             exitDate: true,
             exitReason: true,
             joiningDate: true,
+            photoUrl: true,
+            loginAlertEmailEnabled: true,
             lastLoginAt: true,
             permissions: true,
             createdAt: true,
@@ -270,7 +272,10 @@ router.get("/backup-export", adminGuard, async (req: Request, res: Response) => 
       data.workProjects = await safeQuery(() => prisma.workProject.findMany());
       data.workTasks = await safeQuery(() => prisma.workTask.findMany());
       data.workSubtasks = await safeQuery(() => prisma.workSubtask.findMany());
+      data.workTaskComments = await safeQuery(() => prisma.workTaskComment.findMany());
       data.workRequirements = await safeQuery(() => prisma.workRequirement.findMany());
+      data.workActivityLogs = await safeQuery(() => prisma.workActivityLog.findMany());
+      data.workNotifications = await safeQuery(() => prisma.workNotification.findMany());
       data.dailyWorkReports = await safeQuery(() => prisma.dailyWorkReport.findMany());
       data.sopTemplates = await safeQuery(() => prisma.sopTemplate.findMany());
       data.sopSubmissions = await safeQuery(() => prisma.sopSubmission.findMany());
@@ -284,10 +289,12 @@ router.get("/backup-export", adminGuard, async (req: Request, res: Response) => 
     if (include("crm") || include("all")) {
       data.crmLeads = await safeQuery(() => prisma.crmLead.findMany());
       data.crmFollowUps = await safeQuery(() => prisma.crmFollowUp.findMany());
+      data.crmClients = await safeQuery(() => prisma.crmClient.findMany());
       data.crmQuotations = await safeQuery(() => prisma.crmQuotation.findMany());
       data.quoteRequests = await safeQuery(() => prisma.quoteRequest.findMany());
       data.contactMessages = await safeQuery(() => prisma.contactMessage.findMany());
       data.hbsLeads = await safeQuery(() => prisma.hbsLead.findMany());
+      data.newsletterSubscribers = await safeQuery(() => prisma.newsletterSubscriber.findMany());
     }
 
     if (include("erp") || include("all")) {
@@ -301,10 +308,47 @@ router.get("/backup-export", adminGuard, async (req: Request, res: Response) => 
     }
 
     if (include("cms") || include("all")) {
+      data.settings = await safeQuery(() => prisma.settings.findMany());
+      data.stats = await safeQuery(() => prisma.stats.findMany());
+      data.heroSlides = await safeQuery(() => prisma.heroSlide.findMany());
+      data.teamMembers = await safeQuery(() => prisma.teamMember.findMany());
+      data.guarantees = await safeQuery(() => prisma.guarantee.findMany());
+      data.testimonials = await safeQuery(() => prisma.testimonial.findMany());
+      data.aboutPageContent = await safeQuery(() => prisma.aboutPageContent.findMany());
       data.projects = await safeQuery(() => prisma.project.findMany());
       data.services = await safeQuery(() => prisma.service.findMany());
       data.blogs = await safeQuery(() => prisma.blogPost.findMany());
+      data.jobPostings = await safeQuery(() => prisma.jobPosting.findMany());
+      data.jobApplications = await safeQuery(() => prisma.jobApplication.findMany());
+      data.hbsContent = await safeQuery(() => prisma.hbsContent.findMany());
+      data.hbsServices = await safeQuery(() => prisma.hbsService.findMany());
+      data.hbsProjects = await safeQuery(() => prisma.hbsProject.findMany());
+      data.hbsTestimonials = await safeQuery(() => prisma.hbsTestimonial.findMany());
+      data.empanelmentContent = await safeQuery(() => prisma.empanelmentContent.findMany());
+    }
+
+    if (include("empanelment") || include("all")) {
+      data.vendorCategories = await safeQuery(() => prisma.vendorCategory.findMany());
+      data.vendorSubcategories = await safeQuery(() => prisma.vendorSubcategory.findMany());
       data.vendorApplications = await safeQuery(() => prisma.vendorApplication.findMany());
+      data.vendorApplicationSubcategories = await safeQuery(() => prisma.vendorApplicationSubcategory.findMany());
+      data.vendorAccounts = await safeQuery(() => prisma.vendorAccount.findMany());
+      data.vendorActivityLogs = await safeQuery(() => prisma.vendorActivityLog.findMany());
+      data.empanelmentTenders = await safeQuery(() => prisma.empanelmentTender.findMany());
+      data.vendorBids = await safeQuery(() => prisma.vendorBid.findMany());
+      data.siteGatePasses = await safeQuery(() => prisma.siteGatePass.findMany());
+      data.vendorWorkOrders = await safeQuery(() => prisma.vendorWorkOrder.findMany());
+      data.vendorInvoices = await safeQuery(() => prisma.vendorInvoice.findMany());
+      data.empanelmentTickets = await safeQuery(() => prisma.empanelmentTicket.findMany());
+      data.vendorNotifications = await safeQuery(() => prisma.vendorNotification.findMany());
+    }
+
+    if (include("automail") || include("all")) {
+      data.automailContacts = await safeQuery(() => prisma.automailContact.findMany());
+      data.automailCampaigns = await safeQuery(() => prisma.automailCampaign.findMany());
+      data.automailSendLogs = await safeQuery(() => prisma.automailSendLog.findMany());
+      data.automailDailyStats = await safeQuery(() => prisma.automailDailyStat.findMany());
+      data.automailSettings = await safeQuery(() => prisma.automailSetting.findMany());
     }
 
     const recordCounts: Record<string, number> = {};

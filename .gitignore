@@ -28,3 +28,6 @@ backend/dist/
 # Scratch / temporary analysis scripts
 scratch/*
 !scratch/test_about_cms.ts
+
+# Local database backups (never commit live DB dumps)
+backups/
