@@ -43,6 +43,15 @@ function formatDuration(ms: number): string {
   return `${hrs}h ${mins}m`;
 }
 
+function hasValidGps(s?: { latitude?: number; longitude?: number } | null): boolean {
+  if (!s) return false;
+  return Math.abs(Number(s.latitude) || 0) > 0.001 || Math.abs(Number(s.longitude) || 0) > 0.001;
+}
+
+function toIstDay(ts: string): string {
+  return new Date(new Date(ts).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+}
+
 export default function FieldRouteMap({
   stops,
   selectedStopId,
@@ -73,13 +82,18 @@ export default function FieldRouteMap({
 
   const totalDistanceMeters = useMemo(() => {
     let total = 0;
-    for (let i = 1; i < orderedStops.length; i++) {
-      total += haversineMeters(
-        orderedStops[i - 1].latitude,
-        orderedStops[i - 1].longitude,
-        orderedStops[i].latitude,
-        orderedStops[i].longitude
-      );
+    let prevGpsStop: RouteStopItem | null = null;
+    for (const stop of orderedStops) {
+      if (!hasValidGps(stop)) continue;
+      if (prevGpsStop && toIstDay(prevGpsStop.timestamp) === toIstDay(stop.timestamp)) {
+        total += haversineMeters(
+          prevGpsStop.latitude,
+          prevGpsStop.longitude,
+          stop.latitude,
+          stop.longitude
+        );
+      }
+      prevGpsStop = stop;
     }
     return total;
   }, [orderedStops]);
@@ -115,8 +129,12 @@ export default function FieldRouteMap({
     );
   }
 
-  const embedUrl = activeStop
-    ? `https://maps.google.com/maps?q=${activeStop.latitude},${activeStop.longitude}&t=${mapLayer}&z=18&ie=UTF8&iwloc=&output=embed`
+  const mapTargetStop = hasValidGps(activeStop)
+    ? activeStop
+    : [...orderedStops].reverse().find((s) => hasValidGps(s)) || null;
+
+  const embedUrl = mapTargetStop
+    ? `https://maps.google.com/maps?q=${mapTargetStop.latitude},${mapTargetStop.longitude}&t=${mapLayer}&z=18&ie=UTF8&iwloc=&output=embed`
     : "";
 
   return (
@@ -163,21 +181,24 @@ export default function FieldRouteMap({
         <div className="space-y-2.5">
           {orderedStops.map((stop, idx) => {
             const isSelected = activeStop?.id === stop.id;
+            const prevStop = idx > 0 ? orderedStops[idx - 1] : null;
+            const sameDay = prevStop ? toIstDay(prevStop.timestamp) === toIstDay(stop.timestamp) : false;
+            const validGps = hasValidGps(stop);
             const distFromPrev =
-              idx > 0
+              prevStop && sameDay && validGps && hasValidGps(prevStop)
                 ? haversineMeters(
-                    orderedStops[idx - 1].latitude,
-                    orderedStops[idx - 1].longitude,
+                    prevStop.latitude,
+                    prevStop.longitude,
                     stop.latitude,
                     stop.longitude
                   )
                 : 0;
             const timeDiffMs =
-              idx > 0
-                ? new Date(stop.timestamp).getTime() - new Date(orderedStops[idx - 1].timestamp).getTime()
+              prevStop && sameDay
+                ? new Date(stop.timestamp).getTime() - new Date(prevStop.timestamp).getTime()
                 : 0;
-            const isHighPrecision = stop.accuracy <= 20;
-            const isCoarse = stop.accuracy > 60;
+            const isHighPrecision = validGps && stop.accuracy <= 20;
+            const isCoarse = validGps && stop.accuracy > 60;
 
             return (
               <button
@@ -212,21 +233,27 @@ export default function FieldRouteMap({
                 <p className="text-[11px] text-slate-600 line-clamp-2">{stop.address}</p>
 
                 <div className="flex flex-wrap items-center justify-between gap-1 pt-1 text-[10px] font-mono">
-                  <span
-                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded font-bold ${
-                      isCoarse
-                        ? "bg-red-100 text-red-700"
-                        : isHighPrecision
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-blue-100 text-blue-700"
-                    }`}
-                  >
-                    {isCoarse ? <AlertTriangle className="w-2.5 h-2.5" /> : <CheckCircle2 className="w-2.5 h-2.5" />}
-                    ±{Math.round(stop.accuracy || 0)}m
-                  </span>
-                  {idx > 0 && (
+                  {validGps ? (
+                    <span
+                      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded font-bold ${
+                        isCoarse
+                          ? "bg-red-100 text-red-700"
+                          : isHighPrecision
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-blue-100 text-blue-700"
+                      }`}
+                    >
+                      {isCoarse ? <AlertTriangle className="w-2.5 h-2.5" /> : <CheckCircle2 className="w-2.5 h-2.5" />}
+                      ±{Math.round(stop.accuracy || 0)}m
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold bg-slate-200 text-slate-700">
+                      Manual Entry (No GPS)
+                    </span>
+                  )}
+                  {idx > 0 && sameDay && (
                     <span className="text-slate-500 font-bold">
-                      +{formatDistance(distFromPrev)} · +{formatDuration(timeDiffMs)}
+                      {distFromPrev > 0 ? `+${formatDistance(distFromPrev)} · ` : ""}+{formatDuration(timeDiffMs)}
                     </span>
                   )}
                 </div>
