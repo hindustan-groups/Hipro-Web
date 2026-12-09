@@ -17,7 +17,7 @@ import {
   Phone,
   FileText,
 } from "lucide-react";
-import { detectLiveFace, preloadFaceDetector, type FaceCheckResult } from "@/lib/faceDetector";
+import { detectLiveFace, preloadFaceDetector, LivenessSession, type FaceCheckResult } from "@/lib/faceDetector";
 
 interface GeoData {
   latitude: number;
@@ -89,10 +89,12 @@ export default function GPSMapCameraModal({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [liveTimeIst, setLiveTimeIst] = useState<string>("");
+  const livenessRef = useRef<LivenessSession>(new LivenessSession());
   const [faceCheck, setFaceCheck] = useState<FaceCheckResult>({
     status: "loading",
     message: "Loading face scanner...",
     confidence: 0,
+    blinkDetected: false,
   });
 
   useEffect(() => {
@@ -100,16 +102,17 @@ export default function GPSMapCameraModal({
       return;
     }
     let cancelled = false;
-    setFaceCheck({ status: "loading", message: "Scanning face...", confidence: 0 });
+    livenessRef.current.reset();
+    setFaceCheck({ status: "loading", message: "Scanning face...", confidence: 0, blinkDetected: false });
     preloadFaceDetector().catch(() => {});
 
     const interval = setInterval(async () => {
       if (cancelled || !videoRef.current) return;
-      const result = await detectLiveFace(videoRef.current, performance.now());
+      const result = await detectLiveFace(videoRef.current, performance.now(), livenessRef.current);
       if (!cancelled) {
         setFaceCheck(result);
       }
-    }, 250);
+    }, 150);
 
     return () => {
       cancelled = true;
@@ -387,7 +390,7 @@ export default function GPSMapCameraModal({
     ctx.drawImage(video, 0, 0, w, h);
 
     if (!isDestinationMode && faceCheck.status === "verified") {
-      const badgeText = `FACE VERIFIED ✓ (${faceCheck.confidence}%)`;
+      const badgeText = `FACE + BLINK VERIFIED ✓`;
       ctx.font = `bold ${Math.max(13, Math.round(w * 0.015))}px monospace`;
       const badgeWidth = ctx.measureText(badgeText).width + 24;
       ctx.fillStyle = "rgba(16, 185, 129, 0.92)";
@@ -484,6 +487,7 @@ export default function GPSMapCameraModal({
             state: geoData.state,
             country: geoData.country,
             faceVerified: faceCheck.status === "verified",
+            blinkVerified: faceCheck.blinkDetected,
             faceConfidence: faceCheck.confidence,
           };
 
@@ -651,7 +655,8 @@ export default function GPSMapCameraModal({
                         <button
                           type="button"
                           onClick={() => {
-                            setFaceCheck({ status: "loading", message: "Retrying scanner...", confidence: 0 });
+                            livenessRef.current.reset();
+                            setFaceCheck({ status: "loading", message: "Retrying scanner...", confidence: 0, blinkDetected: false });
                             preloadFaceDetector().catch(() => {});
                           }}
                           className="pointer-events-auto ml-1 underline text-white shrink-0 cursor-pointer"
@@ -690,7 +695,8 @@ export default function GPSMapCameraModal({
                 type="button"
                 onClick={() => {
                   setCapturedPhoto(null);
-                  setFaceCheck({ status: "loading", message: "Scanning face...", confidence: 0 });
+                  livenessRef.current.reset();
+                  setFaceCheck({ status: "loading", message: "Scanning face...", confidence: 0, blinkDetected: false });
                   const initialFacing = isDestinationMode ? "environment" : "user";
                   setFacingMode(initialFacing);
                   startCamera(initialFacing);
@@ -737,10 +743,12 @@ export default function GPSMapCameraModal({
                 <span>
                   {gpsStatus !== "ready"
                     ? "Waiting for GPS..."
+                    : !isDestinationMode && faceCheck.status === "blink_required"
+                    ? "Blink Eyes to Unlock..."
                     : !isDestinationMode && faceCheck.status !== "verified"
                     ? "Align Face Inside Oval..."
                     : !isDestinationMode
-                    ? "Face Verified ✓ · Capture Photo"
+                    ? "Liveness Verified ✓ · Capture"
                     : "Capture Live GPS Photo"}
                 </span>
               </button>
