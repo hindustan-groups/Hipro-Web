@@ -230,7 +230,12 @@ export default function FieldRouteMap({
                 </div>
 
                 <p className="text-xs font-bold text-slate-900 truncate">{stop.employeeName}</p>
-                <p className="text-[11px] text-slate-600 line-clamp-2">{stop.address}</p>
+                <p className="text-[11px] text-slate-700 font-medium line-clamp-2">{stop.address || "Location recorded"}</p>
+                {validGps && (
+                  <p className="text-[10px] font-mono text-slate-500">
+                    GPS: {stop.latitude.toFixed(6)}°, {stop.longitude.toFixed(6)}°
+                  </p>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-1 pt-1 text-[10px] font-mono">
                   {validGps ? (
