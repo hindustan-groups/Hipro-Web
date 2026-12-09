@@ -966,6 +966,8 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       notes,
       projectId,
       taskId,
+      faceVerified,
+      faceConfidence,
     } = req.body;
 
     if (!photo || latitude === undefined || longitude === undefined) {
@@ -982,6 +984,16 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: "Invalid GPS coordinates" });
     }
 
+    const baseNotes = typeof notes === "string" ? notes.trim() : "";
+    const confidencePct = Number.isFinite(Number(faceConfidence))
+      ? Math.min(100, Math.max(0, Math.round(Number(faceConfidence))))
+      : null;
+    const faceTag =
+      faceVerified === true
+        ? `[Face Verified ✓${confidencePct !== null ? ` ${confidencePct}%` : ""}]`
+        : "";
+    const finalNotes = faceTag ? (baseNotes ? `${faceTag} ${baseNotes}` : faceTag) : baseNotes;
+
     const checkIn = await prisma.fieldCheckIn.create({
       data: {
         employeeId: user.id,
@@ -995,7 +1007,7 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
         state: typeof state === "string" ? state.trim() : "",
         country: typeof country === "string" && country.trim() ? country.trim() : "India",
         purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : checkType === "CHECK_OUT" ? "SHIFT_END" : "CLIENT_VISIT",
-        notes: typeof notes === "string" ? notes.trim() : "",
+        notes: finalNotes,
         projectId: projectId || null,
         taskId: taskId || null,
       },
