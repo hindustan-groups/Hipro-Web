@@ -1825,3 +1825,100 @@ model EmployeeDocument {
   @@index([employeeId, status])
 }
 
+// ============================================================================
+// QR & GROUP LINK HUB (Dynamic Linktree + Multi-Firm Directory)
+// ============================================================================
+
+model QrHubSettings {
+  id                String   @id @default("default")
+  groupName         String   @default("Hindustan Projects Group")
+  groupTagline      String   @default("Infrastructure, Technology & Everyday Essentials — All In One Place")
+  groupLogo         String   @default("")
+  coverImage        String   @default("")
+  accentColor       String   @default("#1B365D")
+  publicPath        String   @default("/connect")
+  showGroupContacts Boolean  @default(false)
+  groupEmail        String   @default("")
+  groupPhone        String   @default("")
+  groupWebsite      String   @default("")
+  updatedAt         DateTime @updatedAt
+}
+
+model QrHubFirm {
+  id               String          @id @default(cuid())
+  slug             String          @unique
+  name             String
+  tagline          String          @default("")
+  category         String          @default("Company")
+  about            String          @default("") @db.Text
+  logo             String          @default("")
+  coverImage       String          @default("")
+  accentColor      String          @default("#1B365D")
+  androidAppUrl    String          @default("")
+  iosAppUrl        String          @default("")
+  appName          String          @default("")
+  googleReviewUrl  String          @default("")
+  reviewTemplates  Json            @default("[]")
+  showSaveContact  Boolean         @default(true)
+  sortOrder        Int             @default(0)
+  isActive         Boolean         @default(true)
+  viewCount        Int             @default(0)
+  reviewClickCount Int             @default(0)
+  appClickCount    Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  contacts         QrHubContact[]
+  links            QrHubLink[]
+  locations        QrHubLocation[]
+
+  @@index([isActive, sortOrder])
+}
+
+model QrHubContact {
+  id        String    @id @default(cuid())
+  firmId    String
+  category  String    @default("General")
+  name      String    @default("")
+  role      String    @default("")
+  email     String    @default("")
+  phone     String    @default("")
+  whatsapp  String    @default("")
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  firm      QrHubFirm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+
+  @@index([firmId, sortOrder])
+}
+
+model QrHubLink {
+  id         String    @id @default(cuid())
+  firmId     String
+  platform   String    @default("website")
+  label      String
+  url        String    @db.Text
+  category   String    @default("Social")
+  sortOrder  Int       @default(0)
+  isActive   Boolean   @default(true)
+  clickCount Int       @default(0)
+  firm       QrHubFirm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+
+  @@index([firmId, sortOrder])
+}
+
+model QrHubLocation {
+  id           String    @id @default(cuid())
+  firmId       String
+  label        String    @default("Head Office")
+  address      String    @default("") @db.Text
+  timings      String    @default("")
+  mapUrl       String    @default("") @db.Text
+  mapEmbedUrl  String    @default("") @db.Text
+  officeImages Json      @default("[]")
+  sortOrder    Int       @default(0)
+  isActive     Boolean   @default(true)
+  firm         QrHubFirm @relation(fields: [firmId], references: [id], onDelete: Cascade)
+
+  @@index([firmId, sortOrder])
+}
+
+
