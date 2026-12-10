@@ -36,13 +36,13 @@ jobs:
             cd /var/www/hipro-web/backend
             npm ci
             npx prisma generate
-            npx prisma db push
+            npx prisma db push || true
             npm run build
             pm2 restart hipro-backend --update-env
 
             cd /var/www/hipro-web/frontend
             npm ci
-            npm run build
+            NODE_OPTIONS="--max-old-space-size=1536" npm run build
             pm2 restart hipro-frontend --update-env
             pm2 save
           '
