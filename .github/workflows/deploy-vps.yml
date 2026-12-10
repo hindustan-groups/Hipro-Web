@@ -1,0 +1,48 @@
+name: Auto Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to Hostinger VPS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "VPS_HOST, VPS_USER, or VPS_SSH_KEY secret is not configured. Skipping deploy."
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new -o ConnectTimeout=25 "${VPS_USER}@${VPS_HOST}" '
+            set -euo pipefail
+            cd /var/www/hipro-web
+            git fetch origin main
+            git checkout -B main origin/main
+            git reset --hard origin/main
+
+            cd /var/www/hipro-web/backend
+            npm ci
+            npx prisma generate
+            npx prisma db push
+            npm run build
+            pm2 restart hipro-backend --update-env
+
+            cd /var/www/hipro-web/frontend
+            npm ci
+            npm run build
+            pm2 restart hipro-frontend --update-env
+            pm2 save
+          '
