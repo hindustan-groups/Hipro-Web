@@ -75,7 +75,9 @@ export async function middleware(req: NextRequest) {
   // Root domain protection: explicitly preserve normal behavior for www.hindustanprojects.in and hindustanprojects.in
   const isHbsSubdomain =
     nextHostname === "hindbuilding.hindustanprojects.in" ||
-    hostHeader === "hindbuilding.hindustanprojects.in";
+    hostHeader === "hindbuilding.hindustanprojects.in" ||
+    nextHostname === "hibuild.hindustanprojects.in" ||
+    hostHeader === "hibuild.hindustanprojects.in";
 
   const isEmpanelmentSubdomain =
     nextHostname === "empanelment.hindustanprojects.in" ||
