@@ -111,6 +111,7 @@ export default function ConnectFirmPage() {
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
   const [showSaveSheet, setShowSaveSheet] = useState(false);
   const [copiedNum, setCopiedNum] = useState<string>("");
+  const [aboutExpanded, setAboutExpanded] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -301,9 +302,28 @@ export default function ConnectFirmPage() {
 
             {/* About Us */}
             {firm.about && (
-              <div className="rounded-[22px] bg-white border border-black/[0.06] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-1.5">
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">About</h2>
-                <p className="text-[13px] text-[#1D1D1F] leading-relaxed whitespace-pre-line">{firm.about}</p>
+              <div className="rounded-[24px] bg-white border border-black/[0.06] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
+                    About {firm.name}
+                  </h2>
+                </div>
+                <p
+                  className={`text-[13.5px] text-[#1D1D1F] leading-[1.6] whitespace-pre-line ${
+                    !aboutExpanded && firm.about.length > 180 ? "line-clamp-3" : ""
+                  }`}
+                >
+                  {firm.about}
+                </p>
+                {firm.about.length > 180 && (
+                  <button
+                    type="button"
+                    onClick={() => setAboutExpanded((v) => !v)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#007AFF] hover:text-[#0066D6] pt-0.5"
+                  >
+                    {aboutExpanded ? "Show less" : "Read more"}
+                  </button>
+                )}
               </div>
             )}
 
@@ -465,20 +485,27 @@ export default function ConnectFirmPage() {
 
             {/* Google Review + Auto-Copy */}
             {firm.googleReviewUrl && (
-              <div className="rounded-[24px] bg-white border border-black/[0.06] p-5 md:p-6 shadow-[0_6px_24px_rgba(0,0,0,0.04)] space-y-3.5">
+              <div className="rounded-[24px] bg-white border border-black/[0.06] p-5 md:p-6 shadow-[0_6px_24px_rgba(0,0,0,0.04)] space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-[11px] bg-amber-50 flex items-center justify-center">
-                      <Star className="w-4 h-4 text-[#FF9F0A] fill-[#FF9F0A]" />
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-[13px] bg-amber-50 border border-amber-200/60 flex items-center justify-center shrink-0">
+                      <Star className="w-5 h-5 text-[#FF9F0A] fill-[#FF9F0A]" />
                     </div>
                     <div>
-                      <h2 className="text-[15px] font-bold text-[#1D1D1F]">Rate Us on Google</h2>
-                      <p className="text-[11px] text-[#6E6E73]">Auto-copies review for quick posting</p>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-[15px] font-bold text-[#1D1D1F]">Rate Us on Google</h2>
+                        <div className="flex items-center gap-0.5">
+                          {[0, 1, 2, 3, 4].map((s) => (
+                            <Star key={s} className="w-3 h-3 text-[#FF9F0A] fill-[#FF9F0A]" />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-[11.5px] text-[#6E6E73]">Tap below to auto-copy review &amp; post</p>
                     </div>
                   </div>
                   <button
                     onClick={handleGoogleReview}
-                    className="hidden md:inline-flex py-2.5 px-5 rounded-full bg-[#FF9F0A] hover:bg-[#F59300] text-white font-bold text-[13px] items-center justify-center gap-2 active:scale-[0.99] transition shadow-[0_4px_14px_rgba(255,159,10,0.3)]"
+                    className="hidden md:inline-flex py-2.5 px-5 rounded-full bg-gradient-to-r from-[#FF9F0A] to-[#F59300] hover:brightness-95 text-white font-bold text-[13px] items-center justify-center gap-2 active:scale-[0.99] transition shadow-[0_6px_18px_rgba(255,159,10,0.28)]"
                   >
                     {templates.length > 0 ? <Copy className="w-4 h-4" /> : <Star className="w-4 h-4" />}
                     {templates.length > 0 ? "Copy Review & Open Google" : "Write a Google Review"}
@@ -486,17 +513,17 @@ export default function ConnectFirmPage() {
                 </div>
 
                 {templates.length > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {templates.length > 1 && (
-                      <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                      <div className="inline-flex gap-1 p-1 rounded-xl bg-[#F5F5F7] max-w-full overflow-x-auto">
                         {templates.map((_, i) => (
                           <button
                             key={i}
                             onClick={() => setSelectedReviewIdx(i)}
-                            className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${
+                            className={`px-3 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition ${
                               selectedReviewIdx === i
-                                ? "bg-[#1D1D1F] text-white"
-                                : "bg-[#F5F5F7] text-[#6E6E73]"
+                                ? "bg-white text-[#1D1D1F] shadow-sm"
+                                : "text-[#6E6E73] hover:text-[#1D1D1F]"
                             }`}
                           >
                             Option {i + 1}
@@ -504,7 +531,7 @@ export default function ConnectFirmPage() {
                         ))}
                       </div>
                     )}
-                    <div className="p-3.5 rounded-2xl bg-[#F5F5F7] text-[12.5px] text-[#1D1D1F] italic leading-relaxed">
+                    <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200/60 text-[13px] text-[#1D1D1F] italic leading-relaxed">
                       &ldquo;{templates[selectedReviewIdx] || templates[0]}&rdquo;
                     </div>
                   </div>
@@ -512,7 +539,7 @@ export default function ConnectFirmPage() {
 
                 <button
                   onClick={handleGoogleReview}
-                  className="md:hidden w-full py-3 px-4 rounded-2xl bg-[#FF9F0A] hover:bg-[#F59300] text-white font-bold text-[13px] flex items-center justify-center gap-2 active:scale-[0.99] transition shadow-[0_4px_14px_rgba(255,159,10,0.3)]"
+                  className="md:hidden w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#FF9F0A] to-[#F59300] hover:brightness-95 text-white font-bold text-[13px] flex items-center justify-center gap-2 active:scale-[0.99] transition shadow-[0_6px_18px_rgba(255,159,10,0.28)]"
                 >
                   {templates.length > 0 ? <Copy className="w-4 h-4" /> : <Star className="w-4 h-4" />}
                   {templates.length > 0 ? "Copy Review & Open Google" : "Write a Google Review"}
@@ -527,67 +554,93 @@ export default function ConnectFirmPage() {
                   Location &amp; Office View
                 </h2>
                 <div className="space-y-4">
-                  {firm.locations.map((loc) => (
-                    <div
-                      key={loc.id}
-                      className="rounded-[24px] bg-white border border-black/[0.06] p-5 md:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-4"
-                    >
-                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
-                        <div className="space-y-1">
-                          <p className="font-bold text-[15px] text-[#1D1D1F] flex items-center gap-1.5">
-                            <MapPin className="w-4 h-4 text-[#FF3B30] shrink-0" /> {loc.label}
-                          </p>
-                          {loc.address && <p className="text-[12.5px] text-[#6E6E73] leading-relaxed">{loc.address}</p>}
-                          {loc.timings && (
-                            <p className="text-[11.5px] text-[#86868B] flex items-center gap-1 pt-0.5">
-                              <Clock className="w-3 h-3" /> {loc.timings}
+                  {firm.locations.map((loc) => {
+                    const imgs = Array.isArray(loc.officeImages) ? loc.officeImages : [];
+                    const hasBothMapAndPhotos = Boolean(loc.mapEmbedUrl) && imgs.length > 0;
+                    return (
+                      <div
+                        key={loc.id}
+                        className="rounded-[24px] bg-white border border-black/[0.06] p-5 md:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-4"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="space-y-1">
+                            <p className="font-bold text-[15px] text-[#1D1D1F] flex items-center gap-1.5">
+                              <MapPin className="w-4 h-4 text-[#FF3B30] shrink-0" /> {loc.label}
                             </p>
-                          )}
+                            {loc.address && (
+                              <p className="text-[13px] text-[#6E6E73] leading-relaxed">{loc.address}</p>
+                            )}
+                            {loc.timings && (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F5F5F7] text-[11px] font-medium text-[#6E6E73] mt-1">
+                                <Clock className="w-3 h-3" /> {loc.timings}
+                              </span>
+                            )}
+                          </div>
                         </div>
+
+                        {(loc.mapEmbedUrl || imgs.length > 0) && (
+                          <div className={`grid grid-cols-1 ${hasBothMapAndPhotos ? "md:grid-cols-2" : ""} gap-4`}>
+                            {loc.mapEmbedUrl && (
+                              <div className="rounded-2xl overflow-hidden border border-black/[0.06] h-52 md:h-60">
+                                <iframe
+                                  src={loc.mapEmbedUrl}
+                                  className="w-full h-full border-0"
+                                  loading="lazy"
+                                  referrerPolicy="no-referrer-when-downgrade"
+                                />
+                              </div>
+                            )}
+
+                            {imgs.length > 0 && (
+                              <div className="space-y-2">
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#86868B]">
+                                  Office / Store View
+                                </p>
+                                {imgs.length === 1 ? (
+                                  <button
+                                    onClick={() => setLightboxImg(imgs[0])}
+                                    className="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden border border-black/[0.06] active:scale-[0.99] transition group block"
+                                  >
+                                    <img
+                                      src={imgs[0]}
+                                      alt="Office View"
+                                      className="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300"
+                                    />
+                                    <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-semibold">
+                                      Tap to zoom
+                                    </span>
+                                  </button>
+                                ) : (
+                                  <div className={`grid ${imgs.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"} gap-2.5`}>
+                                    {imgs.map((img, i) => (
+                                      <button
+                                        key={i}
+                                        onClick={() => setLightboxImg(img)}
+                                        className="aspect-[4/3] rounded-2xl overflow-hidden border border-black/[0.06] active:scale-95 transition"
+                                      >
+                                        <img src={img} alt="Office" className="w-full h-full object-cover" />
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
 
                         {loc.mapUrl && (
                           <a
                             href={loc.mapUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-[#F5F5F7] hover:bg-[#E8E8ED] text-[#1D1D1F] text-xs font-semibold transition shrink-0"
+                            className="inline-flex items-center justify-center gap-2 w-full py-3 px-4 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-600 text-[13px] font-semibold active:scale-[0.99] transition"
                           >
-                            <MapPin className="w-3.5 h-3.5 text-[#FF3B30]" /> Get Directions
+                            <MapPin className="w-4 h-4 text-[#FF3B30]" /> Get Directions on Google Maps
                           </a>
                         )}
                       </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {loc.mapEmbedUrl && (
-                          <div className="rounded-2xl overflow-hidden border border-black/[0.06] h-48 md:h-52">
-                            <iframe
-                              src={loc.mapEmbedUrl}
-                              className="w-full h-full border-0"
-                              loading="lazy"
-                              referrerPolicy="no-referrer-when-downgrade"
-                            />
-                          </div>
-                        )}
-
-                        {Array.isArray(loc.officeImages) && loc.officeImages.length > 0 && (
-                          <div className="space-y-1.5">
-                            <p className="text-[11px] font-semibold text-[#86868B]">Office View</p>
-                            <div className="grid grid-cols-3 gap-2">
-                              {loc.officeImages.map((img, i) => (
-                                <button
-                                  key={i}
-                                  onClick={() => setLightboxImg(img)}
-                                  className="aspect-square rounded-2xl overflow-hidden border border-black/[0.06] active:scale-95 transition"
-                                >
-                                  <img src={img} alt="Office" className="w-full h-full object-cover" />
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
