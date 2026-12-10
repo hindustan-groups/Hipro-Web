@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   List,
 } from "lucide-react";
+import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -58,6 +59,7 @@ export default function StaffAttendancePage() {
   });
   const [submittingLeave, setSubmittingLeave] = useState(false);
   const [leaveMsg, setLeaveMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [checkInModalOpen, setCheckInModalOpen] = useState(false);
 
   const loadCalendar = useCallback(async () => {
     setLoading(true);
@@ -156,13 +158,14 @@ export default function StaffAttendancePage() {
               <span>{showLeaveForm ? "Close Leave Form" : "Apply Leave"}</span>
             </button>
           )}
-          <Link
-            href="/staff/field"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+          <button
+            type="button"
+            onClick={() => setCheckInModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5" />
-            <span>Check-In</span>
-          </Link>
+            <span>Check-In / Out</span>
+          </button>
         </div>
       </div>
 
@@ -484,6 +487,15 @@ export default function StaffAttendancePage() {
           </div>
         </>
       )}
+
+      <GPSMapCameraModal
+        isOpen={checkInModalOpen}
+        onClose={() => setCheckInModalOpen(false)}
+        onSuccess={loadCalendar}
+        mode="ATTENDANCE"
+        initialType="CHECK_IN"
+        portal="staff"
+      />
     </div>
   );
 }

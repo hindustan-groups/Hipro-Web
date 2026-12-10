@@ -257,36 +257,57 @@ export default function GPSMapCameraModal({
       let country = "India";
 
       try {
-        const resp = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&namedetails=1`
-        );
-        if (resp.ok) {
-          const data = await resp.json();
-          const addr = data?.address || {};
-          placeName =
-            data?.name ||
-            addr.shop ||
-            addr.amenity ||
-            addr.office ||
-            addr.building ||
-            addr.commercial ||
-            addr.industrial ||
-            addr.hospital ||
-            addr.school ||
-            addr.mall ||
-            "";
-          if (data?.display_name) {
-            address =
-              placeName && !data.display_name.startsWith(placeName)
-                ? `${placeName} — ${data.display_name}`
-                : data.display_name;
+        const proxyResp = await fetch(`/api/work/reverse-geocode?lat=${lat}&lon=${lng}`, {
+          headers: portal === "staff" ? { "x-work-portal": "staff" } : {},
+          credentials: "include",
+        });
+        if (proxyResp.ok) {
+          const proxyJson = await proxyResp.json();
+          if (proxyJson?.success) {
+            placeName = proxyJson.placeName || "";
+            if (proxyJson.address) address = proxyJson.address;
+            city = proxyJson.city || "";
+            state = proxyJson.state || "";
+            country = proxyJson.country || "India";
           }
-          city = addr.city || addr.town || addr.village || addr.county || "";
-          state = addr.state || "";
-          country = addr.country || "India";
         }
       } catch {
-        // Nominatim failed; fallback below
+        // Fallback to direct geocoders below
+      }
+
+      if (!city && address === `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
+        try {
+          const resp = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&namedetails=1`
+          );
+          if (resp.ok) {
+            const data = await resp.json();
+            const addr = data?.address || {};
+            placeName =
+              data?.name ||
+              addr.shop ||
+              addr.amenity ||
+              addr.office ||
+              addr.building ||
+              addr.commercial ||
+              addr.industrial ||
+              addr.hospital ||
+              addr.school ||
+              addr.mall ||
+              "";
+            if (data?.display_name) {
+              address =
+                placeName && !data.display_name.startsWith(placeName)
+                  ? `${placeName} — ${data.display_name}`
+                  : data.display_name;
+            }
+            city = addr.city || addr.town || addr.village || addr.county || "";
+            state = addr.state || "";
+            country = addr.country || "India";
+          }
+        } catch {
+          // Nominatim failed; fallback below
+        }
       }
 
       // Fallback reverse geocode (CORS-friendly BigDataCloud) if Nominatim returned no street/city name
@@ -408,7 +429,7 @@ export default function GPSMapCameraModal({
     ctx.font = `bold ${Math.max(16, Math.round(w * 0.018))}px monospace`;
     const tag = isDestinationMode
       ? `SITE VISIT STOP #${nextStopNumber} · ${destinationName || "FIELD SITE"}`
-      : `LIVE FIELD ${checkType} · HINDUSTAN PROJECTS`;
+      : `LIVE ATTENDANCE ${checkType} · HINDUSTAN PROJECTS`;
     ctx.fillText(tag, 20, h - barHeight + 28);
 
     ctx.fillStyle = "#ffffff";
@@ -818,7 +839,7 @@ export default function GPSMapCameraModal({
                 <input
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Site remarks or activity note..."
+                  placeholder="Optional attendance / shift remark..."
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                 />
               </div>

@@ -948,6 +948,98 @@ router.patch("/notifications/:id/read", async (req: Request, res: Response) => {
 // FIELD OPERATIONS: GPS CHECK-INS & SITE VISITS
 // ==================================================
 
+// GET /api/work/reverse-geocode?lat=...&lon=... — Server-side reverse geocoding proxy (bypasses browser CSP/User-Agent limits)
+router.get("/reverse-geocode", async (req: Request, res: Response) => {
+  try {
+    const lat = Number(req.query.lat);
+    const lon = Number(req.query.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return res.status(400).json({ success: false, error: "Valid lat and lon are required" });
+    }
+
+    let placeName = "";
+    let address = `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`;
+    let city = "";
+    let state = "";
+    let country = "India";
+
+    try {
+      const resp = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&namedetails=1`,
+        {
+          headers: {
+            "User-Agent": "HiproWeb/1.0 (https://hindustanprojects.in; info@hindustanprojects.in)",
+            "Accept-Language": "en",
+          },
+          signal: AbortSignal.timeout(6000),
+        }
+      );
+      if (resp.ok) {
+        const data: any = await resp.json();
+        const addr = data?.address || {};
+        placeName =
+          data?.name ||
+          addr.shop ||
+          addr.amenity ||
+          addr.office ||
+          addr.building ||
+          addr.commercial ||
+          addr.industrial ||
+          addr.hospital ||
+          addr.school ||
+          addr.mall ||
+          addr.road ||
+          addr.suburb ||
+          addr.neighbourhood ||
+          "";
+        if (data?.display_name) {
+          address =
+            placeName && !String(data.display_name).startsWith(placeName)
+              ? `${placeName} — ${data.display_name}`
+              : String(data.display_name);
+        }
+        city = addr.city || addr.town || addr.village || addr.state_district || addr.county || "";
+        state = addr.state || "";
+        country = addr.country || "India";
+      }
+    } catch {
+      // Fall through to BigDataCloud
+    }
+
+    if (!city && address === `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`) {
+      try {
+        const bdcResp = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
+          { signal: AbortSignal.timeout(5000) }
+        );
+        if (bdcResp.ok) {
+          const bdc: any = await bdcResp.json();
+          const parts = [
+            bdc.locality,
+            bdc.city && bdc.city !== bdc.locality ? bdc.city : "",
+            bdc.principalSubdivision,
+            bdc.countryName,
+          ].filter(Boolean);
+          if (parts.length > 0) {
+            placeName = bdc.locality || bdc.city || "";
+            address = parts.join(", ");
+            city = bdc.city || bdc.locality || "";
+            state = bdc.principalSubdivision || "";
+            country = bdc.countryName || "India";
+          }
+        }
+      } catch {
+        // Keep coordinates fallback
+      }
+    }
+
+    return res.json({ success: true, placeName, address, city, state, country });
+  } catch (err) {
+    console.error("Reverse geocode error:", err);
+    return res.status(500).json({ success: false, error: "Reverse geocode failed" });
+  }
+});
+
 // POST /api/work/field-checkins
 router.post("/field-checkins", async (req: Request, res: Response) => {
   try {
@@ -1005,11 +1097,11 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
         latitude: lat,
         longitude: lng,
         accuracy: accuracy ? Number(accuracy) : 0,
-        address: typeof address === "string" && address.trim() ? address.trim() : "Remote Field Location",
+        address: typeof address === "string" && address.trim() ? address.trim() : "GPS Location",
         city: typeof city === "string" ? city.trim() : "",
         state: typeof state === "string" ? state.trim() : "",
         country: typeof country === "string" && country.trim() ? country.trim() : "India",
-        purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : checkType === "CHECK_OUT" ? "SHIFT_END" : "CLIENT_VISIT",
+        purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : checkType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START",
         notes: finalNotes,
         projectId: projectId || null,
         taskId: taskId || null,
@@ -1027,7 +1119,7 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       checkType === "CHECK_OUT" ? "FIELD_CHECKOUT" : "FIELD_CHECKIN",
       "FIELD",
       checkIn.id,
-      `${user.name} logged field ${actionLabel.toLowerCase()} at ${locDesc}`
+      `${user.name} logged attendance ${actionLabel.toLowerCase()} at ${locDesc}`
     );
 
     const admins = await prisma.adminUser.findMany({ where: { role: "admin", status: "ACTIVE" }, select: { id: true } });
@@ -1035,7 +1127,7 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       if (admin.id !== user.id) {
         await notifyUser(
           admin.id,
-          `Field ${actionLabel} Logged`,
+          `Attendance ${actionLabel}`,
           `${user.name} ${actionLabel.toLowerCase()} at ${locDesc}.`,
           "FIELD",
           checkIn.id

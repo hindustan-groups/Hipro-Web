@@ -120,7 +120,7 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://i.pravatar.cc https://api.qrserver.com https://www.google-analytics.com https://*.google-analytics.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https://hipro-backend-749v.onrender.com https://*.onrender.com https://res.cloudinary.com https://cdn.jsdelivr.net https://storage.googleapis.com https://control.msg91.com https://verify.msg91.com https://verify.phone91.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com ws: wss: http://localhost:* http://127.0.0.1:*",
+  "connect-src 'self' https://hipro-backend-749v.onrender.com https://*.onrender.com https://res.cloudinary.com https://cdn.jsdelivr.net https://storage.googleapis.com https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://control.msg91.com https://verify.msg91.com https://verify.phone91.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com ws: wss: http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
   "frame-src 'self' https://maps.google.com https://www.google.com",
   "frame-ancestors 'self'",
