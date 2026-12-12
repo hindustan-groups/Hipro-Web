@@ -41,6 +41,7 @@ import crmRouter from "./routes/crm";
 import erpRouter from "./routes/erp";
 import ermRouter from "./routes/erm";
 import qrHubRouter from "./routes/qrHub";
+import externalVendorsRouter from "./routes/externalVendors";
 import { securityHeaders } from "./middleware/securityHeaders";
 
 const app = express();
@@ -115,6 +116,7 @@ app.use("/api/crm", crmRouter);
 app.use("/api/erp", erpRouter);
 app.use("/api/erm", ermRouter);
 app.use("/api/qr-hub", qrHubRouter);
+app.use("/api/external/vendors", externalVendorsRouter);
 
 // Health check endpoints (for Render/Railway & Keep-Alive pings)
 app.get("/health", (req, res) => {
