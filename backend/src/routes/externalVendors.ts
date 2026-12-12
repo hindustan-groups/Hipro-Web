@@ -1,19 +1,21 @@
 import { Router, Request, Response } from "express";
+import { randomBytes } from "crypto";
 import { prisma } from "../lib/db";
 import {
   externalVendorApiLimiter,
-  requireExternalVendor2FA,
+  requireExternalVendorSecret,
 } from "../middleware/externalApiAuth";
 
 const router = Router();
 
-// Protect all external vendor endpoints with rate limiting + 2FA (API Key + HMAC Signature)
+// Protect all external vendor endpoints with rate limiting + single API Secret
 router.use(externalVendorApiLimiter);
-router.use(requireExternalVendor2FA);
+router.use(requireExternalVendorSecret);
 
 /**
- * Safe projection for verified vendors.
- * Excludes sensitive banking, tax-document, Aadhaar/PAN, and internal audit fields.
+ * Full safe projection for verified vendors (includes contact, work area,
+ * strength/teamSize, experience, turnover, GST/MSME, and certificates).
+ * Excludes sensitive banking (accountNumber/ifscCode), Aadhaar/PAN numbers, and internal admin remarks.
  */
 const VERIFIED_VENDOR_SELECT = {
   id: true,
@@ -48,13 +50,20 @@ const VERIFIED_VENDOR_SELECT = {
   isGstVerified: true,
   msmeUdyamNo: true,
   turnoverBracket: true,
+  turnoverYear1: true,
+  turnoverYear2: true,
+  turnoverYear3: true,
   largestOrderValue: true,
   existingEmpanelments: true,
+  gstCertificateUrl: true,
+  msmeDocUrl: true,
+  workExperienceDocUrl: true,
   eligibilityScore: true,
   ceoSigned: true,
   ceoSignedDate: true,
   digitalCertificateUrl: true,
   passportPhotoUrl: true,
+  signatoryName: true,
   submittedAt: true,
   approvedAt: true,
   updatedAt: true,
@@ -78,8 +87,25 @@ const VERIFIED_VENDOR_SELECT = {
   },
 } as const;
 
+function normalizePhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+function strOrNull(val: unknown): string | null {
+  if (typeof val !== "string") return null;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 /**
- * List all verified (APPROVED) vendors for external partner/hiring apps.
+ * List all verified (APPROVED) vendors with full profile details.
  * GET /api/external/vendors
  */
 router.get("/", async (req: Request, res: Response) => {
@@ -142,6 +168,121 @@ router.get("/", async (req: Request, res: Response) => {
     return res.status(500).json({
       success: false,
       error: "Failed to fetch verified vendors.",
+    });
+  }
+});
+
+/**
+ * Register a new vendor from an external website/app (Secret-only, no OTP/2FA).
+ * POST /api/external/vendors/register
+ */
+router.post("/register", async (req: Request, res: Response) => {
+  try {
+    const data = req.body || {};
+
+    const contactName = strOrNull(data.contactName) || strOrNull(data.name) || "";
+    const companyName = strOrNull(data.companyName) || contactName;
+    const rawPhone = strOrNull(data.phone) || strOrNull(data.mobile) || "";
+    const phone = normalizePhone(rawPhone) || rawPhone;
+
+    if (!contactName || !phone || phone.length < 10) {
+      return res.status(400).json({
+        success: false,
+        error: "contactName and a valid 10-digit phone number are required.",
+      });
+    }
+
+    const existing = await prisma.vendorApplication.findFirst({
+      where: {
+        phone,
+        status: { not: "DRAFT" },
+      },
+      select: {
+        id: true,
+        trackingId: true,
+        status: true,
+        companyName: true,
+      },
+    });
+
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        error: "A vendor with this phone number is already registered.",
+        existing,
+      });
+    }
+
+    const email =
+      strOrNull(data.email) || `${phone}@vendor.hindustanprojects.in`;
+    const rawPan = strOrNull(data.pan)?.toUpperCase() || "NOT_PROVIDED";
+    const trackingId = `HP-EMP-${randomBytes(3).toString("hex").toUpperCase()}`;
+
+    const projectScale = Array.isArray(data.projectScale)
+      ? data.projectScale.filter(Boolean).join(", ")
+      : strOrNull(data.projectScale);
+
+    const application = await prisma.vendorApplication.create({
+      data: {
+        trackingId,
+        status: "SUBMITTED",
+        currentStage: "External Registration (Pending Verification)",
+        tier: "PROVISIONAL",
+        companyName,
+        contactName,
+        phone,
+        phoneVerified: false,
+        email,
+        entityType: strOrNull(data.entityType) || "PROPRIETORSHIP",
+        establishmentYear: strOrNull(data.establishmentYear),
+        ownerName: strOrNull(data.ownerName),
+        ownerContact: strOrNull(data.ownerContact),
+        designation: strOrNull(data.designation),
+        category: strOrNull(data.category),
+        categoryId: strOrNull(data.categoryId),
+        primaryRole: strOrNull(data.primaryRole),
+        specialization: strOrNull(data.specialization),
+        skillsDetails: strOrNull(data.skillsDetails),
+        teamSize: strOrNull(data.teamSize) || strOrNull(data.workforceCount),
+        experienceYears: strOrNull(data.experienceYears),
+        projectScale,
+        address: strOrNull(data.address) || "",
+        city: strOrNull(data.city) || strOrNull(data.district) || "Bhilwara",
+        district: strOrNull(data.district) || "",
+        state: strOrNull(data.state) || "Rajasthan",
+        pincode: strOrNull(data.pincode) || "311001",
+        gstin: strOrNull(data.gstin)?.toUpperCase() || null,
+        isGstVerified: false,
+        pan: rawPan,
+        msmeUdyamNo: strOrNull(data.msmeUdyamNo),
+        turnoverBracket:
+          strOrNull(data.turnoverBracket) || strOrNull(data.annualTurnover),
+        turnoverYear1: strOrNull(data.turnoverYear1) || "",
+        turnoverYear2: strOrNull(data.turnoverYear2) || "",
+        turnoverYear3: strOrNull(data.turnoverYear3) || "",
+        largestOrderValue: strOrNull(data.largestOrderValue) || "",
+        existingEmpanelments: strOrNull(data.existingEmpanelments) || "",
+        gstCertificateUrl: strOrNull(data.gstCertificateUrl),
+        msmeDocUrl: strOrNull(data.msmeDocUrl),
+        workExperienceDocUrl:
+          strOrNull(data.workExperienceDocUrl) || strOrNull(data.pastWorkDocUrl),
+        passportPhotoUrl: strOrNull(data.passportPhotoUrl),
+        signatoryName: strOrNull(data.signatoryName) || contactName,
+        ipAddress: req.ip || req.socket.remoteAddress || "",
+      },
+      select: VERIFIED_VENDOR_SELECT,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Vendor registered successfully (pending verification).",
+      vendor: application,
+    });
+  } catch (err: any) {
+    console.error("[EXTERNAL_VENDOR_REGISTER_ERROR]", err);
+    return res.status(500).json({
+      success: false,
+      error: "Failed to register vendor.",
     });
   }
 });

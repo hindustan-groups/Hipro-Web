@@ -1,8 +1,5 @@
 import assert from "assert";
-import {
-  computeExternalApiSignature,
-  requireExternalVendor2FA,
-} from "../middleware/externalApiAuth";
+import { requireExternalVendorSecret } from "../middleware/externalApiAuth";
 
 function runMockRequest(headers: Record<string, string>) {
   let statusCode = 200;
@@ -11,7 +8,7 @@ function runMockRequest(headers: Record<string, string>) {
 
   const req: any = {
     method: "GET",
-    originalUrl: "/api/external/vendors?tier=CLASS_A",
+    originalUrl: "/api/external/vendors",
     header(name: string) {
       return headers[name.toLowerCase()];
     },
@@ -28,7 +25,7 @@ function runMockRequest(headers: Record<string, string>) {
     },
   };
 
-  requireExternalVendor2FA(req, res, () => {
+  requireExternalVendorSecret(req, res, () => {
     nextCalled = true;
   });
 
@@ -44,72 +41,44 @@ delete process.env.EXTERNAL_VENDOR_API_SECRET;
   assert.strictEqual(r.nextCalled, false);
 }
 
-// Configure test secrets
 const TEST_KEY = "test-vendor-api-key-123";
-const TEST_SECRET = "test-vendor-hmac-secret-456";
+const TEST_SECRET = "test-vendor-secret-456";
 process.env.EXTERNAL_VENDOR_API_KEY = TEST_KEY;
 process.env.EXTERNAL_VENDOR_API_SECRET = TEST_SECRET;
 
-// 2. Reject missing/wrong API key (Factor 1)
+// 2. Reject missing secret
 {
-  const r = runMockRequest({ "x-api-key": "wrong-key" });
+  const r = runMockRequest({});
   assert.strictEqual(r.statusCode, 401);
   assert.strictEqual(r.nextCalled, false);
 }
 
-// 3. Reject valid API key without Factor 2 signature/timestamp
+// 3. Reject wrong secret
+{
+  const r = runMockRequest({ "x-api-key": "wrong-secret" });
+  assert.strictEqual(r.statusCode, 401);
+  assert.strictEqual(r.nextCalled, false);
+}
+
+// 4. Allow x-api-key matching EXTERNAL_VENDOR_API_KEY
 {
   const r = runMockRequest({ "x-api-key": TEST_KEY });
-  assert.strictEqual(r.statusCode, 401);
-  assert.strictEqual(r.nextCalled, false);
-}
-
-// 4. Reject expired timestamp (10 minutes ago)
-{
-  const expiredTs = String(Date.now() - 10 * 60 * 1000);
-  const sig = computeExternalApiSignature(
-    TEST_SECRET,
-    expiredTs,
-    "GET",
-    "/api/external/vendors?tier=CLASS_A"
-  );
-  const r = runMockRequest({
-    "x-api-key": TEST_KEY,
-    "x-api-timestamp": expiredTs,
-    "x-api-signature": sig,
-  });
-  assert.strictEqual(r.statusCode, 401);
-  assert.strictEqual(r.nextCalled, false);
-}
-
-// 5. Reject tampered signature
-{
-  const ts = String(Date.now());
-  const r = runMockRequest({
-    "x-api-key": TEST_KEY,
-    "x-api-timestamp": ts,
-    "x-api-signature": "0".repeat(64),
-  });
-  assert.strictEqual(r.statusCode, 401);
-  assert.strictEqual(r.nextCalled, false);
-}
-
-// 6. Allow valid Factor 1 + Factor 2
-{
-  const ts = String(Date.now());
-  const sig = computeExternalApiSignature(
-    TEST_SECRET,
-    ts,
-    "GET",
-    "/api/external/vendors?tier=CLASS_A"
-  );
-  const r = runMockRequest({
-    "x-api-key": TEST_KEY,
-    "x-api-timestamp": ts,
-    "x-api-signature": sig,
-  });
   assert.strictEqual(r.statusCode, 200);
   assert.strictEqual(r.nextCalled, true);
 }
 
-console.log("All external vendor API 2FA tests passed!");
+// 5. Allow x-api-secret matching EXTERNAL_VENDOR_API_SECRET
+{
+  const r = runMockRequest({ "x-api-secret": TEST_SECRET });
+  assert.strictEqual(r.statusCode, 200);
+  assert.strictEqual(r.nextCalled, true);
+}
+
+// 6. Allow Authorization: Bearer <secret>
+{
+  const r = runMockRequest({ authorization: `Bearer ${TEST_SECRET}` });
+  assert.strictEqual(r.statusCode, 200);
+  assert.strictEqual(r.nextCalled, true);
+}
+
+console.log("All external vendor API single-secret tests passed!");

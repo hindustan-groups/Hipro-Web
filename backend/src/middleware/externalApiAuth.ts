@@ -1,8 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import { createHmac, timingSafeEqual } from "crypto";
+import { timingSafeEqual } from "crypto";
 import { createRateLimiter } from "./rateLimiter";
-
-const MAX_TIMESTAMP_DRIFT_MS = 5 * 60 * 1000; // 5 minutes replay-attack window
 
 /**
  * Rate limiter for external vendor API (60 requests / minute / IP).
@@ -26,102 +24,61 @@ function safeCompare(a: string, b: string): boolean {
 }
 
 /**
- * Parses x-api-timestamp (supports Unix milliseconds or Unix seconds).
+ * Extracts the API key / secret from supported headers:
+ * - `x-api-key`
+ * - `x-api-secret`
+ * - `Authorization: Bearer <secret>`
  */
-function parseTimestampMs(raw: string): number | null {
-  if (!/^\d+$/.test(raw)) return null;
-  const num = Number(raw);
-  if (!Number.isFinite(num) || num <= 0) return null;
-  // Treat 10-digit values as Unix seconds, 13-digit as Unix milliseconds
-  return raw.length <= 10 ? num * 1000 : num;
+function extractProvidedSecret(req: Request): string {
+  const xApiKey = req.header("x-api-key");
+  if (xApiKey && xApiKey.trim()) return xApiKey.trim();
+
+  const xApiSecret = req.header("x-api-secret");
+  if (xApiSecret && xApiSecret.trim()) return xApiSecret.trim();
+
+  const auth = req.header("authorization") || "";
+  if (auth.toLowerCase().startsWith("bearer ")) {
+    return auth.slice(7).trim();
+  }
+
+  return "";
 }
 
 /**
- * Computes the expected HMAC-SHA256 signature for Factor 2 verification.
- * Canonical string: "<timestamp>:<METHOD>:<originalUrl>"
+ * Single-Secret Authentication middleware for External Vendor API.
+ * Validates the provided secret against `EXTERNAL_VENDOR_API_KEY` or `EXTERNAL_VENDOR_API_SECRET`.
+ * Fails closed (503) if neither server secret is configured.
  */
-export function computeExternalApiSignature(
-  secret: string,
-  timestamp: string,
-  method: string,
-  originalUrl: string
-): string {
-  const payload = `${timestamp}:${method.toUpperCase()}:${originalUrl}`;
-  return createHmac("sha256", secret).update(payload).digest("hex");
-}
-
-/**
- * Two-Factor Authentication (2FA) middleware for External Vendor API:
- * - Factor 1: `x-api-key` header matching `EXTERNAL_VENDOR_API_KEY`
- * - Factor 2: `x-api-timestamp` (within ±5 min) + `x-api-signature` (HMAC-SHA256 using `EXTERNAL_VENDOR_API_SECRET`)
- *
- * Fails closed if server secrets are not configured.
- */
-export function requireExternalVendor2FA(
+export function requireExternalVendorSecret(
   req: Request,
   res: Response,
   next: NextFunction
 ) {
-  const expectedKey = process.env.EXTERNAL_VENDOR_API_KEY?.trim() || "";
-  const expectedSecret = process.env.EXTERNAL_VENDOR_API_SECRET?.trim() || "";
+  const configuredSecrets = [
+    process.env.EXTERNAL_VENDOR_API_KEY?.trim() || "",
+    process.env.EXTERNAL_VENDOR_API_SECRET?.trim() || "",
+  ].filter(Boolean);
 
-  if (!expectedKey || !expectedSecret) {
+  if (configuredSecrets.length === 0) {
     return res.status(503).json({
       success: false,
-      error: "External Vendor API is not configured on the server.",
+      error: "External Vendor API secret is not configured on the server.",
     });
   }
 
-  // Factor 1: API Key
-  const providedKey = String(req.header("x-api-key") || "").trim();
-  if (!providedKey || !safeCompare(providedKey, expectedKey)) {
+  const provided = extractProvidedSecret(req);
+  if (!provided) {
     return res.status(401).json({
       success: false,
-      error: "Unauthorized: Invalid or missing API key (Factor 1).",
+      error: "Unauthorized: Missing API secret (use x-api-key or Authorization: Bearer <key>).",
     });
   }
 
-  // Factor 2: Fresh Timestamp + HMAC-SHA256 Signature
-  const rawTimestamp = String(req.header("x-api-timestamp") || "").trim();
-  const providedSignature = String(req.header("x-api-signature") || "")
-    .trim()
-    .toLowerCase();
-
-  if (!rawTimestamp || !providedSignature) {
+  const matched = configuredSecrets.some((secret) => safeCompare(provided, secret));
+  if (!matched) {
     return res.status(401).json({
       success: false,
-      error:
-        "Unauthorized: Missing 2FA timestamp or HMAC signature (Factor 2).",
-    });
-  }
-
-  const tsMs = parseTimestampMs(rawTimestamp);
-  if (tsMs === null) {
-    return res.status(401).json({
-      success: false,
-      error: "Unauthorized: Invalid timestamp format.",
-    });
-  }
-
-  const drift = Math.abs(Date.now() - tsMs);
-  if (drift > MAX_TIMESTAMP_DRIFT_MS) {
-    return res.status(401).json({
-      success: false,
-      error: "Unauthorized: Request timestamp expired.",
-    });
-  }
-
-  const expectedSignature = computeExternalApiSignature(
-    expectedSecret,
-    rawTimestamp,
-    req.method,
-    req.originalUrl
-  );
-
-  if (!safeCompare(providedSignature, expectedSignature)) {
-    return res.status(401).json({
-      success: false,
-      error: "Unauthorized: Invalid 2FA signature (Factor 2).",
+      error: "Unauthorized: Invalid API secret.",
     });
   }
 
