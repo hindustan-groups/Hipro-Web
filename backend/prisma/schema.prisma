@@ -1839,9 +1839,12 @@ model QrHubSettings {
   publicPath        String   @default("/connect")
   showGroupContacts Boolean  @default(false)
   groupEmail        String   @default("")
-  groupPhone        String   @default("")
-  groupWebsite      String   @default("")
-  updatedAt         DateTime @updatedAt
+  groupPhone           String   @default("")
+  groupWebsite         String   @default("")
+  groupViewCount       Int      @default(0)
+  groupShareCount      Int      @default(0)
+  groupSharedViewCount Int      @default(0)
+  updatedAt            DateTime @updatedAt
 }
 
 model QrHubFirm {
@@ -1863,6 +1866,8 @@ model QrHubFirm {
   sortOrder        Int             @default(0)
   isActive         Boolean         @default(true)
   viewCount        Int             @default(0)
+  shareCount       Int             @default(0)
+  sharedViewCount  Int             @default(0)
   reviewClickCount Int             @default(0)
   appClickCount    Int             @default(0)
   createdAt        DateTime        @default(now())

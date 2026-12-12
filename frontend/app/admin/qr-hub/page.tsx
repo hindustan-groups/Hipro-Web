@@ -46,6 +46,9 @@ interface QrHubSettings {
   groupEmail: string;
   groupPhone: string;
   groupWebsite: string;
+  groupViewCount?: number;
+  groupShareCount?: number;
+  groupSharedViewCount?: number;
 }
 
 interface QrHubContact {
@@ -105,6 +108,8 @@ interface QrHubFirm {
   sortOrder: number;
   isActive: boolean;
   viewCount: number;
+  shareCount?: number;
+  sharedViewCount?: number;
   reviewClickCount: number;
   appClickCount: number;
   contacts: QrHubContact[];
@@ -486,7 +491,10 @@ export default function AdminQrHubPage() {
   };
 
   const masterHubUrl = `${origin}/connect`;
-  const totalViews = firms.reduce((s, f) => s + (f.viewCount || 0), 0);
+  const totalViews = (settings?.groupViewCount || 0) + firms.reduce((s, f) => s + (f.viewCount || 0), 0);
+  const totalShares = (settings?.groupShareCount || 0) + firms.reduce((s, f) => s + (f.shareCount || 0), 0);
+  const totalSharedOpens =
+    (settings?.groupSharedViewCount || 0) + firms.reduce((s, f) => s + (f.sharedViewCount || 0), 0);
   const totalClicks = firms.reduce(
     (s, f) =>
       s +
@@ -565,20 +573,27 @@ export default function AdminQrHubPage() {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-medium text-slate-500">Total Firms</p>
-          <p className="text-2xl font-bold text-slate-900 mt-1">{firms.length}</p>
+          <p className="text-xs font-medium text-slate-500">Active Firms</p>
+          <p className="text-2xl font-bold text-slate-900 mt-1">
+            {firms.filter((f) => f.isActive).length}
+            <span className="text-sm font-medium text-slate-400"> / {firms.length}</span>
+          </p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-medium text-slate-500">Active on /connect</p>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">{firms.filter((f) => f.isActive).length}</p>
-        </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs font-medium text-slate-500">Total QR / Firm Views</p>
+          <p className="text-xs font-medium text-slate-500">QR &amp; Total Views</p>
           <p className="text-2xl font-bold text-blue-600 mt-1">{totalViews}</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <p className="text-xs font-medium text-slate-500">Total Shares</p>
+          <p className="text-2xl font-bold text-emerald-600 mt-1">{totalShares}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <p className="text-xs font-medium text-slate-500">Opened via Share</p>
+          <p className="text-2xl font-bold text-amber-600 mt-1">{totalSharedOpens}</p>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-4 col-span-2 md:col-span-1">
           <p className="text-xs font-medium text-slate-500">Link / Review / App Clicks</p>
           <p className="text-2xl font-bold text-violet-600 mt-1">{totalClicks}</p>
         </div>
@@ -761,6 +776,20 @@ export default function AdminQrHubPage() {
                 {copiedUrl === masterHubUrl ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </button>
             </div>
+            <div className="grid grid-cols-3 gap-2 w-full bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-center">
+              <div>
+                <p className="text-[10px] text-slate-500">Hub Views</p>
+                <p className="text-sm font-bold text-slate-900">{settings.groupViewCount || 0}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-500">Hub Shares</p>
+                <p className="text-sm font-bold text-emerald-600">{settings.groupShareCount || 0}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-slate-500">Via Share</p>
+                <p className="text-sm font-bold text-amber-600">{settings.groupSharedViewCount || 0}</p>
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-2 w-full">
               <a
                 href={`/api/qr-hub/public/qr?url=${encodeURIComponent(masterHubUrl)}&format=png&size=1024`}
@@ -850,7 +879,7 @@ export default function AdminQrHubPage() {
                     </div>
 
                     <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>{firm.viewCount} views · {firm.links.length} links · {firm.contacts.length} contacts</span>
+                      <span>{firm.viewCount} views · {firm.shareCount || 0} shares · {firm.sharedViewCount || 0} via share</span>
                       <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() =>
