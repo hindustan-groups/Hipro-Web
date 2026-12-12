@@ -115,7 +115,11 @@ export default function ConnectFirmPage() {
 
   useEffect(() => {
     if (!slug) return;
-    fetch(`/api/qr-hub/public/firms/${encodeURIComponent(slug)}`)
+    const refParam =
+      typeof window !== "undefined" && new URLSearchParams(window.location.search).get("ref") === "share"
+        ? "?ref=share"
+        : "";
+    fetch(`/api/qr-hub/public/firms/${encodeURIComponent(slug)}${refParam}`)
       .then((r) => r.json())
       .then((json) => {
         if (!json.success || !json.data?.firm) {
@@ -173,7 +177,18 @@ export default function ConnectFirmPage() {
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
+    const u = new URL(window.location.href);
+    u.searchParams.set("ref", "share");
+    const url = u.toString();
+
+    if (firm) {
+      fetch("/api/qr-hub/public/track", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "share", firmId: firm.id }),
+      }).catch(() => {});
+    }
+
     if (navigator.share) {
       try {
         await navigator.share({ title: firm?.name || "Company Profile", url });

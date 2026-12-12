@@ -49,6 +49,9 @@ async function ensureQrHubSchema() {
         "groupEmail" TEXT NOT NULL DEFAULT '',
         "groupPhone" TEXT NOT NULL DEFAULT '',
         "groupWebsite" TEXT NOT NULL DEFAULT '',
+        "groupViewCount" INTEGER NOT NULL DEFAULT 0,
+        "groupShareCount" INTEGER NOT NULL DEFAULT 0,
+        "groupSharedViewCount" INTEGER NOT NULL DEFAULT 0,
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT "QrHubSettings_pkey" PRIMARY KEY ("id")
       );
@@ -71,6 +74,8 @@ async function ensureQrHubSchema() {
         "sortOrder" INTEGER NOT NULL DEFAULT 0,
         "isActive" BOOLEAN NOT NULL DEFAULT true,
         "viewCount" INTEGER NOT NULL DEFAULT 0,
+        "shareCount" INTEGER NOT NULL DEFAULT 0,
+        "sharedViewCount" INTEGER NOT NULL DEFAULT 0,
         "reviewClickCount" INTEGER NOT NULL DEFAULT 0,
         "appClickCount" INTEGER NOT NULL DEFAULT 0,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -123,6 +128,11 @@ async function ensureQrHubSchema() {
         CONSTRAINT "QrHubLocation_firmId_fkey" FOREIGN KEY ("firmId") REFERENCES "QrHubFirm"("id") ON DELETE CASCADE ON UPDATE CASCADE
       );
       CREATE INDEX IF NOT EXISTS "QrHubLocation_firmId_sortOrder_idx" ON "QrHubLocation"("firmId", "sortOrder");
+      ALTER TABLE "QrHubSettings" ADD COLUMN IF NOT EXISTS "groupViewCount" INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE "QrHubSettings" ADD COLUMN IF NOT EXISTS "groupShareCount" INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE "QrHubSettings" ADD COLUMN IF NOT EXISTS "groupSharedViewCount" INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE "QrHubFirm" ADD COLUMN IF NOT EXISTS "shareCount" INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE "QrHubFirm" ADD COLUMN IF NOT EXISTS "sharedViewCount" INTEGER NOT NULL DEFAULT 0;
     `);
     schemaEnsured = true;
   } catch (err) {
@@ -364,10 +374,27 @@ async function seedQrHubIfEmpty() {
 // ---------------------------------------------------------------------------
 
 // GET /api/qr-hub/public — Group settings + active firms
-router.get("/public", async (_req: Request, res: Response) => {
+router.get("/public", async (req: Request, res: Response) => {
   try {
+    const isPreview = req.query.preview === "1";
+    const isSharedRef = req.query.ref === "share";
+
+    const trackGroupView = () => {
+      if (isPreview) return;
+      void prisma.qrHubSettings
+        .update({
+          where: { id: "default" },
+          data: {
+            groupViewCount: { increment: 1 },
+            ...(isSharedRef ? { groupSharedViewCount: { increment: 1 } } : {}),
+          },
+        })
+        .catch(() => {});
+    };
+
     if (publicHubCache && Date.now() - publicHubCache.ts < CACHE_TTL_MS) {
-      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+      trackGroupView();
+      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
       return res.json({ success: true, data: publicHubCache.data });
     }
     await seedQrHubIfEmpty();
@@ -385,9 +412,10 @@ router.get("/public", async (_req: Request, res: Response) => {
         accentColor: true,
       },
     });
+    trackGroupView();
     const payload = { settings, firms };
     publicHubCache = { data: payload, ts: Date.now() };
-    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
     return res.json({ success: true, data: payload });
   } catch (err) {
     console.error("[qr-hub/public]", err);
@@ -400,13 +428,25 @@ router.get("/public/firms/:slug", async (req: Request, res: Response) => {
   try {
     const slug = String(req.params.slug || "").trim().toLowerCase();
     const isPreview = req.query.preview === "1";
+    const isSharedRef = req.query.ref === "share";
+
+    const trackFirmView = (firmId: string) => {
+      if (isPreview) return;
+      void prisma.qrHubFirm
+        .update({
+          where: { id: firmId },
+          data: {
+            viewCount: { increment: 1 },
+            ...(isSharedRef ? { sharedViewCount: { increment: 1 } } : {}),
+          },
+        })
+        .catch(() => {});
+    };
 
     const cached = !isPreview ? publicFirmCache.get(slug) : undefined;
     if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
-      void prisma.qrHubFirm
-        .update({ where: { id: cached.data.firm.id }, data: { viewCount: { increment: 1 } } })
-        .catch(() => {});
-      res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+      trackFirmView(cached.data.firm.id);
+      res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
       return res.json({ success: true, data: cached.data });
     }
 
@@ -427,17 +467,13 @@ router.get("/public/firms/:slug", async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, error: "Firm not found" });
     }
 
-    if (!isPreview) {
-      void prisma.qrHubFirm
-        .update({ where: { id: firm.id }, data: { viewCount: { increment: 1 } } })
-        .catch(() => {});
-    }
+    trackFirmView(firm.id);
 
     const payload = { settings, firm };
     if (firm.isActive) {
       publicFirmCache.set(slug, { data: payload, ts: Date.now() });
     }
-    res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
     return res.json({ success: true, data: payload });
   } catch (err) {
     console.error("[qr-hub/public/firms/:slug]", err);
@@ -445,10 +481,10 @@ router.get("/public/firms/:slug", async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/qr-hub/public/track — Track link / review / app clicks
+// POST /api/qr-hub/public/track — Track link / review / app / share clicks
 router.post("/public/track", async (req: Request, res: Response) => {
   try {
-    const { type, firmId, linkId } = req.body || {};
+    const { type, firmId, linkId, scope } = req.body || {};
     if (type === "link" && typeof linkId === "string") {
       await prisma.qrHubLink.update({
         where: { id: linkId },
@@ -464,6 +500,18 @@ router.post("/public/track", async (req: Request, res: Response) => {
         where: { id: firmId },
         data: { appClickCount: { increment: 1 } },
       }).catch(() => {});
+    } else if (type === "share") {
+      if (typeof firmId === "string" && firmId) {
+        await prisma.qrHubFirm.update({
+          where: { id: firmId },
+          data: { shareCount: { increment: 1 } },
+        }).catch(() => {});
+      } else if (scope === "group") {
+        await prisma.qrHubSettings.update({
+          where: { id: "default" },
+          data: { groupShareCount: { increment: 1 } },
+        }).catch(() => {});
+      }
     }
     return res.json({ success: true });
   } catch {

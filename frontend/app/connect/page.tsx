@@ -45,7 +45,11 @@ export default function ConnectHubPage() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    fetch("/api/qr-hub/public")
+    const refParam =
+      typeof window !== "undefined" && new URLSearchParams(window.location.search).get("ref") === "share"
+        ? "?ref=share"
+        : "";
+    fetch(`/api/qr-hub/public${refParam}`)
       .then((r) => r.json())
       .then((json) => {
         if (json.success && json.data) {
@@ -62,7 +66,16 @@ export default function ConnectHubPage() {
   }, []);
 
   const shareHub = async () => {
-    const url = window.location.href;
+    const u = new URL(window.location.href);
+    u.searchParams.set("ref", "share");
+    const url = u.toString();
+
+    fetch("/api/qr-hub/public/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "share", scope: "group" }),
+    }).catch(() => {});
+
     if (navigator.share) {
       try {
         await navigator.share({ title: settings?.groupName || "Connect Hub", url });
