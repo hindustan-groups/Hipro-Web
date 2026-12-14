@@ -44,6 +44,14 @@ function ApplicationsPipelineContent() {
   ]);
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [vendorTypeOptions, setVendorTypeOptions] = useState<
+    Array<{ value: string; en: string }>
+  >([
+    { value: "SUPPLIER", en: "Material / Equipment Supplier" },
+    { value: "INDIVIDUAL_WORKER", en: "Individual / Only Worker" },
+    { value: "RUN_SMALL_TEAM", en: "Contractor with Team" },
+    { value: "OWN_BUSINESS", en: "Business / Firm" },
+  ]);
 
   useEffect(() => {
     async function loadDynamicCategories() {
@@ -70,6 +78,21 @@ function ApplicationsPipelineContent() {
             if (names.length > 0) {
               setAvailableCategories(names);
             }
+          }
+        }
+        let cfgRes = await fetch("/api/empanelment/admin/form-config", {
+          cache: "no-store",
+          credentials: "include",
+        }).catch(() => null);
+        if (!cfgRes || !cfgRes.ok) {
+          cfgRes = await fetch("/api/empanelment/form-config", { cache: "no-store" }).catch(() => null);
+        }
+        if (cfgRes && cfgRes.ok) {
+          const cfgJson = await cfgRes.json();
+          if (cfgJson.success && Array.isArray(cfgJson.config?.vendorTypes)) {
+            setVendorTypeOptions(
+              cfgJson.config.vendorTypes.map((vt: any) => ({ value: vt.value, en: vt.en || vt.value }))
+            );
           }
         }
       } catch (_e) {}
@@ -308,10 +331,11 @@ function ApplicationsPipelineContent() {
             className="bg-slate-50 hover:bg-white rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-500 transition-all cursor-pointer"
           >
             <option value="ALL">All Vendor Types</option>
-            <option value="SUPPLIER">Suppliers &amp; Dealers</option>
-            <option value="INDIVIDUAL_WORKER">Individual Workers</option>
-            <option value="RUN_SMALL_TEAM">Team Contractors</option>
-            <option value="OWN_BUSINESS">Businesses / Firms</option>
+            {vendorTypeOptions.map((vt) => (
+              <option key={vt.value} value={vt.value}>
+                {vt.en}
+              </option>
+            ))}
           </select>
         </div>
       </div>

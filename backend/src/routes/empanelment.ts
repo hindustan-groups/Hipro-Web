@@ -53,6 +53,11 @@ import {
   invalidatePublicCategoryCache,
   seedCanonicalCategories,
 } from "../services/vendorCategoryService";
+import {
+  getPublicEmpanelmentFormConfig,
+  getAdminEmpanelmentFormConfig,
+  updateAdminEmpanelmentFormConfig,
+} from "../lib/empanelmentFormConfig";
 
 const router = Router();
 
@@ -448,8 +453,15 @@ router.post("/apply", requirePortalEnabled("vendor", "web"), async (req: Request
       });
     }
 
-    // Resolve Workforce Capacity (teamSize bracket)
-    const resolvedTeamSize = resolveTeamSizeBracket(data.teamSize, data.workforceCount);
+    // Resolve Workforce Capacity (teamSize bracket — canonical + dynamic Admin-configured brackets)
+    let resolvedTeamSize = resolveTeamSizeBracket(data.teamSize, data.workforceCount);
+    if (!resolvedTeamSize && typeof data.teamSize === "string" && data.teamSize.trim().length > 0) {
+      const formCfg = await getPublicEmpanelmentFormConfig(prisma);
+      const candidate = data.teamSize.trim();
+      if (formCfg.teamSizeOptions.some((opt) => opt.value === candidate)) {
+        resolvedTeamSize = candidate;
+      }
+    }
 
     // Resolve Category & Unclassified State with Dual-Write
     let resolvedCategory: string | null = null;
@@ -973,6 +985,20 @@ router.get("/categories", async (_req: Request, res: Response) => {
 });
 
 /**
+ * Public: Dynamic Registration Form Options Config (Vendor Types, Supplier Types, Experience, Team Size, Scales, States)
+ * GET /api/empanelment/form-config
+ */
+router.get("/form-config", async (_req: Request, res: Response) => {
+  try {
+    const config = await getPublicEmpanelmentFormConfig(prisma);
+    return res.json({ success: true, config });
+  } catch (err: any) {
+    console.error("[FORM CONFIG API ERROR]", err);
+    return res.status(500).json({ success: false, error: "Failed to retrieve form configuration" });
+  }
+});
+
+/**
  * 4. Active Tenders (Registered & Logged-In Vendors Only)
  * GET /api/empanelment/tenders
  */
@@ -1359,6 +1385,7 @@ router.patch("/admin/applications/:id/status", async (req: Request, res: Respons
       eligibilityScore,
       createNewCategory,
       newCategoryHindi,
+      newCategoryAudience,
       supplierType,
       entityType,
     } = req.body;
@@ -1386,6 +1413,7 @@ router.patch("/admin/applications/:id/status", async (req: Request, res: Respons
         const createdRes = await findOrCreateMasterCategory(prisma, {
           name: category.trim(),
           nameHindi: typeof newCategoryHindi === "string" ? newCategoryHindi : null,
+          audience: typeof newCategoryAudience === "string" ? newCategoryAudience : undefined,
         });
         updateData.category = createdRes.category;
         updateData.categoryId = createdRes.categoryId;
@@ -1828,6 +1856,39 @@ router.get("/admin/categories", async (_req: Request, res: Response) => {
   } catch (err: any) {
     console.error("[ADMIN CATEGORIES ERROR]", err);
     return res.status(500).json({ success: false, error: "Failed to retrieve admin categories" });
+  }
+});
+
+/**
+ * Admin: Get Registration Form Configuration (Full editable list including inactive options)
+ * GET /api/empanelment/admin/form-config
+ */
+router.get("/admin/form-config", async (_req: Request, res: Response) => {
+  try {
+    const config = await getAdminEmpanelmentFormConfig(prisma);
+    return res.json({ success: true, config });
+  } catch (err: any) {
+    console.error("[ADMIN FORM CONFIG ERROR]", err);
+    return res.status(500).json({ success: false, error: "Failed to retrieve admin form config" });
+  }
+});
+
+/**
+ * Admin: Update Registration Form Configuration
+ * PUT /api/empanelment/admin/form-config
+ */
+router.put("/admin/form-config", async (req: Request, res: Response) => {
+  try {
+    const payload = req.body?.config !== undefined ? req.body.config : req.body;
+    const config = await updateAdminEmpanelmentFormConfig(prisma, payload);
+    return res.json({
+      success: true,
+      config,
+      message: "Registration form options updated successfully",
+    });
+  } catch (err: any) {
+    console.error("[ADMIN UPDATE FORM CONFIG ERROR]", err);
+    return res.status(500).json({ success: false, error: err?.message || "Failed to update form configuration" });
   }
 });
 
@@ -2831,6 +2892,7 @@ const ALLOWED_EMPANELMENT_CMS_FIELDS = new Set([
   "noticeAlertBanner",
   "noticeAlertActive",
   "gatePassEnabled",
+  "registrationFormConfig",
   "sectionVisibility",
   "metaTitle",
   "metaDescription",

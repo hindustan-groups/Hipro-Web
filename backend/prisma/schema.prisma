@@ -700,6 +700,7 @@ model VendorCategory {
   nameHindi       String?
   description     String?              @db.Text
   icon            String?
+  audience        String               @default("ALL") // ALL, CONTRACTOR, SUPPLIER
   sortOrder       Int                  @default(0)
   isActive        Boolean              @default(true)
   createdAt       DateTime             @default(now())
@@ -1142,6 +1143,9 @@ model EmpanelmentContent {
   // Advanced Portal Announcement Ticker Bar
   noticeAlertBanner      String?   @default("📢 FY 2026-27 Vendor & Contractor Empanelment is now open for Civil, MEP, Plant & Raw Material suppliers across Rajasthan.")
   noticeAlertActive      Boolean   @default(true)
+
+  // Dynamic Registration Form Config JSON (Vendor Types, Supplier Types, Scales, Experience, Team Sizes, States, Toggles)
+  registrationFormConfig String?   @db.Text
 
   // Feature Flag: Site / Gate Pass Module (Disabled by default until flow is finalized)
   gatePassEnabled        Boolean   @default(false)

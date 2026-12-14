@@ -36,6 +36,11 @@ import {
   MessageSquarePlus,
 } from "lucide-react";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
+import {
+  DEFAULT_EMPANELMENT_FORM_CONFIG,
+  FormDropdownOption,
+  mergeFormConfig,
+} from "@/lib/empanelmentFormConfig";
 
 const DEFAULT_ADMIN_CATEGORIES = [
   "Civil Construction",
@@ -161,7 +166,11 @@ export default function ApplicationReviewDrawer({
   const [createNewCategoryMode, setCreateNewCategoryMode] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategoryHindi, setNewCategoryHindi] = useState("");
+  const [newCategoryAudience, setNewCategoryAudience] = useState<"ALL" | "CONTRACTOR" | "SUPPLIER">("ALL");
   const [supplierTypeEdit, setSupplierTypeEdit] = useState("");
+  const [supplierTypeOptions, setSupplierTypeOptions] = useState<FormDropdownOption[]>(
+    DEFAULT_EMPANELMENT_FORM_CONFIG.supplierTypes
+  );
   const [score, setScore] = useState(85);
 
   const loadMasterCategories = useCallback(async () => {
@@ -182,6 +191,20 @@ export default function ApplicationReviewDrawer({
             setMasterCategories(Array.from(new Set(names)));
             setMasterCategoryObjects(activeCats);
           }
+        }
+      }
+      let cfgRes = await fetch("/api/empanelment/admin/form-config", {
+        credentials: "include",
+        cache: "no-store",
+      }).catch(() => null);
+      if (!cfgRes || !cfgRes.ok) {
+        cfgRes = await fetch("/api/empanelment/form-config", { cache: "no-store" }).catch(() => null);
+      }
+      if (cfgRes && cfgRes.ok) {
+        const cfgJson = await cfgRes.json();
+        if (cfgJson.success && cfgJson.config) {
+          const merged = mergeFormConfig(cfgJson.config);
+          setSupplierTypeOptions(merged.supplierTypes);
         }
       }
     } catch (_e) {}
@@ -304,6 +327,7 @@ export default function ApplicationReviewDrawer({
           : ""
       );
       setNewCategoryHindi("");
+      setNewCategoryAudience(application.entityType === "SUPPLIER" ? "SUPPLIER" : "ALL");
       setSupplierTypeEdit(application.supplierType || application.specialization || "");
       setScore(application.eligibilityScore || 85);
       setRemarks(application.adminRemarks || "");
@@ -431,6 +455,7 @@ export default function ApplicationReviewDrawer({
           createNewCategory: createNewCategoryMode && Boolean(effectiveCategory),
           newCategoryHindi:
             createNewCategoryMode && newCategoryHindi.trim() ? newCategoryHindi.trim() : undefined,
+          newCategoryAudience: createNewCategoryMode ? newCategoryAudience : undefined,
           subcategoryIds: createNewCategoryMode ? [] : selectedSubcategoryIds,
           supplierType:
             application.entityType === "SUPPLIER"
@@ -1418,6 +1443,20 @@ export default function ApplicationReviewDrawer({
                         />
                       </div>
                     </div>
+                    <div>
+                      <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
+                        Category Form Audience
+                      </label>
+                      <select
+                        value={newCategoryAudience}
+                        onChange={(e) => setNewCategoryAudience(e.target.value as any)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                      >
+                        <option value="ALL">Both Contractors &amp; Suppliers</option>
+                        <option value="SUPPLIER">Material &amp; Equipment Suppliers Only</option>
+                        <option value="CONTRACTOR">Contractors &amp; Workers Only</option>
+                      </select>
+                    </div>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1521,11 +1560,19 @@ export default function ApplicationReviewDrawer({
                     </label>
                     <input
                       type="text"
+                      list="admin-drawer-supplier-types"
                       value={supplierTypeEdit}
                       onChange={(e) => setSupplierTypeEdit(e.target.value)}
                       placeholder="e.g. Authorized Dealer / Distributor, Manufacturer, Wholesaler"
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                     />
+                    <datalist id="admin-drawer-supplier-types">
+                      {supplierTypeOptions.map((st) => (
+                        <option key={st.value} value={st.value}>
+                          {st.en}
+                        </option>
+                      ))}
+                    </datalist>
                   </div>
                 )}
 
