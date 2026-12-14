@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { fetchCachedJson } from "@/lib/fastCache";
-import { ClipboardCheck, Clock, CheckSquare, Square, Loader2, Send, FileText, CheckCircle2 } from "lucide-react";
+import { ClipboardCheck, Clock, CheckSquare, Square, Loader2, Send, FileText, CheckCircle2, Lock, Unlock } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -16,13 +16,29 @@ export default function StaffSopPage() {
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Employee Daily Work Report
+  // Employee Daily Work Report & Shift Window
   const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
   const [todayReport, setTodayReport] = useState<any | null>(null);
   const [recentReports, setRecentReports] = useState<any[]>([]);
+  const [windowInfo, setWindowInfo] = useState<{
+    date: string;
+    currentTimeIst: string;
+    shiftStart: string;
+    shiftEnd: string;
+    unlockTime: string;
+    hardCloseTime: string;
+    windowState: "BEFORE_SHIFT_END" | "OPEN" | "CLOSED_AFTER_10PM";
+    canSubmit: boolean;
+    lockReason: string;
+    autoHoursWorked: number;
+    hasCheckedInToday: boolean;
+    hasCheckedOutToday: boolean;
+    firstCheckInIst: string | null;
+    lastCheckOutIst: string | null;
+  } | null>(null);
   const [reportForm, setReportForm] = useState({
     ventureKey: "HOLDING",
-    hoursWorked: "8",
+    hoursWorked: "0",
     workSummary: "",
     tasksCompleted: "",
     blockers: "",
@@ -61,17 +77,27 @@ export default function StaffSopPage() {
         setCheckedMap(nextChecked);
         setRemarksMap(nextRemarks);
       }
+      const activeWin = repJson?.windowInfo || json?.windowInfo || null;
+      if (activeWin) {
+        setWindowInfo(activeWin);
+      }
       if (repJson?.success) {
         setRecentReports(repJson.reports || []);
         setTodayReport(repJson.todayReport || null);
+        const autoHrs = activeWin?.autoHoursWorked ?? 0;
         if (repJson.todayReport) {
           setReportForm({
             ventureKey: repJson.todayReport.ventureKey || "HOLDING",
-            hoursWorked: String(repJson.todayReport.hoursWorked ?? 8),
+            hoursWorked: String(autoHrs > 0 ? autoHrs : repJson.todayReport.hoursWorked ?? 0),
             workSummary: repJson.todayReport.workSummary || "",
             tasksCompleted: repJson.todayReport.tasksCompleted || "",
             blockers: repJson.todayReport.blockers || "",
           });
+        } else if (activeWin) {
+          setReportForm((prev) => ({
+            ...prev,
+            hoursWorked: String(autoHrs),
+          }));
         }
       }
       if (orgJson?.success && Array.isArray(orgJson.ventures)) {
@@ -135,7 +161,7 @@ export default function StaffSopPage() {
         credentials: "include",
         body: JSON.stringify({
           ...reportForm,
-          hoursWorked: Number(reportForm.hoursWorked) || 8,
+          hoursWorked: windowInfo && windowInfo.autoHoursWorked > 0 ? windowInfo.autoHoursWorked : Number(reportForm.hoursWorked) || 0,
         }),
       });
       const json = await res.json();
@@ -170,6 +196,57 @@ export default function StaffSopPage() {
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
+        </div>
+      )}
+
+      {windowInfo && !loading && !disabled && (
+        <div
+          className={`rounded-3xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+            windowInfo.canSubmit
+              ? "bg-emerald-50/80 border-emerald-200 text-emerald-950"
+              : windowInfo.windowState === "CLOSED_AFTER_10PM"
+              ? "bg-red-50/80 border-red-200 text-red-950"
+              : "bg-amber-50/80 border-amber-200 text-amber-950"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${
+                windowInfo.canSubmit
+                  ? "bg-emerald-600 text-white"
+                  : windowInfo.windowState === "CLOSED_AFTER_10PM"
+                  ? "bg-red-600 text-white"
+                  : "bg-amber-500 text-white"
+              }`}
+            >
+              {windowInfo.canSubmit ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            </div>
+            <div className="space-y-0.5">
+              <p className="font-black text-sm">
+                {windowInfo.canSubmit
+                  ? `Submission Window OPEN (${windowInfo.unlockTime} – ${windowInfo.hardCloseTime} IST)`
+                  : windowInfo.windowState === "CLOSED_AFTER_10PM"
+                  ? "Today's Window Closed (10:00 PM IST Cutoff Passed)"
+                  : `Locked Until Shift End (${windowInfo.unlockTime} IST)`}
+              </p>
+              <p className="opacity-85">
+                {windowInfo.canSubmit
+                  ? `Aapki shift (${windowInfo.shiftStart} – ${windowInfo.shiftEnd}) poori ho chuki hai. 10:00 PM IST se pehle report submit karein.`
+                  : windowInfo.lockReason}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 font-mono text-[11px]">
+            <span className="px-2.5 py-1 rounded-xl bg-white/80 border border-black/10 font-bold">
+              Auto Hours: {windowInfo.autoHoursWorked}h
+            </span>
+            {windowInfo.firstCheckInIst && (
+              <span className="px-2.5 py-1 rounded-xl bg-white/80 border border-black/10 font-bold">
+                In: {windowInfo.firstCheckInIst}
+                {windowInfo.lastCheckOutIst ? ` · Out: ${windowInfo.lastCheckOutIst}` : " · Active"}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -241,16 +318,30 @@ export default function StaffSopPage() {
               </div>
             </div>
             <div>
-              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1.5">Hours Worked Today</label>
+              <label className="block font-bold text-slate-600 uppercase text-[10px] mb-1.5">
+                Hours Worked Today {windowInfo && windowInfo.autoHoursWorked > 0 ? "(Auto-Calculated)" : ""}
+              </label>
               <input
                 type="number"
-                min="0.5"
+                min="0"
                 max="24"
-                step="0.5"
+                step="0.1"
+                readOnly={Boolean(windowInfo && windowInfo.autoHoursWorked > 0)}
                 value={reportForm.hoursWorked}
                 onChange={(e) => setReportForm({ ...reportForm, hoursWorked: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+                className={`w-full border rounded-xl px-3 py-2 font-mono font-bold ${
+                  windowInfo && windowInfo.autoHoursWorked > 0
+                    ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                    : "bg-slate-50 border-slate-200"
+                }`}
               />
+              {windowInfo && (
+                <p className="text-[10px] text-slate-500 mt-1">
+                  {windowInfo.autoHoursWorked > 0
+                    ? `Check-In se auto count: ${windowInfo.autoHoursWorked}h`
+                    : "Aaj ka Check-In record nahi mila — manual hours allowed"}
+                </p>
+              )}
             </div>
           </div>
 
@@ -291,11 +382,21 @@ export default function StaffSopPage() {
           <div className="flex justify-end">
             <button
               type="submit"
-              disabled={savingReport}
+              disabled={savingReport || (windowInfo ? !windowInfo.canSubmit : false)}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
             >
-              <Send className="w-3.5 h-3.5" />
-              <span>{savingReport ? "Submitting..." : todayReport ? "Update Today's Report" : "Submit Daily Work Report"}</span>
+              {windowInfo && !windowInfo.canSubmit ? <Lock className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
+              <span>
+                {savingReport
+                  ? "Submitting..."
+                  : windowInfo && windowInfo.windowState === "BEFORE_SHIFT_END"
+                  ? `Unlocks at ${windowInfo.unlockTime} IST`
+                  : windowInfo && windowInfo.windowState === "CLOSED_AFTER_10PM"
+                  ? "Closed (10:00 PM Passed)"
+                  : todayReport
+                  ? "Update Today's Report"
+                  : "Submit Daily Work Report"}
+              </span>
             </button>
           </div>
 
@@ -387,14 +488,18 @@ export default function StaffSopPage() {
                   />
                   <button
                     type="button"
-                    disabled={submittingId === s.templateId}
+                    disabled={submittingId === s.templateId || (windowInfo ? !windowInfo.canSubmit : false)}
                     onClick={() => handleSubmit(s.templateId)}
                     className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    {windowInfo && !windowInfo.canSubmit ? <Lock className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
                     <span>
                       {submittingId === s.templateId
                         ? "Submitting..."
+                        : windowInfo && windowInfo.windowState === "BEFORE_SHIFT_END"
+                        ? `Unlocks at ${windowInfo.unlockTime} IST`
+                        : windowInfo && windowInfo.windowState === "CLOSED_AFTER_10PM"
+                        ? "Closed (10:00 PM Passed)"
                         : s.submission
                         ? `Update SOP (${doneCount}/${(s.items || []).length})`
                         : `Submit Daily SOP (${doneCount}/${(s.items || []).length})`}

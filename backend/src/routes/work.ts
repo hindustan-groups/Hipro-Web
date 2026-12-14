@@ -2961,6 +2961,89 @@ router.delete("/sop/templates/:id", async (req: Request, res: Response) => {
   }
 });
 
+const SOP_HARD_CLOSE_TIME = "22:00";
+
+async function getStaffSopWindowAndHours(employeeId: string) {
+  const now = new Date();
+  const todayStr = toIstDateKey(now);
+  const nowTime = toIstHHMM(now);
+  const cfg = await getEffectiveAttendanceConfig();
+  const empShift = cfg.employeeShiftOverrides?.[employeeId];
+  const shiftStart = empShift?.shiftStart || cfg.shiftStart || "09:30";
+  const shiftEnd = empShift?.shiftEnd || cfg.shiftEnd || "18:30";
+  const unlockTime = shiftEnd < SOP_HARD_CLOSE_TIME ? shiftEnd : "18:30";
+
+  const dayStart = new Date(`${todayStr}T00:00:00.000+05:30`);
+  const dayEnd = new Date(`${todayStr}T23:59:59.999+05:30`);
+  const dayLogs = await prisma.fieldCheckIn.findMany({
+    where: {
+      employeeId,
+      timestamp: { gte: dayStart, lte: dayEnd },
+    },
+    orderBy: { timestamp: "asc" },
+    select: { type: true, timestamp: true },
+  });
+
+  const checkInLogs = dayLogs.filter((l) => l.type === "CHECK_IN");
+  const checkOutLogs = dayLogs.filter((l) => l.type === "CHECK_OUT");
+  const firstIn = checkInLogs[0] || dayLogs[0] || null;
+  const lastOut = checkOutLogs[checkOutLogs.length - 1] || null;
+
+  let completedHours = 0;
+  let openSessionStart: Date | null = null;
+  for (const lg of dayLogs) {
+    if (lg.type === "CHECK_IN") {
+      if (!openSessionStart) openSessionStart = new Date(lg.timestamp);
+    } else if (lg.type === "CHECK_OUT" && openSessionStart) {
+      const outTs = new Date(lg.timestamp);
+      if (outTs > openSessionStart) {
+        completedHours += (outTs.getTime() - openSessionStart.getTime()) / 3600000;
+      }
+      openSessionStart = null;
+    }
+  }
+  if (completedHours === 0 && firstIn && lastOut && new Date(lastOut.timestamp) > new Date(firstIn.timestamp)) {
+    completedHours = (new Date(lastOut.timestamp).getTime() - new Date(firstIn.timestamp).getTime()) / 3600000;
+  }
+
+  let liveHours = completedHours;
+  if (openSessionStart && now > openSessionStart) {
+    liveHours += (now.getTime() - openSessionStart.getTime()) / 3600000;
+  }
+  const autoHoursWorked = Math.min(24, Math.max(0, Math.round(liveHours * 10) / 10));
+
+  let windowState: "BEFORE_SHIFT_END" | "OPEN" | "CLOSED_AFTER_10PM" = "OPEN";
+  let canSubmit = true;
+  let lockReason = "";
+
+  if (nowTime < unlockTime) {
+    windowState = "BEFORE_SHIFT_END";
+    canSubmit = false;
+    lockReason = `Daily SOP & Work Report ${unlockTime} IST (shift complete hone ke baad) auto-unlock hoga.`;
+  } else if (nowTime > SOP_HARD_CLOSE_TIME) {
+    windowState = "CLOSED_AFTER_10PM";
+    canSubmit = false;
+    lockReason = "10:00 PM (22:00 IST) ke baad aaj ki SOP / Work Report band ho chuki hai. Ab next day ka window open hoga.";
+  }
+
+  return {
+    date: todayStr,
+    currentTimeIst: nowTime,
+    shiftStart,
+    shiftEnd,
+    unlockTime,
+    hardCloseTime: SOP_HARD_CLOSE_TIME,
+    windowState,
+    canSubmit,
+    lockReason,
+    autoHoursWorked,
+    hasCheckedInToday: Boolean(firstIn),
+    hasCheckedOutToday: Boolean(lastOut),
+    firstCheckInIst: firstIn ? toIstHHMM(new Date(firstIn.timestamp)) : null,
+    lastCheckOutIst: lastOut ? toIstHHMM(new Date(lastOut.timestamp)) : null,
+  };
+}
+
 // GET /api/work/sop/daily — Daily SOP status for Staff or Compliance Matrix for Admin
 router.get("/sop/daily", async (req: Request, res: Response) => {
   try {
@@ -3022,7 +3105,9 @@ router.get("/sop/daily", async (req: Request, res: Response) => {
         };
       });
 
-      return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, sops });
+      const windowInfo = await getStaffSopWindowAndHours(user.id);
+
+      return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, windowInfo, sops });
     }
 
     // Manager view: compliance across all active employees
@@ -3095,10 +3180,21 @@ router.post("/sop/submit", async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, error: "Active SOP template not found" });
     }
 
+    const win = await getStaffSopWindowAndHours(user.id);
+    if (!win.canSubmit) {
+      return res.status(403).json({
+        success: false,
+        error: win.lockReason,
+        message: win.lockReason,
+        windowState: win.windowState,
+      });
+    }
+
     const now = new Date();
     const dateStr = toIstDateKey(now);
     const nowTime = toIstHHMM(now);
-    const status = nowTime <= template.cutoffTime ? "ON_TIME" : "LATE";
+    const effectiveCutoff = template.cutoffTime > win.unlockTime ? template.cutoffTime : win.unlockTime;
+    const status = nowTime <= effectiveCutoff ? "ON_TIME" : "LATE";
 
     const submission = await prisma.sopSubmission.upsert({
       where: {
@@ -3428,16 +3524,19 @@ router.get("/sop/work-reports", async (req: Request, res: Response) => {
     }
 
     const todayStr = toIstDateKey(new Date());
-    const reports = await prisma.dailyWorkReport.findMany({
-      where: { employeeId: user.id },
-      orderBy: { date: "desc" },
-      take: 14,
-      include: {
-        reviewedBy: { select: { id: true, name: true } },
-      },
-    });
+    const [reports, windowInfo] = await Promise.all([
+      prisma.dailyWorkReport.findMany({
+        where: { employeeId: user.id },
+        orderBy: { date: "desc" },
+        take: 14,
+        include: {
+          reviewedBy: { select: { id: true, name: true } },
+        },
+      }),
+      getStaffSopWindowAndHours(user.id),
+    ]);
     const todayReport = reports.find((r) => r.date === todayStr) || null;
-    return res.json({ success: true, date: todayStr, todayReport, reports, isManager: false });
+    return res.json({ success: true, date: todayStr, todayReport, reports, windowInfo, isManager: false });
   } catch (err) {
     console.error("Daily work reports error:", err);
     return res.status(500).json({ success: false, message: "Failed to load daily work reports" });
@@ -3447,10 +3546,25 @@ router.get("/sop/work-reports", async (req: Request, res: Response) => {
 router.post("/sop/work-reports", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const { ventureKey = "HOLDING", workSummary, tasksCompleted = "", hoursWorked = 8, blockers = "" } = req.body || {};
+    const win = await getStaffSopWindowAndHours(user.id);
+    if (!win.canSubmit) {
+      return res.status(403).json({
+        success: false,
+        error: win.lockReason,
+        message: win.lockReason,
+        windowState: win.windowState,
+      });
+    }
+
+    const { ventureKey = "HOLDING", workSummary, tasksCompleted = "", hoursWorked, blockers = "" } = req.body || {};
     if (!workSummary || !String(workSummary).trim()) {
       return res.status(400).json({ success: false, message: "Please describe today's work summary" });
     }
+
+    const finalHours =
+      win.autoHoursWorked > 0
+        ? win.autoHoursWorked
+        : Math.min(24, Math.max(0, Number(hoursWorked) || 0));
 
     const todayStr = toIstDateKey(new Date());
     const report = await prisma.dailyWorkReport.upsert({
@@ -3459,7 +3573,7 @@ router.post("/sop/work-reports", async (req: Request, res: Response) => {
         ventureKey: String(ventureKey || "HOLDING").trim(),
         workSummary: String(workSummary).trim(),
         tasksCompleted: String(tasksCompleted || "").trim(),
-        hoursWorked: Number(hoursWorked) || 8,
+        hoursWorked: finalHours,
         blockers: String(blockers || "").trim(),
         status: "SUBMITTED",
       },
@@ -3469,7 +3583,7 @@ router.post("/sop/work-reports", async (req: Request, res: Response) => {
         ventureKey: String(ventureKey || "HOLDING").trim(),
         workSummary: String(workSummary).trim(),
         tasksCompleted: String(tasksCompleted || "").trim(),
-        hoursWorked: Number(hoursWorked) || 8,
+        hoursWorked: finalHours,
         blockers: String(blockers || "").trim(),
         status: "SUBMITTED",
       },
