@@ -12,7 +12,8 @@ export async function ensureEmpanelmentSchema(): Promise<void> {
       ADD COLUMN IF NOT EXISTS "projectScale" TEXT,
       ADD COLUMN IF NOT EXISTS "aadharFrontUrl" TEXT,
       ADD COLUMN IF NOT EXISTS "aadharBackUrl" TEXT,
-      ADD COLUMN IF NOT EXISTS "categoryId" TEXT;`,
+      ADD COLUMN IF NOT EXISTS "categoryId" TEXT,
+      ADD COLUMN IF NOT EXISTS "supplierType" TEXT;`,
     `ALTER TABLE "EmpanelmentContent"
       ADD COLUMN IF NOT EXISTS "gatePassEnabled" BOOLEAN NOT NULL DEFAULT false;`,
     `CREATE TABLE IF NOT EXISTS "VendorCategory" (

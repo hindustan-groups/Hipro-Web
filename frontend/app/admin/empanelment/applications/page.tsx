@@ -33,6 +33,7 @@ function ApplicationsPipelineContent() {
   const [statusFilter, setStatusFilter] = useState(qStatus);
   const [tierFilter, setTierFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [entityTypeFilter, setEntityTypeFilter] = useState("ALL");
   const [availableCategories, setAvailableCategories] = useState<string[]>([
     "Civil Construction",
     "Electrical & MEP",
@@ -47,11 +48,25 @@ function ApplicationsPipelineContent() {
   useEffect(() => {
     async function loadDynamicCategories() {
       try {
-        const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        let res = await fetch("/api/empanelment/admin/categories", {
+          cache: "no-store",
+          credentials: "include",
+        });
+        if (!res.ok) {
+          res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        }
         if (res.ok) {
           const json = await res.json();
-          if (json.success && Array.isArray(json.categories)) {
-            const names = json.categories.map((c: any) => c.name).filter(Boolean);
+          const list = Array.isArray(json.categories)
+            ? json.categories
+            : Array.isArray(json.data)
+            ? json.data
+            : [];
+          if (list.length > 0) {
+            const names = list
+              .filter((c: any) => c.isActive !== false)
+              .map((c: any) => c.name)
+              .filter(Boolean);
             if (names.length > 0) {
               setAvailableCategories(names);
             }
@@ -86,6 +101,7 @@ function ApplicationsPipelineContent() {
       if (statusFilter !== "ALL") params.append("status", statusFilter);
       if (tierFilter !== "ALL") params.append("tier", tierFilter);
       if (categoryFilter !== "ALL") params.append("category", categoryFilter);
+      if (entityTypeFilter !== "ALL") params.append("entityType", entityTypeFilter);
       if (search.trim()) params.append("search", search.trim());
 
       const res = await fetch(`/api/empanelment/admin/applications?${params.toString()}`, {
@@ -119,7 +135,7 @@ function ApplicationsPipelineContent() {
   useEffect(() => {
     fetchApplications();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter, tierFilter, categoryFilter]);
+  }, [statusFilter, tierFilter, categoryFilter, entityTypeFilter]);
 
   const handleCopy = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -244,7 +260,7 @@ function ApplicationsPipelineContent() {
         </div>
 
         {/* Search & Select Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-1 border-t border-slate-100">
           <div className="sm:col-span-2 relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -277,11 +293,25 @@ function ApplicationsPipelineContent() {
             className="bg-slate-50 hover:bg-white rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-500 transition-all cursor-pointer"
           >
             <option value="ALL">All Trade Categories</option>
+            <option value="UNASSIGNED">Unassigned / Other (Custom)</option>
             {availableCategories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
               </option>
             ))}
+          </select>
+
+          {/* Vendor / Entity Type Filter */}
+          <select
+            value={entityTypeFilter}
+            onChange={(e) => setEntityTypeFilter(e.target.value)}
+            className="bg-slate-50 hover:bg-white rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:border-amber-500 transition-all cursor-pointer"
+          >
+            <option value="ALL">All Vendor Types</option>
+            <option value="SUPPLIER">Suppliers &amp; Dealers</option>
+            <option value="INDIVIDUAL_WORKER">Individual Workers</option>
+            <option value="RUN_SMALL_TEAM">Team Contractors</option>
+            <option value="OWN_BUSINESS">Businesses / Firms</option>
           </select>
         </div>
       </div>
@@ -336,11 +366,29 @@ function ApplicationsPipelineContent() {
                             );
                             return (
                               <>
-                                <p className="font-semibold text-slate-900 group-hover:text-amber-800 transition-colors truncate text-xs">
-                                  {hasDistinct ? app.companyName : (app.contactName || app.companyName)}
+                                <p className="font-semibold text-slate-900 group-hover:text-amber-800 transition-colors truncate text-xs flex items-center gap-1.5">
+                                  <span className="truncate">
+                                    {hasDistinct ? app.companyName : (app.contactName || app.companyName)}
+                                  </span>
+                                  {(app as any).entityType === "SUPPLIER" && (
+                                    <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold uppercase tracking-wide">
+                                      Supplier
+                                    </span>
+                                  )}
                                 </p>
                                 <p className="text-[11px] text-slate-400 font-medium truncate flex items-center gap-1.5 mt-0.5">
-                                  <span>{hasDistinct ? app.contactName : "Individual Contractor"}</span>
+                                  <span>
+                                    {hasDistinct
+                                      ? app.contactName
+                                      : (app as any).entityType === "SUPPLIER"
+                                      ? ((app as any).supplierType || "Material Supplier")
+                                      : "Individual Contractor"}
+                                  </span>
+                                  {hasDistinct && (app as any).entityType === "SUPPLIER" && (app as any).supplierType && (
+                                    <span className="text-indigo-600 font-semibold truncate">
+                                      • {(app as any).supplierType}
+                                    </span>
+                                  )}
                                   <span>•</span>
                                   <span>{app.phone}</span>
                                   {app.phoneVerified && (
@@ -362,15 +410,24 @@ function ApplicationsPipelineContent() {
                     </td>
 
                     <td className="px-3.5 py-3.5">
-                      <span className="font-medium text-slate-700 block truncate">
-                        {app.category || (
-                          app.primaryRole ? (
-                            <span className="text-amber-700 font-semibold">{app.primaryRole}</span>
-                          ) : (
-                            <span className="italic text-slate-400 font-normal text-[11px]">Unassigned</span>
-                          )
-                        )}
-                      </span>
+                      {app.category ? (
+                        <span className="font-medium text-slate-700 block truncate">
+                          {app.category}
+                        </span>
+                      ) : app.primaryRole ? (
+                        <div className="min-w-0">
+                          <span className="text-amber-700 font-semibold block truncate text-xs">
+                            {app.primaryRole}
+                          </span>
+                          <span className="inline-flex items-center px-1.5 py-0.5 mt-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold">
+                            Other (Assign Category)
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="italic text-slate-400 font-normal text-[11px] block">
+                          Unassigned
+                        </span>
+                      )}
                     </td>
 
                     <td className="px-3.5 py-3.5 font-mono text-[11px] text-slate-600 whitespace-nowrap">

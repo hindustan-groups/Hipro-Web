@@ -766,7 +766,8 @@ model VendorApplication {
   
   // Enterprise & Legal Entity Details
   companyName           String
-  entityType            String            @default("PROPRIETORSHIP") // PROPRIETORSHIP, PARTNERSHIP, PRIVATE_LIMITED, PUBLIC_LIMITED, LLP, INDIVIDUAL
+  entityType            String            @default("PROPRIETORSHIP") // PROPRIETORSHIP, PARTNERSHIP, PRIVATE_LIMITED, PUBLIC_LIMITED, LLP, INDIVIDUAL, INDIVIDUAL_WORKER, RUN_SMALL_TEAM, OWN_BUSINESS, SUPPLIER
+  supplierType          String?           // Manufacturer, Authorized Dealer / Distributor, Wholesaler / Stockist, Retail Shop / Hardware Store, Machinery & Equipment Supplier, etc.
   establishmentYear     String?
   ownerName             String?
   ownerContact          String?

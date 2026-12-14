@@ -179,8 +179,14 @@ export default function VendorProfilePage() {
 
   const app = vendor?.application;
   const entityType = (app as any)?.entityType;
+  const supplierType = (app as any)?.supplierType;
+  const skillsDetails = (app as any)?.skillsDetails;
   const vendorTypeLabel =
-    entityType === "INDIVIDUAL_WORKER"
+    entityType === "SUPPLIER"
+      ? supplierType
+        ? `${t("Material Supplier", "सप्लायर / विक्रेता")} (${supplierType})`
+        : t("Material Supplier / Dealer", "सप्लायर / सामग्री विक्रेता")
+      : entityType === "INDIVIDUAL_WORKER"
       ? t("Individual / Worker", "व्यक्तिगत कारीगर / मिस्त्री")
       : entityType === "RUN_SMALL_TEAM"
       ? t("Contractor with Team", "ठेकेदार (टीम के साथ)")
@@ -333,6 +339,17 @@ export default function VendorProfilePage() {
               <p className="text-[11px] text-slate-500 font-semibold">{t("Registered Mobile", "पंजीकृत मोबाइल")}</p>
               <p className="text-sm font-mono font-bold text-slate-950 mt-1">{app?.phone || "—"}</p>
             </div>
+            {entityType === "SUPPLIER" && (
+              <div className="p-3.5 bg-indigo-50/70 rounded-2xl border border-indigo-200/70 sm:col-span-2">
+                <p className="text-[11px] text-indigo-700 font-semibold">
+                  {t("Supplier Profile & Materials Supplied", "सप्लायर प्रकार और सामग्री विवरण")}
+                </p>
+                <p className="text-sm font-bold text-slate-950 mt-1">
+                  {supplierType || t("Material Supplier", "सामग्री सप्लायर")}
+                  {skillsDetails ? ` • ${skillsDetails}` : ""}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -360,7 +377,9 @@ export default function VendorProfilePage() {
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {t("Firm / Company Name (Optional)", "फर्म / कंपनी का नाम (वैकल्पिक)")}
+                {entityType === "SUPPLIER"
+                  ? t("Firm / Shop Name", "फर्म / दुकान का नाम")
+                  : t("Firm / Company Name (Optional)", "फर्म / कंपनी का नाम (वैकल्पिक)")}
               </label>
               <input
                 type="text"

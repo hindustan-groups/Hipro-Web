@@ -338,9 +338,9 @@ function normalizeCategoryKey(raw?: string | null): string {
   if (s.includes("civil")) return "civil-construction";
   if (s.includes("electr") || s.includes("mep")) return "electrical-mep";
   if (s.includes("plumb") || s.includes("sanit")) return "plumbing-sanitation";
-  if (s.includes("peb") || s.includes("fabric") || s.includes("steel")) return "fabrication-peb";
+  if (s.includes("peb") || s.includes("fabric")) return "fabrication-peb";
   if (s.includes("floor") || s.includes("finish")) return "flooring-finishing";
-  if (s.includes("material") || s.includes("suppl")) return "material-supply";
+  if (s === "materialsupply" || s === "material" || s.includes("material")) return "material-supply";
   return s;
 }
 

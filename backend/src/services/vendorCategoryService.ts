@@ -827,3 +827,87 @@ export async function seedCanonicalCategories(prisma: PrismaClient | any) {
   invalidatePublicCategoryCache();
   return { success: true, categoriesCount, subcategoriesCount };
 }
+
+/**
+ * Finds an existing VendorCategory (reactivating if inactive) or creates a new active
+ * Master Category directly from Admin Review (e.g. promoting an applicant's "Other" category).
+ */
+export async function findOrCreateMasterCategory(
+  prisma: PrismaClient | any,
+  input: {
+    name: string;
+    nameHindi?: string | null;
+    description?: string | null;
+    icon?: string | null;
+  }
+): Promise<TradeCategoryResolution & { createdNew: boolean }> {
+  const name = typeof input.name === "string" ? input.name.trim() : "";
+  if (name.length < 2 || name.length > 100) {
+    throw { status: 400, message: "Category name must be between 2 and 100 characters" };
+  }
+
+  const baseSlugRaw = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const baseSlug = baseSlugRaw.length >= 2 ? baseSlugRaw.slice(0, 72) : `custom-${Date.now().toString(36)}`;
+
+  let existing = await prisma.vendorCategory.findFirst({
+    where: {
+      OR: [
+        { name: { equals: name, mode: "insensitive" } },
+        { slug: baseSlug },
+      ],
+    },
+  });
+
+  if (existing) {
+    // Only reuse by slug if names match or slug was exact; if slug collided with a different category, create unique slug
+    if (existing.name.toLowerCase() === name.toLowerCase()) {
+      if (!existing.isActive || (input.nameHindi && !existing.nameHindi)) {
+        existing = await prisma.vendorCategory.update({
+          where: { id: existing.id },
+          data: {
+            isActive: true,
+            ...(input.nameHindi?.trim() && !existing.nameHindi ? { nameHindi: input.nameHindi.trim() } : {}),
+          },
+        });
+        invalidatePublicCategoryCache();
+      }
+      return {
+        category: existing.name,
+        categoryId: existing.id,
+        record: existing,
+        createdNew: false,
+      };
+    }
+  }
+
+  let candidateSlug = baseSlug;
+  let suffix = 2;
+  while (await prisma.vendorCategory.findUnique({ where: { slug: candidateSlug } })) {
+    candidateSlug = `${baseSlug.slice(0, 68)}-${suffix}`;
+    suffix++;
+  }
+
+  const maxSort = await prisma.vendorCategory.count().catch(() => 10);
+  const created = await prisma.vendorCategory.create({
+    data: {
+      slug: candidateSlug,
+      name,
+      nameHindi: input.nameHindi?.trim() || null,
+      description: input.description?.trim() || `Vendor & supplier scope for ${name}`,
+      icon: input.icon?.trim() || "boxes",
+      sortOrder: maxSort + 1,
+      isActive: true,
+    },
+  });
+
+  invalidatePublicCategoryCache();
+  return {
+    category: created.name,
+    categoryId: created.id,
+    record: created,
+    createdNew: true,
+  };
+}

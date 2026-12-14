@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   CheckCircle2,
@@ -38,7 +39,6 @@ import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 
 const DEFAULT_ADMIN_CATEGORIES = [
   "Civil Construction",
-  "Civil Works & Structural Execution",
   "Electrical & MEP",
   "Plumbing & Sanitation",
   "Fabrication & PEB",
@@ -73,6 +73,7 @@ export interface VendorApplicationDetail {
   msmeUdyamNo?: string | null;
   phoneVerified?: boolean;
   entityType?: string | null;
+  supplierType?: string | null;
   primaryRole?: string | null;
   experienceYears?: string | null;
   projectScale?: string | null;
@@ -153,25 +154,44 @@ export default function ApplicationReviewDrawer({
   const [tier, setTier] = useState("CLASS_C");
   const [category, setCategory] = useState<string>("");
   const [masterCategories, setMasterCategories] = useState<string[]>(DEFAULT_ADMIN_CATEGORIES);
+  const [masterCategoryObjects, setMasterCategoryObjects] = useState<
+    Array<{ id: string; name: string; subcategories?: Array<{ id: string; name: string; nameHindi?: string | null }> }>
+  >([]);
+  const [selectedSubcategoryIds, setSelectedSubcategoryIds] = useState<string[]>([]);
+  const [createNewCategoryMode, setCreateNewCategoryMode] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryHindi, setNewCategoryHindi] = useState("");
+  const [supplierTypeEdit, setSupplierTypeEdit] = useState("");
   const [score, setScore] = useState(85);
 
-  useEffect(() => {
-    async function loadMasterCategories() {
-      try {
-        const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.success && Array.isArray(json.categories)) {
-            const names = json.categories.map((c: any) => c.name).filter(Boolean);
-            if (names.length > 0) {
-              setMasterCategories(Array.from(new Set([...names, ...DEFAULT_ADMIN_CATEGORIES])));
-            }
+  const loadMasterCategories = useCallback(async () => {
+    try {
+      let res = await fetch("/api/empanelment/admin/categories", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+      }
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && Array.isArray(json.categories)) {
+          const activeCats = json.categories.filter((c: any) => c.isActive !== false);
+          const names = activeCats.map((c: any) => c.name).filter(Boolean);
+          if (names.length > 0) {
+            setMasterCategories(Array.from(new Set(names)));
+            setMasterCategoryObjects(activeCats);
           }
         }
-      } catch (_e) {}
-    }
-    loadMasterCategories();
+      }
+    } catch (_e) {}
   }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      loadMasterCategories();
+    }
+  }, [isOpen, loadMasterCategories]);
   const [remarks, setRemarks] = useState("");
   const [ceoSigned, setCeoSigned] = useState(false);
   const [error, setError] = useState("");
@@ -207,6 +227,50 @@ export default function ApplicationReviewDrawer({
     url: string;
     type: "image" | "pdf";
   } | null>(null);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!previewDoc || previewDoc.type !== "pdf") {
+      setPdfBlobUrl(null);
+      return;
+    }
+    if (!previewDoc.url.startsWith("data:application/pdf")) {
+      setPdfBlobUrl(previewDoc.url);
+      return;
+    }
+    let objectUrl: string | null = null;
+    try {
+      const base64Marker = ";base64,";
+      const idx = previewDoc.url.indexOf(base64Marker);
+      if (idx !== -1) {
+        const base64 = previewDoc.url.slice(idx + base64Marker.length);
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: "application/pdf" });
+        objectUrl = URL.createObjectURL(blob);
+        setPdfBlobUrl(objectUrl);
+      } else {
+        setPdfBlobUrl(previewDoc.url);
+      }
+    } catch {
+      setPdfBlobUrl(previewDoc.url);
+    }
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [previewDoc]);
+
+  useEffect(() => {
+    if (!previewDoc) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPreviewDoc(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [previewDoc]);
 
   // Contractor Account Suspension State
   const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
@@ -226,12 +290,28 @@ export default function ApplicationReviewDrawer({
       const normalizedTier = (application.tier || "CLASS_C").replace(/^TIER_/, "CLASS_");
       setTier(normalizedTier);
       setCategory(application.category || "");
+      setSelectedSubcategoryIds(
+        Array.isArray(application.subcategories)
+          ? application.subcategories
+              .map((s) => s.subcategoryId || s.subcategory?.id || "")
+              .filter(Boolean)
+          : []
+      );
+      setCreateNewCategoryMode(false);
+      setNewCategoryName(
+        !application.category && (application.primaryRole || application.skillsDetails)
+          ? (application.primaryRole || application.skillsDetails || "").trim()
+          : ""
+      );
+      setNewCategoryHindi("");
+      setSupplierTypeEdit(application.supplierType || application.specialization || "");
       setScore(application.eligibilityScore || 85);
       setRemarks(application.adminRemarks || "");
       setCeoSigned(application.ceoSigned || false);
       setError("");
       setActionSuccess("");
       setInviteSuccess("");
+      setPreviewDoc(null);
       setActiveTab("review");
       loadLogs(application.id);
       loadSentNotifications(application.id);
@@ -248,11 +328,13 @@ export default function ApplicationReviewDrawer({
 
       if (emailsRes.ok) {
         const json = await emailsRes.json();
-        if (json.success && json.data) setEmailLogs(json.data);
+        const logs = json.logs || json.data;
+        if (json.success && Array.isArray(logs)) setEmailLogs(logs);
       }
       if (activityRes.ok) {
         const json = await activityRes.json();
-        if (json.success && json.data) setActivityLogs(json.data);
+        const logs = json.logs || json.data;
+        if (json.success && Array.isArray(logs)) setActivityLogs(logs);
       }
     } catch (_e) {
     } finally {
@@ -323,8 +405,13 @@ export default function ApplicationReviewDrawer({
   if (!isOpen || !application) return null;
 
   const handleUpdate = async (newStatus: string) => {
-    if ((newStatus === "APPROVED" || ceoSigned) && (!category || category.trim() === "")) {
-      setError("Cannot approve application without assigning an approved trade category.");
+    const effectiveCategory = createNewCategoryMode ? newCategoryName.trim() : category.trim();
+    if ((newStatus === "APPROVED" || ceoSigned) && !effectiveCategory) {
+      setError(
+        createNewCategoryMode
+          ? "Please enter the new Master Category name before approving."
+          : "Cannot approve application without assigning an approved trade category."
+      );
       return;
     }
 
@@ -340,7 +427,15 @@ export default function ApplicationReviewDrawer({
         body: JSON.stringify({
           status: newStatus,
           tier,
-          category: category.trim() ? category.trim() : null,
+          category: effectiveCategory || null,
+          createNewCategory: createNewCategoryMode && Boolean(effectiveCategory),
+          newCategoryHindi:
+            createNewCategoryMode && newCategoryHindi.trim() ? newCategoryHindi.trim() : undefined,
+          subcategoryIds: createNewCategoryMode ? [] : selectedSubcategoryIds,
+          supplierType:
+            application.entityType === "SUPPLIER"
+              ? supplierTypeEdit.trim() || null
+              : undefined,
           eligibilityScore: score,
           adminRemarks: remarks,
           ceoSigned: newStatus === "APPROVED" ? ceoSigned : undefined,
@@ -360,8 +455,16 @@ export default function ApplicationReviewDrawer({
         throw new Error(json.error || "Failed to update application status");
       }
 
+      if (json.createdCategory) {
+        await loadMasterCategories();
+      }
+
       if (newStatus === "APPROVED") {
-        setActionSuccess("Application APPROVED! Official setup email dispatched to vendor.");
+        setActionSuccess(
+          json.createdCategory
+            ? `Application APPROVED & new category "${json.createdCategory.name}" added to Master Categories!`
+            : "Application APPROVED! Official setup email dispatched to vendor."
+        );
       } else {
         setActionSuccess(`Application marked as ${newStatus}`);
       }
@@ -369,7 +472,7 @@ export default function ApplicationReviewDrawer({
         ...application,
         status: newStatus,
         tier,
-        category: category.trim() ? category.trim() : null,
+        category: effectiveCategory || null,
         adminRemarks: remarks,
         eligibilityScore: score,
         ceoSigned,
@@ -472,7 +575,9 @@ export default function ApplicationReviewDrawer({
         throw new Error(json.error || "Failed to issue portal invitation");
       }
 
-      const link = json.data?.activationUrl || `${window.location.origin}/empanelment/activate?token=${json.data?.token}`;
+      const link =
+        json.data?.activationUrl ||
+        `${window.location.origin}/empanelment/activate?token=${json.data?.token || json.activationToken}`;
       setInviteSuccess(link);
       loadLogs(application.id);
     } catch (err: any) {
@@ -662,8 +767,15 @@ export default function ApplicationReviewDrawer({
     },
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+  const customApplicantText =
+    !application.category && (appAny.primaryRole || appAny.skillsDetails)
+      ? String(appAny.primaryRole || appAny.skillsDetails || "").trim()
+      : "";
+  const activeCatObj = masterCategoryObjects.find((c) => c.name === category);
+  const availableSubcategories = activeCatObj?.subcategories || [];
+
+  const drawerMarkup = (
+    <div className="fixed inset-0 z-[100] flex justify-end">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/40 backdrop-blur-md transition-opacity"
@@ -679,16 +791,21 @@ export default function ApplicationReviewDrawer({
               <Building2 className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-slate-900 leading-tight">
                   {application.companyName}
                 </h2>
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
                   {application.trackingId}
                 </span>
+                {appAny.entityType === "SUPPLIER" && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+                    Supplier{appAny.supplierType ? ` • ${appAny.supplierType}` : ""}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-500 font-medium mt-0.5">
-                {category || application.category || "Pending Classification"} • Submitted{" "}
+                {category || application.category || (customApplicantText ? `Other: ${customApplicantText}` : "Pending Classification")} • Submitted{" "}
                 {application.createdAt && !isNaN(new Date(application.createdAt).getTime())
                   ? new Date(application.createdAt).toLocaleDateString("en-IN", {
                       day: "numeric",
@@ -892,7 +1009,7 @@ export default function ApplicationReviewDrawer({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-bold uppercase text-slate-400">Primary Trade:</span>
                     <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-900 border border-amber-500/30">
-                      {category || application.category || "General Contractor"}
+                      {category || application.category || (customApplicantText ? `Other: ${customApplicantText}` : "Unclassified (Pending Review)")}
                     </span>
                     {application.tier && (
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-slate-200 text-slate-800 border border-slate-300">
@@ -900,6 +1017,20 @@ export default function ApplicationReviewDrawer({
                       </span>
                     )}
                   </div>
+
+                  {customApplicantText && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-[11px] space-y-1">
+                      <p className="font-bold text-amber-900">
+                        Applicant selected &quot;Other&quot; and specified:
+                      </p>
+                      <p className="font-semibold text-slate-900 text-xs">
+                        &ldquo;{customApplicantText}&rdquo;
+                      </p>
+                      <p className="text-[10.5px] text-amber-800">
+                        Assign an existing Master Category below OR promote this as a new Master Category before approving.
+                      </p>
+                    </div>
+                  )}
 
                   <div>
                     <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1.5">
@@ -927,15 +1058,25 @@ export default function ApplicationReviewDrawer({
                     )}
                   </div>
 
-                  {(appAny.skillsDetails || appAny.specialization || appAny.primaryRole || appAny.teamSize) && (
+                  {(appAny.skillsDetails || appAny.specialization || appAny.supplierType || appAny.primaryRole || appAny.teamSize) && (
                     <div className="pt-2 border-t border-slate-200/60 grid grid-cols-2 gap-2 text-[11px]">
+                      {(appAny.supplierType || appAny.entityType === "SUPPLIER") && (
+                        <div>
+                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Supplier Type:</span>
+                          <span className="font-semibold text-indigo-800">
+                            {appAny.supplierType || appAny.specialization || "Material / Equipment Supplier"}
+                          </span>
+                        </div>
+                      )}
                       {appAny.primaryRole && (
                         <div>
-                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Custom Work Role:</span>
+                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">
+                            {appAny.entityType === "SUPPLIER" ? "Supply Role:" : "Custom Work Role:"}
+                          </span>
                           <span className="font-semibold text-slate-800">{appAny.primaryRole}</span>
                         </div>
                       )}
-                      {appAny.specialization && (
+                      {appAny.specialization && appAny.entityType !== "SUPPLIER" && (
                         <div>
                           <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Specialization:</span>
                           <span className="font-semibold text-slate-800">{appAny.specialization}</span>
@@ -949,7 +1090,9 @@ export default function ApplicationReviewDrawer({
                       )}
                       {appAny.skillsDetails && (
                         <div className="col-span-2">
-                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">Key Machinery &amp; Skills:</span>
+                          <span className="text-[9.5px] font-bold uppercase text-slate-400 block">
+                            {appAny.entityType === "SUPPLIER" ? "Supplied Materials / Brands:" : "Key Machinery & Skills:"}
+                          </span>
                           <span className="text-slate-700">{appAny.skillsDetails}</span>
                         </div>
                       )}
@@ -978,6 +1121,8 @@ export default function ApplicationReviewDrawer({
                         ? "Contractor with Team"
                         : appAny.entityType === "OWN_BUSINESS"
                         ? "Registered Firm"
+                        : appAny.entityType === "SUPPLIER"
+                        ? `Material / Equipment Supplier${appAny.supplierType ? ` (${appAny.supplierType})` : ""}`
                         : appAny.entityType === "PROPRIETORSHIP"
                         ? "Proprietorship Firm"
                         : appAny.entityType === "PARTNERSHIP"
@@ -989,7 +1134,7 @@ export default function ApplicationReviewDrawer({
                   </div>
                   <div>
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">Establishment Year</p>
-                    <p className="font-semibold text-slate-900 mt-0.5">{appAny.establishmentYear || "—"}</p>
+                    <p className="font-semibold text-slate-900 mt-0.5">{application.establishmentYear || "—"}</p>
                   </div>
                   <div>
                     <p className="text-slate-400 text-[10px] uppercase font-semibold">Contact Person</p>
@@ -1214,33 +1359,111 @@ export default function ApplicationReviewDrawer({
 
               {/* Assessment & Tier Assignment */}
               <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 space-y-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-amber-600" />
-                  <span>KYC Assessment & Capacity Tier</span>
-                </h3>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
-                      Trade Category (व्यापार श्रेणी) *
-                    </label>
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-amber-600" />
+                    <span>KYC Assessment & Capacity Tier</span>
+                  </h3>
+                  {customApplicantText && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !createNewCategoryMode;
+                        setCreateNewCategoryMode(next);
+                        if (next && !newCategoryName.trim()) {
+                          setNewCategoryName(customApplicantText);
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
+                        createNewCategoryMode
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300"
+                      }`}
                     >
-                      <option value="">— Select Category (Required to Approve) —</option>
-                      {category && !masterCategories.includes(category) && (
-                        <option value={category}>{category} (Applicant Specified)</option>
-                      )}
-                      {masterCategories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      {createNewCategoryMode
+                        ? "← Select Existing Category Instead"
+                        : "+ Create New Master Category from 'Other'"}
+                    </button>
+                  )}
+                </div>
 
+                {createNewCategoryMode ? (
+                  <div className="p-3.5 rounded-xl bg-white border border-amber-300 space-y-3">
+                    <p className="text-[11px] font-semibold text-amber-900">
+                      Create &amp; assign a new Master Trade Category in Category Studio, then approve immediately:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
+                          New Category Name (English) *
+                        </label>
+                        <input
+                          type="text"
+                          value={newCategoryName}
+                          onChange={(e) => setNewCategoryName(e.target.value)}
+                          placeholder="e.g. Borewell & Drilling"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
+                          Hindi Name (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={newCategoryHindi}
+                          onChange={(e) => setNewCategoryHindi(e.target.value)}
+                          placeholder="e.g. बोरवेल एवं ड्रिलिंग"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
+                        Trade Category (व्यापार श्रेणी) *
+                      </label>
+                      <select
+                        value={category}
+                        onChange={(e) => {
+                          setCategory(e.target.value);
+                          setSelectedSubcategoryIds([]);
+                        }}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                      >
+                        <option value="">— Select Category (Required to Approve) —</option>
+                        {category && !masterCategories.includes(category) && (
+                          <option value={category}>{category} (Applicant Specified)</option>
+                        )}
+                        {masterCategories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
+                        Assign Vendor Tier
+                      </label>
+                      <select
+                        value={tier}
+                        onChange={(e) => setTier(e.target.value)}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                      >
+                        <option value="CLASS_A">Class A — Turnkey / Unlimited (&gt; ₹2 Cr)</option>
+                        <option value="CLASS_B">Class B — Major Contracts (₹50 Lakh – ₹2 Cr)</option>
+                        <option value="CLASS_C">Class C — Specialized &amp; Trade Works (₹10 Lakh – ₹50 Lakh)</option>
+                        <option value="CLASS_D">Class D — Local &amp; Site Supply (&lt; ₹10 Lakh)</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+
+                {createNewCategoryMode && (
                   <div>
                     <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
                       Assign Vendor Tier
@@ -1250,13 +1473,61 @@ export default function ApplicationReviewDrawer({
                       onChange={(e) => setTier(e.target.value)}
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                     >
-                      <option value="CLASS_A">Class A — Turnkey / Unlimited (&gt; ₹25 Cr)</option>
-                      <option value="CLASS_B">Class B — Major Contracts (₹5 Cr – ₹25 Cr)</option>
-                      <option value="CLASS_C">Class C — Specialized &amp; Trade Works (₹50 Lakh – ₹5 Cr)</option>
-                      <option value="CLASS_D">Class D — Local &amp; Site Supply (&lt; ₹50 Lakh)</option>
+                      <option value="CLASS_A">Class A — Turnkey / Unlimited (&gt; ₹2 Cr)</option>
+                      <option value="CLASS_B">Class B — Major Contracts (₹50 Lakh – ₹2 Cr)</option>
+                      <option value="CLASS_C">Class C — Specialized &amp; Trade Works (₹10 Lakh – ₹50 Lakh)</option>
+                      <option value="CLASS_D">Class D — Local &amp; Site Supply (&lt; ₹10 Lakh)</option>
                     </select>
                   </div>
-                </div>
+                )}
+
+                {!createNewCategoryMode && availableSubcategories.length > 0 && (
+                  <div>
+                    <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1.5">
+                      Assign / Verify Subcategories (Optional)
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {availableSubcategories.map((sub) => {
+                        const checked = selectedSubcategoryIds.includes(sub.id);
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() =>
+                              setSelectedSubcategoryIds((prev) =>
+                                prev.includes(sub.id)
+                                  ? prev.filter((id) => id !== sub.id)
+                                  : [...prev, sub.id]
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-all cursor-pointer ${
+                              checked
+                                ? "bg-slate-900 text-white border-slate-900"
+                                : "bg-white text-slate-700 border-slate-200 hover:border-slate-400"
+                            }`}
+                          >
+                            {checked ? "✓ " : ""}{sub.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {appAny.entityType === "SUPPLIER" && (
+                  <div>
+                    <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
+                      Supplier Type (सप्लायर प्रकार)
+                    </label>
+                    <input
+                      type="text"
+                      value={supplierTypeEdit}
+                      onChange={(e) => setSupplierTypeEdit(e.target.value)}
+                      placeholder="e.g. Authorized Dealer / Distributor, Manufacturer, Wholesaler"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-[10px] uppercase font-bold text-slate-500 mb-1">
@@ -1646,11 +1917,12 @@ export default function ApplicationReviewDrawer({
           </div>
         </div>
       </div>
+    </div>
+  );
 
-      {/* Manual Email Composer Modal */}
-      {isEmailModalOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md" onClick={() => setIsEmailModalOpen(false)} />
+  const emailModalMarkup = isEmailModalOpen && (
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-md" onClick={() => setIsEmailModalOpen(false)} />
 
           <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
@@ -1820,80 +2092,81 @@ export default function ApplicationReviewDrawer({
             </form>
           </div>
         </div>
-      )}
+  );
 
-      {/* In-Drawer Document Preview Lightbox Modal */}
-      {previewDoc && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
-            {/* Lightbox Header */}
-            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2 min-w-0">
-                <FileText className="w-4 h-4 text-amber-600 shrink-0" />
-                <h3 className="text-sm font-bold text-slate-900 truncate">{previewDoc.title}</h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase shrink-0">
-                  {previewDoc.type}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <a
-                  href={previewDoc.url}
-                  download={`${application.trackingId}_${previewDoc.title.replace(/\s+/g, "_")}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download</span>
-                </a>
-                <button
-                  onClick={() => setPreviewDoc(null)}
-                  className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Lightbox Body */}
-            <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-slate-100/60 min-h-[300px]">
-              {previewDoc.type === "pdf" ? (
-                <object
-                  data={previewDoc.url}
-                  type="application/pdf"
-                  className="w-full h-[70vh] rounded-xl shadow-inner border border-slate-200"
-                >
-                  <div className="p-8 text-center space-y-3">
-                    <p className="text-xs text-slate-600">PDF preview could not be rendered inline by the browser.</p>
-                    <a
-                      href={previewDoc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold inline-flex items-center gap-2"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Open / Download PDF</span>
-                    </a>
-                  </div>
-                </object>
-              ) : (
-                <div className="max-h-[72vh] flex items-center justify-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={previewDoc.url}
-                    alt={previewDoc.title}
-                    className="max-h-[70vh] max-w-full object-contain rounded-xl shadow-md border border-slate-200/60"
-                  />
-                </div>
-              )}
-            </div>
+  const previewModalMarkup = previewDoc && (
+    <div
+      className="fixed inset-0 z-[130] flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={() => setPreviewDoc(null)}
+    >
+      <div
+        className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Lightbox Header */}
+        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div className="flex items-center gap-2 min-w-0">
+            <FileText className="w-4 h-4 text-amber-600 shrink-0" />
+            <h3 className="text-sm font-bold text-slate-900 truncate">{previewDoc.title}</h3>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 uppercase shrink-0">
+              {previewDoc.type}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={previewDoc.type === "pdf" && pdfBlobUrl ? pdfBlobUrl : previewDoc.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Open</span>
+            </a>
+            <a
+              href={previewDoc.url}
+              download={`${application.trackingId}_${previewDoc.title.replace(/\s+/g, "_")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setPreviewDoc(null)}
+              className="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         </div>
-      )}
 
-      {/* Contractor Suspension Modal */}
-      {isSuspendModalOpen && (
-        <div className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
+        {/* Lightbox Body */}
+        <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-slate-100/60 min-h-[300px]">
+          {previewDoc.type === "pdf" ? (
+            <iframe
+              src={pdfBlobUrl || previewDoc.url}
+              title={previewDoc.title}
+              className="w-full h-[72vh] rounded-xl shadow-inner border border-slate-200 bg-white"
+            />
+          ) : (
+            <div className="max-h-[75vh] flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewDoc.url}
+                alt={previewDoc.title}
+                className="max-h-[72vh] max-w-full object-contain rounded-xl shadow-md border border-slate-200/60"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const suspendModalMarkup = isSuspendModalOpen && (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in">
           <div className="relative w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shrink-0">
@@ -1944,7 +2217,14 @@ export default function ApplicationReviewDrawer({
             </div>
           </div>
         </div>
-      )}
+  );
+
+  return (
+    <>
+      {typeof document !== "undefined" ? createPortal(drawerMarkup, document.body) : drawerMarkup}
+      {emailModalMarkup && (typeof document !== "undefined" ? createPortal(emailModalMarkup, document.body) : emailModalMarkup)}
+      {suspendModalMarkup && (typeof document !== "undefined" ? createPortal(suspendModalMarkup, document.body) : suspendModalMarkup)}
+      {previewModalMarkup && (typeof document !== "undefined" ? createPortal(previewModalMarkup, document.body) : previewModalMarkup)}
       {/* Modern High-End Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
@@ -1973,6 +2253,6 @@ export default function ApplicationReviewDrawer({
           }
         }}
       />
-    </div>
+    </>
   );
 }
