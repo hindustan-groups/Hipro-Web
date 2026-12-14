@@ -111,6 +111,21 @@ export default function VendorProfilePage() {
     fetchProfile();
   }, []);
 
+  const [vendorTypeOptions, setVendorTypeOptions] = useState<
+    Array<{ value: string; en: string; hi: string; isSupplierFlow?: boolean }>
+  >([]);
+
+  useEffect(() => {
+    fetch("/api/empanelment/form-config", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.success && Array.isArray(json.config?.vendorTypes)) {
+          setVendorTypeOptions(json.config.vendorTypes);
+        }
+      })
+      .catch(() => null);
+  }, []);
+
   const handlePhotoChange = async (file: File) => {
     setSavingPhoto(true);
     setError("");
@@ -181,11 +196,17 @@ export default function VendorProfilePage() {
   const entityType = (app as any)?.entityType;
   const supplierType = (app as any)?.supplierType;
   const skillsDetails = (app as any)?.skillsDetails;
+
+  const matchedVendorType = vendorTypeOptions.find((v) => v.value === entityType);
   const vendorTypeLabel =
-    entityType === "SUPPLIER"
+    entityType === "SUPPLIER" || matchedVendorType?.isSupplierFlow
       ? supplierType
-        ? `${t("Material Supplier", "सप्लायर / विक्रेता")} (${supplierType})`
+        ? `${matchedVendorType ? t(matchedVendorType.en, matchedVendorType.hi) : t("Material Supplier", "सप्लायर / विक्रेता")} (${supplierType})`
+        : matchedVendorType
+        ? t(matchedVendorType.en, matchedVendorType.hi)
         : t("Material Supplier / Dealer", "सप्लायर / सामग्री विक्रेता")
+      : matchedVendorType
+      ? t(matchedVendorType.en, matchedVendorType.hi)
       : entityType === "INDIVIDUAL_WORKER"
       ? t("Individual / Worker", "व्यक्तिगत कारीगर / मिस्त्री")
       : entityType === "RUN_SMALL_TEAM"

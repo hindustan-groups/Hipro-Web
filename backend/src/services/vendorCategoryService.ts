@@ -14,6 +14,21 @@ import { CANONICAL_VENDOR_CATEGORIES } from "../lib/vendorCategories";
 
 export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const ICON_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const CATEGORY_AUDIENCES = new Set(["ALL", "CONTRACTOR", "SUPPLIER"]);
+
+export function normalizeCategoryAudience(raw?: string | null, required = false): string {
+  if (raw === undefined || raw === null || raw === "") {
+    return "ALL";
+  }
+  const upper = String(raw).trim().toUpperCase();
+  if (!CATEGORY_AUDIENCES.has(upper)) {
+    if (required) {
+      throw { status: 400, message: "Category audience must be ALL, CONTRACTOR, or SUPPLIER" };
+    }
+    return "ALL";
+  }
+  return upper;
+}
 
 interface CacheEntry {
   data: any;
@@ -66,6 +81,7 @@ export async function getPublicCategories(prisma: PrismaClient | any) {
         nameHindi: true,
         description: true,
         icon: true,
+        audience: true,
         sortOrder: true,
         subcategories: {
           where: { isActive: true },
@@ -94,6 +110,7 @@ export async function getPublicCategories(prisma: PrismaClient | any) {
       nameHindi: cat.nameHindi || null,
       description: cat.description || null,
       icon: cat.icon || null,
+      audience: "ALL",
       sortOrder: idx + 1,
       subcategories: (cat.subcategories || []).map((sub, sIdx) => ({
         id: `sub-${sub.slug}`,
@@ -125,6 +142,7 @@ export async function getAdminCategories(prisma: PrismaClient | any) {
         nameHindi: true,
         description: true,
         icon: true,
+        audience: true,
         sortOrder: true,
         isActive: true,
         createdAt: true,
@@ -161,6 +179,7 @@ export async function getAdminCategories(prisma: PrismaClient | any) {
       nameHindi: cat.nameHindi || null,
       description: cat.description || null,
       icon: cat.icon || null,
+      audience: "ALL",
       sortOrder: idx + 1,
       isActive: true,
       createdAt: new Date().toISOString(),
@@ -197,6 +216,7 @@ export async function createAdminCategory(
     nameHindi?: string | null;
     description?: string | null;
     icon?: string | null;
+    audience?: string | null;
     sortOrder?: number;
     isActive?: boolean;
   }
@@ -206,6 +226,7 @@ export async function createAdminCategory(
   const nameHindi = input.nameHindi ? input.nameHindi.trim() : null;
   const description = input.description ? input.description.trim() : null;
   const icon = input.icon ? input.icon.trim().toLowerCase() : null;
+  const audience = input.audience !== undefined ? normalizeCategoryAudience(input.audience, true) : "ALL";
   const sortOrder = typeof input.sortOrder === "number" && !isNaN(input.sortOrder) ? Math.max(0, Math.floor(input.sortOrder)) : 0;
   const isActive = typeof input.isActive === "boolean" ? input.isActive : true;
 
@@ -244,6 +265,7 @@ export async function createAdminCategory(
       nameHindi,
       description,
       icon,
+      audience,
       sortOrder,
       isActive,
     },
@@ -267,6 +289,7 @@ export async function updateAdminCategory(
     nameHindi?: string | null;
     description?: string | null;
     icon?: string | null;
+    audience?: string | null;
     sortOrder?: number;
     isActive?: boolean;
   }
@@ -324,6 +347,10 @@ export async function updateAdminCategory(
       throw { status: 400, message: "Category icon must be a valid kebab-case identifier" };
     }
     dataToUpdate.icon = icon;
+  }
+
+  if (input.audience !== undefined) {
+    dataToUpdate.audience = normalizeCategoryAudience(input.audience, true);
   }
 
   if (input.sortOrder !== undefined) {
@@ -839,6 +866,7 @@ export async function findOrCreateMasterCategory(
     nameHindi?: string | null;
     description?: string | null;
     icon?: string | null;
+    audience?: string | null;
   }
 ): Promise<TradeCategoryResolution & { createdNew: boolean }> {
   const name = typeof input.name === "string" ? input.name.trim() : "";
@@ -891,13 +919,15 @@ export async function findOrCreateMasterCategory(
   }
 
   const maxSort = await prisma.vendorCategory.count().catch(() => 10);
+  const audience = normalizeCategoryAudience(input.audience, false);
   const created = await prisma.vendorCategory.create({
     data: {
       slug: candidateSlug,
       name,
       nameHindi: input.nameHindi?.trim() || null,
       description: input.description?.trim() || `Vendor & supplier scope for ${name}`,
-      icon: input.icon?.trim() || "boxes",
+      icon: input.icon?.trim() || (audience === "SUPPLIER" ? "truck" : "boxes"),
+      audience,
       sortOrder: maxSort + 1,
       isActive: true,
     },

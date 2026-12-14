@@ -6,19 +6,31 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8');
 
-test('1. Registration form supports SUPPLIER entity, Supplier Type capture & all states', () => {
+test('1. Registration form & shared config support 100% Admin-dynamic SUPPLIER types, options, multi-subcategories & slug prefill', () => {
   const apply = read('frontend/app/empanelment/apply/page.tsx');
-  assert.match(apply, /value:\s*"SUPPLIER"/, 'Apply form must include SUPPLIER in VENDOR_TYPE_OPTIONS');
-  assert.match(apply, /SUPPLIER_TYPE_OPTIONS/, 'Apply form must define SUPPLIER_TYPE_OPTIONS');
-  assert.match(apply, /Manufacturer \/ Factory/, 'Supplier types must include Manufacturer / Factory');
-  assert.match(apply, /Authorized Dealer \/ Distributor/, 'Supplier types must include Authorized Dealer / Distributor');
-  assert.match(apply, /Wholesaler \/ Stockist/, 'Supplier types must include Wholesaler / Stockist');
-  assert.match(apply, /Retail Shop \/ Hardware Store/, 'Supplier types must include Retail Shop / Hardware Store');
-  assert.match(apply, /Machinery & Equipment Supplier/, 'Supplier types must include Machinery & Equipment Supplier');
+  const formCfgLib = read('frontend/lib/empanelmentFormConfig.ts');
+  const catStudio = read('frontend/app/admin/empanelment/categories/page.tsx');
+  const formEditor = read('frontend/components/admin/empanelment/FormOptionsEditor.tsx');
+
+  assert.match(formCfgLib, /value:\s*"SUPPLIER"/, 'Form config must define SUPPLIER vendor type with isSupplierFlow');
+  assert.match(formCfgLib, /isSupplierFlow:\s*true/, 'SUPPLIER vendor type must set isSupplierFlow: true');
+  assert.match(formCfgLib, /Manufacturer \/ Factory/, 'Supplier types must include Manufacturer / Factory');
+  assert.match(formCfgLib, /Authorized Dealer \/ Distributor/, 'Supplier types must include Authorized Dealer / Distributor');
+  assert.match(formCfgLib, /Wholesaler \/ Stockist/, 'Supplier types must include Wholesaler / Stockist');
+  assert.match(formCfgLib, /Retail Shop \/ Hardware Store/, 'Supplier types must include Retail Shop / Hardware Store');
+  assert.match(formCfgLib, /Machinery & Equipment Supplier/, 'Supplier types must include Machinery & Equipment Supplier');
+  assert.match(formCfgLib, /Sikkim/, 'Default states must include all Indian states (e.g., Sikkim, Arunachal, Tripura)');
+
+  assert.match(apply, /\/api\/empanelment\/form-config/, 'Apply form must load dynamic options from /api/empanelment/form-config');
+  assert.match(apply, /slug:\s*c\.slug/, 'Apply form must preserve category slug for dynamic URL prefill');
+  assert.match(apply, /toggleSubcategoryId/, 'Apply form must support multi-select subcategories');
   assert.match(apply, /__OTHER_SUPPLIER__/, 'Supplier types must support custom other supplier type');
   assert.match(apply, /supplierType:/, 'Submit payload must send supplierType');
   assert.match(apply, /categoryId:/, 'Submit payload must send categoryId when matched');
-  assert.match(apply, /Sikkim/, 'INDIAN_STATES must include all Indian states (e.g., Sikkim, Arunachal, Tripura)');
+
+  assert.match(catStudio, /FormOptionsEditor/, 'Admin Category Studio must embed FormOptionsEditor');
+  assert.match(catStudio, /catAudience/, 'Admin Category Studio must configure Category Audience (ALL/SUPPLIER/CONTRACTOR)');
+  assert.match(formEditor, /\/api\/empanelment\/admin\/form-config/, 'FormOptionsEditor must persist dynamic options to /api/empanelment/admin/form-config');
 });
 
 test('2. Backend schema, seed sync, category creation & routes support SUPPLIER and Other->MasterCategory', () => {
@@ -29,8 +41,14 @@ test('2. Backend schema, seed sync, category creation & routes support SUPPLIER 
   const portalRoutes = read('backend/src/routes/vendorPortal.ts');
 
   assert.match(schema, /supplierType\s+String\?/, 'Prisma VendorApplication must define nullable supplierType');
+  assert.match(schema, /registrationFormConfig\s+String\?/, 'Prisma EmpanelmentContent must define registrationFormConfig');
+  assert.match(schema, /audience\s+String\s+@default\("ALL"\)/, 'Prisma VendorCategory must define audience');
   assert.match(bootSchema, /ADD COLUMN IF NOT EXISTS "supplierType" TEXT/, 'Boot schema sync must safely add supplierType without altering existing rows');
+  assert.match(bootSchema, /ADD COLUMN IF NOT EXISTS "registrationFormConfig" TEXT/, 'Boot schema sync must add registrationFormConfig');
+  assert.match(bootSchema, /ADD COLUMN IF NOT EXISTS "audience" TEXT/, 'Boot schema sync must add category audience');
   assert.match(categorySvc, /export async function findOrCreateMasterCategory/, 'vendorCategoryService must export findOrCreateMasterCategory');
+  assert.match(routes, /\/admin\/form-config/, 'Admin form-config routes must exist');
+  assert.match(routes, /\/form-config/, 'Public form-config route must exist');
   assert.match(routes, /createNewCategory/, 'Admin status PATCH route must support creating a new Master Category from Other');
   assert.match(routes, /category === ["']UNASSIGNED["']/, 'Admin applications GET route must support UNASSIGNED category filter');
   assert.match(routes, /entityType/, 'Admin applications GET route must support entityType filter');

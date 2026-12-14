@@ -21,6 +21,10 @@ import {
   findOrCreateMasterCategory,
   invalidatePublicCategoryCache,
 } from "../src/services/vendorCategoryService";
+import {
+  DEFAULT_EMPANELMENT_FORM_CONFIG,
+  invalidateFormConfigCache,
+} from "../src/lib/empanelmentFormConfig";
 
 console.log("==================================================================");
 console.log("Supplier & Dynamic Category Flow Runtime Test Suite");
@@ -114,8 +118,10 @@ async function runTests() {
   ];
   let applications: any[] = [];
   let appSubcategories: any[] = [];
+  let mockContentSingleton: any = { id: "singleton", registrationFormConfig: null };
 
   invalidatePublicCategoryCache();
+  invalidateFormConfigCache();
 
   // Wire Prisma in-memory mocks
   (prisma.adminSession as any).findUnique = async ({ where }: any) => {
@@ -246,6 +252,11 @@ async function runTests() {
   (prisma.vendorApplicationSubcategory as any).createMany = async () => ({ count: 0 });
   (prisma.vendorAccount as any).findUnique = async () => null;
   (prisma.vendorActivityLog as any).create = async ({ data }: any) => ({ id: "log-1", ...data });
+  (prisma.empanelmentContent as any).findUnique = async () => mockContentSingleton;
+  (prisma.empanelmentContent as any).upsert = async ({ create, update }: any) => {
+    mockContentSingleton = { ...mockContentSingleton, ...(update || create) };
+    return mockContentSingleton;
+  };
 
   // 1. Test findOrCreateMasterCategory directly
   const reused = await findOrCreateMasterCategory(prisma as any, { name: "Material Supply" });
@@ -332,6 +343,7 @@ async function runTests() {
         category: "Solar Heating & Pumping Systems",
         createNewCategory: true,
         newCategoryHindi: "सोलर हीटिंग एवं पंपिंग सिस्टम",
+        newCategoryAudience: "SUPPLIER",
         supplierType: "Authorized Dealer / Distributor",
         entityType: "SUPPLIER",
       },
@@ -341,14 +353,87 @@ async function runTests() {
     assert.equal(patchRes.status, 200, `Expected 200 OK, got ${patchRes.status}: ${JSON.stringify(patchRes.body)}`);
     const newMaster = categories.find((c) => c.name === "Solar Heating & Pumping Systems");
     assert.ok(newMaster, "New Master Category should be created in DB");
+    assert.equal(newMaster.audience, "SUPPLIER");
     assert.equal(patchRes.body.application.category, "Solar Heating & Pumping Systems");
     assert.equal(patchRes.body.application.categoryId, newMaster.id);
     assert.equal(patchRes.body.application.status, "APPROVED");
     assert.equal(patchRes.body.application.supplierType, "Authorized Dealer / Distributor");
     console.log("[PASS] 4. PATCH /admin/applications/:id/status creates new Master Category from 'Other' & assigns cleanly");
 
+    // 5. Dynamic Form Config (Admin PUT + Public GET active filtering + Custom Team Size on /apply)
+    const customConfig = {
+      ...DEFAULT_EMPANELMENT_FORM_CONFIG,
+      supplierTypes: [
+        ...DEFAULT_EMPANELMENT_FORM_CONFIG.supplierTypes,
+        {
+          value: "RMC Plant",
+          en: "RMC Concrete Plant",
+          hi: "रेडी-मिक्स कंक्रीट प्लांट (RMC)",
+          isActive: true,
+          sortOrder: 6,
+        },
+        {
+          value: "Hidden Legacy Supplier",
+          en: "Hidden Legacy Supplier",
+          hi: "छिपा विकल्प",
+          isActive: false,
+          sortOrder: 7,
+        },
+      ],
+      teamSizeOptions: [
+        ...DEFAULT_EMPANELMENT_FORM_CONFIG.teamSizeOptions,
+        { value: "100+", en: "100+ Mega Crew", hi: "100+ वर्कर", isActive: true, sortOrder: 5 },
+      ],
+    };
+
+    const putCfgRes = await makeRequest(
+      "PUT",
+      "/api/empanelment/admin/form-config",
+      { config: customConfig },
+      authCookies
+    );
+    assert.equal(putCfgRes.status, 200, `Expected 200 OK, got ${putCfgRes.status}`);
+
+    const adminCfgRes = await makeRequest("GET", "/api/empanelment/admin/form-config", undefined, authCookies);
+    assert.equal(adminCfgRes.status, 200);
+    assert.ok(
+      adminCfgRes.body.config.supplierTypes.some((s: any) => s.value === "Hidden Legacy Supplier"),
+      "Admin GET /admin/form-config must include inactive options for management"
+    );
+
+    const pubCfgRes = await makeRequest("GET", "/api/empanelment/form-config");
+    assert.equal(pubCfgRes.status, 200);
+    assert.ok(
+      pubCfgRes.body.config.supplierTypes.some((s: any) => s.value === "RMC Plant"),
+      "Public /form-config must expose Admin-added active supplier type"
+    );
+    assert.ok(
+      !pubCfgRes.body.config.supplierTypes.some((s: any) => s.value === "Hidden Legacy Supplier"),
+      "Public /form-config must exclude inactive options"
+    );
+
+    const customTeamApply = await makeRequest("POST", "/api/empanelment/apply", {
+      entityType: "OWN_BUSINESS",
+      companyName: "Mega Infra Crew Pvt Ltd",
+      contactName: "Vikram Singh",
+      phone: "9829099887",
+      address: "Vaishali Nagar",
+      city: "Jaipur",
+      state: "Rajasthan",
+      pincode: "302021",
+      pan: "ABCDE1234F",
+      category: "",
+      teamSize: "100+",
+      projectScale: ["Large"],
+      uploadLater: true,
+      termsAgreed: true,
+    });
+    assert.equal(customTeamApply.status, 201);
+    assert.equal(applications[1].teamSize, "100+", "POST /apply must accept Admin-configured dynamic teamSize bracket");
+    console.log("[PASS] 5. Admin /form-config CRUD, public active filtering & dynamic teamSize submission verified");
+
     console.log("==================================================================");
-    console.log("ALL 4 RUNTIME SUPPLIER & CATEGORY TESTS PASSED!");
+    console.log("ALL 5 RUNTIME SUPPLIER & DYNAMIC FORM CONFIG TESTS PASSED!");
     console.log("==================================================================");
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));

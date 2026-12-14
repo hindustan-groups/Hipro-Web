@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import EmpanelmentAdminPageHeader from "@/components/admin/empanelment/EmpanelmentAdminPageHeader";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
+import FormOptionsEditor from "@/components/admin/empanelment/FormOptionsEditor";
 
 const ICON_OPTIONS = [
   { id: "boxes", label: "Boxes", Icon: Boxes },
@@ -43,6 +44,7 @@ const ICON_OPTIONS = [
 ];
 
 export default function CategoryStudioPage() {
+  const [activeStudioTab, setActiveStudioTab] = useState<"categories" | "form-options">("categories");
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -56,6 +58,7 @@ export default function CategoryStudioPage() {
   const [catHindi, setCatHindi] = useState("");
   const [catDesc, setCatDesc] = useState("");
   const [catIcon, setCatIcon] = useState("boxes");
+  const [catAudience, setCatAudience] = useState<"ALL" | "CONTRACTOR" | "SUPPLIER">("ALL");
   const [catSortOrder, setCatSortOrder] = useState(0);
   const [submittingCat, setSubmittingCat] = useState(false);
   const [catModalError, setCatModalError] = useState("");
@@ -81,6 +84,7 @@ export default function CategoryStudioPage() {
   const [editCatHindi, setEditCatHindi] = useState("");
   const [editCatDesc, setEditCatDesc] = useState("");
   const [editCatIcon, setEditCatIcon] = useState("boxes");
+  const [editCatAudience, setEditCatAudience] = useState<"ALL" | "CONTRACTOR" | "SUPPLIER">("ALL");
   const [editCatSortOrder, setEditCatSortOrder] = useState(0);
   const [editCatActive, setEditCatActive] = useState(true);
   const [submittingEditCat, setSubmittingEditCat] = useState(false);
@@ -189,6 +193,7 @@ export default function CategoryStudioPage() {
           nameHindi: catHindi.trim() || undefined,
           description: catDesc.trim() || undefined,
           icon: catIcon || "boxes",
+          audience: catAudience,
           sortOrder: Number(catSortOrder) || 0,
           isActive: true,
         }),
@@ -207,6 +212,7 @@ export default function CategoryStudioPage() {
       setCatHindi("");
       setCatDesc("");
       setCatIcon("boxes");
+      setCatAudience("ALL");
       fetchCategories();
       setTimeout(() => setActionSuccess(""), 4000);
     } catch (err: any) {
@@ -264,6 +270,9 @@ export default function CategoryStudioPage() {
     setEditCatHindi(cat.nameHindi || "");
     setEditCatDesc(cat.description || "");
     setEditCatIcon(cat.icon || "boxes");
+    setEditCatAudience(
+      cat.audience === "CONTRACTOR" || cat.audience === "SUPPLIER" ? cat.audience : "ALL"
+    );
     setEditCatSortOrder(cat.sortOrder ?? 0);
     setEditCatActive(cat.isActive !== false);
     setEditCatError("");
@@ -290,6 +299,7 @@ export default function CategoryStudioPage() {
           nameHindi: editCatHindi.trim() || undefined,
           description: editCatDesc.trim() || undefined,
           icon: editCatIcon,
+          audience: editCatAudience,
           sortOrder: parseInt(String(editCatSortOrder), 10) || 0,
           isActive: editCatActive,
         }),
@@ -478,6 +488,7 @@ export default function CategoryStudioPage() {
               setCatHindi("");
               setCatDesc("");
               setCatIcon("boxes");
+              setCatAudience("ALL");
               setCatSortOrder(categories.length + 1);
               setCatModalError("");
             }}
@@ -496,6 +507,37 @@ export default function CategoryStudioPage() {
           </button>
         </div>
       </EmpanelmentAdminPageHeader>
+
+      {/* Studio Tabs: Master Categories vs Dynamic Form Options */}
+      <div className="bg-white/90 rounded-2xl border border-slate-200/80 p-1.5 inline-flex flex-wrap gap-1.5 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => setActiveStudioTab("categories")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeStudioTab === "categories"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          Trade Categories &amp; Subcategories ({categories.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveStudioTab("form-options")}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            activeStudioTab === "form-options"
+              ? "bg-slate-900 text-white shadow-xs"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          Registration Form Options &amp; Supplier Types
+        </button>
+      </div>
+
+      {activeStudioTab === "form-options" ? (
+        <FormOptionsEditor />
+      ) : (
+        <>
 
       {actionSuccess && (
         <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 font-medium">
@@ -573,6 +615,19 @@ export default function CategoryStudioPage() {
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                           {cat.slug}
                         </span>
+                        {cat.audience === "SUPPLIER" ? (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            Suppliers Only
+                          </span>
+                        ) : cat.audience === "CONTRACTOR" ? (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            Contractors Only
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            All Vendors
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
                         {cat.description || "Canonical trade category"}
@@ -810,17 +865,33 @@ export default function CategoryStudioPage() {
                 />
               </div>
 
-              <div className="w-1/2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Sort Order
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={catSortOrder}
-                  onChange={(e) => setCatSortOrder(parseInt(e.target.value, 10) || 0)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Visible For (Form Audience)
+                  </label>
+                  <select
+                    value={catAudience}
+                    onChange={(e) => setCatAudience(e.target.value as any)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                  >
+                    <option value="ALL">Both Contractors &amp; Suppliers</option>
+                    <option value="SUPPLIER">Material &amp; Equipment Suppliers Only</option>
+                    <option value="CONTRACTOR">Contractors &amp; Workers Only</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Sort Order
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={catSortOrder}
+                    onChange={(e) => setCatSortOrder(parseInt(e.target.value, 10) || 0)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                  />
+                </div>
               </div>
 
               <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
@@ -1032,6 +1103,21 @@ export default function CategoryStudioPage() {
                 />
               </div>
 
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Visible For (Form Audience)
+                </label>
+                <select
+                  value={editCatAudience}
+                  onChange={(e) => setEditCatAudience(e.target.value as any)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:border-amber-500 text-slate-900 bg-slate-50/50"
+                >
+                  <option value="ALL">Both Contractors &amp; Suppliers</option>
+                  <option value="SUPPLIER">Material &amp; Equipment Suppliers Only</option>
+                  <option value="CONTRACTOR">Contractors &amp; Workers Only</option>
+                </select>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -1207,6 +1293,8 @@ export default function CategoryStudioPage() {
           }
         }}
       />
+        </>
+      )}
     </div>
   );
 }
