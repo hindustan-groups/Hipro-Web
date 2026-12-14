@@ -9,6 +9,7 @@ import {
   Building2,
   Clock,
   Filter,
+  Trash2,
 } from "lucide-react";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -66,6 +67,15 @@ export default function AdminWorkRequestsPage() {
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify({ status, ...(extra || {}) }),
+    });
+    if (res.ok) loadRequirements();
+  };
+
+  const deleteRequirement = async (id: string, reqNumber: string) => {
+    if (!confirm(`Delete requirement ${reqNumber} permanently?`)) return;
+    const res = await fetch(`/api/work/requirements/${id}`, {
+      method: "DELETE",
+      credentials: "include",
     });
     if (res.ok) loadRequirements();
   };
@@ -262,6 +272,14 @@ export default function AdminWorkRequestsPage() {
                       <XCircle className="w-3.5 h-3.5" /> Reject
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => deleteRequirement(r.id, r.reqNumber)}
+                    title="Delete Requirement"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 hover:border-red-200 text-[11px] font-bold cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </button>
                 </div>
               </div>
             </div>

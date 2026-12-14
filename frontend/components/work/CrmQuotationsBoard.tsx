@@ -286,10 +286,14 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
         </div>
       )}
 
-      {/* Quotation Builder Form */}
+      {/* Quotation Builder Form Modal */}
       {tab === "quotations" && showQuoteForm && (
-        <form onSubmit={handleCreateQuotation} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
-          <h3 className="text-sm font-black text-slate-900">Create Quotation / Proposal</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+          <form onSubmit={handleCreateQuotation} className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900">Create Quotation / Proposal</h3>
+              <button type="button" onClick={() => setShowQuoteForm(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <select value={quoteForm.ventureKey} onChange={(e) => setQuoteForm({ ...quoteForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
               {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
@@ -334,13 +338,18 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
               <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Quotation</button>
             </div>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
-      {/* Client Form */}
+      {/* Client Form Modal */}
       {tab === "clients" && showClientForm && (
-        <form onSubmit={handleCreateClient} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
-          <h3 className="text-sm font-black text-slate-900">Add New Client</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+          <form onSubmit={handleCreateClient} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900">Add New Client</h3>
+              <button type="button" onClick={() => setShowClientForm(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <select value={clientForm.ventureKey} onChange={(e) => setClientForm({ ...clientForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
               {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
@@ -357,7 +366,8 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
             <button type="button" onClick={() => setShowClientForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
             <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Client</button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* Filter */}

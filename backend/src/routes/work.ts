@@ -4126,4 +4126,42 @@ router.patch("/requirements/:id/status", async (req: Request, res: Response) => 
   }
 });
 
+// DELETE /api/work/requirements/:id — Admin can delete any; requester can delete own REQUESTED/REJECTED
+router.delete("/requirements/:id", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const id = getParam(req.params.id);
+
+    const existing = await prisma.workRequirement.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, error: "Requirement not found" });
+    }
+
+    const isOwnDeletable =
+      existing.requesterId === user.id && ["REQUESTED", "REJECTED"].includes(existing.status);
+
+    if (!manager && !isOwnDeletable) {
+      return res.status(403).json({
+        success: false,
+        error: "Only Admin or the requester (while REQUESTED/REJECTED) can delete this requirement",
+      });
+    }
+
+    await prisma.workRequirement.delete({ where: { id } });
+    await logWorkActivity(
+      user.id,
+      "REQUIREMENT_DELETED",
+      "REQUIREMENT",
+      id,
+      `${user.name} deleted requirement ${existing.reqNumber} (${existing.title})`
+    );
+
+    return res.json({ success: true, message: "Requirement deleted" });
+  } catch (err) {
+    console.error("Delete requirement error:", err);
+    return res.status(500).json({ success: false, error: "Failed to delete requirement" });
+  }
+});
+
 export default router;

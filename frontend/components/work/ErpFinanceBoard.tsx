@@ -270,10 +270,14 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
         </div>
       )}
 
-      {/* Expense Form */}
+      {/* Expense Modal Popup */}
       {showForm && tab === "expenses" && (
-        <form onSubmit={handleSubmitExpense} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
-          <h3 className="text-sm font-black text-slate-900">Submit Expense Claim</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+          <form onSubmit={handleSubmitExpense} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-slate-900">Submit Expense Claim</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <input required value={expForm.title} onChange={(e) => setExpForm({ ...expForm, title: e.target.value })} placeholder="Expense Description (e.g. Bhilwara-Udaipur Fuel) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input required type="number" min="1" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} placeholder="Amount (₹) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
@@ -306,17 +310,22 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               {expForm.receiptUrl && <img src={expForm.receiptUrl} alt="Bill" className="w-9 h-9 rounded-lg object-cover border" />}
             </div>
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Submit Claim</button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Submit Claim</button>
+            </div>
+          </form>
+        </div>
       )}
 
-      {/* Invoice Form */}
+      {/* Invoice Modal Popup */}
       {showForm && tab === "invoices" && portalMode === "admin" && (
-        <form onSubmit={handleCreateInvoice} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs print:hidden">
-          <h3 className="text-sm font-black text-slate-900">Create GST Client Invoice</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
+          <form onSubmit={handleCreateInvoice} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-slate-900">Create GST Client Invoice</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <select value={invForm.ventureKey} onChange={(e) => setInvForm({ ...invForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
               {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
@@ -336,11 +345,12 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               <button type="button" onClick={() => setInvItems([...invItems, { title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="col-span-1 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">+</button>
             </div>
           ))}
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create Invoice</button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create Invoice</button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Filter Bar */}
