@@ -22,20 +22,38 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
   ]);
 
   useEffect(() => {
+    if (!isOpen) return;
     async function loadDynamicCategories() {
       try {
-        const res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        let res = await fetch("/api/empanelment/admin/categories", {
+          cache: "no-store",
+          credentials: "include",
+        });
+        if (!res.ok) {
+          res = await fetch("/api/empanelment/categories", { cache: "no-store" });
+        }
         if (res.ok) {
           const json = await res.json();
-          if (json.success && Array.isArray(json.categories)) {
-            const names = json.categories.map((c: any) => c.name).filter(Boolean);
-            if (names.length > 0) setCategories(names);
+          const list = Array.isArray(json.categories)
+            ? json.categories
+            : Array.isArray(json.data)
+            ? json.data
+            : [];
+          const names = list
+            .filter((c: any) => c.isActive !== false)
+            .map((c: any) => c.name)
+            .filter(Boolean);
+          if (names.length > 0) {
+            setCategories(names);
+            setFormData((prev) =>
+              names.includes(prev.category) ? prev : { ...prev, category: names[0] }
+            );
           }
         }
       } catch (_e) {}
     }
     loadDynamicCategories();
-  }, []);
+  }, [isOpen]);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -61,7 +79,11 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          tenderNo: formData.tenderNumber,
+          dueDate: formData.deadline,
+        }),
       });
 
       const json = await res.json();
@@ -206,9 +228,9 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
                 className="w-full bg-white border border-slate-200 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
               >
                 <option value="ALL">Open to All Empanelled</option>
-                <option value="TIER_A">Tier A Only (&gt; ₹2 Cr)</option>
-                <option value="TIER_B">Tier B &amp; Above</option>
-                <option value="TIER_C">Tier C &amp; Above</option>
+                <option value="CLASS_A">Class A Only (&gt; ₹2 Cr)</option>
+                <option value="CLASS_B">Class B &amp; Above</option>
+                <option value="CLASS_C">Class C &amp; Above</option>
               </select>
             </div>
           </div>

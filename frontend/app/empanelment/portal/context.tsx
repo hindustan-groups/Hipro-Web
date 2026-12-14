@@ -14,7 +14,11 @@ export interface VendorPortalUser {
     trackingId: string;
     companyName: string;
     tradeName?: string | null;
+    entityType?: string | null;
+    supplierType?: string | null;
     category?: string | null;
+    primaryRole?: string | null;
+    skillsDetails?: string | null;
     tier: string;
     status: string;
     city?: string | null;

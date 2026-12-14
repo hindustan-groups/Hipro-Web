@@ -157,7 +157,7 @@ export default function VerifiedPartnersDirectoryPage() {
 
         <div class="box" style="margin-bottom: 20px;">
           <div class="label">Banking Registry</div>
-          <div class="val">Bank: ${vendor.bankName || "—"} | Account: ${vendor.bankAccountNumber || "—"} | IFSC: ${vendor.bankIfsc || "—"}</div>
+          <div class="val">Bank: ${vendor.bankName || "—"} | Account: ${vendor.accountNumber || vendor.bankAccountNumber || "—"} | IFSC: ${vendor.ifscCode || vendor.bankIfsc || "—"}</div>
         </div>
 
         <div class="box" style="margin-bottom: 20px;">
@@ -288,11 +288,21 @@ export default function VerifiedPartnersDirectoryPage() {
                   );
                   return (
                     <>
-                      <h3 className="font-bold text-slate-900 text-sm tracking-tight line-clamp-1">
-                        {hasDistinct ? partner.companyName : (partner.contactName || partner.companyName)}
-                      </h3>
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-slate-900 text-sm tracking-tight line-clamp-1">
+                          {hasDistinct ? partner.companyName : (partner.contactName || partner.companyName)}
+                        </h3>
+                        {(partner as any).entityType === "SUPPLIER" && (
+                          <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold uppercase tracking-wide">
+                            Supplier
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                        {hasDistinct ? `${partner.contactName} • ` : ""}{partner.category || "Trade Contractor"}
+                        {hasDistinct ? `${partner.contactName} • ` : ""}
+                        {(partner as any).entityType === "SUPPLIER" && (partner as any).supplierType
+                          ? `${(partner as any).supplierType}${partner.category ? ` • ${partner.category}` : ""}`
+                          : partner.category || (partner as any).primaryRole || "Trade Contractor"}
                       </p>
                     </>
                   );

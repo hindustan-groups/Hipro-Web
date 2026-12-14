@@ -82,7 +82,7 @@ function normalizeCategory(raw?: string | null): string {
   if (s.includes("plumb") || s.includes("sanit")) return "plumbing-sanitation";
   if (s.includes("peb") || s.includes("fabric") || s.includes("steel")) return "fabrication-peb";
   if (s.includes("floor") || s.includes("finish")) return "flooring-finishing";
-  if (s.includes("material") || s.includes("suppl")) return "material-supply";
+  if (s.includes("material") || s === "supply" || s.includes("materialsupply")) return "material-supply";
   return s;
 }
 
@@ -98,6 +98,14 @@ function TendersPortalContent() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [availableCategories, setAvailableCategories] = useState<string[]>([
+    "Civil Construction",
+    "Electrical & MEP",
+    "Plumbing & Sanitation",
+    "Fabrication & PEB",
+    "Flooring & Finishing",
+    "Material Supply",
+  ]);
 
   // Tender Full Details Drawer State
   const [viewingTender, setViewingTender] = useState<any | null>(null);
@@ -121,10 +129,22 @@ function TendersPortalContent() {
     if (!getPortalCache("tenders")) setLoading(true);
     setError("");
     try {
-      const [tendersRes, bidsRes] = await Promise.all([
+      const [tendersRes, bidsRes, catsRes] = await Promise.all([
         vendorFetch("/api/vendor/portal/tenders", { cache: "no-store" }),
         vendorFetch("/api/vendor/portal/bids", { cache: "no-store" }),
+        fetch("/api/empanelment/categories", { cache: "no-store" }).catch(() => null),
       ]);
+
+      if (catsRes && catsRes.ok) {
+        const json = await catsRes.json();
+        const list = Array.isArray(json.categories)
+          ? json.categories
+          : Array.isArray(json.data)
+          ? json.data
+          : [];
+        const names = list.map((c: any) => c.name).filter(Boolean);
+        if (names.length > 0) setAvailableCategories(names);
+      }
 
       if (tendersRes.ok) {
         const json = await tendersRes.json();
@@ -340,12 +360,11 @@ function TendersPortalContent() {
                     ⭐ {t("My Trade Matches", "मेरे कार्य से मिलते टेंडर")} ({vendorCategory})
                   </option>
                 )}
-                <option value="Civil Construction">Civil Construction</option>
-                <option value="Electrical & MEP">Electrical & MEP</option>
-                <option value="Plumbing & Sanitation">Plumbing & Sanitation</option>
-                <option value="Fabrication & PEB">Fabrication & PEB</option>
-                <option value="Flooring & Finishing">Flooring & Finishing</option>
-                <option value="Material Supply">Material Supply</option>
+                {availableCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

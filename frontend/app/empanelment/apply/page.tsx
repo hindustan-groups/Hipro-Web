@@ -25,6 +25,8 @@ import {
   MapPin,
   Lock,
   Languages,
+  Package,
+  Building2,
 } from "lucide-react";
 import {
   isMsg91WidgetConfigured,
@@ -164,18 +166,88 @@ const VENDOR_TYPE_OPTIONS = [
     en: "I Own a Business / Firm",
     hi: "मेरा खुद का बिजनेस / फर्म है",
   },
+  {
+    value: "SUPPLIER",
+    en: "Material / Equipment Supplier",
+    hi: "मैं सामग्री / मटेरियल सप्लायर हूँ (Supplier)",
+  },
+];
+
+const SUPPLIER_TYPE_OPTIONS = [
+  {
+    value: "Manufacturer",
+    en: "Manufacturer / Factory / Plant",
+    hi: "निर्माता / फैक्ट्री / प्लांट (Manufacturer)",
+  },
+  {
+    value: "Authorized Dealer / Distributor",
+    en: "Authorized Dealer / Distributor",
+    hi: "अधिकृत डीलर / डिस्ट्रीब्यूटर (Dealer)",
+  },
+  {
+    value: "Wholesaler / Stockist",
+    en: "Wholesaler / Bulk Stockist",
+    hi: "थोक विक्रेता / स्टॉकिस्ट (Wholesaler)",
+  },
+  {
+    value: "Retail Shop / Hardware Store",
+    en: "Retail Shop / Building Material & Hardware Store",
+    hi: "रिटेल दुकान / बिल्डिंग मटेरियल एवं हार्डवेयर स्टोर",
+  },
+  {
+    value: "Machinery & Equipment Supplier",
+    en: "Machinery / Tools / Rental Supplier",
+    hi: "मशीनरी / उपकरण / किराया सप्लायर",
+  },
+  {
+    value: "__OTHER_SUPPLIER__",
+    en: "Other Supplier Type (Specify)",
+    hi: "अन्य सप्लायर प्रकार (खुद लिखें)",
+  },
+];
+
+const SUPPLIER_SCALE_OPTIONS = [
+  { value: "Day to Day", en: "Daily / Retail Site Supply", hi: "दैनिक / रिटेल साइट सप्लाई" },
+  { value: "Small", en: "Small Local Orders", hi: "छोटे स्थानीय ऑर्डर (Small)" },
+  { value: "Medium", en: "Medium Bulk Supply", hi: "मध्यम थोक सप्लाई (Medium)" },
+  { value: "Large", en: "Large Bulk / Project Contracts", hi: "बड़े थोक / प्रोजेक्ट कॉन्ट्रैक्ट (Large)" },
 ];
 
 const INDIAN_STATES = [
   "Rajasthan",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
   "Delhi",
+  "Goa",
   "Gujarat",
   "Haryana",
+  "Himachal Pradesh",
+  "Jammu & Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
   "Madhya Pradesh",
   "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
   "Punjab",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
   "Uttar Pradesh",
   "Uttarakhand",
+  "West Bengal",
+  "Chandigarh",
+  "Dadra & Nagar Haveli and Daman & Diu",
+  "Puducherry",
   "Other",
 ];
 
@@ -203,6 +275,8 @@ const COPY = {
     vendorType: "Vendor Type / Business Profile",
     fullName: "Full Name",
     firmName: "Business / Firm Name",
+    supplierFirmName: "Shop / Firm / Business Name",
+    gstinLabel: "GSTIN Number",
     optional: "(Optional)",
     email: "Email",
     address: "Full Address",
@@ -210,22 +284,40 @@ const COPY = {
     district: "District / City",
     state: "State",
     nextWork: "Next: Work Details",
+    nextSupply: "Next: Supply Details",
     t3Tag: "Tab 3 • Work Details",
+    t3SupplyTag: "Tab 3 • Supplier & Supply Details",
     t3Title: "Work Category, Experience & Capacity",
+    t3SupplyTitle: "Supplier Type, Materials & Supply Capacity",
+    supplierTypeLabel: "What type of Supplier are you?",
+    supplierTypePh: "-- Select Supplier Type --",
+    customSupplierLabel: "Specify Your Supplier Type",
+    customSupplierPh: "e.g. RMC Plant, Stone Crusher, Transport Fleet, Timber Depot",
     catLabel: "What work do you do? (Category)",
+    catSupplyLabel: "What materials / products do you supply? (Category)",
     catPlaceholder: "-- Select Work Category --",
+    catSupplyPlaceholder: "-- Select Supply Category --",
     otherCat: "Other (Type your work)",
+    otherSupplyCat: "Other (Type materials you supply)",
     customWorkLabel: "Type Your Work / Trade",
+    customSupplyLabel: "Type Materials / Products You Supply",
     customWorkPh: "e.g. Painting, Tiles, Welding, Borewell, Waterproofing",
+    customSupplyPh: "e.g. Ready-Mix Concrete, Construction Chemicals, UPVC Doors, Safety Gear",
+    supplierItemsLabel: "Brands / Specific Materials Supplied",
+    supplierItemsPh: "e.g. UltraTech Cement, JSW TMT Bars, River Sand, Fly-Ash Bricks",
     expLabel: "Experience (How long?)",
+    expSupplyLabel: "Years in Supply Business",
     expPh: "-- Select Experience --",
     teamLabel: "Team Size",
     teamPh: "-- Select Team Size --",
     scaleLabel: "Projects / Services You Handle",
+    scaleSupplyLabel: "Order / Supply Capacity You Handle",
     nextDocs: "Next: Upload Documents",
     t4Tag: "Tab 4 • Upload Documents",
     t4Title: "Aadhaar Card & PAN Card",
+    t4SupplyTitle: "Aadhaar, PAN & Business KYC Documents",
     t4Sub: "Upload clear photos or PDFs of your Aadhaar Card (Front & Back) and PAN Card.",
+    t4SupplySub: "Upload your Aadhaar Card, PAN Card, and GST Certificate / Cancelled Cheque (if applicable).",
     aadharFront: "Aadhaar Front",
     aadharBack: "Aadhaar Back",
     uploadFront: "Upload Front",
@@ -234,6 +326,10 @@ const COPY = {
     panNumber: "PAN Number",
     panPhoto: "PAN Card Photo / PDF",
     uploadPan: "Tap to Upload PAN Card",
+    gstCertLabel: "GST Registration Certificate",
+    uploadGstCert: "Tap to Upload GST Certificate",
+    bankChequeLabel: "Cancelled Cheque / Bank Passbook",
+    uploadBankCheque: "Tap to Upload Cancelled Cheque",
     uploadLaterLabel: "I will upload documents later",
     uploadLaterSub: "You can submit registration now and upload your Aadhaar & PAN anytime from the Vendor Portal.",
     uploadLaterBadge: "Upload Later",
@@ -280,6 +376,8 @@ const COPY = {
     vendorType: "आप किस तरह काम करते हैं?",
     fullName: "पूरा नाम",
     firmName: "बिजनेस / फर्म का नाम",
+    supplierFirmName: "दुकान / फर्म / कंपनी का नाम",
+    gstinLabel: "GSTIN नंबर",
     optional: "(वैकल्पिक)",
     email: "ईमेल",
     address: "पूरा पता",
@@ -287,22 +385,40 @@ const COPY = {
     district: "जिला / शहर",
     state: "राज्य",
     nextWork: "आगे: काम की जानकारी",
+    nextSupply: "आगे: सप्लाई की जानकारी",
     t3Tag: "स्टेप 3 • काम की जानकारी",
+    t3SupplyTag: "स्टेप 3 • सप्लायर एवं सामग्री जानकारी",
     t3Title: "काम की श्रेणी, अनुभव और टीम",
+    t3SupplyTitle: "सप्लायर का प्रकार, सामग्री और क्षमता",
+    supplierTypeLabel: "आप किस तरह के सप्लायर हैं?",
+    supplierTypePh: "-- सप्लायर का प्रकार चुनें --",
+    customSupplierLabel: "अपना सप्लायर प्रकार लिखें",
+    customSupplierPh: "जैसे: RMC प्लांट, स्टोन क्रशर, ट्रांसपोर्ट फ्लीट, टिम्बर डिपो",
     catLabel: "आप क्या काम करते हैं? (श्रेणी)",
+    catSupplyLabel: "आप क्या सामग्री / सामान सप्लाई करते हैं? (श्रेणी)",
     catPlaceholder: "-- अपने काम की श्रेणी चुनें --",
+    catSupplyPlaceholder: "-- सामग्री सप्लाई की श्रेणी चुनें --",
     otherCat: "अन्य (अपना काम खुद लिखें)",
+    otherSupplyCat: "अन्य (अपनी सप्लाई सामग्री खुद लिखें)",
     customWorkLabel: "अपना काम लिखें",
+    customSupplyLabel: "आप कौन-सी सामग्री सप्लाई करते हैं लिखें",
     customWorkPh: "जैसे: पेंटिंग, टाइल्स, वेल्डिंग, बोरवेल, वाटरप्रूफिंग",
+    customSupplyPh: "जैसे: रेडी-मिक्स कंक्रीट, कंस्ट्रक्शन केमिकल, UPVC दरवाजे, सेफ्टी सामान",
+    supplierItemsLabel: "ब्रांड / मुख्य सप्लाई आइटम्स",
+    supplierItemsPh: "जैसे: अल्ट्राटेक सीमेंट, JSW सरिया, बजरी, फ्लाई ऐश ईंटें",
     expLabel: "कितने समय से काम कर रहे हैं?",
+    expSupplyLabel: "सप्लाई बिजनेस का अनुभव",
     expPh: "-- अनुभव चुनें --",
     teamLabel: "टीम साइज (कितने लोग हैं)",
     teamPh: "-- टीम साइज चुनें --",
     scaleLabel: "आप किस तरह के प्रोजेक्ट संभाल सकते हैं?",
+    scaleSupplyLabel: "आप किस स्तर के सप्लाई ऑर्डर संभाल सकते हैं?",
     nextDocs: "आगे: दस्तावेज़ अपलोड करें",
     t4Tag: "स्टेप 4 • दस्तावेज़ अपलोड",
     t4Title: "आधार कार्ड और पैन कार्ड",
+    t4SupplyTitle: "आधार, पैन और बिजनेस दस्तावेज़",
     t4Sub: "अपने आधार कार्ड (आगे और पीछे) और पैन कार्ड की साफ फोटो या PDF अपलोड करें।",
+    t4SupplySub: "अपने आधार कार्ड, पैन कार्ड और GST सर्टिफिकेट / कैंसिल चेक (यदि उपलब्ध हो) की फोटो या PDF अपलोड करें।",
     aadharFront: "आधार (आगे)",
     aadharBack: "आधार (पीछे)",
     uploadFront: "आगे की फोटो",
@@ -311,6 +427,10 @@ const COPY = {
     panNumber: "पैन नंबर",
     panPhoto: "पैन कार्ड फोटो / PDF",
     uploadPan: "पैन कार्ड अपलोड करें",
+    gstCertLabel: "GST रजिस्ट्रेशन सर्टिफिकेट",
+    uploadGstCert: "GST सर्टिफिकेट अपलोड करें",
+    bankChequeLabel: "कैंसिल चेक / बैंक पासबुक",
+    uploadBankCheque: "कैंसिल चेक अपलोड करें",
     uploadLaterLabel: "दस्तावेज़ बाद में अपलोड करेंगे",
     uploadLaterSub: "आप अभी रजिस्ट्रेशन जमा कर सकते हैं और लॉगिन के बाद वेंडर पोर्टल से आधार/पैन अपलोड कर सकते हैं।",
     uploadLaterBadge: "बाद में अपलोड करेंगे",
@@ -337,6 +457,7 @@ const COPY = {
 } as const;
 
 const PAN_REGEX = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/;
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 const PIN_REGEX = /^\d{6}$/;
 
@@ -388,6 +509,7 @@ async function compressFileToDataUrl(file: File): Promise<string> {
 function VendorRegistrationWizardContent() {
   const searchParams = useSearchParams();
   const urlCategoryParam = searchParams?.get("category") || searchParams?.get("cat") || "";
+  const urlTypeParam = searchParams?.get("type") || "";
 
   const [lang, setLang] = useState<Lang>("en");
   const [step, setStep] = useState(1);
@@ -424,13 +546,17 @@ function VendorRegistrationWizardContent() {
   const [entityType, setEntityType] = useState("INDIVIDUAL_WORKER");
   const [contactName, setContactName] = useState("");
   const [companyName, setCompanyName] = useState("");
+  const [gstin, setGstin] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
   const [pincode, setPincode] = useState("");
   const [district, setDistrict] = useState("");
   const [stateName, setStateName] = useState("Rajasthan");
 
-  // Tab 3: Work Details
+  // Tab 3: Work / Supply Details
+  const [supplierType, setSupplierType] = useState("");
+  const [customSupplierType, setCustomSupplierType] = useState("");
+  const [supplierItems, setSupplierItems] = useState("");
   const [category, setCategory] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
   const [customWorkType, setCustomWorkType] = useState("");
@@ -445,7 +571,11 @@ function VendorRegistrationWizardContent() {
   const [hasPan, setHasPan] = useState(true);
   const [pan, setPan] = useState("");
   const [panCardUrl, setPanCardUrl] = useState("");
+  const [gstCertificateUrl, setGstCertificateUrl] = useState("");
+  const [bankChequeUrl, setBankChequeUrl] = useState("");
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  const isSupplier = entityType === "SUPPLIER";
 
   // Step 5: User Consent
   const [termsAgreed, setTermsAgreed] = useState(false);
@@ -477,6 +607,12 @@ function VendorRegistrationWizardContent() {
     }
     loadCategories();
   }, []);
+
+  useEffect(() => {
+    if (urlTypeParam.trim().toLowerCase() === "supplier") {
+      setEntityType("SUPPLIER");
+    }
+  }, [urlTypeParam]);
 
   // Pre-select category when arriving from a specific trade link (e.g. ?category=fabrication-peb)
   useEffect(() => {
@@ -630,7 +766,7 @@ function VendorRegistrationWizardContent() {
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    field: "aadharFront" | "aadharBack" | "panCard"
+    field: "aadharFront" | "aadharBack" | "panCard" | "gstCertificate" | "bankCheque"
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -645,6 +781,8 @@ function VendorRegistrationWizardContent() {
       if (field === "aadharFront") setAadharFrontUrl(dataUrl);
       if (field === "aadharBack") setAadharBackUrl(dataUrl);
       if (field === "panCard") setPanCardUrl(dataUrl);
+      if (field === "gstCertificate") setGstCertificateUrl(dataUrl);
+      if (field === "bankCheque") setBankChequeUrl(dataUrl);
     } catch (err: any) {
       setError(err.message || "Failed to process document.");
     } finally {
@@ -677,9 +815,23 @@ function VendorRegistrationWizardContent() {
         setError(lang === "hi" ? "कृपया अपना पूरा नाम लिखें।" : "Please enter your full name.");
         return;
       }
-      if (entityType === "OWN_BUSINESS" && !companyName.trim()) {
+      if ((entityType === "OWN_BUSINESS" || entityType === "SUPPLIER") && !companyName.trim()) {
         setError(
-          lang === "hi" ? "कृपया अपने बिजनेस/फर्म का नाम लिखें।" : "Please enter your Business / Firm name."
+          lang === "hi"
+            ? entityType === "SUPPLIER"
+              ? "कृपया अपनी दुकान / फर्म / कंपनी का नाम लिखें।"
+              : "कृपया अपने बिजनेस/फर्म का नाम लिखें।"
+            : entityType === "SUPPLIER"
+            ? "Please enter your Shop / Firm / Business name."
+            : "Please enter your Business / Firm name."
+        );
+        return;
+      }
+      if (gstin.trim().length > 0 && !GSTIN_REGEX.test(gstin.trim().toUpperCase())) {
+        setError(
+          lang === "hi"
+            ? "कृपया 15-अक्षरों का सही GSTIN नंबर दर्ज करें (या खाली छोड़ें)।"
+            : "Please enter a valid 15-character GSTIN (e.g. 08ABCDE1234F1Z5), or leave blank."
         );
         return;
       }
@@ -703,17 +855,45 @@ function VendorRegistrationWizardContent() {
       return;
     }
     if (currentStep === 3) {
+      if (isSupplier) {
+        if (!supplierType) {
+          setError(
+            lang === "hi"
+              ? "कृपया चुनें कि आप किस तरह के सप्लायर हैं।"
+              : "Please select what type of supplier you are."
+          );
+          return;
+        }
+        if (supplierType === "__OTHER_SUPPLIER__" && !customSupplierType.trim()) {
+          setError(
+            lang === "hi"
+              ? "कृपया अपना सप्लायर प्रकार लिखें।"
+              : "Please specify your supplier type."
+          );
+          return;
+        }
+      }
       if (!category) {
         setError(
           lang === "hi"
-            ? "कृपया अपने काम की श्रेणी चुनें।"
+            ? isSupplier
+              ? "कृपया सप्लाई की जाने वाली सामग्री की श्रेणी चुनें।"
+              : "कृपया अपने काम की श्रेणी चुनें।"
+            : isSupplier
+            ? "Please select what materials / products you supply (Category)."
             : "Please select what work/service you do (Category)."
         );
         return;
       }
       if (category === "__OTHER__" && !customWorkType.trim()) {
         setError(
-          lang === "hi" ? "कृपया अपना काम लिखें।" : "Please type/describe the work you do."
+          lang === "hi"
+            ? isSupplier
+              ? "कृपया लिखें कि आप कौन-सी सामग्री सप्लाई करते हैं।"
+              : "कृपया अपना काम लिखें।"
+            : isSupplier
+            ? "Please type the materials / products you supply."
+            : "Please type/describe the work you do."
         );
         return;
       }
@@ -721,14 +901,18 @@ function VendorRegistrationWizardContent() {
         setError(lang === "hi" ? "कृपया अपना अनुभव चुनें।" : "Please select your experience.");
         return;
       }
-      if (!teamSize) {
+      if (!isSupplier && !teamSize) {
         setError(lang === "hi" ? "कृपया अपनी टीम साइज चुनें।" : "Please select your team size.");
         return;
       }
       if (projectScale.length === 0) {
         setError(
           lang === "hi"
-            ? "कृपया कम से कम एक प्रोजेक्ट प्रकार चुनें।"
+            ? isSupplier
+              ? "कृपया कम से कम एक सप्लाई ऑर्डर क्षमता चुनें।"
+              : "कृपया कम से कम एक प्रोजेक्ट प्रकार चुनें।"
+            : isSupplier
+            ? "Please select at least one order / supply capacity you handle."
             : "Please select at least one project/service type you can handle."
         );
         return;
@@ -765,6 +949,14 @@ function VendorRegistrationWizardContent() {
             return;
           }
         }
+        if (gstin.trim().length > 0 && !gstCertificateUrl) {
+          setError(
+            lang === "hi"
+              ? "आपने GSTIN दर्ज किया है — कृपया GST सर्टिफिकेट अपलोड करें (या 'दस्तावेज़ बाद में अपलोड करेंगे' चुनें)।"
+              : "You entered a GSTIN — please upload your GST Certificate (or check 'I will upload documents later')."
+          );
+          return;
+        }
       } else {
         // When uploading later, validate PAN syntax only if vendor specifically filled in a PAN number
         if (hasPan && pan.trim().length > 0) {
@@ -796,6 +988,21 @@ function VendorRegistrationWizardContent() {
     }
 
     const isCustomCategory = category === "__OTHER__";
+    const matchedCat = !isCustomCategory
+      ? categories.find((c) => c.name === category)
+      : undefined;
+    const resolvedSupplierType = isSupplier
+      ? supplierType === "__OTHER_SUPPLIER__"
+        ? customSupplierType.trim()
+        : supplierType.trim()
+      : undefined;
+    const combinedSkills = [
+      isCustomCategory ? customWorkType.trim() : "",
+      isSupplier && supplierItems.trim() ? supplierItems.trim() : "",
+    ]
+      .filter(Boolean)
+      .join(" • ");
+
     setSubmitting(true);
     try {
       const res = await fetch("/api/empanelment/apply", {
@@ -806,29 +1013,39 @@ function VendorRegistrationWizardContent() {
           phone,
           otpToken,
           entityType,
+          supplierType: resolvedSupplierType || undefined,
           contactName: contactName.trim(),
           companyName:
             entityType === "INDIVIDUAL_WORKER"
               ? contactName.trim()
               : companyName.trim() || contactName.trim(),
           email: email.trim() || undefined,
+          gstin: gstin.trim() ? gstin.trim().toUpperCase() : undefined,
           address: address.trim(),
           pincode: pincode.trim(),
           district: district.trim(),
           city: district.trim(),
           state: stateName.trim(),
           category: isCustomCategory ? undefined : category,
+          categoryId: !isCustomCategory && matchedCat?.id ? matchedCat.id : undefined,
           subcategoryIds: !isCustomCategory && subcategoryId ? [subcategoryId] : undefined,
-          primaryRole: isCustomCategory ? customWorkType.trim() : category,
-          skillsDetails: isCustomCategory ? customWorkType.trim() : "",
+          primaryRole: isCustomCategory
+            ? customWorkType.trim()
+            : isSupplier && resolvedSupplierType
+            ? `${resolvedSupplierType} — ${category}`
+            : category,
+          specialization: resolvedSupplierType || "",
+          skillsDetails: combinedSkills,
           experienceYears,
-          teamSize,
+          teamSize: isSupplier ? undefined : teamSize,
           projectScale,
           aadharFrontUrl: aadharFrontUrl || undefined,
           aadharBackUrl: aadharBackUrl || undefined,
           hasPan: uploadLater && !pan.trim() ? false : hasPan,
           pan: (uploadLater && !pan.trim()) || !hasPan ? "NOT_PROVIDED" : pan.trim().toUpperCase(),
           panCardUrl: hasPan && panCardUrl ? panCardUrl : undefined,
+          gstCertificateUrl: gstCertificateUrl || undefined,
+          bankChequeUrl: bankChequeUrl || undefined,
           uploadLater,
           termsAgreed: true,
         }),
@@ -863,7 +1080,7 @@ function VendorRegistrationWizardContent() {
   const tabs = [
     { num: 1, label: t.tabs[0], icon: Phone },
     { num: 2, label: t.tabs[1], icon: User },
-    { num: 3, label: t.tabs[2], icon: Briefcase },
+    { num: 3, label: isSupplier ? (lang === "hi" ? "सप्लाई जानकारी" : "Supply Details") : t.tabs[2], icon: isSupplier ? Package : Briefcase },
     { num: 4, label: t.tabs[3], icon: Upload },
     { num: 5, label: t.tabs[4], icon: FileCheck2 },
   ];
@@ -1175,7 +1392,15 @@ function VendorRegistrationWizardContent() {
                 </label>
                 <select
                   value={entityType}
-                  onChange={(e) => setEntityType(e.target.value)}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    setEntityType(nextType);
+                    if (nextType !== "SUPPLIER") {
+                      setSupplierType("");
+                      setCustomSupplierType("");
+                      setSupplierItems("");
+                    }
+                  }}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                 >
                   {VENDOR_TYPE_OPTIONS.map((opt) => (
@@ -1202,8 +1427,8 @@ function VendorRegistrationWizardContent() {
               {entityType !== "INDIVIDUAL_WORKER" && (
                 <div className="space-y-1 col-span-2 sm:col-span-1">
                   <label className="block text-xs font-bold text-slate-700">
-                    {t.firmName}{" "}
-                    {entityType === "OWN_BUSINESS" ? (
+                    {isSupplier ? t.supplierFirmName : t.firmName}{" "}
+                    {entityType === "OWN_BUSINESS" || isSupplier ? (
                       <span className="text-rose-600">*</span>
                     ) : (
                       <span className="text-slate-400 font-normal">{t.optional}</span>
@@ -1213,7 +1438,7 @@ function VendorRegistrationWizardContent() {
                     type="text"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="e.g. Sharma Civil Works"
+                    placeholder={isSupplier ? "e.g. Balaji Building Materials" : "e.g. Sharma Civil Works"}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
@@ -1231,6 +1456,35 @@ function VendorRegistrationWizardContent() {
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
+
+              {(isSupplier || entityType === "OWN_BUSINESS") && (
+                <div className="space-y-1 col-span-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-bold text-slate-700">
+                      {t.gstinLabel} <span className="text-slate-400 font-normal">{t.optional}</span>
+                    </label>
+                    {gstin.trim().length > 0 && (
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          GSTIN_REGEX.test(gstin.trim().toUpperCase())
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-rose-100 text-rose-700"
+                        }`}
+                      >
+                        {GSTIN_REGEX.test(gstin.trim().toUpperCase()) ? "Valid GSTIN ✓" : "15-char GSTIN"}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={15}
+                    value={gstin}
+                    onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+                    placeholder="e.g. 08ABCDE1234F1Z5"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono uppercase text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+              )}
 
               <div className="space-y-1 col-span-2">
                 <label className="block text-xs font-bold text-slate-700">
@@ -1305,7 +1559,7 @@ function VendorRegistrationWizardContent() {
                 onClick={() => validateAndNext(2)}
                 className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-2"
               >
-                <span>{t.nextWork}</span>
+                <span>{isSupplier ? t.nextSupply : t.nextWork}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -1313,22 +1567,63 @@ function VendorRegistrationWizardContent() {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 3: WORK DETAILS */}
+        {/* TAB 3: WORK / SUPPLIER DETAILS */}
         {/* ============================================================ */}
         {step === 3 && (
           <div className="space-y-4">
             <div className="space-y-0.5">
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#dc2626]">
-                {t.t3Tag}
+                {isSupplier ? t.t3SupplyTag : t.t3Tag}
               </div>
-              <h2 className="text-base sm:text-xl font-black text-slate-950">{t.t3Title}</h2>
+              <h2 className="text-base sm:text-xl font-black text-slate-950">
+                {isSupplier ? t.t3SupplyTitle : t.t3Title}
+              </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Supplier Type Selector when SUPPLIER is selected */}
+              {isSupplier && (
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {t.supplierTypeLabel} <span className="text-rose-600">*</span>
+                    </span>
+                  </label>
+                  <select
+                    value={supplierType}
+                    onChange={(e) => setSupplierType(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                  >
+                    <option value="">{t.supplierTypePh}</option>
+                    {SUPPLIER_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {lang === "hi" ? opt.hi : opt.en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {isSupplier && supplierType === "__OTHER_SUPPLIER__" && (
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700">
+                    {t.customSupplierLabel} <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={customSupplierType}
+                    onChange={(e) => setCustomSupplierType(e.target.value)}
+                    placeholder={t.customSupplierPh}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+              )}
+
               {/* Category Dropdown with Other (Custom) */}
               <div className="space-y-1 sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-700">
-                  {t.catLabel} <span className="text-rose-600">*</span>
+                  {isSupplier ? t.catSupplyLabel : t.catLabel} <span className="text-rose-600">*</span>
                 </label>
                 <select
                   value={category}
@@ -1338,13 +1633,20 @@ function VendorRegistrationWizardContent() {
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                 >
-                  <option value="">{t.catPlaceholder}</option>
-                  {categories.map((cat) => (
+                  <option value="">{isSupplier ? t.catSupplyPlaceholder : t.catPlaceholder}</option>
+                  {(isSupplier
+                    ? [...categories].sort((a, b) => {
+                        const aMat = a.name.toLowerCase().includes("material") ? -1 : 0;
+                        const bMat = b.name.toLowerCase().includes("material") ? -1 : 0;
+                        return aMat - bMat;
+                      })
+                    : categories
+                  ).map((cat) => (
                     <option key={cat.id} value={cat.name}>
                       {lang === "hi" ? cat.hi || cat.name : cat.name}
                     </option>
                   ))}
-                  <option value="__OTHER__">{t.otherCat}</option>
+                  <option value="__OTHER__">{isSupplier ? t.otherSupplyCat : t.otherCat}</option>
                 </select>
               </div>
 
@@ -1356,7 +1658,13 @@ function VendorRegistrationWizardContent() {
                   return (
                     <div className="space-y-1 sm:col-span-2">
                       <label className="block text-xs font-bold text-slate-700">
-                        {lang === "hi" ? "विशिष्ट कार्य चुनें (वैकल्पिक)" : "Specialization (Optional)"}
+                        {isSupplier
+                          ? lang === "hi"
+                            ? "मुख्य सामग्री / प्रोडक्ट चुनें (वैकल्पिक)"
+                            : "Specific Material / Product Type (Optional)"
+                          : lang === "hi"
+                          ? "विशिष्ट कार्य चुनें (वैकल्पिक)"
+                          : "Specialization (Optional)"}
                       </label>
                       <select
                         value={subcategoryId}
@@ -1378,28 +1686,47 @@ function VendorRegistrationWizardContent() {
                 return null;
               })()}
 
-              {/* Custom Work Type Input when Other is selected */}
+              {/* Custom Work / Supply Input when Other is selected */}
               {category === "__OTHER__" && (
                 <div className="space-y-1 sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700">
-                    {t.customWorkLabel} <span className="text-rose-600">*</span>
+                    {isSupplier ? t.customSupplyLabel : t.customWorkLabel} <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="text"
                     value={customWorkType}
                     onChange={(e) => setCustomWorkType(e.target.value)}
-                    placeholder={t.customWorkPh}
+                    placeholder={isSupplier ? t.customSupplyPh : t.customWorkPh}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  />
+                </div>
+              )}
+
+              {/* Brands / Specific Materials Supplied (for Suppliers) */}
+              {isSupplier && (
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                    <Package className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {t.supplierItemsLabel} <span className="text-slate-400 font-normal">{t.optional}</span>
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    value={supplierItems}
+                    onChange={(e) => setSupplierItems(e.target.value)}
+                    placeholder={t.supplierItemsPh}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               )}
 
               {/* Experience Dropdown */}
-              <div className="space-y-1">
+              <div className={`space-y-1 ${isSupplier ? "sm:col-span-2" : ""}`}>
                 <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
                   <Clock className="w-3.5 h-3.5 text-slate-400" />
                   <span>
-                    {t.expLabel} <span className="text-rose-600">*</span>
+                    {isSupplier ? t.expSupplyLabel : t.expLabel} <span className="text-rose-600">*</span>
                   </span>
                 </label>
                 <select
@@ -1416,39 +1743,41 @@ function VendorRegistrationWizardContent() {
                 </select>
               </div>
 
-              {/* Team Size Dropdown */}
-              <div className="space-y-1">
-                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                  <Users className="w-3.5 h-3.5 text-slate-400" />
-                  <span>
-                    {t.teamLabel} <span className="text-rose-600">*</span>
-                  </span>
-                </label>
-                <select
-                  value={teamSize}
-                  onChange={(e) => setTeamSize(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
-                >
-                  <option value="">{t.teamPh}</option>
-                  {TEAM_SIZE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {lang === "hi" ? opt.hi : opt.en}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Team Size Dropdown (Only for Workers & Contractors, not Suppliers) */}
+              {!isSupplier && (
+                <div className="space-y-1">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                    <Users className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {t.teamLabel} <span className="text-rose-600">*</span>
+                    </span>
+                  </label>
+                  <select
+                    value={teamSize}
+                    onChange={(e) => setTeamSize(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                  >
+                    <option value="">{t.teamPh}</option>
+                    {TEAM_SIZE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {lang === "hi" ? opt.hi : opt.en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
-            {/* Project / Service Scale (Compact 2x2 Grid) */}
+            {/* Project / Supply Scale (Compact 2x2 Grid) */}
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
                 <Layers className="w-3.5 h-3.5 text-slate-400" />
                 <span>
-                  {t.scaleLabel} <span className="text-rose-600">*</span>
+                  {isSupplier ? t.scaleSupplyLabel : t.scaleLabel} <span className="text-rose-600">*</span>
                 </span>
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {PROJECT_SCALE_OPTIONS.map((sc) => {
+                {(isSupplier ? SUPPLIER_SCALE_OPTIONS : PROJECT_SCALE_OPTIONS).map((sc) => {
                   const selected = projectScale.includes(sc.value);
                   return (
                     <button
@@ -1511,8 +1840,12 @@ function VendorRegistrationWizardContent() {
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#dc2626]">
                 {t.t4Tag}
               </div>
-              <h2 className="text-base sm:text-xl font-black text-slate-950">{t.t4Title}</h2>
-              <p className="text-xs text-slate-500">{t.t4Sub}</p>
+              <h2 className="text-base sm:text-xl font-black text-slate-950">
+                {isSupplier ? t.t4SupplyTitle : t.t4Title}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {isSupplier ? t.t4SupplySub : t.t4Sub}
+              </p>
             </div>
 
             {/* Upload Later Toggle Card */}
@@ -1743,6 +2076,107 @@ function VendorRegistrationWizardContent() {
               )}
             </div>
 
+            {/* Optional / Business Documents: GST Certificate & Cancelled Cheque */}
+            {(isSupplier || entityType === "OWN_BUSINESS" || gstin.trim().length > 0) && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* GST Certificate */}
+                <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-bold text-slate-800 truncate">
+                      {t.gstCertLabel}{" "}
+                      {gstin.trim().length > 0 && !uploadLater ? (
+                        <span className="text-rose-600">*</span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">{t.optional}</span>
+                      )}
+                    </span>
+                    {gstCertificateUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setGstCertificateUrl("")}
+                        className="text-rose-600 hover:text-rose-700 text-[10px] font-bold flex items-center gap-0.5 shrink-0"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                  {gstCertificateUrl ? (
+                    gstCertificateUrl.startsWith("data:application/pdf") ? (
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>GST PDF Ready</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={gstCertificateUrl}
+                        alt="GST Certificate"
+                        className="w-full h-24 object-cover rounded-xl border border-slate-200"
+                      />
+                    )
+                  ) : (
+                    <label className="flex flex-col items-center justify-center h-24 rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-500 bg-white cursor-pointer transition-colors p-2 text-center">
+                      <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                      <span className="text-[11px] font-bold text-slate-700">
+                        {uploadingField === "gstCertificate" ? "..." : t.uploadGstCert}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e, "gstCertificate")}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                {/* Cancelled Cheque */}
+                <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-bold text-slate-800 truncate">
+                      {t.bankChequeLabel}{" "}
+                      <span className="text-slate-400 font-normal">{t.optional}</span>
+                    </span>
+                    {bankChequeUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setBankChequeUrl("")}
+                        className="text-rose-600 hover:text-rose-700 text-[10px] font-bold flex items-center gap-0.5 shrink-0"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                  {bankChequeUrl ? (
+                    bankChequeUrl.startsWith("data:application/pdf") ? (
+                      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>Cheque PDF Ready</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={bankChequeUrl}
+                        alt="Cancelled Cheque"
+                        className="w-full h-24 object-cover rounded-xl border border-slate-200"
+                      />
+                    )
+                  ) : (
+                    <label className="flex flex-col items-center justify-center h-24 rounded-xl border-2 border-dashed border-slate-300 hover:border-slate-500 bg-white cursor-pointer transition-colors p-2 text-center">
+                      <Upload className="w-5 h-5 text-slate-400 mb-1" />
+                      <span className="text-[11px] font-bold text-slate-700">
+                        {uploadingField === "bankCheque" ? "..." : t.uploadBankCheque}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e, "bankCheque")}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="pt-2 flex flex-col-reverse sm:flex-row justify-between gap-2.5">
               <button
                 type="button"
@@ -1817,14 +2251,29 @@ function VendorRegistrationWizardContent() {
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                  <div className="sm:col-span-2">
+                    <span className="text-slate-400">{t.vendorType}:</span>{" "}
+                    <span className="font-bold text-slate-900">
+                      {(() => {
+                        const vt = VENDOR_TYPE_OPTIONS.find((o) => o.value === entityType);
+                        return vt ? (lang === "hi" ? vt.hi : vt.en) : entityType;
+                      })()}
+                    </span>
+                  </div>
                   <div>
                     <span className="text-slate-400">{t.fullName}:</span>{" "}
                     <span className="font-bold text-slate-900">{contactName}</span>
                   </div>
                   {entityType !== "INDIVIDUAL_WORKER" && companyName && (
                     <div>
-                      <span className="text-slate-400">{t.firmName}:</span>{" "}
+                      <span className="text-slate-400">{isSupplier ? t.supplierFirmName : t.firmName}:</span>{" "}
                       <span className="font-bold text-slate-900">{companyName}</span>
+                    </div>
+                  )}
+                  {gstin.trim() && (
+                    <div>
+                      <span className="text-slate-400">GSTIN:</span>{" "}
+                      <span className="font-mono font-bold text-slate-900">{gstin.trim().toUpperCase()}</span>
                     </div>
                   )}
                   <div className="sm:col-span-2 flex items-start gap-1">
@@ -1836,11 +2285,15 @@ function VendorRegistrationWizardContent() {
                 </div>
               </div>
 
-              {/* Summary 3: Work Details */}
+              {/* Summary 3: Work / Supply Details */}
               <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {t.tabs[2]}
+                    {isSupplier
+                      ? lang === "hi"
+                        ? "सप्लाई विवरण"
+                        : "Supply Details"
+                      : t.tabs[2]}
                   </div>
                   <button
                     type="button"
@@ -1852,22 +2305,78 @@ function VendorRegistrationWizardContent() {
                   </button>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                  {isSupplier && (
+                    <div className="sm:col-span-2">
+                      <span className="text-slate-400">
+                        {lang === "hi" ? "सप्लायर प्रकार:" : "Supplier Type:"}
+                      </span>{" "}
+                      <span className="font-bold text-slate-900">
+                        {supplierType === "__OTHER_SUPPLIER__" ? customSupplierType : supplierType}
+                      </span>
+                    </div>
+                  )}
                   <div>
-                    <span className="text-slate-400">Work:</span>{" "}
+                    <span className="text-slate-400">
+                      {isSupplier
+                        ? lang === "hi"
+                          ? "सप्लाई श्रेणी:"
+                          : "Supply Category:"
+                        : lang === "hi"
+                        ? "कार्य:"
+                        : "Work:"}
+                    </span>{" "}
                     <span className="font-bold text-slate-900">
-                      {category === "__OTHER__" ? customWorkType : category}
+                      {category === "__OTHER__"
+                        ? `${customWorkType} (${lang === "hi" ? "अन्य" : "Custom"})`
+                        : category}
                     </span>
                   </div>
+                  {subcategoryId && (
+                    <div>
+                      <span className="text-slate-400">
+                        {lang === "hi" ? "विशिष्ट श्रेणी:" : "Specialization:"}
+                      </span>{" "}
+                      <span className="font-bold text-slate-900">
+                        {(() => {
+                          const catObj = categories.find((c) => c.name === category);
+                          const subObj = catObj?.subcategories?.find((s) => s.id === subcategoryId);
+                          return subObj ? (lang === "hi" ? subObj.nameHindi || subObj.name : subObj.name) : subcategoryId;
+                        })()}
+                      </span>
+                    </div>
+                  )}
+                  {isSupplier && supplierItems.trim() && (
+                    <div className="sm:col-span-2">
+                      <span className="text-slate-400">
+                        {lang === "hi" ? "सप्लाई आइटम्स / ब्रांड:" : "Items / Brands:"}
+                      </span>{" "}
+                      <span className="font-bold text-slate-900">{supplierItems}</span>
+                    </div>
+                  )}
                   <div>
-                    <span className="text-slate-400">Exp:</span>{" "}
+                    <span className="text-slate-400">
+                      {lang === "hi" ? "अनुभव:" : "Exp:"}
+                    </span>{" "}
                     <span className="font-bold text-slate-900">{experienceYears}</span>
                   </div>
+                  {!isSupplier && (
+                    <div>
+                      <span className="text-slate-400">
+                        {lang === "hi" ? "टीम:" : "Team:"}
+                      </span>{" "}
+                      <span className="font-bold text-slate-900">{teamSize}</span>
+                    </div>
+                  )}
                   <div>
-                    <span className="text-slate-400">Team:</span>{" "}
-                    <span className="font-bold text-slate-900">{teamSize}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400">Scale:</span>{" "}
+                    <span className="text-slate-400">
+                      {isSupplier
+                        ? lang === "hi"
+                          ? "सप्लाई स्तर:"
+                          : "Supply Scale:"
+                        : lang === "hi"
+                        ? "प्रोजेक्ट स्तर:"
+                        : "Scale:"}
+                    </span>{" "}
                     <span className="font-bold text-slate-900">{projectScale.join(", ")}</span>
                   </div>
                 </div>
@@ -1877,7 +2386,7 @@ function VendorRegistrationWizardContent() {
               <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {t.tabs[3]} (PAN: {hasPan && pan.trim() ? pan.trim() : "Not Provided"})
+                    {t.tabs[3]} (PAN: {hasPan && pan.trim() ? pan.trim() : lang === "hi" ? "नहीं दिया" : "Not Provided"})
                   </div>
                   <button
                     type="button"
@@ -1901,14 +2410,14 @@ function VendorRegistrationWizardContent() {
                           aadharFrontUrl ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
                         }`}
                       >
-                        {t.aadharFront} {aadharFrontUrl ? "✓" : "Pending"}
+                        {t.aadharFront} {aadharFrontUrl ? "✓" : lang === "hi" ? "बाकी" : "Pending"}
                       </span>
                       <span
                         className={`px-2.5 py-1 rounded-lg ${
                           aadharBackUrl ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
                         }`}
                       >
-                        {t.aadharBack} {aadharBackUrl ? "✓" : "Pending"}
+                        {t.aadharBack} {aadharBackUrl ? "✓" : lang === "hi" ? "बाकी" : "Pending"}
                       </span>
                     </>
                   )}
@@ -1926,13 +2435,41 @@ function VendorRegistrationWizardContent() {
                     }`}
                   >
                     {!hasPan
-                      ? "PAN Skipped"
+                      ? lang === "hi"
+                        ? "PAN छोड़ा गया"
+                        : "PAN Skipped"
                       : panCardUrl
-                      ? "PAN Card ✓"
+                      ? lang === "hi"
+                        ? "पैन कार्ड ✓"
+                        : "PAN Card ✓"
                       : uploadLater
-                      ? "PAN (Upload Later)"
+                      ? lang === "hi"
+                        ? "PAN (बाद में)"
+                        : "PAN (Upload Later)"
+                      : lang === "hi"
+                      ? "PAN बाकी"
                       : "PAN Pending"}
                   </span>
+                  {(gstCertificateUrl || gstin.trim()) && (
+                    <span
+                      className={`px-2.5 py-1 rounded-lg ${
+                        gstCertificateUrl ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {gstCertificateUrl
+                        ? lang === "hi"
+                          ? "GST सर्टिफिकेट ✓"
+                          : "GST Certificate ✓"
+                        : lang === "hi"
+                        ? "GST सर्टिफिकेट (बाद में)"
+                        : "GST Cert (Later)"}
+                    </span>
+                  )}
+                  {bankChequeUrl && (
+                    <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">
+                      {lang === "hi" ? "कैंसिल चेक ✓" : "Cancelled Cheque ✓"}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

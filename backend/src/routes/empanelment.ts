@@ -13,6 +13,7 @@ import {
   sendCustomVendorEmail,
   getEmpanelmentEmailLogs,
   retryEmpanelmentEmail,
+  getEmpanelmentUrl,
 } from "../services/empanelmentMailer";
 import {
   sendOneEmail,
@@ -48,6 +49,7 @@ import {
   updateAdminSubcategory,
   resolveTradeCategory,
   resolveSubcategories,
+  findOrCreateMasterCategory,
   invalidatePublicCategoryCache,
   seedCanonicalCategories,
 } from "../services/vendorCategoryService";
@@ -501,9 +503,9 @@ router.post("/apply", requirePortalEnabled("vendor", "web"), async (req: Request
     }
 
     // Server-Side Conditional GST Certificate Validation:
-    // When GSTIN is supplied, non-empty GST certificate document upload is strictly mandatory.
+    // When GSTIN is supplied, non-empty GST certificate document upload is strictly mandatory unless uploadLater is explicitly chosen.
     // When GSTIN is absent/omitted, GST certificate remains optional.
-    if (rawGstin && !resolvedGstCertificateUrl) {
+    if (rawGstin && !resolvedGstCertificateUrl && data.uploadLater !== true) {
       return res.status(400).json({
         success: false,
         error: "GST certificate document upload is required when GSTIN is provided.",
@@ -564,6 +566,19 @@ router.post("/apply", requirePortalEnabled("vendor", "web"), async (req: Request
     if (score >= 75) tier = "CLASS_A";
     else if (score >= 50) tier = "CLASS_B";
 
+    const resolvedEntityType =
+      typeof data.entityType === "string" && data.entityType.trim().length > 0
+        ? data.entityType.trim()
+        : "PROPRIETORSHIP";
+    const resolvedSupplierType =
+      typeof data.supplierType === "string" && data.supplierType.trim().length > 0
+        ? data.supplierType.trim()
+        : null;
+    const resolvedSpecialization =
+      typeof data.specialization === "string" && data.specialization.trim().length > 0
+        ? data.specialization.trim()
+        : resolvedSupplierType || "";
+
     const createData: any = {
       trackingId,
       hashSignature,
@@ -573,11 +588,12 @@ router.post("/apply", requirePortalEnabled("vendor", "web"), async (req: Request
       category: resolvedCategory,
       categoryId: resolvedCategoryId,
       primaryRole: data.primaryRole || "",
-      specialization: data.specialization || "",
+      specialization: resolvedSpecialization,
       skillsDetails: data.skillsDetails || "",
       teamSize: resolvedTeamSize,
       companyName: companyName,
-      entityType: data.entityType || "PROPRIETORSHIP",
+      entityType: resolvedEntityType,
+      supplierType: resolvedSupplierType,
       establishmentYear: resolvedEstablishmentYear,
       ownerName: data.ownerName || contactName,
       ownerContact: data.ownerContact || phone,
@@ -1225,9 +1241,10 @@ router.get("/admin/stats", async (req: Request, res: Response) => {
  */
 router.get("/admin/applications", async (req: Request, res: Response) => {
   try {
-    const { status, category, tier, search } = req.query;
+    const { status, category, tier, entityType, search } = req.query;
 
     const where: any = {};
+    const andClauses: any[] = [];
 
     if (status && status !== "ALL") {
       if (status === "PENDING") {
@@ -1239,20 +1256,37 @@ router.get("/admin/applications", async (req: Request, res: Response) => {
       }
     }
     if (category && category !== "ALL") {
-      where.category = String(category);
+      if (category === "UNASSIGNED") {
+        andClauses.push({
+          OR: [{ category: null }, { category: "" }],
+        });
+      } else {
+        andClauses.push({ category: String(category) });
+      }
     }
     if (tier && tier !== "ALL") {
       where.tier = String(tier);
     }
-    if (search && typeof search === "string") {
-      where.OR = [
-        { trackingId: { contains: search, mode: "insensitive" } },
-        { companyName: { contains: search, mode: "insensitive" } },
-        { contactName: { contains: search, mode: "insensitive" } },
-        { phone: { contains: search } },
-        { gstin: { contains: search, mode: "insensitive" } },
-        { pan: { contains: search, mode: "insensitive" } },
-      ];
+    if (entityType && entityType !== "ALL") {
+      where.entityType = String(entityType);
+    }
+    if (search && typeof search === "string" && search.trim()) {
+      const q = search.trim();
+      andClauses.push({
+        OR: [
+          { trackingId: { contains: q, mode: "insensitive" } },
+          { companyName: { contains: q, mode: "insensitive" } },
+          { contactName: { contains: q, mode: "insensitive" } },
+          { phone: { contains: q } },
+          { gstin: { contains: q, mode: "insensitive" } },
+          { pan: { contains: q, mode: "insensitive" } },
+          { primaryRole: { contains: q, mode: "insensitive" } },
+          { supplierType: { contains: q, mode: "insensitive" } },
+        ],
+      });
+    }
+    if (andClauses.length > 0) {
+      where.AND = andClauses;
     }
 
     const applications = await prisma.vendorApplication.findMany({
@@ -1315,7 +1349,19 @@ router.get("/admin/applications/:id", async (req: Request, res: Response) => {
  */
 router.patch("/admin/applications/:id/status", async (req: Request, res: Response) => {
   try {
-    const { status, tier, category, currentStage, adminRemarks, ceoSigned, eligibilityScore } = req.body;
+    const {
+      status,
+      tier,
+      category,
+      currentStage,
+      adminRemarks,
+      ceoSigned,
+      eligibilityScore,
+      createNewCategory,
+      newCategoryHindi,
+      supplierType,
+      entityType,
+    } = req.body;
 
     const id = String(req.params.id);
     const existing = await prisma.vendorApplication.findUnique({ where: { id } });
@@ -1326,7 +1372,31 @@ router.patch("/admin/applications/:id/status", async (req: Request, res: Respons
     const updateData: any = {};
     if (status) updateData.status = status;
     if (tier) updateData.tier = tier;
-    if (category !== undefined || req.body.categoryId !== undefined) {
+    if (entityType !== undefined && typeof entityType === "string" && entityType.trim()) {
+      updateData.entityType = entityType.trim();
+    }
+    if (supplierType !== undefined) {
+      updateData.supplierType =
+        typeof supplierType === "string" && supplierType.trim() ? supplierType.trim() : null;
+    }
+
+    let createdCategoryRecord: any = null;
+    if (createNewCategory === true && typeof category === "string" && category.trim()) {
+      try {
+        const createdRes = await findOrCreateMasterCategory(prisma, {
+          name: category.trim(),
+          nameHindi: typeof newCategoryHindi === "string" ? newCategoryHindi : null,
+        });
+        updateData.category = createdRes.category;
+        updateData.categoryId = createdRes.categoryId;
+        createdCategoryRecord = createdRes.record;
+      } catch (catErr: any) {
+        return res.status(catErr.status || 400).json({
+          success: false,
+          error: catErr.message || "Failed to create new trade category",
+        });
+      }
+    } else if (category !== undefined || req.body.categoryId !== undefined) {
       if (
         (category === null || (typeof category === "string" && category.trim() === "")) &&
         (req.body.categoryId === null || req.body.categoryId === undefined || (typeof req.body.categoryId === "string" && req.body.categoryId.trim() === ""))
@@ -1370,35 +1440,51 @@ router.patch("/admin/applications/:id/status", async (req: Request, res: Respons
       updateData.currentStage = "Empanelled Partner — Active";
     }
 
-    const updated = await prisma.vendorApplication.update({
-      where: { id },
-      data: updateData,
-    });
-
-    // If subcategoryIds array is supplied, update application subcategories
-    if (Array.isArray(req.body.subcategoryIds) && updateData.categoryId) {
+    // If subcategoryIds array is supplied, sync application subcategories
+    const effectiveCategoryId = updateData.categoryId !== undefined ? updateData.categoryId : existing.categoryId;
+    const effectiveCategory = updateData.category !== undefined ? updateData.category : existing.category;
+    if (Array.isArray(req.body.subcategoryIds)) {
       try {
-        const validatedSubIds = await resolveSubcategories(
-          prisma,
-          req.body.subcategoryIds,
-          updateData.categoryId,
-          updateData.category || existing.category
-        );
-        await (prisma as any).vendorApplicationSubcategory.deleteMany({
-          where: { applicationId: id },
-        });
-        if (validatedSubIds.length > 0) {
-          await (prisma as any).vendorApplicationSubcategory.createMany({
-            data: validatedSubIds.map((subId: string) => ({
-              applicationId: id,
-              subcategoryId: subId,
-            })),
+        if (req.body.subcategoryIds.length === 0) {
+          await (prisma as any).vendorApplicationSubcategory.deleteMany({
+            where: { applicationId: id },
           });
+        } else if (effectiveCategoryId) {
+          const validatedSubIds = await resolveSubcategories(
+            prisma,
+            req.body.subcategoryIds,
+            effectiveCategoryId,
+            effectiveCategory
+          );
+          await (prisma as any).vendorApplicationSubcategory.deleteMany({
+            where: { applicationId: id },
+          });
+          if (validatedSubIds.length > 0) {
+            await (prisma as any).vendorApplicationSubcategory.createMany({
+              data: validatedSubIds.map((subId: string) => ({
+                applicationId: id,
+                subcategoryId: subId,
+              })),
+            });
+          }
         }
       } catch (subErr: any) {
         console.warn("[EMPANELMENT] Subcategory update warning:", subErr?.message || subErr);
       }
     }
+
+    const updated = await prisma.vendorApplication.update({
+      where: { id },
+      data: updateData,
+      include: {
+        primaryCategory: true,
+        subcategories: {
+          include: {
+            subcategory: true,
+          },
+        },
+      },
+    });
 
     // Auto-provision VendorAccount stub and auto-dispatch password setup invitation on APPROVAL
     if (updated.status === "APPROVED") {
@@ -1449,6 +1535,7 @@ router.patch("/admin/applications/:id/status", async (req: Request, res: Respons
       success: true,
       message: "Application status updated successfully",
       application: updated,
+      ...(createdCategoryRecord ? { createdCategory: createdCategoryRecord } : {}),
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
@@ -1647,6 +1734,10 @@ router.post("/admin/accounts/invite/:applicationId", async (req: Request, res: R
       success: true,
       message: `Invitation successfully dispatched to ${application.email}`,
       activationToken: token,
+      data: {
+        token,
+        activationUrl: getEmpanelmentUrl(`/activate?token=${encodeURIComponent(token)}`),
+      },
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err.message });
