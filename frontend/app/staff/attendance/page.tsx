@@ -20,7 +20,8 @@ interface AttendanceDay {
   date: string;
   day: number;
   dayOfWeek: number;
-  status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING";
+  status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING" | "NOT_JOINED";
+  isJoiningDate?: boolean;
   holidayName?: string | null;
   leaveType?: string | null;
   firstCheckIn?: string | null;
@@ -38,6 +39,7 @@ const STATUS_STYLES: Record<string, string> = {
   WEEKLY_OFF: "bg-violet-100/80 border-violet-300 text-violet-900",
   HOLIDAY: "bg-blue-100/80 border-blue-300 text-blue-900",
   ON_LEAVE: "bg-teal-100/80 border-teal-300 text-teal-900",
+  NOT_JOINED: "bg-slate-100/70 border-slate-200/80 border-dashed text-slate-400",
   UPCOMING: "bg-white border-slate-200 text-slate-400",
 };
 
@@ -332,6 +334,8 @@ export default function StaffAttendancePage() {
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-100 text-violet-900"><span className="w-2 h-2 rounded-full bg-violet-600" /> Sun / Off</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900"><span className="w-2 h-2 rounded-full bg-blue-600" /> Holiday</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-100 text-teal-900"><span className="w-2 h-2 rounded-full bg-teal-600" /> Leave</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-300"><span className="w-2 h-2 rounded-full bg-fuchsia-600" /> ★ Joining Date</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-dashed border-slate-300">Pre-Joining</span>
               </div>
               {viewMode === "agenda" ? (
                 <div className="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
@@ -345,8 +349,11 @@ export default function StaffAttendancePage() {
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-black text-slate-900 font-mono">
-                          {d.date} ({DAY_NAMES[d.dayOfWeek]})
+                        <p className="text-xs font-black text-slate-900 font-mono flex items-center gap-1.5">
+                          <span>{d.date} ({DAY_NAMES[d.dayOfWeek]})</span>
+                          {d.isJoiningDate && (
+                            <span className="px-1.5 py-0.5 rounded bg-fuchsia-600 text-white text-[9px] font-black">★ JOINED</span>
+                          )}
                         </p>
                         <p className="text-[11px] text-slate-500 truncate">
                           {d.firstCheckIn
@@ -393,11 +400,18 @@ export default function StaffAttendancePage() {
                           onClick={() => setSelectedDay(d)}
                           className={`h-16 sm:h-20 rounded-xl border p-1.5 sm:p-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
                             STATUS_STYLES[d.status] || STATUS_STYLES.UPCOMING
-                          } ${isSelected ? "ring-2 ring-indigo-600 shadow-sm" : ""}`}
+                          } ${d.isJoiningDate ? "ring-2 ring-fuchsia-500 border-fuchsia-400" : ""} ${isSelected ? "ring-2 ring-indigo-600 shadow-sm" : ""}`}
                         >
-                          <span className="text-[11px] sm:text-xs font-black font-mono">{d.day}</span>
+                          <div className="flex items-center justify-between w-full gap-1">
+                            <span className="text-[11px] sm:text-xs font-black font-mono">{d.day}</span>
+                            {d.isJoiningDate && (
+                              <span className="px-1 py-0.5 rounded bg-fuchsia-600 text-white text-[7px] sm:text-[8px] font-black leading-none">
+                                ★ JOIN
+                              </span>
+                            )}
+                          </div>
                           <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tight truncate w-full">
-                            {d.holidayName || d.status.replace("_", " ")}
+                            {d.status === "NOT_JOINED" ? "Pre-Join" : d.holidayName || d.status.replace("_", " ")}
                           </span>
                         </button>
                       );

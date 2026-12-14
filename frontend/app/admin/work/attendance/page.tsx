@@ -24,7 +24,8 @@ interface AttendanceDay {
   date: string;
   day: number;
   dayOfWeek: number;
-  status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "UPCOMING";
+  status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING" | "NOT_JOINED";
+  isJoiningDate?: boolean;
   holidayName?: string | null;
   firstCheckIn?: string | null;
   lastCheckOut?: string | null;
@@ -57,6 +58,7 @@ const STATUS_STYLES: Record<string, string> = {
   WEEKLY_OFF: "bg-violet-100/80 border-violet-300 text-violet-900",
   HOLIDAY: "bg-blue-100/80 border-blue-300 text-blue-900",
   ON_LEAVE: "bg-teal-100/80 border-teal-300 text-teal-900",
+  NOT_JOINED: "bg-slate-100/70 border-slate-200/80 border-dashed text-slate-400",
   UPCOMING: "bg-white border-slate-200 text-slate-400",
 };
 
@@ -761,6 +763,8 @@ export default function AdminWorkAttendancePage() {
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-100 text-violet-900"><span className="w-2 h-2 rounded-full bg-violet-600" /> Sunday / Off</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-100 text-blue-900"><span className="w-2 h-2 rounded-full bg-blue-600" /> Holiday</span>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-100 text-teal-900"><span className="w-2 h-2 rounded-full bg-teal-600" /> On Leave</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-300"><span className="w-2 h-2 rounded-full bg-fuchsia-600" /> ★ Joining Date</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-dashed border-slate-300">Pre-Joining</span>
               </div>
               <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-black uppercase font-mono">
                 {DAY_NAMES.map((d, idx) => (
@@ -789,16 +793,22 @@ export default function AdminWorkAttendancePage() {
                       onClick={() => setSelectedDay(d)}
                       className={`h-20 rounded-xl border p-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
                         STATUS_STYLES[d.status] || STATUS_STYLES.UPCOMING
-                      } ${isSelected ? "ring-2 ring-indigo-600 shadow-sm" : ""}`}
+                      } ${d.isJoiningDate ? "ring-2 ring-fuchsia-500 border-fuchsia-400" : ""} ${isSelected ? "ring-2 ring-indigo-600 shadow-sm" : ""}`}
                     >
-                      <div className="flex items-center justify-between w-full">
+                      <div className="flex items-center justify-between w-full gap-1">
                         <span className="text-xs font-black font-mono">{d.day}</span>
-                        {d.workingHours > 0 && (
-                          <span className="text-[9px] font-bold font-mono">{d.workingHours}h</span>
+                        {d.isJoiningDate ? (
+                          <span className="px-1 py-0.5 rounded bg-fuchsia-600 text-white text-[8px] font-black leading-none">
+                            ★ JOIN
+                          </span>
+                        ) : (
+                          d.workingHours > 0 && (
+                            <span className="text-[9px] font-bold font-mono">{d.workingHours}h</span>
+                          )
                         )}
                       </div>
                       <span className="text-[9px] font-black uppercase tracking-tight truncate w-full">
-                        {d.holidayName || d.status.replace("_", " ")}
+                        {d.status === "NOT_JOINED" ? "Pre-Join" : d.holidayName || d.status.replace("_", " ")}
                       </span>
                     </button>
                   );
