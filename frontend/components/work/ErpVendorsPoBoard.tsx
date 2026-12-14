@@ -144,8 +144,12 @@ export default function ErpVendorsPoBoard() {
       </div>
 
       {showForm && tab === "vendors" && (
-        <form onSubmit={handleAddVendor} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
-          <h3 className="text-sm font-black">Add Supplier / Vendor</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleAddVendor} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-slate-900">Add Supplier / Vendor</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input required value={vendorForm.name} onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })} placeholder="Vendor / Shop Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={vendorForm.contactPerson} onChange={(e) => setVendorForm({ ...vendorForm, contactPerson: e.target.value })} placeholder="Contact Person" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
@@ -156,16 +160,21 @@ export default function ErpVendorsPoBoard() {
               {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Vendor</button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Vendor</button>
+            </div>
+          </form>
+        </div>
       )}
 
       {showForm && tab === "pos" && (
-        <form onSubmit={handleAddPo} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
-          <h3 className="text-sm font-black">Create Purchase Order</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleAddPo} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-slate-900">Create Purchase Order</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <select
               value={poForm.vendorId}
@@ -212,11 +221,12 @@ export default function ErpVendorsPoBoard() {
               </div>
             ))}
           </div>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create PO</button>
-          </div>
-        </form>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create PO</button>
+            </div>
+          </form>
+        </div>
       )}
 
       {tab === "vendors" && (

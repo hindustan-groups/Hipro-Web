@@ -12,6 +12,7 @@ import {
   Clock,
   X,
   Send,
+  Trash2,
 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -123,6 +124,16 @@ export default function StaffRequestsPage() {
       headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
       credentials: "include",
       body: JSON.stringify({ status, note }),
+    });
+    if (res.ok) loadRequirements();
+  };
+
+  const deleteRequirement = async (id: string, reqNumber: string) => {
+    if (!confirm(`Delete requirement ${reqNumber}?`)) return;
+    const res = await fetch(`/api/work/requirements/${id}`, {
+      method: "DELETE",
+      headers: STAFF_HEADERS,
+      credentials: "include",
     });
     if (res.ok) loadRequirements();
   };
@@ -280,6 +291,15 @@ export default function StaffRequestsPage() {
                         <CheckCircle2 className="w-3.5 h-3.5" /> Mark Fulfilled
                       </button>
                     </>
+                  )}
+                  {scope === "mine" && ["REQUESTED", "REJECTED"].includes(r.status) && (
+                    <button
+                      type="button"
+                      onClick={() => deleteRequirement(r.id, r.reqNumber)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 hover:border-red-200 text-[11px] font-bold cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                    </button>
                   )}
                 </div>
               </div>
