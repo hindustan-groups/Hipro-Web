@@ -2104,6 +2104,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       Array.isArray(config.employeeWeeklyOffOverrides?.[targetEmployeeId])
         ? config.employeeWeeklyOffOverrides[targetEmployeeId]
         : config.weeklyOffDays;
+    const joiningDateStr = employee.joiningDate ? toIstDateKey(new Date(employee.joiningDate)) : null;
 
     const byDay = new Map<string, typeof checkIns>();
     for (const ci of checkIns) {
@@ -2159,8 +2160,10 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
       const isWeeklyOff = effectiveWeeklyOffDays.includes(dayOfWeek);
       const matchingLeave = approvedLeaves.find((lv) => dateStr >= lv.fromDate && dateStr <= lv.toDate) || null;
 
-      let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING";
-      if (holidayName && dayLogs.length === 0) {
+      let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING" | "NOT_JOINED";
+      if (joiningDateStr && dateStr < joiningDateStr && dayLogs.length === 0) {
+        status = "NOT_JOINED";
+      } else if (holidayName && dayLogs.length === 0) {
         status = "HOLIDAY";
         if (dateStr <= nowIstKey) holiday++;
       } else if (isWeeklyOff && dayLogs.length === 0) {
@@ -2199,6 +2202,7 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
         day,
         dayOfWeek,
         status,
+        isJoiningDate: Boolean(joiningDateStr && dateStr === joiningDateStr),
         holidayName,
         leaveType: matchingLeave?.leaveType || null,
         firstCheckIn: firstIn ? firstIn.timestamp : null,
