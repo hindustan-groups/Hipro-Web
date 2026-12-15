@@ -288,12 +288,12 @@ export default function VendorPortalLayout({
         {/* ============================================================== */}
         {/* MOBILE HEADER (Fixed top for 360px - 768px) */}
         {/* ============================================================== */}
-        <header className="md:hidden sticky top-0 z-40 bg-white border-b border-slate-200/80 px-4 py-3 flex items-center justify-between shadow-2xs">
+        <header className="md:hidden sticky top-0 z-40 bg-white border-b border-slate-200/80 px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 shadow-2xs">
           <Link href="/empanelment/portal" className="flex flex-col min-w-0">
             <span className="font-black text-sm text-slate-950 tracking-tight leading-none">
               HiPRO <span className="text-[#dc2626]">VENDOR</span>
             </span>
-            <span className="text-[10px] text-slate-500 truncate max-w-[155px] mt-0.5">
+            <span className="text-[10px] text-slate-500 truncate max-w-[140px] sm:max-w-[180px] mt-0.5">
               {app?.companyName || vendor?.email}
             </span>
           </Link>
@@ -321,7 +321,7 @@ export default function VendorPortalLayout({
             </span>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 -mr-1 rounded-xl text-slate-700 hover:bg-slate-100 border border-slate-200/80 transition-colors"
+              className="w-10 h-10 flex items-center justify-center -mr-1 rounded-xl text-slate-700 hover:bg-slate-100 border border-slate-200/80 transition-colors"
               aria-label="Toggle Navigation Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -336,7 +336,7 @@ export default function VendorPortalLayout({
             onClick={() => setMobileMenuOpen(false)}
           >
             <div
-              className="fixed inset-y-0 right-0 w-72 max-w-[82vw] bg-white shadow-2xl p-5 flex flex-col justify-between"
+              className="fixed inset-y-0 right-0 w-72 max-w-[82vw] bg-white shadow-2xl p-5 flex flex-col justify-between overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="space-y-6">
@@ -576,8 +576,8 @@ export default function VendorPortalLayout({
         <main className="flex-1 min-w-0 flex flex-col overflow-y-auto">
           {/* Action Banner if Documents are Requested */}
           {isDocsRequested && (
-            <div className="bg-purple-600 text-white px-4 py-2.5 sm:px-6 flex items-center justify-between gap-3 text-xs shadow-sm">
-              <div className="flex items-center gap-2">
+            <div className="bg-purple-600 text-white px-4 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-xs shadow-sm">
+              <div className="flex items-center gap-2 min-w-0">
                 <AlertCircle className="w-4 h-4 shrink-0 animate-bounce" />
                 <span className="font-bold">
                   {t(
@@ -595,13 +595,13 @@ export default function VendorPortalLayout({
             </div>
           )}
 
-          <div className="p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl w-full mx-auto space-y-6">
+          <div className="p-4 sm:p-6 lg:p-8 pb-28 md:pb-8 max-w-7xl w-full mx-auto space-y-6">
             {children}
           </div>
         </main>
 
         {/* Mobile Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
           {mobileBottomItems.map((item) => {
             const active = item.exact
               ? normalizedPathname === item.href
@@ -611,7 +611,7 @@ export default function VendorPortalLayout({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[10px] font-bold transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl text-[10px] font-bold transition-colors ${
                   active
                     ? "text-[#dc2626] bg-red-50/80"
                     : "text-slate-500 hover:text-slate-900"

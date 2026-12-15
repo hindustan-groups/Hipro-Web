@@ -511,7 +511,7 @@ export default function AdminServices() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/80 w-fit">
+      <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-100/80 border border-slate-200/80 w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar">
         <button
           onClick={() => {
             setActiveTab("services");
@@ -519,7 +519,7 @@ export default function AdminServices() {
             setEditingGuaranteeId(null);
             setError("");
           }}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "services"
               ? "bg-white text-slate-900 shadow-2xs"
               : "text-slate-600 hover:text-slate-900"
@@ -535,7 +535,7 @@ export default function AdminServices() {
             setEditingGuaranteeId(null);
             setError("");
           }}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
             activeTab === "guarantees"
               ? "bg-white text-slate-900 shadow-2xs"
               : "text-slate-600 hover:text-slate-900"
@@ -589,15 +589,15 @@ export default function AdminServices() {
               </h2>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {editingServiceId && serviceForm.title && (
                 <a
                   href={`/services/${getServiceSlug(serviceForm.title)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors shrink-0"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" /> View Live Page
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" /> View Live Page
                 </a>
               )}
               <button
@@ -607,7 +607,7 @@ export default function AdminServices() {
                   setEditingServiceId(null);
                   setServiceForm(EMPTY_SERVICE);
                 }}
-                className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-colors"
+                className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-colors shrink-0"
               >
                 Close
               </button>
@@ -615,7 +615,7 @@ export default function AdminServices() {
                 type="button"
                 onClick={handleServiceSubmit}
                 disabled={saving}
-                className="flex items-center gap-2 px-5 py-2 bg-construction-red hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 shadow-sm"
+                className="flex items-center gap-2 px-5 py-2 bg-construction-red hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 shadow-sm shrink-0"
               >
                 {saving ? (
                   <>
@@ -1405,7 +1405,7 @@ export default function AdminServices() {
                       <div className="space-y-2 pt-2">
                         <label className="text-[11px] font-bold text-slate-700 uppercase">Specification Tiers</label>
                         {serviceForm.indicativeRatesNotice.tiers.map((tier, tIdx) => (
-                          <div key={tIdx} className="flex gap-2 items-center bg-slate-50 border border-slate-200 p-2">
+                          <div key={tIdx} className="flex flex-col sm:flex-row gap-2 sm:items-center bg-slate-50 border border-slate-200 p-2.5 sm:p-2 rounded-lg">
                             <input
                               value={tier.name}
                               onChange={(e) => {
@@ -1417,7 +1417,7 @@ export default function AdminServices() {
                                 }));
                               }}
                               placeholder="Tier Name (e.g. Standard)"
-                              className="flex-1 text-xs bg-white border border-slate-300 px-2 py-1 font-bold"
+                              className="w-full sm:flex-1 min-w-0 text-xs bg-white border border-slate-300 px-2.5 py-1.5 font-bold"
                             />
                             <input
                               value={tier.rate}
@@ -1430,34 +1430,36 @@ export default function AdminServices() {
                                 }));
                               }}
                               placeholder="Rate (e.g. ₹1,450 / sq.ft)"
-                              className="w-48 text-xs bg-white border border-slate-300 px-2 py-1 font-mono"
+                              className="w-full sm:w-48 min-w-0 text-xs bg-white border border-slate-300 px-2.5 py-1.5 font-mono"
                             />
-                            <input
-                              value={tier.highlight}
-                              onChange={(e) => {
-                                const newTiers = [...serviceForm.indicativeRatesNotice!.tiers];
-                                newTiers[tIdx].highlight = e.target.value;
-                                setServiceForm((p) => ({
-                                  ...p,
-                                  indicativeRatesNotice: { ...p.indicativeRatesNotice!, tiers: newTiers }
-                                }));
-                              }}
-                              placeholder="Key Highlight"
-                              className="flex-1 text-xs bg-white border border-slate-300 px-2 py-1"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const newTiers = serviceForm.indicativeRatesNotice!.tiers.filter((_, i) => i !== tIdx);
-                                setServiceForm((p) => ({
-                                  ...p,
-                                  indicativeRatesNotice: { ...p.indicativeRatesNotice!, tiers: newTiers }
-                                }));
-                              }}
-                              className="text-slate-400 hover:text-red-600 p-1"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center gap-2 w-full sm:flex-1 min-w-0">
+                              <input
+                                value={tier.highlight}
+                                onChange={(e) => {
+                                  const newTiers = [...serviceForm.indicativeRatesNotice!.tiers];
+                                  newTiers[tIdx].highlight = e.target.value;
+                                  setServiceForm((p) => ({
+                                    ...p,
+                                    indicativeRatesNotice: { ...p.indicativeRatesNotice!, tiers: newTiers }
+                                  }));
+                                }}
+                                placeholder="Key Highlight"
+                                className="flex-1 min-w-0 text-xs bg-white border border-slate-300 px-2.5 py-1.5"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newTiers = serviceForm.indicativeRatesNotice!.tiers.filter((_, i) => i !== tIdx);
+                                  setServiceForm((p) => ({
+                                    ...p,
+                                    indicativeRatesNotice: { ...p.indicativeRatesNotice!, tiers: newTiers }
+                                  }));
+                                }}
+                                className="text-slate-400 hover:text-red-600 p-1.5 shrink-0 cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
                         ))}
                         <button
@@ -1772,7 +1774,7 @@ export default function AdminServices() {
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl text-slate-900 px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-3 md:col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:col-span-2">
                 <div>
                   <label className="text-slate-600 text-[11px] uppercase tracking-wider block mb-1.5 font-bold">
                     Shield Overlay
@@ -1913,10 +1915,85 @@ export default function AdminServices() {
         </div>
       )}
 
-      {/* SERVICES / GUARANTEES TABLES */}
+      {/* SERVICES / GUARANTEES TABLES + MOBILE CARDS */}
       <div className="bg-white/90 backdrop-blur-xl border border-slate-200/70 shadow-sm rounded-3xl overflow-hidden">
-        <div className="overflow-x-auto">
-          {activeTab === "services" ? (
+        {activeTab === "services" ? (
+          <>
+          {/* Mobile App Cards — Services */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="p-5 space-y-3 animate-pulse">
+                {[...Array(3)].map((_, i) => <div key={i} className="h-16 bg-slate-100 rounded-2xl" />)}
+              </div>
+            ) : filteredServices.length === 0 ? (
+              <div className="text-center text-slate-500 py-14 px-4 text-xs font-mono">
+                {searchQuery ? "No services match your search filter." : "No services yet."}
+              </div>
+            ) : (
+              filteredServices.map((s) => {
+                const slug = getServiceSlug(s.title);
+                return (
+                  <div key={`m-srv-${s.id}`} className={`p-4 space-y-3 text-xs ${s.active === false ? "opacity-70 bg-slate-50/50" : "bg-white"}`}>
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        <div className="w-10 h-10 shrink-0 bg-blue-50 text-blue-600 border border-blue-100/80 flex items-center justify-center rounded-2xl">
+                          <DynamicIcon name={s.icon || "Building2"} className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-slate-900 font-bold text-sm leading-snug break-words">{s.title}</p>
+                          <p className="text-[11px] text-slate-400 font-mono truncate">/services/{slug}</p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-700 font-semibold rounded-full">
+                              {s.category || "Design & Planning"}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-500 font-bold">#{s.order}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleActive("services", s)}
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold rounded-full cursor-pointer ${
+                          s.active !== false
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-slate-100 text-slate-500 border border-slate-200"
+                        }`}
+                      >
+                        {s.active !== false ? <><Eye className="w-3 h-3 shrink-0" /> Published</> : <><EyeOff className="w-3 h-3 shrink-0" /> Hidden</>}
+                      </button>
+                      <a
+                        href={`/services/${slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="h-8 px-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl inline-flex items-center gap-1 font-semibold"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" /> View
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => startEditService(s)}
+                        className="h-8 px-3 bg-[#0F2C59] text-white inline-flex items-center gap-1 font-semibold rounded-xl cursor-pointer"
+                      >
+                        <Edit className="w-3.5 h-3.5 shrink-0 text-blue-300" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteItem("services", s.id as string)}
+                        aria-label="Delete service"
+                        className="h-8 w-8 text-red-600 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center ml-auto cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/70 text-slate-500 text-[10px] font-mono uppercase tracking-widest">
@@ -2041,7 +2118,88 @@ export default function AdminServices() {
                 )}
               </tbody>
             </table>
+          </div>
+          </>
           ) : (
+          <>
+          {/* Mobile App Cards — Guarantees */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="p-5 space-y-3 animate-pulse">
+                {[...Array(3)].map((_, i) => <div key={i} className="h-16 bg-slate-100 rounded-2xl" />)}
+              </div>
+            ) : filteredGuarantees.length === 0 ? (
+              <div className="text-center text-slate-500 py-14 px-4 text-xs font-mono">
+                {guaranteeSearchQuery ? "No guarantees match your search filter." : "No guarantees yet."}
+              </div>
+            ) : (
+              filteredGuarantees.map((g) => (
+                <div key={`m-guar-${g.id}`} className={`p-4 space-y-3 text-xs ${g.active === false ? "opacity-70 bg-slate-50/50" : "bg-white"}`}>
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    {g.image ? (
+                      <img src={g.image} alt={g.title} className="w-11 h-11 rounded-2xl object-cover border border-slate-200 shrink-0 bg-slate-100" />
+                    ) : (
+                      <div className="w-11 h-11 shrink-0 bg-blue-50 text-blue-600 border border-blue-100/80 flex items-center justify-center rounded-2xl">
+                        <ShieldCheck className="w-5 h-5" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-slate-900 font-bold text-sm leading-snug break-words">{g.title}</p>
+                        {g.hasShield && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-[10px] font-semibold shrink-0">
+                            <ShieldCheck className="w-3 h-3 shrink-0" /> Shield
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{g.description}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-700 font-semibold rounded-full">{g.badge}</span>
+                        <span className="text-[10px] font-mono text-slate-500 font-bold">#{g.order ?? 1}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleActive("guarantees", g)}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold rounded-full cursor-pointer ${
+                        g.active !== false
+                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                          : "bg-slate-100 text-slate-500 border border-slate-200"
+                      }`}
+                    >
+                      {g.active !== false ? <><Eye className="w-3 h-3 shrink-0" /> Published</> : <><EyeOff className="w-3 h-3 shrink-0" /> Hidden</>}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewingGuarantee(g)}
+                      className="h-8 px-2.5 bg-white text-slate-700 border border-slate-200 rounded-xl inline-flex items-center gap-1 font-semibold cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" /> Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startEditGuarantee(g)}
+                      className="h-8 px-3 bg-[#0F2C59] text-white inline-flex items-center gap-1 font-semibold rounded-xl cursor-pointer"
+                    >
+                      <Edit className="w-3.5 h-3.5 shrink-0 text-blue-300" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteItem("guarantees", g.id as string)}
+                      aria-label="Delete guarantee"
+                      className="h-8 w-8 text-red-600 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center ml-auto cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200/80 bg-slate-50/70 text-slate-500 text-[10px] font-mono uppercase tracking-widest">
@@ -2172,9 +2330,10 @@ export default function AdminServices() {
                 )}
               </tbody>
             </table>
+          </div>
+          </>
           )}
-        </div>
-        <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 text-slate-500 text-xs font-semibold flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 text-slate-500 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
           <span>{activeTab === "services" ? `${services.length} registered services` : `${guarantees.length} registered guarantees`}</span>
           <span className="text-slate-400 font-mono text-[11px]">Hindustan Projects CMS</span>
         </div>
@@ -2183,11 +2342,11 @@ export default function AdminServices() {
       {/* GUARANTEE PREVIEW MODAL */}
       {viewingGuarantee && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
           onClick={() => setViewingGuarantee(null)}
         >
           <div
-            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden"
+            className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-[#0F2C59] px-6 py-4 flex items-center justify-between text-white">

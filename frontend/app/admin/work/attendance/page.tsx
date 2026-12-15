@@ -525,7 +525,7 @@ export default function AdminWorkAttendancePage() {
             <label className="block text-[10px] font-bold uppercase text-slate-500">Company Holidays</label>
             <div className="flex flex-wrap gap-2">
               <input type="date" value={newHolidayDate} onChange={(e) => setNewHolidayDate(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-              <input type="text" value={newHolidayName} onChange={(e) => setNewHolidayName(e.target.value)} placeholder="Holiday name (e.g. Holi / Republic Day)" className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <input type="text" value={newHolidayName} onChange={(e) => setNewHolidayName(e.target.value)} placeholder="Holiday name (e.g. Holi / Republic Day)" className="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
               <button type="button" onClick={addHoliday} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">
                 <Plus className="w-3.5 h-3.5" /> Add Holiday
               </button>
@@ -991,7 +991,7 @@ export default function AdminWorkAttendancePage() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">From Date *</label>
                   <input
@@ -1040,7 +1040,7 @@ export default function AdminWorkAttendancePage() {
               </div>
 
               {manualMarkForm.mode !== "CLEAR" && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Check-In Time (Start) *</label>
                     <input

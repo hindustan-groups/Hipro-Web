@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Smartphone } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Download, Smartphone, X } from "lucide-react";
 
 export default function PwaInstallButton({
   label = "Install App",
@@ -72,6 +73,54 @@ export default function PwaInstallButton({
     }
   };
 
+  const hintModal =
+    showHint ? (
+      <div
+        onClick={() => setShowHint(false)}
+        className="fixed inset-0 z-[130] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-sm rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 space-y-3 text-xs text-slate-700"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <Smartphone className="w-4 h-4" />
+              </div>
+              <p className="font-black text-sm text-slate-900 leading-tight">Install as Mobile / Desktop App</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowHint(false)}
+              aria-label="Close install instructions"
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="space-y-2 rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 leading-relaxed">
+            <p>
+              <strong>Phone (Android / Chrome):</strong> Tap <strong>⋮</strong> menu → <strong>Add to Home Screen</strong> or <strong>Install App</strong>.
+            </p>
+            <p>
+              <strong>iPhone / iPad (Safari):</strong> Tap the <strong>Share (□↑)</strong> icon → <strong>Add to Home Screen</strong>.
+            </p>
+            <p>
+              <strong>PC (Chrome / Edge):</strong> Click the <strong>Install (⊕)</strong> icon in the address bar.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowHint(false)}
+            className="w-full py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer"
+          >
+            Got it
+          </button>
+        </div>
+      </div>
+    ) : null;
+
   return (
     <div className="relative">
       <button
@@ -90,17 +139,7 @@ export default function PwaInstallButton({
         <Download className="w-3.5 h-3.5 opacity-80 shrink-0" />
       </button>
 
-      {showHint && (
-        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 text-[11px] text-slate-700 z-50 leading-snug">
-          <p className="font-black text-slate-900 mb-1">Install as Desktop / Mobile App</p>
-          <p>
-            Chrome / Edge (PC): Click the <strong>Install icon (⊕)</strong> in the address bar or menu (<strong>⋮</strong>) → <strong>Install HiPRO HQ</strong>.
-          </p>
-          <p className="mt-1">
-            Phone (Android/iOS): Tap <strong>⋮</strong> or <strong>Share</strong> → <strong>Add to Home Screen</strong>.
-          </p>
-        </div>
-      )}
+      {hintModal && typeof document !== "undefined" ? createPortal(hintModal, document.body) : hintModal}
     </div>
   );
 }

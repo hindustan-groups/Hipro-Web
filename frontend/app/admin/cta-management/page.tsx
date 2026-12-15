@@ -391,7 +391,7 @@ export default function AdminCTAManagement() {
           <select
             value={locationFilter}
             onChange={(e) => setLocationFilter(e.target.value)}
-            className="pl-10 pr-8 py-2.5 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/30 bg-white appearance-none min-w-[220px] font-medium text-slate-700"
+            className="pl-10 pr-8 py-2.5 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/30 bg-white appearance-none w-full sm:w-auto sm:min-w-[220px] font-medium text-slate-700"
           >
             <option value="all">All Locations ({ctas.length} CTAs)</option>
             {locationOrder
@@ -905,10 +905,10 @@ export default function AdminCTAManagement() {
 
       {/* ── Sticky Bottom Save Bar (Phase 17) ── */}
       {changedCount > 0 && (
-        <div className="sticky bottom-6 flex justify-center z-30">
-          <div className="bg-white border-2 border-construction-navy shadow-2xl px-6 py-4 flex items-center gap-5 max-w-xl w-full justify-between animate-in fade-in slide-in-from-bottom-2">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
+        <div className="sticky bottom-20 md:bottom-6 flex justify-center z-30">
+          <div className="bg-white border-2 border-construction-navy shadow-2xl px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-5 max-w-xl w-full justify-between animate-in fade-in slide-in-from-bottom-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-8 h-8 shrink-0 rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
                 <AlertCircle className="w-5 h-5 text-amber-600" />
               </div>
               <div>

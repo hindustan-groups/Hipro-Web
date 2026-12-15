@@ -345,8 +345,8 @@ export default function HbsAdminMedia() {
                       alt={asset.name}
                       className="max-h-full max-w-full object-contain p-2"
                     />
-                    {/* Overlay actions */}
-                    <div className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                    {/* Overlay actions (desktop hover; mobile quick action strip below) */}
+                    <div className="hidden md:flex absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => copyUrl(asset.url)}
@@ -373,6 +373,32 @@ export default function HbsAdminMedia() {
                         <X className="w-4 h-4" />
                       </button>
                     </div>
+                  </div>
+                  <div className="md:hidden px-2 py-1.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      onClick={() => copyUrl(asset.url)}
+                      className="flex-1 py-1 bg-white border border-slate-200 rounded text-[10px] font-bold text-slate-700 inline-flex items-center justify-center gap-1"
+                    >
+                      {copied === asset.url ? <><Check className="w-3 h-3 text-emerald-600 shrink-0" /> Copied</> : <><Copy className="w-3 h-3 shrink-0" /> Copy</>}
+                    </button>
+                    <a
+                      href={asset.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1.5 bg-white border border-slate-200 rounded text-slate-700 shrink-0"
+                      title="Open in new tab"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => removeAsset(asset.url)}
+                      className="p-1.5 bg-red-50 border border-red-200 rounded text-red-700 shrink-0"
+                      title="Remove from list"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
                   </div>
 
                   {/* Meta */}

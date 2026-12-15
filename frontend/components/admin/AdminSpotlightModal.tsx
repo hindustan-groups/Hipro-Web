@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   Search,
@@ -122,14 +123,17 @@ export default function AdminSpotlightModal({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
+  const modalContent = (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[120] flex items-start justify-center pt-16 sm:pt-20 px-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150"
+    >
       <div
-        className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[75vh] animate-in zoom-in-95 duration-150"
+        className="bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200/90 shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[80dvh] sm:max-h-[75vh] animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100 bg-white/70">
+        <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 bg-white/70">
           <Search className="w-5 h-5 text-slate-400 shrink-0" />
           <input
             ref={inputRef}
@@ -140,9 +144,17 @@ export default function AdminSpotlightModal({
               setSelectedIndex(0);
             }}
             placeholder="Type a command, page name, or portal (e.g. 'Backup', 'Quotes', 'HBS')..."
-            className="w-full text-sm font-medium text-slate-900 placeholder-slate-400 outline-none bg-transparent"
+            className="w-full min-w-0 text-base sm:text-sm font-medium text-slate-900 placeholder-slate-400 outline-none bg-transparent"
           />
-          <kbd className="px-2 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-100 border border-slate-200/80 rounded-md shadow-3xs shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close quick search"
+            className="p-1.5 sm:hidden rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <kbd className="hidden sm:inline-flex px-2 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-100 border border-slate-200/80 rounded-md shadow-3xs shrink-0">
             ESC
           </kbd>
         </div>
@@ -222,8 +234,8 @@ export default function AdminSpotlightModal({
         </div>
 
         {/* Footer shortcuts */}
-        <div className="px-5 py-2.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-400 font-mono flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="px-4 sm:px-5 py-2.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-400 font-mono flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3 sm:gap-4">
             <span><strong className="text-slate-600 font-normal">↑↓</strong> Navigate</span>
             <span><strong className="text-slate-600 font-normal">↵</strong> Jump</span>
             <span><strong className="text-slate-600 font-normal">esc</strong> Close</span>
@@ -233,4 +245,9 @@ export default function AdminSpotlightModal({
       </div>
     </div>
   );
+
+  if (typeof document !== "undefined") {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 }

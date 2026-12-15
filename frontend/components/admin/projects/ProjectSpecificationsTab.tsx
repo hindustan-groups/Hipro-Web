@@ -192,7 +192,7 @@ export default function ProjectSpecificationsTab({
 
           {/* Services */}
           <div className="space-y-2 pt-3 border-t border-slate-100">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold uppercase tracking-wider text-slate-900">
                 Delivered Engineering Services
               </label>
@@ -209,7 +209,7 @@ export default function ProjectSpecificationsTab({
                 onKeyDown={handleServiceKeyDown}
                 onBlur={() => handleAddService(serviceInput)}
                 placeholder="e.g. Turnkey Civil Works (Enter to add)"
-                className="flex-1 bg-slate-50 border border-slate-300 text-slate-900 px-3 py-2 text-xs rounded-none focus:outline-none focus:ring-1 focus:ring-construction-navy"
+                className="flex-1 min-w-0 bg-slate-50 border border-slate-300 text-slate-900 px-3 py-2 text-xs rounded-none focus:outline-none focus:ring-1 focus:ring-construction-navy"
               />
               <button
                 type="button"

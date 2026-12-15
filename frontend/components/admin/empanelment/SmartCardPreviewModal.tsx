@@ -2815,22 +2815,22 @@ export default function SmartCardPreviewModal({
       {/* ============================================================ */}
       <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden text-xs flex flex-col max-h-[94vh] print:hidden">
         {/* Header */}
-        <div className="px-5 sm:px-6 py-3.5 border-b border-slate-100 bg-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#0F2C59] p-1 flex items-center justify-center shadow-md border border-[#0B2545]">
+        <div className="px-4 sm:px-6 py-3 sm:py-3.5 border-b border-slate-100 bg-white flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-2xl bg-[#0F2C59] p-1 flex items-center justify-center shadow-md border border-[#0B2545] shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/hipro-logo.jpg" alt="HiPRO Logo" className="h-full w-auto object-contain rounded-xl" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black text-[#0F2C59] tracking-tight">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-sm sm:text-base font-black text-[#0F2C59] tracking-tight truncate">
                   Official PVC Smart Partner Card
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-50 text-[#D9232A] border border-red-200">
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-red-50 text-[#D9232A] border border-red-200 shrink-0">
                   Verified
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 font-medium">
+              <p className="text-[11px] text-slate-500 font-medium truncate">
                 Standard CR-80 (85.60 × 53.98 mm) contractor smart identity
               </p>
             </div>
@@ -2838,7 +2838,7 @@ export default function SmartCardPreviewModal({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -2846,14 +2846,14 @@ export default function SmartCardPreviewModal({
         </div>
 
         {/* Toolbar: Clean Single Side Controller (NO duplicate rows) */}
-        <div className="px-5 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-2xs">
             <button
               onClick={() => {
                 setActiveSide("front");
                 setShowBothSides(false);
               }}
-              className={`px-3 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer whitespace-nowrap ${
                 activeSide === "front" && !showBothSides
                   ? "bg-[#0F2C59] text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -2866,7 +2866,7 @@ export default function SmartCardPreviewModal({
                 setActiveSide("back");
                 setShowBothSides(false);
               }}
-              className={`px-3 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer whitespace-nowrap ${
                 activeSide === "back" && !showBothSides
                   ? "bg-[#0F2C59] text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -2876,17 +2876,17 @@ export default function SmartCardPreviewModal({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Both Sides Toggle */}
             <button
               onClick={() => setShowBothSides(!showBothSides)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                 showBothSides
                   ? "bg-[#0F2C59] text-white border-[#0F2C59]"
                   : "bg-white text-slate-700 hover:bg-slate-100 border-slate-200"
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-3.5 h-3.5 shrink-0" />
               <span>{showBothSides ? "Single Card" : "Both Sides"}</span>
             </button>
 
@@ -2894,9 +2894,9 @@ export default function SmartCardPreviewModal({
             {!showBothSides && (
               <button
                 onClick={() => setActiveSide(activeSide === "front" ? "back" : "front")}
-                className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-[#D9232A] font-bold text-xs border border-red-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-[#D9232A] font-bold text-xs border border-red-200 flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
               >
-                <RotateCw className="w-3.5 h-3.5" />
+                <RotateCw className="w-3.5 h-3.5 shrink-0" />
                 <span>Flip ↷</span>
               </button>
             )}
@@ -2985,10 +2985,10 @@ export default function SmartCardPreviewModal({
             Standard ISO 7810 ID-1 PVC dimensions (85.60 × 53.98 mm).
           </p>
 
-          <div className="flex items-center justify-end gap-2 relative">
+          <div className="flex flex-wrap items-center justify-end gap-2 relative">
             <button
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
+              className="px-3.5 sm:px-4 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 font-bold text-xs transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -3000,13 +3000,13 @@ export default function SmartCardPreviewModal({
                 disabled={isDownloading}
                 className="px-4 py-2.5 rounded-2xl bg-[#D9232A] hover:bg-[#B91C1C] text-white font-black text-xs shadow-md flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-3.5 h-3.5 shrink-0" />
                 <span>{isDownloading ? "Generating..." : "Download HD"}</span>
-                <ChevronDown className="w-3 h-3" />
+                <ChevronDown className="w-3 h-3 shrink-0" />
               </button>
 
               {downloadMenuOpen && (
-                <div className="absolute right-0 bottom-full mb-2 w-54 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-20 space-y-1 animate-in fade-in">
+                <div className="absolute right-0 bottom-full mb-2 w-56 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-20 space-y-1 animate-in fade-in">
                   <button
                     onClick={() => handleDownload("front")}
                     className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-between transition-colors cursor-pointer"

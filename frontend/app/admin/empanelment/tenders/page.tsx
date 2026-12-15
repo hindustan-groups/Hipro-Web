@@ -241,7 +241,7 @@ export default function TendersRadarPage() {
 
                       <button
                         onClick={(e) => handleDeleteTender(tender.id, e)}
-                        className="text-slate-300 hover:text-rose-600 transition-colors opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-rose-50 shrink-0"
+                        className="text-slate-400 hover:text-rose-600 transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1.5 rounded-lg hover:bg-rose-50 shrink-0"
                         title="Delete Package"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

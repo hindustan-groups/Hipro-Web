@@ -225,8 +225,8 @@ export default function SecuritySettingsCard() {
             >
               {is2FaEnabled ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-display">
                   Google Authenticator (TOTP 2FA)
                 </h3>
@@ -271,8 +271,8 @@ export default function SecuritySettingsCard() {
         {/* 2FA Active Details */}
         {is2FaEnabled && !showDisableForm && (
           <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-600 gap-2">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <div className="flex items-start sm:items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
               <span>Standard RFC 6238 TOTP verified. Login and password updates require phone approval.</span>
             </div>
             <div className="text-[11px] font-mono text-slate-500 bg-slate-50 px-2.5 py-1 border border-slate-200">
@@ -387,13 +387,13 @@ export default function SecuritySettingsCard() {
             <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-200 flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-display">
                 Admin Login Email &amp; Security Alerts
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 break-words">
                 Active login email:{" "}
-                <strong className="font-mono text-slate-900">{adminEmail}</strong> ({adminName})
+                <strong className="font-mono text-slate-900 break-all">{adminEmail}</strong> ({adminName})
               </p>
             </div>
           </div>
@@ -404,9 +404,9 @@ export default function SecuritySettingsCard() {
           </span>
         </div>
 
-        <p className="mt-3 text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 rounded-lg">
+        <p className="mt-3 text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 rounded-lg break-words">
           Har Admin Login, 2FA sign-in, aur Password Change par automatically security alert email{" "}
-          <strong className="font-mono text-slate-800">{adminEmail}</strong> par dispatch hota hai.
+          <strong className="font-mono text-slate-800 break-all">{adminEmail}</strong> par dispatch hota hai.
         </p>
 
         {emailMsg.text && (

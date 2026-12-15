@@ -115,12 +115,12 @@ export default function ImageUpload({ value, onChange }: ImageUploadProps) {
               type="text"
               readOnly
               value={value}
-              className="flex-1 text-[11px] font-mono px-2 py-1.5 bg-white border border-slate-200 text-slate-600 truncate select-all"
+              className="flex-1 min-w-0 text-[11px] font-mono px-2 py-1.5 bg-white border border-slate-200 text-slate-600 truncate select-all"
             />
             <button
               type="button"
               onClick={copyUrl}
-              className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs flex items-center gap-1 transition-colors"
+              className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs flex items-center gap-1 transition-colors shrink-0"
               title="Copy URL"
             >
               {copied ? (
@@ -205,19 +205,19 @@ export default function ImageUpload({ value, onChange }: ImageUploadProps) {
             </label>
           ) : (
             <form onSubmit={handleApplyUrl} className="p-3 space-y-2">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
                 <input
                   type="url"
                   placeholder="https://example.com/image.jpg"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   onBlur={() => handleApplyUrl()}
-                  className="flex-1 px-3 py-2 text-xs border border-slate-300 focus:outline-none focus:border-construction-navy"
+                  className="flex-1 min-w-0 w-full sm:w-auto px-3 py-2 text-xs border border-slate-300 focus:outline-none focus:border-construction-navy"
                 />
                 <button
                   type="submit"
                   disabled={!urlInput.trim()}
-                  className="px-4 py-2 bg-construction-navy hover:bg-construction-slate text-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 transition-colors"
+                  className="px-4 py-2 bg-construction-navy hover:bg-construction-slate text-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 transition-colors shrink-0 w-full sm:w-auto"
                 >
                   Apply URL
                 </button>

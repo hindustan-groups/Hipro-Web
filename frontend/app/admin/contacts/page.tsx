@@ -485,7 +485,7 @@ export default function AdminContacts() {
           </table>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-slate-200/70 bg-slate-50/50 text-slate-500 text-xs font-medium flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200/70 bg-slate-50/50 text-slate-500 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px]">{filtered.length} inquiries shown</span>
           <span className="text-[11px] text-slate-400 font-mono">
             {stats.newCount} new • {stats.read} read • {stats.replied} replied
@@ -495,27 +495,28 @@ export default function AdminContacts() {
 
       {/* ── Detail Drawer Modal ───────────────────────────────── */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl relative space-y-5">
-            <div className="flex items-start justify-between">
-              <div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-3xl p-4 sm:p-6 md:p-8 max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl relative space-y-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 font-mono">
                   Civil Consultation Inquiry
                 </span>
-                <h3 className="text-xl font-black text-slate-900 tracking-tight mt-0.5">
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-0.5 break-words">
                   {selected.name || "Anonymous Client"}
                 </h3>
               </div>
               <button
                 onClick={() => setSelected(null)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Close modal"
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-xs">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-xs">
+              <div className="min-w-0">
                 <span className="text-slate-400 font-mono uppercase text-[10px]">Email</span>
                 <p className="font-semibold text-slate-900 truncate mt-0.5">
                   {selected.email ? (
@@ -529,7 +530,7 @@ export default function AdminContacts() {
                   ) : "—"}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 font-mono uppercase text-[10px]">Phone</span>
                 <p className="font-semibold text-slate-900 truncate mt-0.5">
                   {selected.phone ? (
@@ -539,11 +540,11 @@ export default function AdminContacts() {
                   ) : "—"}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 font-mono uppercase text-[10px]">Requested Service</span>
                 <p className="font-semibold text-slate-900 truncate mt-0.5">{selected.service || "General"}</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 font-mono uppercase text-[10px]">Status</span>
                 <div className="mt-0.5">
                   <StatusBadge status={selected.status || "new"} />
@@ -558,25 +559,25 @@ export default function AdminContacts() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
               <span className="text-[11px] text-slate-400 font-mono">
                 {selected.createdAt ? new Date(selected.createdAt).toLocaleString("en-IN") : ""}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {selected.email && (
                   <button
                     type="button"
                     onClick={() => openContactMail(selected)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
+                    className="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-all shadow-2xs cursor-pointer inline-flex items-center gap-1.5"
                   >
-                    <Mail className="w-3.5 h-3.5" />
+                    <Mail className="w-3.5 h-3.5 shrink-0" />
                     <span>Reply via Mail</span>
                   </button>
                 )}
                 {selected.status !== "replied" && (
                   <button
                     onClick={() => updateStatus(selected.id, "replied")}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all shadow-2xs cursor-pointer"
+                    className="px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all shadow-2xs cursor-pointer"
                   >
                     Mark Replied
                   </button>
@@ -586,14 +587,14 @@ export default function AdminContacts() {
                     setDeleteError("");
                     setContactToDelete(selected);
                   }}
-                  className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
+                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Delete</span>
                 </button>
                 <button
                   onClick={() => setSelected(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all cursor-pointer"
+                  className="px-3.5 sm:px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-all cursor-pointer"
                 >
                   Close
                 </button>

@@ -474,7 +474,7 @@ export default function DocumentVaultPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-1">
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={closeUploadModal}
@@ -507,29 +507,29 @@ export default function DocumentVaultPage() {
             className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="text-sm font-black text-slate-900">{previewDoc.name}</h3>
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <h3 className="text-sm font-black text-slate-900 min-w-0 truncate">{previewDoc.name}</h3>
               <button
                 type="button"
                 onClick={() => setPreviewDoc(null)}
-                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"
+                className="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 bg-slate-50 flex items-center justify-center max-h-[75vh] overflow-auto">
+            <div className="p-4 bg-slate-50 flex items-center justify-center max-h-[75dvh] overflow-auto">
               {previewDoc.url.startsWith("data:application/pdf") ||
               previewDoc.url.toLowerCase().endsWith(".pdf") ? (
                 <iframe
                   src={previewDoc.url}
                   title={previewDoc.name}
-                  className="w-full h-[65vh] rounded-xl border border-slate-200 bg-white"
+                  className="w-full h-[65dvh] rounded-xl border border-slate-200 bg-white"
                 />
               ) : (
                 <img
                   src={previewDoc.url}
                   alt={previewDoc.name}
-                  className="max-w-full max-h-[68vh] rounded-xl object-contain shadow-sm"
+                  className="max-w-full max-h-[68dvh] rounded-xl object-contain shadow-sm"
                 />
               )}
             </div>

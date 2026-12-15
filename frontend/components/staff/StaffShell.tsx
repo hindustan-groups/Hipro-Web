@@ -188,7 +188,8 @@ export default function StaffShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="md:hidden p-1.5 rounded-lg text-slate-500"
+            aria-label="Close menu"
+            className="md:hidden w-10 h-10 flex items-center justify-center -mr-1.5 rounded-xl text-slate-500 hover:bg-slate-100 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -295,7 +296,7 @@ export default function StaffShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 pb-28 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">
           {isRouteAllowed ? (
             children
           ) : (
@@ -318,7 +319,7 @@ export default function StaffShell({
         </main>
 
         {/* Mobile App-Style Bottom Navigation Bar */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-1 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
           {visibleNav
             .filter((item) =>
               ["/staff", "/staff/tasks", "/staff/sop", "/staff/attendance", "/staff/crm", "/staff/field"].includes(item.href)
@@ -334,7 +335,7 @@ export default function StaffShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold transition-colors min-w-0 ${
+                  className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 min-h-[44px] rounded-xl text-[10px] font-bold transition-colors min-w-0 ${
                     active ? "text-indigo-600" : "text-slate-500"
                   }`}
                 >
@@ -345,6 +346,14 @@ export default function StaffShell({
                 </Link>
               );
             })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 min-h-[44px] rounded-xl text-[10px] font-bold text-slate-500 hover:text-indigo-600 transition-colors min-w-0"
+          >
+            <Menu className="w-5 h-5 shrink-0 text-slate-400" />
+            <span className="truncate max-w-[64px]">More</span>
+          </button>
         </nav>
       </div>
     </div>

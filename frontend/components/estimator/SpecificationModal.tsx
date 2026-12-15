@@ -39,25 +39,25 @@ export default function SpecificationModal({
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
       <div 
-        className="bg-white w-full max-w-6xl max-h-[90vh] rounded-none shadow-2xl flex flex-col border border-slate-200 overflow-hidden"
+        className="bg-white w-full max-w-6xl max-h-[90dvh] rounded-none shadow-2xl flex flex-col border border-slate-200 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#0F2C59] text-white p-5 sm:p-6 flex items-center justify-between shrink-0 border-b border-white/10">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="bg-[#D9232A] text-white text-[10px] font-black uppercase tracking-widest px-2 py-0.5">
+        <div className="bg-[#0F2C59] text-white p-4 sm:p-6 flex items-start sm:items-center justify-between gap-3 shrink-0 border-b border-white/10">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <span className="bg-[#D9232A] text-white text-[10px] font-black uppercase tracking-widest px-2 py-0.5 shrink-0">
                 Side-by-Side Matrix
               </span>
               <span className="text-slate-300 text-xs font-medium">Hindustan Projects Verified Packages</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold font-display uppercase tracking-tight text-white">
+            <h2 className="text-lg sm:text-2xl font-bold font-display uppercase tracking-tight text-white">
               Package Specifications & Material Comparison
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-10 h-10 flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-6 h-6" />
@@ -69,7 +69,7 @@ export default function SpecificationModal({
           <table className="w-full border-collapse text-left min-w-[760px]">
             <thead>
               <tr className="border-b border-slate-200">
-                <th className="p-3 bg-slate-50 text-slate-500 font-bold uppercase text-[11px] tracking-wider w-1/5 sticky left-0 z-10 border-r border-slate-200">
+                <th className="p-3 bg-slate-50 text-slate-500 font-bold uppercase text-[11px] tracking-wider min-w-[130px] sm:w-1/5 sticky left-0 z-10 border-r border-slate-200">
                   Feature / Material
                 </th>
                 {tiersList.map((tierId) => {

@@ -507,7 +507,7 @@ export default function WorkFieldOpsPage() {
           <form
             onSubmit={handleConfirmDelete}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90dvh] overflow-y-auto"
           >
             <div className="bg-red-600 text-white px-6 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2">

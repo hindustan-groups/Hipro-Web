@@ -87,8 +87,8 @@ function VerifyPassContent() {
 
   if (gatePassEnabled === false) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-16 md:py-24 text-center">
-        <div className="bg-white rounded-3xl border border-amber-200/80 p-8 shadow-sm space-y-3">
+      <div className="max-w-xl mx-auto px-4 py-12 sm:py-16 md:py-24 text-center">
+        <div className="bg-white rounded-3xl border border-amber-200/80 p-5 sm:p-8 shadow-sm space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center mx-auto">
             <AlertTriangle className="w-6 h-6" />
           </div>
@@ -151,7 +151,7 @@ function VerifyPassContent() {
         <div className="animate-in zoom-in-95 duration-200">
           {verificationResult.valid ? (
             /* VALID PASS GREEN SCREEN */
-            <div className="bg-emerald-600 text-white rounded-3xl p-6 md:p-8 shadow-2xl space-y-5 text-left">
+            <div className="bg-emerald-600 text-white rounded-3xl p-5 sm:p-6 md:p-8 shadow-2xl space-y-5 text-left">
               <div className="text-center space-y-2 pb-4 border-b border-emerald-500">
                 <div className="w-16 h-16 rounded-full bg-white text-emerald-600 flex items-center justify-center mx-auto shadow-lg">
                   <CheckCircle2 className="w-10 h-10" />
@@ -176,7 +176,7 @@ function VerifyPassContent() {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-600">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-2 pt-2 border-t border-emerald-600">
                   <div>
                     <p className="text-[10px] uppercase font-bold text-emerald-200">Authorized Headcount</p>
                     <p className="font-bold text-sm">
@@ -209,7 +209,7 @@ function VerifyPassContent() {
             </div>
           ) : (
             /* INVALID PASS RED SCREEN */
-            <div className="bg-red-600 text-white rounded-3xl p-6 md:p-8 shadow-2xl space-y-4 text-center">
+            <div className="bg-red-600 text-white rounded-3xl p-5 sm:p-6 md:p-8 shadow-2xl space-y-4 text-center">
               <div className="w-16 h-16 rounded-full bg-white text-red-600 flex items-center justify-center mx-auto shadow-lg">
                 <XCircle className="w-10 h-10" />
               </div>

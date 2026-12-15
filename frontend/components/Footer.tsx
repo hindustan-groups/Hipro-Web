@@ -698,7 +698,7 @@ export default async function Footer({
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 py-4 border-b border-slate-800/60 text-xs">
 
             {/* Social Icons */}
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3">
               <span className="text-white font-bold text-[11px] uppercase tracking-widest whitespace-nowrap">
                 Connect With Us
               </span>

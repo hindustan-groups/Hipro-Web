@@ -254,9 +254,14 @@ export default function AdminHeader({ user }: { user: any }) {
       pathname === "/admin/settings");
 
   return (
-    <header className="h-16 shrink-0 bg-white/80 backdrop-blur-2xl border-b border-slate-200/60 flex items-center justify-between px-4 md:px-6 z-30 sticky top-0 shadow-[0_2px_16px_rgba(15,23,42,0.02)]">
+    <header className="h-16 shrink-0 flex items-center justify-between px-3 sm:px-4 md:px-6 z-30 sticky top-0 relative">
+      {/* Frosted background on child layer so header itself creates no CSS containing block for fixed descendants */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-white/85 backdrop-blur-2xl border-b border-slate-200/60 shadow-[0_2px_16px_rgba(15,23,42,0.02)]"
+      />
       {/* ── Left: Sidebar Collapse Toggle & Page Title ── */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pr-2">
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 pr-1.5 sm:pr-2">
         <button
           onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
           aria-label="Toggle Sidebar Navigation"
@@ -297,7 +302,7 @@ export default function AdminHeader({ user }: { user: any }) {
       </div>
 
       {/* ── Right: Live Status, Interactive Notification Center & Profile ── */}
-      <div className="flex items-center gap-2 md:gap-3 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
         {/* Live Operational Status Capsule */}
         {isHipro ? (
           <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold border border-blue-200/80 shadow-2xs">
@@ -348,7 +353,7 @@ export default function AdminHeader({ user }: { user: any }) {
 
           {/* Apple Frosted Notification Center Dropdown */}
           {isNotifOpen && (
-            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-11 sm:w-96 bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-11 sm:w-96 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <p className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
@@ -556,7 +561,7 @@ export default function AdminHeader({ user }: { user: any }) {
           </button>
 
           {isProfileOpen && (
-            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:right-0 sm:top-12 sm:w-72 bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-12 sm:w-72 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               {/* Identity Summary */}
               <div className="px-3 py-2.5 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white flex items-center justify-center font-black text-xs uppercase shrink-0 shadow-xs">

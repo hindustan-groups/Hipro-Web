@@ -115,7 +115,7 @@ function LoginForm() {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white border border-slate-200 shadow-xl rounded-none overflow-hidden">
         {/* Header */}
-        <div className="bg-construction-navy p-8 text-center text-white relative">
+        <div className="bg-construction-navy p-6 sm:p-8 text-center text-white relative">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-white p-2 border-2 border-construction-red flex items-center justify-center shadow-md mb-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -131,7 +131,7 @@ function LoginForm() {
         </div>
 
         {/* Content Box */}
-        <div className="p-8">
+        <div className="p-5 sm:p-8">
           {error && (
             <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 text-xs font-semibold flex items-start gap-3">
               <ShieldAlert className="w-5 h-5 shrink-0 text-red-500" />
@@ -165,7 +165,7 @@ function LoginForm() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 bg-slate-50 border border-slate-200 text-slate-900 rounded-none px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy transition-all"
+                    className="w-full pl-10 bg-slate-50 border border-slate-200 text-slate-900 rounded-none px-4 py-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy transition-all"
                     placeholder="name@example.com"
                   />
                 </div>
@@ -187,7 +187,7 @@ function LoginForm() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-10 bg-slate-50 border border-slate-200 text-slate-900 rounded-none px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy transition-all"
+                    className="w-full pl-10 pr-10 bg-slate-50 border border-slate-200 text-slate-900 rounded-none px-4 py-3 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy transition-all"
                     placeholder="••••••••"
                   />
                   <button
@@ -270,7 +270,7 @@ function LoginForm() {
                 {loading ? "Verifying..." : "Verify & Enter Admin"}
               </button>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                 <button
                   type="button"
                   onClick={() => {

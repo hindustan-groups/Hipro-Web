@@ -760,10 +760,10 @@ export default function AutoMailTemplatesPage() {
       <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Primary View Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 overflow-x-auto no-scrollbar max-w-full">
             <button
               onClick={() => setSelectedTab("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                 selectedTab === "all" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -771,7 +771,7 @@ export default function AutoMailTemplatesPage() {
             </button>
             <button
               onClick={() => setSelectedTab("presets")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
                 selectedTab === "presets" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -779,12 +779,12 @@ export default function AutoMailTemplatesPage() {
             </button>
             <button
               onClick={() => setSelectedTab("custom")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 whitespace-nowrap shrink-0 ${
                 selectedTab === "custom" ? "bg-white text-blue-700 shadow-2xs" : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <Sparkles className="w-3 h-3 text-amber-500" />
-              <span>My Custom & Imported ({customTemplates.length})</span>
+              <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
+              <span>My Custom &amp; Imported ({customTemplates.length})</span>
             </button>
           </div>
 
@@ -1045,11 +1045,11 @@ export default function AutoMailTemplatesPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
             {/* Modal Header */}
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">{previewTemplate.title}</h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+            <div className="p-4 border-b border-slate-100 flex flex-wrap items-start sm:items-center justify-between gap-2 bg-slate-50">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-900 break-words">{previewTemplate.title}</h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 shrink-0">
                     {previewTemplate.badge}
                   </span>
                 </div>
@@ -1110,19 +1110,19 @@ export default function AutoMailTemplatesPage() {
                   <strong className="text-slate-900">To:</strong> Ramesh Sharma &lt;client@company.com&gt;
                 </p>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <input
                   type="email"
                   value={previewTestEmail}
                   onChange={(e) => setPreviewTestEmail(e.target.value)}
                   placeholder="your-inbox@gmail.com"
-                  className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:border-blue-500 w-44"
+                  className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:border-blue-500 flex-1 min-w-0 sm:w-44"
                 />
                 <button
                   type="button"
                   disabled={sendingPreviewTest}
                   onClick={handleSendPreviewTest}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold disabled:opacity-50 whitespace-nowrap"
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {sendingPreviewTest ? "Sending..." : "Test to Inbox"}
                 </button>
@@ -1163,11 +1163,11 @@ export default function AutoMailTemplatesPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-100 bg-white flex items-center justify-between">
+            <div className="p-4 border-t border-slate-100 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <span className="text-xs text-slate-500">
                 Variables like <code className="bg-slate-100 px-1 py-0.5 rounded text-blue-600 font-mono font-bold">{"{{name}}"}</code> will replace dynamically during send.
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setPreviewTemplate(null)}
@@ -1304,7 +1304,7 @@ export default function AutoMailTemplatesPage() {
               </div>
 
               {/* Variable Helper Chips */}
-              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 p-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs">
                 <span className="font-bold text-blue-900">Insert Variable:</span>
                 {["name", "email", "phone", "brand", "date"].map((v) => (
                   <button
@@ -1379,8 +1379,8 @@ export default function AutoMailTemplatesPage() {
       {/* 3. IMPORT TEMPLATE MODAL (FILE UPLOAD OR PASTE RAW HTML)       */}
       {/* ============================================================== */}
       {showImportModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">

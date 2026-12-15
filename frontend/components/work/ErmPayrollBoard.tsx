@@ -234,7 +234,7 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
   const totalNetPay = slips.reduce((s, x) => s + (x.netPay || 0), 0);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
@@ -258,7 +258,7 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {portalMode === "admin" && (
             <>
-              <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="flex-1 sm:flex-initial bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+              <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="flex-1 sm:flex-initial min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs font-bold" />
               <button type="button" disabled={generating} onClick={handleGenerate} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" /> <span>{generating ? "Generating..." : "Generate Payroll"}</span>
               </button>
@@ -334,22 +334,22 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {portalMode === "admin" && s.status === "DRAFT" && (
-                      <button type="button" onClick={() => handleSlipStatus(s.id, "APPROVED")} className="h-8 px-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      <button type="button" onClick={() => handleSlipStatus(s.id, "APPROVED")} className="h-9 px-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Approve
                       </button>
                     )}
                     {portalMode === "admin" && s.status === "APPROVED" && (
-                      <button type="button" onClick={() => handleSlipStatus(s.id, "PAID")} className="h-8 px-2.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                      <button type="button" onClick={() => handleSlipStatus(s.id, "PAID")} className="h-9 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
                         Mark Paid
                       </button>
                     )}
                     {portalMode === "admin" && (
-                      <button type="button" onClick={() => openManualModal(s)} className="h-8 px-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer">
-                        <Pencil className="w-3.5 h-3.5" /> Edit
+                      <button type="button" onClick={() => openManualModal(s)} className="h-9 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
                       </button>
                     )}
-                    <button type="button" onClick={() => setPrintSlip(s)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer ml-auto">
-                      <Printer className="w-3.5 h-3.5" /> Payslip
+                    <button type="button" onClick={() => setPrintSlip(s)} className="h-9 px-3.5 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer ml-auto">
+                      <Printer className="w-3.5 h-3.5 shrink-0" /> Payslip
                     </button>
                   </div>
                 </div>
@@ -509,22 +509,27 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
 
       {/* Edit Salary Structure Modal */}
       {editEmp && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl">
-            <h3 className="text-sm font-black text-slate-900">Salary Structure: {editEmp.name}</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">Base Salary (₹)</label><input type="number" value={profForm.baseSalary} onChange={(e) => setProfForm({ ...profForm, baseSalary: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" /></div>
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">HRA (₹)</label><input type="number" value={profForm.hra} onChange={(e) => setProfForm({ ...profForm, hra: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" /></div>
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">Allowances (₹)</label><input type="number" value={profForm.allowances} onChange={(e) => setProfForm({ ...profForm, allowances: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" /></div>
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">PF Deduction (₹)</label><input type="number" value={profForm.pfDeduction} onChange={(e) => setProfForm({ ...profForm, pfDeduction: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" /></div>
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">TDS Deduction (₹)</label><input type="number" value={profForm.tdsDeduction} onChange={(e) => setProfForm({ ...profForm, tdsDeduction: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" /></div>
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">UPI ID</label><input value={profForm.upiId} onChange={(e) => setProfForm({ ...profForm, upiId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">Bank Account</label><input value={profForm.bankAccount} onChange={(e) => setProfForm({ ...profForm, bankAccount: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
-              <div><label className="text-[10px] font-bold uppercase text-slate-500">IFSC Code</label><input value={profForm.ifscCode} onChange={(e) => setProfForm({ ...profForm, ifscCode: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" /></div>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs shadow-2xl">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900 min-w-0 truncate">Salary Structure: {editEmp.name}</h3>
+              <button type="button" onClick={() => setEditEmp(null)} aria-label="Close modal" className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer shrink-0">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditEmp(null)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Structure</button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">Base Salary (₹)</label><input type="number" value={profForm.baseSalary} onChange={(e) => setProfForm({ ...profForm, baseSalary: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" /></div>
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">HRA (₹)</label><input type="number" value={profForm.hra} onChange={(e) => setProfForm({ ...profForm, hra: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" /></div>
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">Allowances (₹)</label><input type="number" value={profForm.allowances} onChange={(e) => setProfForm({ ...profForm, allowances: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" /></div>
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">PF Deduction (₹)</label><input type="number" value={profForm.pfDeduction} onChange={(e) => setProfForm({ ...profForm, pfDeduction: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" /></div>
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">TDS Deduction (₹)</label><input type="number" value={profForm.tdsDeduction} onChange={(e) => setProfForm({ ...profForm, tdsDeduction: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" /></div>
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">UPI ID</label><input value={profForm.upiId} onChange={(e) => setProfForm({ ...profForm, upiId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" /></div>
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">Bank Account</label><input value={profForm.bankAccount} onChange={(e) => setProfForm({ ...profForm, bankAccount: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" /></div>
+              <div><label className="text-[10px] font-bold uppercase text-slate-500">IFSC Code</label><input value={profForm.ifscCode} onChange={(e) => setProfForm({ ...profForm, ifscCode: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" /></div>
+            </div>
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setEditEmp(null)} className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Structure</button>
             </div>
           </form>
         </div>
@@ -557,26 +562,26 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
 
       {/* Past / Manual Month Attendance & Salary Modal */}
       {showManualModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveManualPayroll} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <form onSubmit={handleSaveManualPayroll} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
+            <div className="flex items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
                 <h3 className="text-sm font-black text-slate-900">Past / Manual Month Attendance &amp; Salary</h3>
                 <p className="text-[11px] text-slate-500">Enter 4–7 months old attendance, paid/pending salary or adjust deductions.</p>
               </div>
-              <button type="button" onClick={() => setShowManualModal(false)} className="p-1.5 rounded-xl hover:bg-slate-100 cursor-pointer">
+              <button type="button" onClick={() => setShowManualModal(false)} aria-label="Close modal" className="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Employee *</label>
                 <select
                   required
                   value={manualForm.employeeId}
                   onChange={(e) => handleManualEmployeeChange(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs"
                 >
                   <option value="">Select Employee...</option>
                   {profiles.map((emp) => (
@@ -593,40 +598,40 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                   required
                   value={manualForm.month}
                   onChange={(e) => setManualForm({ ...manualForm, month: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs"
                 />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Present Days</label>
-                <input type="number" min="0" max="31" value={manualForm.presentDays} onChange={(e) => setManualForm({ ...manualForm, presentDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+                <input type="number" min="0" max="31" value={manualForm.presentDays} onChange={(e) => setManualForm({ ...manualForm, presentDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Absent (Unpaid) Days</label>
-                <input type="number" min="0" max="31" value={manualForm.unpaidLeaveDays} onChange={(e) => setManualForm({ ...manualForm, unpaidLeaveDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+                <input type="number" min="0" max="31" value={manualForm.unpaidLeaveDays} onChange={(e) => setManualForm({ ...manualForm, unpaidLeaveDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Paid Leave Days</label>
-                <input type="number" min="0" max="31" value={manualForm.paidLeaveDays} onChange={(e) => setManualForm({ ...manualForm, paidLeaveDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+                <input type="number" min="0" max="31" value={manualForm.paidLeaveDays} onChange={(e) => setManualForm({ ...manualForm, paidLeaveDays: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Monthly Gross (₹)</label>
-                <input type="number" min="0" value={manualForm.grossSalary} onChange={(e) => setManualForm({ ...manualForm, grossSalary: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+                <input type="number" min="0" value={manualForm.grossSalary} onChange={(e) => setManualForm({ ...manualForm, grossSalary: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bonus / Reimb. (₹)</label>
-                <input type="number" min="0" value={manualForm.reimbursements} onChange={(e) => setManualForm({ ...manualForm, reimbursements: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+                <input type="number" min="0" value={manualForm.reimbursements} onChange={(e) => setManualForm({ ...manualForm, reimbursements: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Advance / Deductions (₹)</label>
-                <input type="number" min="0" value={manualForm.deductions} onChange={(e) => setManualForm({ ...manualForm, deductions: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+                <input type="number" min="0" value={manualForm.deductions} onChange={(e) => setManualForm({ ...manualForm, deductions: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payment Status *</label>
-                <select value={manualForm.status} onChange={(e) => setManualForm({ ...manualForm, status: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+                <select value={manualForm.status} onChange={(e) => setManualForm({ ...manualForm, status: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs">
                   <option value="PAID">PAID (Already Paid)</option>
                   <option value="APPROVED">APPROVED (Pending Payment)</option>
                   <option value="DRAFT">DRAFT (Under Review)</option>
@@ -634,13 +639,13 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
               </div>
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Paid Date (If Paid)</label>
-                <input type="date" value={manualForm.paidAt} onChange={(e) => setManualForm({ ...manualForm, paidAt: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+                <input type="date" value={manualForm.paidAt} onChange={(e) => setManualForm({ ...manualForm, paidAt: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
               </div>
             </div>
 
-            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 flex items-center justify-between text-emerald-900 font-black">
-              <span>Estimated Net Pay (after unpaid days cut):</span>
-              <span>
+            <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-emerald-900 font-black">
+              <span className="min-w-0">Estimated Net Pay:</span>
+              <span className="shrink-0">
                 ₹{Math.max(
                   0,
                   Math.round(
@@ -653,11 +658,11 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
               </span>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => setShowManualModal(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setShowManualModal(false)} className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" disabled={savingManual} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer disabled:opacity-50">
+              <button type="submit" disabled={savingManual} className="px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer disabled:opacity-50">
                 {savingManual ? "Saving..." : "Save Month Entry"}
               </button>
             </div>

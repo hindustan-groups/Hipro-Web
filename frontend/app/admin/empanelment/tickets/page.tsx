@@ -370,21 +370,22 @@ export default function AdminTicketsPage() {
 
       {/* Reply Modal */}
       {activeTicket && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200/80 space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200/80 space-y-4">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="min-w-0 flex-1">
                 <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-900 border border-amber-200/70">
                   {activeTicket.ticketNo}
                 </span>
-                <h3 className="text-base font-bold text-slate-900 mt-1.5">{activeTicket.subject}</h3>
+                <h3 className="text-base font-bold text-slate-900 mt-1.5 break-words">{activeTicket.subject}</h3>
                 <p className="text-xs text-slate-500">
                   {activeTicket.vendor?.companyName} ({activeTicket.vendor?.contactName})
                 </p>
               </div>
               <button
                 onClick={() => setActiveTicket(null)}
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -437,9 +438,9 @@ export default function AdminTicketsPage() {
                     onChange={(e) => setSendEmailNotif(e.target.checked)}
                     className="rounded border-blue-300 text-blue-600 focus:ring-blue-500"
                   />
-                  <span className="text-[11px] font-semibold">
+                  <span className="text-[11px] font-semibold min-w-0 break-words">
                     Also send official reply notification email to{" "}
-                    <span className="font-mono font-bold">{activeTicket.vendor.email}</span>
+                    <span className="font-mono font-bold break-all">{activeTicket.vendor.email}</span>
                   </span>
                 </label>
               )}

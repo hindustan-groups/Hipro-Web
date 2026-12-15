@@ -67,20 +67,20 @@ export default function JobApplicationModal({ isOpen, onClose, roleTitle }: JobA
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
       
-      <div className="relative w-full max-w-lg bg-white shadow-2xl rounded-none flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-lg bg-white shadow-2xl rounded-none flex flex-col max-h-[90dvh]">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50 shrink-0">
-          <div>
-            <h3 className="text-xl font-bold text-slate-900 font-display uppercase">Apply for Position</h3>
-            <p className="text-sm font-semibold text-construction-red mt-1 uppercase tracking-wider">{roleTitle}</p>
+        <div className="flex items-center justify-between gap-3 p-4 sm:p-6 border-b border-slate-100 bg-slate-50 shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 font-display uppercase">Apply for Position</h3>
+            <p className="text-xs sm:text-sm font-semibold text-construction-red mt-1 uppercase tracking-wider break-words">{roleTitle}</p>
           </div>
-          <button onClick={onClose} aria-label="Close application modal" className="p-2 hover:bg-slate-200 text-slate-500 transition-colors">
+          <button onClick={onClose} aria-label="Close application modal" className="w-10 h-10 flex items-center justify-center hover:bg-slate-200 text-slate-500 transition-colors shrink-0">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto">
+        <div className="p-4 sm:p-6 overflow-y-auto">
           {status === "success" ? (
             <div className="text-center py-10 flex flex-col items-center">
               <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-6">
@@ -117,7 +117,7 @@ export default function JobApplicationModal({ isOpen, onClose, roleTitle }: JobA
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Email Address *</label>
                   <input

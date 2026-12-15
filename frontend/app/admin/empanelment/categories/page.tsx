@@ -467,12 +467,12 @@ export default function CategoryStudioPage() {
         description="Manage canonical contractor classifications, specialized subcategories, Hindi terms, and procurement scopes."
         badge={`${categories.length} Master Trades`}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={handleSyncCanonicalCategories}
             disabled={syncingCategories || loading}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            className="flex-1 sm:flex-initial justify-center px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
             title="Synchronize all 6 Canonical Master Categories and 30 Subcategories"
           >
             <Boxes className={`w-3.5 h-3.5 text-amber-400 ${syncingCategories ? "animate-spin" : ""}`} />
@@ -635,7 +635,7 @@ export default function CategoryStudioPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5 self-end sm:self-auto shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
                     <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                       {subcategories.length} Subcategories
                     </span>
@@ -920,7 +920,7 @@ export default function CategoryStudioPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={() => setTargetCategory(null)} />
 
-          <div className="relative z-10 w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-4">
+          <div className="relative z-10 w-full max-w-md bg-white rounded-3xl p-4 sm:p-6 md:p-7 max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200/80 space-y-4">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="font-mono text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
@@ -1170,7 +1170,7 @@ export default function CategoryStudioPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={() => setEditingSubcategory(null)} />
 
-          <div className="relative z-10 w-full max-w-md bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200/80 space-y-4">
+          <div className="relative z-10 w-full max-w-md bg-white rounded-3xl p-4 sm:p-6 md:p-7 max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200/80 space-y-4">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="font-mono text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">

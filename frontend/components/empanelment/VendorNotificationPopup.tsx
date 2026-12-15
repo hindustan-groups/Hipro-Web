@@ -197,7 +197,7 @@ export default function VendorNotificationPopup() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
             <div className="flex gap-1">
               {hasMultiple &&
                 notifications.map((n, idx) => (
@@ -211,7 +211,7 @@ export default function VendorNotificationPopup() {
                 ))}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {hasMultiple && (
                 <button
                   onClick={handleDismissAll}
@@ -243,10 +243,19 @@ export default function VendorNotificationPopup() {
                   <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
                 )}
                 <span>Got it</span>
-                {hasMultiple && notifications.length > activeIndex + 1 && (
-                  <ChevronRight className="w-3 h-3" onClick={(e) => { e.stopPropagation(); setActiveIndex(i => Math.min(i + 1, notifications.length - 1)); }} />
-                )}
               </button>
+
+              {hasMultiple && notifications.length > activeIndex + 1 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((i) => Math.min(i + 1, notifications.length - 1))}
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                  title="Next notice"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { Phone, MessageSquare } from "lucide-react";
 import { COMPANY_INFO } from "@/lib/companyData";
 import { getGeneralWhatsAppUrl } from "@/lib/hiproWhatsApp";
 
 export default function MobileStickyBar() {
+  const pathname = usePathname();
   const [isFooterVisible, setIsFooterVisible] = useState(false);
   const phone = COMPANY_INFO.phone;
   const whatsappUrl = getGeneralWhatsAppUrl(COMPANY_INFO.whatsappNumber);
@@ -40,9 +42,14 @@ export default function MobileStickyBar() {
     };
   }, []);
 
+  // Avoid overlapping the cost estimator's dedicated BOQ bottom bar on mobile
+  if (pathname?.startsWith("/cost-estimator")) {
+    return null;
+  }
+
   return (
     <div 
-      className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-2xl px-3 py-2 flex items-center gap-2 safe-bottom transition-all duration-300 ease-in-out transform ${
+      className={`md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-2xl px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center gap-2 transition-all duration-300 ease-in-out transform ${
         isFooterVisible
           ? "translate-y-full opacity-0 pointer-events-none"
           : "translate-y-0 opacity-100 pointer-events-auto"

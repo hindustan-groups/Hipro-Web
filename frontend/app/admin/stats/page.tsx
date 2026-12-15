@@ -76,7 +76,7 @@ export default function AdminStats() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 mb-1">Site Statistics</h1>
           <p className="text-slate-500 text-sm">Manage key performance indicators and numbers displayed on the homepage and about page.</p>

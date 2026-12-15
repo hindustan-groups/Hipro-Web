@@ -558,8 +558,8 @@ export default function HbsAdminProjects() {
           />
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex p-1 bg-slate-100/70 backdrop-blur-md rounded-xl text-xs border border-slate-200/50">
+        <div className="flex items-center gap-2 max-w-full overflow-x-auto no-scrollbar">
+          <div className="inline-flex p-1 bg-slate-100/70 backdrop-blur-md rounded-xl text-xs border border-slate-200/50 whitespace-nowrap">
             <button
               type="button"
               onClick={() => setStatusFilter("all")}

@@ -669,10 +669,10 @@ export default function ConnectFirmPage() {
           onClick={() => setLightboxImg(null)}
           className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
         >
-          <button className="absolute top-4 right-4 text-white p-2.5 rounded-full bg-white/15">
+          <button className="w-10 h-10 flex items-center justify-center absolute top-4 right-4 text-white rounded-full bg-white/15" aria-label="Close image preview">
             <X className="w-5 h-5" />
           </button>
-          <img src={lightboxImg} alt="Office View" className="max-w-full max-h-[85vh] rounded-3xl object-contain shadow-2xl" />
+          <img src={lightboxImg} alt="Office View" className="max-w-full max-h-[85dvh] rounded-3xl object-contain shadow-2xl" />
         </div>
       )}
 
@@ -684,7 +684,7 @@ export default function ConnectFirmPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white p-6 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+            className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-white p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl space-y-4 max-h-[85dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <div>

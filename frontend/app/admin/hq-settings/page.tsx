@@ -682,24 +682,24 @@ export default function MasterHqSettingsPage() {
 
             <div className="grid grid-cols-1 gap-4">
               {/* Route 1: HiPRO */}
-              <div className="p-5 rounded-2xl bg-blue-50/40 border border-blue-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
-                <div className="flex items-start sm:items-center gap-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/40 border border-blue-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                   <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
                     W1
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-slate-900 text-sm">HiPRO Corporate Web</span>
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 font-mono">
                         Flagship Civil
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1.5 flex items-center gap-2">
                       <input
                         type="url"
                         value={hiproDomain}
                         onChange={(e) => setHiproDomain(e.target.value)}
-                        className="w-72 sm:w-96 px-3 py-1.5 bg-white border border-blue-200 rounded-lg text-xs font-mono font-semibold text-blue-900 focus:outline-none"
+                        className="w-full max-w-full sm:w-96 px-3 py-1.5 bg-white border border-blue-200 rounded-lg text-base sm:text-xs font-mono font-semibold text-blue-900 focus:outline-none min-w-0"
                       />
                     </div>
                   </div>
@@ -751,24 +751,24 @@ export default function MasterHqSettingsPage() {
               </div>
 
               {/* Route 2: HBS */}
-              <div className="p-5 rounded-2xl bg-orange-50/40 border border-orange-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
-                <div className="flex items-start sm:items-center gap-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-orange-50/40 border border-orange-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                   <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
                     W2
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-slate-900 text-sm">Hind Building Solutions (HBS)</span>
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-orange-100 text-orange-800 font-mono">
                         Waterproofing
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1.5 flex items-center gap-2">
                       <input
                         type="url"
                         value={hbsDomain}
                         onChange={(e) => setHbsDomain(e.target.value)}
-                        className="w-72 sm:w-96 px-3 py-1.5 bg-white border border-orange-200 rounded-lg text-xs font-mono font-semibold text-orange-900 focus:outline-none"
+                        className="w-full max-w-full sm:w-96 px-3 py-1.5 bg-white border border-orange-200 rounded-lg text-base sm:text-xs font-mono font-semibold text-orange-900 focus:outline-none min-w-0"
                       />
                     </div>
                   </div>
@@ -820,24 +820,24 @@ export default function MasterHqSettingsPage() {
               </div>
 
               {/* Route 3: Vendor Empanelment */}
-              <div className="p-5 rounded-2xl bg-amber-50/40 border border-amber-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
-                <div className="flex items-start sm:items-center gap-3">
+              <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/40 border border-amber-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs">
+                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                   <div className="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-2xs">
                     W3
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-slate-900 text-sm">Vendor Procurement Hub</span>
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 font-mono">
                         KYC & Tenders
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center gap-2">
+                    <div className="mt-1.5 flex items-center gap-2">
                       <input
                         type="url"
                         value={vendorDomain}
                         onChange={(e) => setVendorDomain(e.target.value)}
-                        className="w-72 sm:w-96 px-3 py-1.5 bg-white border border-amber-200 rounded-lg text-xs font-mono font-semibold text-amber-900 focus:outline-none"
+                        className="w-full max-w-full sm:w-96 px-3 py-1.5 bg-white border border-amber-200 rounded-lg text-base sm:text-xs font-mono font-semibold text-amber-900 focus:outline-none min-w-0"
                       />
                     </div>
                   </div>
@@ -1272,14 +1272,14 @@ export default function MasterHqSettingsPage() {
           </div>
 
           {/* ── Save Bar Sticky Footer ── */}
-          <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+          <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-xs text-slate-500 font-medium">
               Permanent persistence: Changes save directly to the PostgreSQL database.
             </span>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer disabled:opacity-50 shrink-0"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{saving ? "Saving Changes..." : "Save HQ Configuration"}</span>

@@ -475,7 +475,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       {/* Header */}
       <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
@@ -557,12 +557,14 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
           { label: "Due Follow-Ups", val: summary.todayFollowUps, onClick: () => setFollowUpWindow(followUpWindow === "TODAY" ? "ALL" : "TODAY"), tone: "bg-amber-50/70 border-amber-200 text-amber-900" },
           { label: "Won Deals", val: summary.wonCount, onClick: () => setStageFilter(stageFilter === "WON" ? "ALL" : "WON"), tone: "bg-emerald-50/70 border-emerald-200 text-emerald-900" },
           { label: "Pipeline Value", val: `₹${summary.activePipelineValue.toLocaleString("en-IN")}`, onClick: () => setStageFilter("ALL"), tone: "bg-indigo-50/70 border-indigo-200 text-indigo-900" },
-        ].map((k) => (
+        ].map((k, kIdx) => (
           <button
             key={k.label}
             type="button"
             onClick={k.onClick}
-            className={`rounded-2xl border p-3.5 text-left transition cursor-pointer hover:shadow-xs ${k.tone}`}
+            className={`rounded-2xl border p-3.5 text-left transition cursor-pointer hover:shadow-xs ${
+              kIdx === 4 ? "col-span-2 sm:col-span-1 " : ""
+            }${k.tone}`}
           >
             <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">{k.label}</p>
             <p className="text-lg sm:text-xl font-black mt-0.5 truncate">{k.val}</p>
@@ -674,7 +676,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
           )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {(["ALL", "TODAY", "OVERDUE"] as const).map((w) => (
               <button
                 key={w}
@@ -790,11 +792,11 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
       ) : (
         <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
           {isManager && selectedIds.length > 0 && (
-            <div className="bg-red-950 text-white px-5 py-3 flex items-center justify-between text-xs">
+            <div className="bg-red-950 text-white px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold">{selectedIds.length} lead(s) selected</span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button type="button" onClick={handleBulkDelete} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 font-bold cursor-pointer">
-                  <Trash2 className="w-3.5 h-3.5" /> Delete Selected
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" /> Delete Selected
                 </button>
                 <button type="button" onClick={() => setSelectedIds([])} className="px-3 py-1.5 rounded-xl bg-white/10 font-semibold cursor-pointer">
                   Clear
@@ -836,16 +838,16 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                     <div className="flex flex-wrap items-center gap-2">
                       {l.phone && (
                         <>
-                          <a href={`tel:${l.phone}`} className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-blue-600 text-white font-bold text-[11px]">
-                            <Phone className="w-3.5 h-3.5" /> Call
+                          <a href={`tel:${l.phone}`} className="inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 rounded-xl bg-blue-600 text-white font-bold text-[11px]">
+                            <Phone className="w-3.5 h-3.5 shrink-0" /> Call
                           </a>
-                          <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">
-                            <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                          <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">
+                            <MessageCircle className="w-3.5 h-3.5 shrink-0" /> WhatsApp
                           </a>
                         </>
                       )}
-                      <button type="button" onClick={() => openLeadDetail(l)} className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px] flex-1 cursor-pointer">
-                        <Eye className="w-3.5 h-3.5" /> Full Details ({l._count?.followUps ?? 0})
+                      <button type="button" onClick={() => openLeadDetail(l)} className="inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px] flex-1 cursor-pointer">
+                        <Eye className="w-3.5 h-3.5 shrink-0" /> Full Details ({l._count?.followUps ?? 0})
                       </button>
                     </div>
                     <select value={l.stage} onChange={(e) => handlePatchLead(l.id, { stage: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-bold font-mono">
@@ -950,39 +952,44 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
 
       {/* Lead Detail & Follow-Up Modal */}
       {selectedLead && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-5 text-xs">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <p className="text-[10px] font-mono font-bold text-indigo-600">{selectedLead.leadCode} · {selectedLead.ventureKey}</p>
-                <h2 className="text-lg font-black text-slate-900 mt-0.5">{selectedLead.name}</h2>
-                <p className="text-slate-500">{[selectedLead.companyName, selectedLead.phone, selectedLead.email].filter(Boolean).join(" · ")}</p>
-                {selectedLead.phone && (
-                  <div className="flex items-center gap-2 mt-2">
-                    <a href={`tel:${selectedLead.phone}`} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[10px]">
-                      <Phone className="w-3 h-3" /> Call
-                    </a>
-                    <a href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
-                      WhatsApp
-                    </a>
-                  </div>
-                )}
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-5 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex items-start justify-between gap-2 min-w-0 flex-1">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-mono font-bold text-indigo-600">{selectedLead.leadCode} · {selectedLead.ventureKey}</p>
+                  <h2 className="text-lg font-black text-slate-900 mt-0.5 break-words">{selectedLead.name}</h2>
+                  <p className="text-slate-500 break-words">{[selectedLead.companyName, selectedLead.phone, selectedLead.email].filter(Boolean).join(" · ")}</p>
+                  {selectedLead.phone && (
+                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                      <a href={`tel:${selectedLead.phone}`} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[10px]">
+                        <Phone className="w-3 h-3 shrink-0" /> Call
+                      </a>
+                      <a href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                        WhatsApp
+                      </a>
+                    </div>
+                  )}
+                </div>
+                <button type="button" onClick={() => setSelectedLead(null)} aria-label="Close lead detail" className="sm:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 cursor-pointer shrink-0">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Link
                   href={`${portalMode === "admin" ? "/admin/work/quotations" : "/staff/quotations"}?leadId=${selectedLead.id}`}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold"
+                  className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold"
                 >
-                  <FileText className="w-3.5 h-3.5" /> Quote
+                  <FileText className="w-3.5 h-3.5 shrink-0" /> Quote
                 </Link>
                 {isManager && !selectedLead.convertedProjectId && (
                   <button
                     type="button"
                     disabled={converting}
                     onClick={() => handleConvertWon(selectedLead.id)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
                   >
-                    <Rocket className="w-3.5 h-3.5" /> {converting ? "Converting..." : "Mark WON → Project"}
+                    <Rocket className="w-3.5 h-3.5 shrink-0" /> {converting ? "Converting..." : "Mark WON → Project"}
                   </button>
                 )}
                 {isManager && (
@@ -995,7 +1002,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
-                <button type="button" onClick={() => setSelectedLead(null)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+                <button type="button" onClick={() => setSelectedLead(null)} aria-label="Close lead detail" className="hidden sm:inline-flex p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -1050,9 +1057,9 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                 <input type="date" value={fuNextDate} onChange={(e) => setFuNextDate(e.target.value)} className="bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold" title="Next Follow-Up Date" />
               </div>
               <div className="flex gap-2">
-                <input required value={fuSummary} onChange={(e) => setFuSummary(e.target.value)} placeholder="Discussion summary & next action..." className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2" />
-                <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
-                  <Send className="w-3.5 h-3.5" /> <span>Log</span>
+                <input required value={fuSummary} onChange={(e) => setFuSummary(e.target.value)} placeholder="Discussion summary & next action..." className="flex-1 min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
+                <button type="submit" className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer shrink-0">
+                  <Send className="w-3.5 h-3.5 shrink-0" /> <span>Log</span>
                 </button>
               </div>
             </form>
@@ -1082,20 +1089,20 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
 
       {/* CSV Import Modal */}
       {showCsvModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-black text-slate-900">Import Leads from CSV</h3>
-              <button type="button" onClick={() => setShowCsvModal(false)} className="p-1.5 rounded-lg bg-slate-100 text-slate-600 cursor-pointer">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900 min-w-0">Import Leads from CSV</h3>
+              <button type="button" onClick={() => setShowCsvModal(false)} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 cursor-pointer flex items-center justify-center shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-slate-600">
-              Upload a `.csv` file with columns: <code>Name, Phone, Email, Company, City, Venture, Value, Requirements</code>.
+              Upload a `.csv` file with columns: <code className="break-words">Name, Phone, Email, Company, City, Venture, Value, Requirements</code>.
             </p>
-            <div className="flex items-center justify-between gap-2">
-              <input type="file" accept=".csv,text/csv" onChange={handleCsvFileChange} className="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
-              <button type="button" onClick={handleDownloadSampleCsv} className="px-3 py-1.5 rounded-xl border border-slate-200 font-bold text-slate-700 cursor-pointer shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <input type="file" accept=".csv,text/csv" onChange={handleCsvFileChange} className="w-full min-w-0 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+              <button type="button" onClick={handleDownloadSampleCsv} className="px-3 py-2 sm:py-1.5 rounded-xl border border-slate-200 font-bold text-slate-700 cursor-pointer shrink-0">
                 Sample CSV
               </button>
             </div>

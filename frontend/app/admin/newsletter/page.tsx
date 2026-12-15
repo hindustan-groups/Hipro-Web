@@ -87,9 +87,9 @@ export default function AdminNewsletter() {
           placeholder="Search email..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-none-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy w-64 shadow-sm transition-all"
+          className="bg-white border border-slate-200 text-slate-900 placeholder-slate-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy w-full sm:w-64 shadow-sm transition-all"
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <a
             href="/admin/automail/compose?brand=hipro&template=newsletter_digest"
             className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 text-xs font-bold transition-all shadow-xs"

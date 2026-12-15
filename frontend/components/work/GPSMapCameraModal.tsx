@@ -536,15 +536,15 @@ export default function GPSMapCameraModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[92dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <div className="flex items-start sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
               <Camera className="w-4 h-4" />
             </div>
-            <div>
-              <h2 className="text-base font-black text-slate-900">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-black text-slate-900 leading-snug">
                 {isDestinationMode ? `Live Site Visit (Stop #${nextStopNumber})` : "Live GPS Camera Check-In / Out"}
               </h2>
               <p className="text-[11px] text-slate-500">
@@ -552,14 +552,14 @@ export default function GPSMapCameraModal({
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Close camera modal" className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer shrink-0">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Live GPS Status Banner */}
         <div
-          className={`rounded-2xl border p-3 flex items-center justify-between gap-3 text-xs ${
+          className={`rounded-2xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs ${
             gpsStatus === "error"
               ? "bg-red-50 border-red-200"
               : gpsStatus === "ready"
@@ -624,7 +624,7 @@ export default function GPSMapCameraModal({
           className={`rounded-2xl overflow-hidden bg-slate-950 relative flex items-center justify-center mx-auto ${
             isDestinationMode
               ? "aspect-video w-full"
-              : "aspect-[3/4] sm:aspect-[4/3] max-h-[54vh] w-full max-w-[340px] sm:max-w-full"
+              : "aspect-[3/4] sm:aspect-[4/3] max-h-[50dvh] sm:max-h-[54vh] w-full max-w-[270px] sm:max-w-full"
           }`}
         >
           {capturedPhoto ? (
@@ -671,7 +671,7 @@ export default function GPSMapCameraModal({
                       ) : (
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       )}
-                      <span className="truncate">{faceCheck.message}</span>
+                      <span className="whitespace-normal leading-tight text-center">{faceCheck.message}</span>
                       {faceCheck.status === "error" && (
                         <button
                           type="button"

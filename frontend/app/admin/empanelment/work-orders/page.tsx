@@ -297,27 +297,27 @@ export default function WorkOrdersBillingPage() {
           { label: "Work Orders & Billing" },
         ]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               onClick={fetchData}
               disabled={loading}
-              className="p-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-600 transition-colors shadow-xs disabled:opacity-50"
+              className="p-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-600 transition-colors shadow-xs disabled:opacity-50 shrink-0"
               title="Refresh Data"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-amber-600" : ""}`} />
             </button>
             <button
               onClick={() => setIsInvoiceModalOpen(true)}
-              className="px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.99]"
+              className="flex-1 sm:flex-initial justify-center px-3.5 py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all active:scale-[0.99] shrink-0"
             >
-              <DollarSign className="w-4 h-4 text-slate-500" />
+              <DollarSign className="w-4 h-4 text-slate-500 shrink-0" />
               <span>Record Invoice</span>
             </button>
             <button
               onClick={() => setIsWoModalOpen(true)}
-              className="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-2 shadow-xs transition-all active:scale-[0.99]"
+              className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-2 shadow-xs transition-all active:scale-[0.99] shrink-0"
             >
-              <Plus className="w-4 h-4 text-amber-400" />
+              <Plus className="w-4 h-4 text-amber-400 shrink-0" />
               <span>Issue Work Order</span>
             </button>
           </div>
@@ -354,28 +354,28 @@ export default function WorkOrdersBillingPage() {
       {/* Tabs and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Apple Segmented Tabs */}
-        <div className="inline-flex items-center p-1 bg-slate-200/50 rounded-2xl border border-slate-200/60 max-w-fit">
+        <div className="flex items-center p-1 bg-slate-200/50 rounded-2xl border border-slate-200/60 w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab("work-orders")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${
+            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeTab === "work-orders"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-amber-600" />
+            <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span>Active Work Orders ({workOrders.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab("invoices")}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${
+            className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               activeTab === "invoices"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+            <DollarSign className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Milestone Invoices ({invoices.length})</span>
           </button>
         </div>
@@ -618,16 +618,17 @@ export default function WorkOrdersBillingPage() {
 
       {/* Modal 1: Issue Work Order */}
       {isWoModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200/80 space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200/80 space-y-4">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900">Issue New Work Order</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Award contract package to verified partner</p>
               </div>
               <button
                 onClick={() => setIsWoModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -681,7 +682,7 @@ export default function WorkOrdersBillingPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                     Contract Amount (₹) *
@@ -733,16 +734,17 @@ export default function WorkOrdersBillingPage() {
 
       {/* Modal 2: Record Invoice */}
       {isInvoiceModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200/80 space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200/80 space-y-4">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900">Record Milestone Invoice</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Log contractor claim for audit</p>
               </div>
               <button
                 onClick={() => setIsInvoiceModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -786,7 +788,7 @@ export default function WorkOrdersBillingPage() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                     Invoice No *
@@ -840,16 +842,17 @@ export default function WorkOrdersBillingPage() {
 
       {/* Modal 3: Mark Paid with RTGS */}
       {isPayModalOpen && selectedInvoice && (
-        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200/80 space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-sm w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200/80 space-y-4">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900">Record RTGS Settlement</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Invoice: {selectedInvoice.invoiceNo}</p>
               </div>
               <button
                 onClick={() => setIsPayModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

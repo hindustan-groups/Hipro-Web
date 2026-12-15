@@ -1908,8 +1908,8 @@ export default function AdminProjects() {
 
       {/* 4. Unsaved Changes Confirm Dialog */}
       {showUnsavedConfirm && (
-        <div className="fixed inset-0 z-[10001] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-300 w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-[10001] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white border border-slate-300 rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-2xl p-4 sm:p-6 space-y-4">
             <div className="flex items-center gap-3">
               <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900">

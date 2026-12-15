@@ -340,7 +340,7 @@ export default function HbsAdminSettings() {
         title="Navbar & System Settings"
         description="Manage the Hind Building Solutions public navbar, brand assets, live preview, behaviour, and animations."
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
           {isDirty ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
@@ -469,7 +469,7 @@ export default function HbsAdminSettings() {
             {/* ── SECTION 10: CMS LIVE PREVIEW ─────────────────── */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Eye className="w-4 h-4 text-slate-900" />
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-900 font-mono">
                     Live Navbar Preview
@@ -479,7 +479,7 @@ export default function HbsAdminSettings() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
                     <button
                       type="button"
@@ -1243,7 +1243,7 @@ export default function HbsAdminSettings() {
             {/* ── 1. LIVE FOOTER PREVIEW CARD ──────────────────── */}
             <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Eye className="w-4 h-4 text-slate-900" />
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-900 font-mono">
                     Live Footer Preview
@@ -1881,23 +1881,23 @@ export default function HbsAdminSettings() {
         )}
 
         {/* ── STICKY SAVE BAR ───────────────────────────────── */}
-        <div className="fixed bottom-0 inset-x-0 lg:left-auto lg:w-[calc(100%-var(--admin-sidebar-w,0px))] z-40 border-t border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
-          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
-            <span className="text-[13px]" aria-live="polite">
+        <div className="fixed bottom-[4.25rem] md:bottom-0 inset-x-0 lg:left-auto lg:w-[calc(100%-var(--admin-sidebar-w,0px))] z-30 border-t border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-6 py-2.5 sm:py-3">
+            <span className="text-xs sm:text-[13px] min-w-0" aria-live="polite">
               {isDirty ? (
                 <span className="inline-flex items-center gap-2 text-amber-700 font-medium">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  Unsaved changes in Navbar &amp; settings
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+                  <span>Unsaved changes</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  All changes saved
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>All changes saved</span>
                 </span>
               )}
             </span>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0 ml-auto">
               <button
                 type="button"
                 onClick={loadSettings}

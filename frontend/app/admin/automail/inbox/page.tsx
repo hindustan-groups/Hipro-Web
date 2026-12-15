@@ -479,7 +479,7 @@ export default function AutoMailInboxPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 sm:w-56">
+            <div className="relative flex-1 min-w-[200px] sm:w-56">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
@@ -752,12 +752,12 @@ export default function AutoMailInboxPage() {
 
                 {/* 1-Click Reply From Mailbox / Alias Selector */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <Reply className="w-3.5 h-3.5 text-blue-600" />
+                      <Reply className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       <span>Reply From (Choose Mailbox / Alias):</span>
                     </span>
-                    <span className="text-[10px] text-slate-500">
+                    <span className="text-[10px] text-slate-500 break-all">
                       To: <strong className="font-mono text-slate-800">{detail.fromEmail}</strong>
                     </span>
                   </div>
@@ -821,7 +821,7 @@ export default function AutoMailInboxPage() {
                       ))}
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap gap-2">
                     <input
                       type="text"
                       value={aiPrompt}
@@ -833,13 +833,13 @@ export default function AutoMailInboxPage() {
                         }
                       }}
                       placeholder="Type instruction in English/Hinglish (e.g. 'Kal 11 baje site visit confirm karo')..."
-                      className="flex-1 px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                      className="flex-1 min-w-0 w-full sm:w-auto px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs outline-none focus:border-indigo-500"
                     />
                     <button
                       type="button"
                       disabled={aiGenerating || !aiPrompt.trim()}
                       onClick={() => handleDraftReplyWithAi()}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold shrink-0 disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold shrink-0 w-full sm:w-auto disabled:opacity-50"
                     >
                       {aiGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
                       <span>Draft AI</span>
@@ -856,18 +856,18 @@ export default function AutoMailInboxPage() {
                   className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 outline-none focus:border-blue-500 resize-y"
                 />
 
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[10px] text-slate-500 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                     Threaded reply (`Re:`) + logged to Sent Audit
                   </span>
                   <button
                     type="submit"
                     disabled={sendingReply || !replyText.trim()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-xs font-bold max-w-full w-full sm:w-auto transition-all disabled:opacity-50"
                   >
-                    {sendingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    <span>{sendingReply ? "Sending Reply..." : `Send Reply (${replyFromEmail || detail.mailboxEmail})`}</span>
+                    {sendingReply ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Send className="w-3.5 h-3.5 shrink-0" />}
+                    <span className="truncate">{sendingReply ? "Sending Reply..." : `Send Reply (${replyFromEmail || detail.mailboxEmail})`}</span>
                   </button>
                 </div>
               </form>

@@ -42,12 +42,12 @@ export default async function AdminLayout({
       <AdminSidebar user={user} />
       <div
         id="admin-content-column"
-        className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative overscroll-none z-10"
+        className="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative overscroll-none"
       >
         <AdminHeader user={user} />
         <main
           id="admin-main-viewport"
-          className="flex-1 min-h-0 overflow-y-auto p-4 pb-24 md:p-8 md:pb-8 w-full max-w-full overscroll-contain"
+          className="flex-1 min-h-0 overflow-y-auto p-4 pb-28 md:p-8 md:pb-8 w-full max-w-full overscroll-contain"
         >
           <AdminAccessWrapper user={user}>
             {children}

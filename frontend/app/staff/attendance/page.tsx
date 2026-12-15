@@ -95,6 +95,12 @@ export default function StaffAttendancePage() {
   }, [month]);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setViewMode("agenda");
+    }
+  }, []);
+
+  useEffect(() => {
     loadCalendar();
   }, [loadCalendar]);
 
@@ -144,26 +150,26 @@ export default function StaffAttendancePage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <input
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="flex-1 sm:flex-initial bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900"
+            className={`${data?.leaveAllowed !== false ? "col-span-1" : "col-span-2"} sm:flex-initial bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs font-mono font-bold text-slate-900 min-w-0`}
           />
           {data?.leaveAllowed !== false && (
             <button
               type="button"
               onClick={() => setShowLeaveForm(!showLeaveForm)}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
             >
-              <span>{showLeaveForm ? "Close Leave Form" : "Apply Leave"}</span>
+              <span>{showLeaveForm ? "Close Form" : "Apply Leave"}</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setCheckInModalOpen(true)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5 shrink-0" />
             <span>Check-In / Out</span>
@@ -178,7 +184,7 @@ export default function StaffAttendancePage() {
             : "bg-red-50 border-red-200 text-red-700"
         }`}>
           <span>{leaveMsg.text}</span>
-          <button type="button" onClick={() => setLeaveMsg(null)} className="cursor-pointer">✕</button>
+          <button type="button" onClick={() => setLeaveMsg(null)} aria-label="Dismiss notification" className="w-8 h-8 rounded-lg hover:bg-black/5 flex items-center justify-center cursor-pointer shrink-0">✕</button>
         </div>
       )}
 
@@ -299,29 +305,29 @@ export default function StaffAttendancePage() {
 
           {/* Monthly Calendar + Day Detail */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200 p-5 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200 p-3.5 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
                   Monthly View
                 </span>
-                <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 text-[11px]">
+                <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 text-[11px] shrink-0">
                   <button
                     type="button"
                     onClick={() => setViewMode("calendar")}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${
                       viewMode === "calendar" ? "bg-indigo-600 text-white" : "text-slate-600"
                     }`}
                   >
-                    <CalendarDays className="w-3 h-3" /> Grid
+                    <CalendarDays className="w-3 h-3 shrink-0" /> Grid
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewMode("agenda")}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold cursor-pointer ${
                       viewMode === "agenda" ? "bg-indigo-600 text-white" : "text-slate-600"
                     }`}
                   >
-                    <List className="w-3 h-3" /> Agenda
+                    <List className="w-3 h-3 shrink-0" /> Agenda
                   </button>
                 </div>
               </div>
@@ -373,7 +379,7 @@ export default function StaffAttendancePage() {
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[10px] font-black uppercase font-mono">
+                  <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[10px] font-black uppercase font-mono">
                     {DAY_NAMES.map((d, idx) => (
                       <div
                         key={d}
@@ -383,35 +389,50 @@ export default function StaffAttendancePage() {
                             : "text-slate-400 py-1"
                         }
                       >
-                        {d}
+                        <span className="sm:hidden">{d.slice(0, 1)}</span>
+                        <span className="hidden sm:inline">{d}</span>
                       </div>
                     ))}
                   </div>
-                  <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+                  <div className="grid grid-cols-7 gap-1 sm:gap-2">
                     {Array.from({ length: firstDayOffset }).map((_, i) => (
-                      <div key={`pad-${i}`} className="h-16 sm:h-20 rounded-xl bg-slate-50/40" />
+                      <div key={`pad-${i}`} className="h-14 sm:h-20 rounded-xl bg-slate-50/40" />
                     ))}
                     {(data?.days || []).map((d: AttendanceDay) => {
                       const isSelected = selectedDay?.date === d.date;
+                      const shortCode =
+                        d.status === "NOT_JOINED"
+                          ? "·"
+                          : d.status === "WEEKLY_OFF"
+                          ? "WO"
+                          : d.status === "HALF_DAY"
+                          ? "HD"
+                          : d.status === "HOLIDAY"
+                          ? "H"
+                          : d.status.slice(0, 1);
                       return (
                         <button
                           key={d.date}
                           type="button"
                           onClick={() => setSelectedDay(d)}
-                          className={`h-16 sm:h-20 rounded-xl border p-1.5 sm:p-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
+                          className={`h-14 sm:h-20 rounded-xl border p-1 sm:p-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
                             STATUS_STYLES[d.status] || STATUS_STYLES.UPCOMING
                           } ${d.isJoiningDate ? "ring-2 ring-fuchsia-500 border-fuchsia-400" : ""} ${isSelected ? "ring-2 ring-indigo-600 shadow-sm" : ""}`}
                         >
-                          <div className="flex items-center justify-between w-full gap-1">
+                          <div className="flex items-center justify-between w-full gap-0.5">
                             <span className="text-[11px] sm:text-xs font-black font-mono">{d.day}</span>
                             {d.isJoiningDate && (
-                              <span className="px-1 py-0.5 rounded bg-fuchsia-600 text-white text-[7px] sm:text-[8px] font-black leading-none">
-                                ★ JOIN
+                              <span className="px-1 py-0.5 rounded bg-fuchsia-600 text-white text-[7px] sm:text-[8px] font-black leading-none shrink-0">
+                                <span className="sm:hidden">★</span>
+                                <span className="hidden sm:inline">★ JOIN</span>
                               </span>
                             )}
                           </div>
-                          <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tight truncate w-full">
-                            {d.status === "NOT_JOINED" ? "Pre-Join" : d.holidayName || d.status.replace("_", " ")}
+                          <span className="text-[9px] font-black uppercase tracking-tight truncate w-full text-center sm:text-left">
+                            <span className="sm:hidden">{shortCode}</span>
+                            <span className="hidden sm:inline">
+                              {d.status === "NOT_JOINED" ? "Pre-Join" : d.holidayName || d.status.replace("_", " ")}
+                            </span>
                           </span>
                         </button>
                       );
@@ -421,9 +442,9 @@ export default function StaffAttendancePage() {
               )}
             </div>
 
-            <div className="rounded-3xl bg-white border border-slate-200 p-5 space-y-4">
+            <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">
               <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+                <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
                 <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 font-mono">
                   Selected Day Summary
                 </h3>

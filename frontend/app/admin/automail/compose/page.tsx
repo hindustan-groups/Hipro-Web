@@ -949,29 +949,29 @@ export default function AutoMailCompose() {
             </label>
 
             {/* Recipient Mode Tabs */}
-            <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl">
+            <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl overflow-x-auto no-scrollbar max-w-full w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setRecipientMode("custom")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`flex-1 sm:flex-initial justify-center px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   recipientMode === "custom"
                     ? "bg-blue-600 text-white shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Send className="w-3 h-3" />
-                <span>Direct Email(s) / Specific Client</span>
+                <Send className="w-3 h-3 shrink-0" />
+                <span>Direct Email(s) / Client</span>
               </button>
               <button
                 type="button"
                 onClick={() => setRecipientMode("group")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`flex-1 sm:flex-initial justify-center px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   recipientMode === "group"
                     ? "bg-slate-900 text-white shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Users className="w-3 h-3" />
+                <Users className="w-3 h-3 shrink-0" />
                 <span>Audience Group ({currentAudienceCount})</span>
               </button>
             </div>
@@ -1257,11 +1257,11 @@ export default function AutoMailCompose() {
             </div>
 
             <div className="md:col-span-2 space-y-1.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   Email Subject Line *
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   <span className="text-[10px] text-slate-400 font-medium">Insert in Subject:</span>
                   <button
                     type="button"
@@ -1408,17 +1408,17 @@ export default function AutoMailCompose() {
 
         {/* STEP 3: HTML Editor & Live Visual Preview */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <Code className="w-3.5 h-3.5" />
+              <Code className="w-3.5 h-3.5 shrink-0" />
               <span>Step 3: Email Layout Preview & Edit</span>
             </label>
 
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 max-w-full overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setShowPreview(false)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                   !showPreview ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
                 }`}
               >
@@ -1428,7 +1428,7 @@ export default function AutoMailCompose() {
               <button
                 type="button"
                 onClick={() => setShowPreview(true)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                   showPreview ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
                 }`}
               >
@@ -1439,7 +1439,7 @@ export default function AutoMailCompose() {
           </div>
 
           {showPreview ? (
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 min-h-[380px] max-h-[650px] overflow-y-auto space-y-4">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-5 min-h-[380px] max-h-[650px] overflow-y-auto space-y-4">
               {/* Dynamic Preview Control Bar */}
               <div className="p-3 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
                 <div className="flex items-center gap-2">
@@ -1607,8 +1607,8 @@ export default function AutoMailCompose() {
 
       {/* Save Draft As Custom Template Modal */}
       {showSaveTemplateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -1684,8 +1684,8 @@ export default function AutoMailCompose() {
 
       {/* Confirmation Modal before Sending */}
       {showConfirmSendModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
               <Send className="w-6 h-6" />
             </div>
@@ -1745,10 +1745,10 @@ export default function AutoMailCompose() {
 
       {/* Business Template Library Modal */}
       {showLibraryModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[90dvh] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
                 <h3 className="text-base font-bold text-slate-900 flex items-start sm:items-center gap-2">
                   <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-1 sm:mt-0" />
                   <span>Choose A Business or Custom Template</span>
@@ -1757,18 +1757,19 @@ export default function AutoMailCompose() {
                   Select a template to automatically load high-converting copy, layouts, and sender details
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                 <Link
                   href="/admin/automail/templates"
                   className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg border border-blue-200 inline-flex items-center gap-1 transition-all"
                 >
-                  <FileUp className="w-3.5 h-3.5" />
-                  <span>Import / Manage Templates →</span>
+                  <FileUp className="w-3.5 h-3.5 shrink-0" />
+                  <span>Import / Manage</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => setShowLibraryModal(false)}
-                  className="text-slate-400 hover:text-slate-700 text-sm font-bold p-1"
+                  aria-label="Close library"
+                  className="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-700 text-sm font-bold flex items-center justify-center shrink-0"
                 >
                   ✕
                 </button>
@@ -1869,8 +1870,8 @@ export default function AutoMailCompose() {
 
       {/* Test Email Modal */}
       {testEmailModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
             <h3 className="text-base font-bold text-slate-900">Send Live Test Email</h3>
             <p className="text-xs text-slate-500">
               Apni personal email dalkar live email design check karo

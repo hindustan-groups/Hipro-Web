@@ -511,7 +511,7 @@ export default function AdminWorkOrganizationPage() {
                           placeholder="Office Name"
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-bold"
                         />
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <input
                             value={editBranchForm.city}
                             onChange={(e) => setEditBranchForm({ ...editBranchForm, city: e.target.value })}

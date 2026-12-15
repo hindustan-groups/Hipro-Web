@@ -541,8 +541,8 @@ export default function AdminSettings() {
         </div>
 
         {/* ── Form Actions Floating Bar ────────────────────────── */}
-        <div className="rounded-2xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-4 shadow-sm flex items-center justify-between sticky bottom-4 z-20">
-          <div>
+        <div className="rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 sticky bottom-20 md:bottom-4 z-30">
+          <div className="min-w-0">
             {message.text && (
               <p
                 className={`text-xs font-bold flex items-center gap-1.5 ${

@@ -434,8 +434,8 @@ export default function AutoMailCampaigns() {
 
       {/* Launch Confirmation & Contact Selection Modal */}
       {showLaunchModal && campaignToLaunch && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[88dvh] overflow-y-auto space-y-4">
             <div className="border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900">Launch Campaign Transmission</h3>
               <p className="text-xs text-slate-500 font-medium">
@@ -445,7 +445,7 @@ export default function AutoMailCampaigns() {
 
             {/* Audience Targeting Options */}
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => setAudienceMode("brand_auto")}

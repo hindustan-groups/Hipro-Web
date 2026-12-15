@@ -274,9 +274,9 @@ export default function AdminAboutPage() {
   return (
     <div className="max-w-6xl mx-auto pb-16">
       {/* ── Top Header & Actions Bar ────────────────────────────────────────── */}
-      <div className="bg-white border border-slate-200 p-6 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 sticky top-0 z-20 backdrop-blur-md bg-white/95">
+      <div className="bg-white border border-slate-200 p-4 sm:p-6 mb-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 md:sticky md:top-0 z-20 backdrop-blur-md bg-white/95">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h1 className="text-2xl font-bold text-slate-900 font-display uppercase tracking-tight">
               About Page CMS
             </h1>
@@ -757,8 +757,8 @@ export default function AdminAboutPage() {
           </div>
 
           {/* Core Engineering Principles */}
-          <div className="bg-white border border-slate-200 p-6 md:p-8 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
+          <div className="bg-white border border-slate-200 p-4 sm:p-6 md:p-8 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 font-display uppercase tracking-tight">
                   Core Engineering Principles (Maximum 6)

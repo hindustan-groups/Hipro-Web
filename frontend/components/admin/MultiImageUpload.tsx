@@ -117,7 +117,7 @@ export default function MultiImageUpload({ value = [], onChange }: MultiImageUpl
         </label>
 
         {/* Option to add by URL */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap sm:flex-nowrap gap-2">
           <input
             type="url"
             value={urlInput}
@@ -130,7 +130,7 @@ export default function MultiImageUpload({ value = [], onChange }: MultiImageUpl
               }
             }}
             placeholder="Or paste image URL (e.g. https://images.unsplash.com/...)"
-            className="flex-1 bg-slate-50 border border-slate-200 text-slate-900 rounded-none-none px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy"
+            className="flex-1 min-w-0 w-full sm:w-auto bg-slate-50 border border-slate-200 text-slate-900 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy"
           />
           <button
             type="button"

@@ -609,13 +609,13 @@ export default function HbsContactForm({ services, content }: HbsContactFormProp
                       key={idx}
                       type="button"
                       onClick={() => setPropertyType(item.label)}
-                      className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all ${
+                      className={`flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border text-center min-w-0 transition-all ${
                         isSelected
                           ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
                           : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                       }`}
                     >
-                      <Icon className="w-4 h-4 mb-1" />
+                      <Icon className="w-4 h-4 mb-1 shrink-0" />
                       <span className="text-[11px] font-bold leading-tight">{item.label}</span>
                     </button>
                   );
@@ -640,7 +640,7 @@ export default function HbsContactForm({ services, content }: HbsContactFormProp
                       key={idx}
                       type="button"
                       onClick={() => setUrgency(`${item.label} (${item.sub})`)}
-                      className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all ${
+                      className={`flex flex-col items-center justify-center p-2 sm:p-2.5 rounded-xl border text-center min-w-0 transition-all ${
                         isSelected
                           ? "bg-red-600 text-white border-red-600 shadow-2xs"
                           : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"

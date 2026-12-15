@@ -41,7 +41,7 @@ function SectionCard({
     <div className="relative bg-white/80 backdrop-blur-2xl border border-white/90 rounded-3xl p-6 sm:p-7 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-6 overflow-hidden">
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent" />
       <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
           <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center border border-red-100">
             <Icon className="w-4 h-4" />
           </div>
@@ -185,7 +185,7 @@ export default function HbsAdminBranding() {
         title="Brand Identity &amp; Logo Management"
         description="Manage official brand logos, navbar logo assets, and social favicons with live instant preview."
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
           <button
             type="button"
             onClick={handleResetToDefaultLogo}
@@ -439,9 +439,9 @@ export default function HbsAdminBranding() {
       {/* ─────────────────────────────────────────────────────────────────
           STICKY BOTTOM FLOATING ACTION BAR
       ───────────────────────────────────────────────────────────────── */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-xl w-[calc(100%-2rem)] bg-white/90 backdrop-blur-2xl border border-slate-200/90 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] p-3 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <div className="flex items-center gap-2 pl-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+      <div className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="flex items-center gap-2 pl-1 sm:pl-2 min-w-0 flex-1">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
           <span className="text-xs font-semibold text-slate-700 truncate">
             {savedRecently ? "High-res branding saved & live!" : "Branding & Logos Editor"}
           </span>

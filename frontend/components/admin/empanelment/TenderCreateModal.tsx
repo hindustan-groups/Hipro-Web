@@ -106,28 +106,29 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
       <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md transition-opacity" onClick={onClose} />
 
       {/* Modal Card */}
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden text-xs">
+      <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200/80 max-h-[90dvh] overflow-y-auto text-xs">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center border border-amber-500/20 shadow-2xs">
+        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center border border-amber-500/20 shadow-2xs shrink-0">
               <Briefcase className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 leading-tight">Publish New Tender Package</h2>
-              <p className="text-[11px] text-slate-500 font-medium">Bids will be accepted from verified empanelled partners</p>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-slate-900 leading-tight truncate">Publish New Tender Package</h2>
+              <p className="text-[11px] text-slate-500 font-medium truncate">Bids will be accepted from verified empanelled partners</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors"
+            aria-label="Close modal"
+            className="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors shrink-0"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           {error && (
             <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
               {error}
@@ -148,7 +149,7 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1">
                 Reference Number
@@ -178,7 +179,7 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1">
                 Estimated Value (₹)
@@ -205,7 +206,7 @@ export default function TenderCreateModal({ isOpen, onClose, onCreated }: Tender
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1">
                 Submission Deadline *

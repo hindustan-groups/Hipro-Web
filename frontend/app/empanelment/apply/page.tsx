@@ -1817,7 +1817,7 @@ function VendorRegistrationWizardContent() {
                     {isSupplier ? t.scaleSupplyLabel : t.scaleLabel} <span className="text-rose-600">*</span>
                   </span>
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {activeScaleOptions.map((sc) => {
                     const selected = projectScale.includes(sc.value);
                     return (
@@ -2283,8 +2283,8 @@ function VendorRegistrationWizardContent() {
 
               {/* Summary 2: Contact Details */}
               <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 min-w-0">
                     {t.tabs[1]}
                   </div>
                   <button
@@ -2333,8 +2333,8 @@ function VendorRegistrationWizardContent() {
 
               {/* Summary 3: Work / Supply Details */}
               <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 min-w-0">
                     {isSupplier
                       ? lang === "hi"
                         ? "सप्लाई विवरण"
@@ -2433,8 +2433,8 @@ function VendorRegistrationWizardContent() {
 
               {/* Summary 4: Documents */}
               <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 min-w-0">
                     {t.tabs[3]} (PAN: {hasPan && pan.trim() ? pan.trim() : lang === "hi" ? "नहीं दिया" : "Not Provided"})
                   </div>
                   <button

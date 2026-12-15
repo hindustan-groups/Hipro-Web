@@ -1002,9 +1002,9 @@ export default function WorkTasksPage() {
       {/* Task Detail Modal (Subtasks + Comments) */}
       {selectedTask && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 md:p-8 space-y-5">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 md:p-8 space-y-5">
+            <div className="flex items-start justify-between gap-3 sm:gap-4 border-b border-slate-100 pb-4">
+              <div className="min-w-0">
                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono ${PRIORITY_STYLE[selectedTask.priority]}`}>
                   {selectedTask.priority}
                 </span>
@@ -1013,7 +1013,7 @@ export default function WorkTasksPage() {
                   {selectedTask.project?.title} · Assigned to <strong>{selectedTask.assignedTo?.name}</strong>
                 </p>
               </div>
-              <button type="button" onClick={() => setSelectedTask(null)} className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer">
+              <button type="button" onClick={() => setSelectedTask(null)} className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>

@@ -471,7 +471,7 @@ export default function StaffTasksPage() {
               {tasks.map((t) => (
                 <div key={t.id} className="p-4 space-y-2.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
-                    <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-black text-slate-900 text-sm leading-snug cursor-pointer">
+                    <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-black text-slate-900 text-sm leading-snug cursor-pointer min-w-0 flex-1">
                       {t.title}
                     </button>
                     <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10px] font-bold shrink-0">
@@ -482,7 +482,7 @@ export default function StaffTasksPage() {
                     <p className="text-[11px] text-slate-500">{t.project?.title}</p>
                     {t.project?.portal && (
                       <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
-                        <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                        <Building2 className="w-2.5 h-2.5 shrink-0" /> {t.project.portal}
                       </span>
                     )}
                   </div>
@@ -490,7 +490,7 @@ export default function StaffTasksPage() {
                     <select
                       value={t.status}
                       onChange={(e) => handleStatusChange(t.id, e.target.value)}
-                      className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
+                      className="px-2.5 py-2 rounded-xl text-[11px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
                     >
                       <option value="PENDING">PENDING</option>
                       <option value="IN_PROGRESS">IN_PROGRESS</option>
@@ -499,10 +499,10 @@ export default function StaffTasksPage() {
                     <div className="flex items-center gap-2">
                       {t.isOverdue && (
                         <span className="text-[10px] text-red-600 font-bold inline-flex items-center gap-0.5">
-                          <AlertTriangle className="w-3 h-3" /> OVERDUE
+                          <AlertTriangle className="w-3 h-3 shrink-0" /> OVERDUE
                         </span>
                       )}
-                      <button type="button" onClick={() => openTaskDetail(t.id)} className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-[11px] cursor-pointer">
+                      <button type="button" onClick={() => openTaskDetail(t.id)} className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-bold text-[11px] cursor-pointer">
                         Open
                       </button>
                     </div>
@@ -513,20 +513,20 @@ export default function StaffTasksPage() {
                         To: <span className="font-bold text-slate-900">{t.assignedTo?.name}</span>
                       </span>
                       {t.status === "COMPLETED" && !t.verifiedByCreatorAt ? (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleVerifyTask(t.id, "VERIFY")}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
                           >
-                            <CheckCircle2 className="w-3 h-3" /> Verify &amp; Close
+                            <CheckCircle2 className="w-3 h-3 shrink-0" /> Verify &amp; Close
                           </button>
                           <button
                             type="button"
                             onClick={() => handleVerifyTask(t.id, "REOPEN")}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold cursor-pointer"
                           >
-                            <RotateCcw className="w-3 h-3" /> Reopen
+                            <RotateCcw className="w-3 h-3 shrink-0" /> Reopen
                           </button>
                         </div>
                       ) : t.verifiedByCreatorAt ? (
@@ -639,14 +639,14 @@ export default function StaffTasksPage() {
       )}
 
       {selectedTask && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-              <div>
-                <h2 className="text-lg font-black text-slate-900">{selectedTask.title}</h2>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-5">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 break-words">{selectedTask.title}</h2>
                 <p className="text-xs text-slate-500">{selectedTask.project?.title}</p>
               </div>
-              <button type="button" onClick={() => setSelectedTask(null)} className="p-2 rounded-xl hover:bg-slate-100 cursor-pointer">
+              <button type="button" onClick={() => setSelectedTask(null)} aria-label="Close task detail" className="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -657,18 +657,18 @@ export default function StaffTasksPage() {
               <h3 className="text-xs font-black uppercase text-slate-800 font-mono">Subtasks</h3>
               {(selectedTask.subtasks || []).map((sub: any) => (
                 <div key={sub.id} className="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 text-xs">
-                  <button type="button" onClick={() => handleToggleSubtask(sub.id)} className="flex items-center gap-2.5 text-left flex-1 cursor-pointer">
-                    {sub.isCompleted ? <CheckSquare className="w-4 h-4 text-emerald-600" /> : <Square className="w-4 h-4 text-slate-400" />}
-                    <span className={sub.isCompleted ? "line-through text-slate-400" : "font-semibold"}>{sub.title}</span>
+                  <button type="button" onClick={() => handleToggleSubtask(sub.id)} className="flex items-center gap-2.5 text-left flex-1 min-w-0 cursor-pointer">
+                    {sub.isCompleted ? <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" /> : <Square className="w-4 h-4 text-slate-400 shrink-0" />}
+                    <span className={sub.isCompleted ? "line-through text-slate-400 break-words" : "font-semibold break-words"}>{sub.title}</span>
                   </button>
-                  <button type="button" onClick={() => handleDeleteSubtask(sub.id)} className="p-1 text-slate-400 hover:text-red-600 cursor-pointer">
+                  <button type="button" onClick={() => handleDeleteSubtask(sub.id)} aria-label="Delete subtask" className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer shrink-0">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}
               <div className="flex gap-2">
-                <input value={newSubtaskTitle} onChange={(e) => setNewSubtaskTitle(e.target.value)} placeholder="Add subtask..." className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none" />
-                <button type="button" onClick={handleAddSubtask} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">Add</button>
+                <input value={newSubtaskTitle} onChange={(e) => setNewSubtaskTitle(e.target.value)} placeholder="Add subtask..." className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs outline-none" />
+                <button type="button" onClick={handleAddSubtask} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer shrink-0">Add</button>
               </div>
             </div>
             <div className="space-y-2 border-t border-slate-100 pt-4">
@@ -676,18 +676,18 @@ export default function StaffTasksPage() {
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {(selectedTask.comments || []).map((c: any) => (
                   <div key={c.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
-                    <div className="flex justify-between text-[10px] text-slate-500 mb-1">
-                      <span className="font-bold text-slate-800">{c.user?.name}</span>
-                      <span className="font-mono">{new Date(c.createdAt).toLocaleString("en-IN")}</span>
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 mb-1">
+                      <span className="font-bold text-slate-800 truncate min-w-0">{c.user?.name}</span>
+                      <span className="font-mono shrink-0">{new Date(c.createdAt).toLocaleString("en-IN")}</span>
                     </div>
                     <p>{c.text}</p>
                   </div>
                 ))}
               </div>
               <div className="flex gap-2">
-                <input value={newCommentText} onChange={(e) => setNewCommentText(e.target.value)} placeholder="Write progress comment..." className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none" />
-                <button type="button" onClick={handleAddComment} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer">
-                  <Send className="w-3.5 h-3.5" /> <span>Post</span>
+                <input value={newCommentText} onChange={(e) => setNewCommentText(e.target.value)} placeholder="Write progress comment..." className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs outline-none" />
+                <button type="button" onClick={handleAddComment} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer shrink-0">
+                  <Send className="w-3.5 h-3.5 shrink-0" /> <span>Post</span>
                 </button>
               </div>
             </div>
@@ -696,13 +696,13 @@ export default function StaffTasksPage() {
       )}
 
       {showDelegateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <form
             onSubmit={handleDelegateSubmit}
-            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 space-y-4"
+            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
+            <div className="flex items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
                 <h2 className="text-base font-black text-slate-900">Assign Task to Colleague</h2>
                 <p className="text-[11px] text-slate-500">
                   Admin automatically gets visibility &amp; you can verify once completed.
@@ -711,7 +711,8 @@ export default function StaffTasksPage() {
               <button
                 type="button"
                 onClick={() => setShowDelegateModal(false)}
-                className="p-2 rounded-xl hover:bg-slate-100 cursor-pointer"
+                aria-label="Close modal"
+                className="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -730,7 +731,7 @@ export default function StaffTasksPage() {
                   required
                   value={delegateForm.assignedToId}
                   onChange={(e) => setDelegateForm({ ...delegateForm, assignedToId: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                 >
                   <option value="">Select colleague...</option>
                   {colleagues.map((c) => (
@@ -741,13 +742,13 @@ export default function StaffTasksPage() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Firm / Venture</label>
                   <select
                     value={delegateForm.ventureKey}
                     onChange={(e) => setDelegateForm({ ...delegateForm, ventureKey: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                   >
                     <option value="general">General / Holding</option>
                     {ventures.map((v) => (
@@ -762,7 +763,7 @@ export default function StaffTasksPage() {
                   <select
                     value={delegateForm.priority}
                     onChange={(e) => setDelegateForm({ ...delegateForm, priority: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                   >
                     <option value="LOW">LOW</option>
                     <option value="MEDIUM">MEDIUM</option>
@@ -779,7 +780,7 @@ export default function StaffTasksPage() {
                   value={delegateForm.title}
                   onChange={(e) => setDelegateForm({ ...delegateForm, title: e.target.value })}
                   placeholder="e.g. Prepare BOQ & site measurements for Jaipur client"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                 />
               </div>
 
@@ -791,7 +792,7 @@ export default function StaffTasksPage() {
                   value={delegateForm.description}
                   onChange={(e) => setDelegateForm({ ...delegateForm, description: e.target.value })}
                   placeholder="Exact kaam kya karna hai aur kya deliverables chahiye..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs"
                 />
               </div>
 
@@ -802,25 +803,25 @@ export default function StaffTasksPage() {
                   type="date"
                   value={delegateForm.deadline}
                   onChange={(e) => setDelegateForm({ ...delegateForm, deadline: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setShowDelegateModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={delegating}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
               >
-                {delegating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
+                {delegating ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <UserPlus className="w-3.5 h-3.5 shrink-0" />}
                 <span>{delegating ? "Assigning..." : "Assign Task"}</span>
               </button>
             </div>

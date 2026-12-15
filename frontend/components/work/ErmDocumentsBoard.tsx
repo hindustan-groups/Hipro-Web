@@ -143,7 +143,7 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
   const verifiedCount = documents.filter((d) => d.status === "VERIFIED").length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
@@ -384,16 +384,36 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
 
       {/* Preview Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4" onClick={() => setPreviewDoc(null)}>
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b pb-2">
-              <p className="text-sm font-black">{previewDoc.docType} {previewDoc.docNumber ? `(${previewDoc.docNumber})` : ""}</p>
-              <button type="button" onClick={() => setPreviewDoc(null)} className="p-1.5 rounded-lg bg-slate-100 cursor-pointer"><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-4" onClick={() => setPreviewDoc(null)}>
+          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <p className="text-sm font-black text-slate-900 truncate min-w-0 flex-1">{previewDoc.docType} {previewDoc.docNumber ? `(${previewDoc.docNumber})` : ""}</p>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {previewDoc.fileUrl && (
+                  <a
+                    href={previewDoc.fileUrl}
+                    download={`${previewDoc.docType || "document"}.${previewDoc.fileUrl.startsWith("data:application/pdf") ? "pdf" : "jpg"}`}
+                    className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold"
+                  >
+                    Download
+                  </a>
+                )}
+                <button type="button" onClick={() => setPreviewDoc(null)} aria-label="Close document preview" className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
+              </div>
             </div>
             {previewDoc.fileUrl?.startsWith("data:application/pdf") ? (
-              <iframe src={previewDoc.fileUrl} className="w-full h-[70vh] rounded-xl border" title="PDF Preview" />
+              <div className="space-y-2.5">
+                <a
+                  href={previewDoc.fileUrl}
+                  download={`${previewDoc.docType || "document"}.pdf`}
+                  className="sm:hidden w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+                >
+                  Open / Download PDF Document
+                </a>
+                <iframe src={previewDoc.fileUrl} className="w-full h-[55dvh] sm:h-[70vh] rounded-xl border border-slate-200" title="PDF Preview" />
+              </div>
             ) : (
-              <img src={previewDoc.fileUrl} alt={previewDoc.docType} className="w-full max-h-[70vh] object-contain rounded-xl" />
+              <img src={previewDoc.fileUrl} alt={previewDoc.docType} className="w-full max-h-[70dvh] object-contain rounded-xl bg-slate-50" />
             )}
           </div>
         </div>

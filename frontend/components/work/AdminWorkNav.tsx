@@ -31,8 +31,8 @@ export default function AdminWorkNav() {
   const pathname = usePathname();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-4">
-      <div className="rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-2xs px-3 py-2 flex items-center justify-between gap-3">
+    <div className="max-w-7xl mx-auto px-0 sm:px-2 pt-1 pb-4">
+      <div className="relative rounded-2xl bg-white/95 border border-slate-200/90 shadow-2xs px-2.5 sm:px-3 py-2 flex items-center justify-between gap-2 sm:gap-3">
         <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
           {WORK_TABS.map((tab) => {
             const active = tab.exact

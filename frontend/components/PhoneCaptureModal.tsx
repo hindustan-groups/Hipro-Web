@@ -87,18 +87,18 @@ export default function PhoneCaptureModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div 
-        className="bg-white w-full max-w-md rounded-xl shadow-2xl relative animate-in fade-in zoom-in duration-200 overflow-hidden"
+        className="bg-white w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl shadow-2xl relative animate-in fade-in zoom-in duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         <button 
           onClick={onClose}
           aria-label="Close modal"
-          className="absolute top-4 right-4 text-slate-400 hover:text-black transition-colors"
+          className="w-9 h-9 flex items-center justify-center absolute top-3.5 right-3.5 text-slate-400 hover:text-black transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="p-8 text-center bg-slate-50 border-b border-slate-100">
+        <div className="p-5 sm:p-8 text-center bg-slate-50 border-b border-slate-100">
           <div className="w-12 h-12 bg-red-50 text-construction-red rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100 shadow-sm">
             <Phone className="w-6 h-6" />
           </div>
@@ -110,7 +110,7 @@ export default function PhoneCaptureModal({
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-6">
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
               Phone Number

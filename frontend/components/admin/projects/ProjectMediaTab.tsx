@@ -301,7 +301,7 @@ export default function ProjectMediaTab({
               Upload multi-angle photography, structural fabrication phases, and site execution progress.
             </p>
 
-            <div className="flex items-center gap-2 max-w-full">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto max-w-full">
               <input
                 type="url"
                 value={manualGalleryUrl}
@@ -314,7 +314,7 @@ export default function ProjectMediaTab({
                   }
                 }}
                 placeholder="Paste image URL..."
-                className="bg-slate-50 border border-slate-300 text-slate-900 px-2.5 py-1.5 text-xs rounded-none focus:outline-none focus:ring-1 focus:ring-construction-navy w-44 sm:w-56 font-mono"
+                className="bg-slate-50 border border-slate-300 text-slate-900 px-2.5 py-1.5 text-xs rounded-none focus:outline-none focus:ring-1 focus:ring-construction-navy flex-1 min-w-0 sm:w-56 font-mono"
               />
               <button
                 type="button"
