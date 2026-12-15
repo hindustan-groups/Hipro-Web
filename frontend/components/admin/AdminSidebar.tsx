@@ -630,8 +630,11 @@ export default function AdminSidebar({ user }: { user: any }) {
           </div>
         )}
 
-        {/* Apple Spotlight Search Filter */}
-        <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/40">
+        {/* Mobile Portal Switcher + Apple Spotlight Search Filter */}
+        <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/40 space-y-2">
+          <div className="sm:hidden">
+            <PortalSwitcherDropdown variant="header" />
+          </div>
           <div className="relative flex items-center bg-slate-100/80 hover:bg-slate-100 rounded-full px-3 py-1.5 border border-slate-200/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-400 transition-all duration-200">
             <Search className="w-3.5 h-3.5 text-slate-400 pointer-events-none shrink-0" />
             <input
@@ -708,9 +711,6 @@ export default function AdminSidebar({ user }: { user: any }) {
 
         {/* ── FOOTER: INSTALL APP + SIGNOUT CHIP ────────────── */}
         <div className="p-3 border-t border-slate-200/70 bg-slate-50/50 shrink-0 space-y-2">
-          <div className="sm:hidden">
-            <PortalSwitcherDropdown variant="header" />
-          </div>
           <PwaInstallButton label="Install HQ App" />
           <button
             type="button"

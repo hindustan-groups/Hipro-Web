@@ -780,34 +780,46 @@ export default function AdminWorkAttendancePage() {
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 gap-2">
+              <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
                 {Array.from({ length: firstDayOffset }).map((_, i) => (
-                  <div key={`pad-${i}`} className="h-20 rounded-xl bg-slate-50/40" />
+                  <div key={`pad-${i}`} className="h-14 sm:h-20 rounded-xl bg-slate-50/40" />
                 ))}
                 {(data?.days || []).map((d: AttendanceDay) => {
                   const isSelected = selectedDay?.date === d.date;
+                  const shortStatus =
+                    d.status === "PRESENT" ? "P" :
+                    d.status === "LATE" ? "L" :
+                    d.status === "HALF_DAY" ? "HD" :
+                    d.status === "ABSENT" ? "A" :
+                    d.status === "WEEKLY_OFF" ? "WO" :
+                    d.status === "HOLIDAY" ? "H" :
+                    d.status === "ON_LEAVE" ? "LV" :
+                    d.status === "NOT_JOINED" ? "PRE" : "—";
                   return (
                     <button
                       key={d.date}
                       type="button"
                       onClick={() => setSelectedDay(d)}
-                      className={`h-20 rounded-xl border p-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
+                      className={`h-14 sm:h-20 rounded-xl border p-1.5 sm:p-2 text-left flex flex-col justify-between transition-all cursor-pointer ${
                         STATUS_STYLES[d.status] || STATUS_STYLES.UPCOMING
                       } ${d.isJoiningDate ? "ring-2 ring-fuchsia-500 border-fuchsia-400" : ""} ${isSelected ? "ring-2 ring-indigo-600 shadow-sm" : ""}`}
                     >
-                      <div className="flex items-center justify-between w-full gap-1">
-                        <span className="text-xs font-black font-mono">{d.day}</span>
+                      <div className="flex items-center justify-between w-full gap-0.5">
+                        <span className="text-[11px] sm:text-xs font-black font-mono">{d.day}</span>
                         {d.isJoiningDate ? (
                           <span className="px-1 py-0.5 rounded bg-fuchsia-600 text-white text-[8px] font-black leading-none">
-                            ★ JOIN
+                            ★
                           </span>
                         ) : (
                           d.workingHours > 0 && (
-                            <span className="text-[9px] font-bold font-mono">{d.workingHours}h</span>
+                            <span className="hidden sm:inline text-[9px] font-bold font-mono">{d.workingHours}h</span>
                           )
                         )}
                       </div>
-                      <span className="text-[9px] font-black uppercase tracking-tight truncate w-full">
+                      <span className="sm:hidden text-[10px] font-black font-mono uppercase leading-none">
+                        {shortStatus}
+                      </span>
+                      <span className="hidden sm:block text-[9px] font-black uppercase tracking-tight truncate w-full">
                         {d.status === "NOT_JOINED" ? "Pre-Join" : d.holidayName || d.status.replace("_", " ")}
                       </span>
                     </button>
