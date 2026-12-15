@@ -320,7 +320,46 @@ export default function HbsAdminDashboard() {
             No inquiries recorded yet. Customer submissions from website forms will appear here in real time.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {recentLeads.map((lead) => {
+              const cleanPhone = lead.phone ? String(lead.phone).replace(/\D/g, "") : "";
+              const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+              return (
+                <div key={lead.id} className="p-4 space-y-2.5 text-xs bg-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-black text-slate-900 text-sm truncate">{lead.name}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{lead.selectedService || "General Evaluation"}</p>
+                    </div>
+                    <select
+                      value={lead.status}
+                      onChange={(e) => updateLeadStatus(lead.id, e.target.value)}
+                      className="text-[10px] font-mono font-bold border border-slate-200 bg-slate-50 px-2 py-1 rounded-lg shrink-0"
+                    >
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="completed">Completed</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a href={`tel:${lead.phone}`} className="h-8 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold inline-flex items-center gap-1">
+                      <Phone className="w-3.5 h-3.5" /> {lead.phone}
+                    </a>
+                    {waPhone && (
+                      <a href={`https://wa.me/${waPhone}`} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-xl bg-emerald-50 text-emerald-700 font-bold inline-flex items-center gap-1">
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50/70 text-slate-500 font-mono text-[10px] uppercase tracking-wider border-b border-slate-100">
                 <tr>
@@ -409,6 +448,7 @@ export default function HbsAdminDashboard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

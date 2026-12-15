@@ -266,8 +266,47 @@ export default function WorkReportsPage() {
             </button>
           </div>
 
-          {/* Report Table */}
-          <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-x-auto">
+          {/* Report Cards (Mobile) + Table (Desktop) */}
+          <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden">
+            {/* Mobile App Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {tab === "projects" && reportData.projects.map((p: any) => (
+                <div key={p.id} className="p-4 space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-black text-slate-900">{p.title}</p>
+                    <span className="font-mono font-bold text-indigo-700 shrink-0">{p.progressPercentage}%</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">{p.manager} · {p.status}</p>
+                  <p className="font-mono text-[11px] text-slate-600">Tasks: {p.completedTasks}/{p.totalTasks} · Overdue: <strong className="text-red-600">{p.overdueTasks}</strong></p>
+                </div>
+              ))}
+              {tab === "tasks" && reportData.tasks.map((t: any) => (
+                <div key={t.id} className="p-4 space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-black text-slate-900">{t.title}</p>
+                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 shrink-0">{t.status}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">{t.projectTitle} · {t.assignedToName} · {t.priority}</p>
+                  <p className="font-mono text-[11px] text-slate-600">Due: {new Date(t.deadline).toLocaleDateString("en-IN")} {t.isOverdue ? "· OVERDUE" : ""}</p>
+                </div>
+              ))}
+              {tab === "staff" && reportData.employees.map((e: any) => (
+                <div key={e.id} className="p-4 space-y-1.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-black text-slate-900">{e.name}</p>
+                      <p className="text-[11px] text-slate-500">{e.designation} · {e.department}</p>
+                    </div>
+                    <span className="font-mono font-bold text-indigo-700 shrink-0">{e.completionRate}%</span>
+                  </div>
+                  <p className="font-mono text-[11px] text-slate-600">
+                    Assigned: {e.assignedTasks} · Done: {e.completedTasks} · Overdue: {e.overdueTasks} · GPS: {e.checkInsCount}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
             {tab === "projects" && (
               <table className="w-full text-xs text-left">
                 <thead>
@@ -364,6 +403,7 @@ export default function WorkReportsPage() {
                 </tbody>
               </table>
             )}
+            </div>
           </div>
         </>
       )}

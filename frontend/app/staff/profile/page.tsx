@@ -16,8 +16,12 @@ import {
   Pencil,
   Phone,
   MapPin,
+  ChevronRight,
+  CalendarDays,
+  LogOut,
 } from "lucide-react";
 import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
+import PwaInstallButton from "@/components/pwa/PwaInstallButton";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -133,19 +137,35 @@ export default function StaffProfilePage() {
         </div>
       )}
 
-      {/* Quick Shortcuts */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <Link href="/staff/documents" className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3 hover:border-indigo-300 shadow-2xs">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><FileCheck2 className="w-5 h-5" /></div>
-          <div><p className="font-black text-slate-900">My ID &amp; Documents</p><p className="text-[11px] text-slate-500">Upload Aadhaar, PAN, Bank</p></div>
+      {/* Native App Grouped Menu */}
+      <div className="rounded-3xl bg-white border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-2xs text-xs">
+        <Link href="/staff/documents" className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 transition">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"><FileCheck2 className="w-5 h-5" /></div>
+            <div className="min-w-0"><p className="font-black text-slate-900">My ID &amp; Documents</p><p className="text-[11px] text-slate-500">Upload Aadhaar, PAN, Bank</p></div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
         </Link>
-        <Link href="/staff/payslips" className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3 hover:border-indigo-300 shadow-2xs">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><IndianRupee className="w-5 h-5" /></div>
-          <div><p className="font-black text-slate-900">My Payslips</p><p className="text-[11px] text-slate-500">Monthly Salary &amp; PDF</p></div>
+        <Link href="/staff/payslips" className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 transition">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><IndianRupee className="w-5 h-5" /></div>
+            <div className="min-w-0"><p className="font-black text-slate-900">My Payslips</p><p className="text-[11px] text-slate-500">Monthly Salary &amp; PDF</p></div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
         </Link>
-        <Link href="/staff/expenses" className="rounded-2xl bg-white border border-slate-200 p-4 flex items-center gap-3 hover:border-indigo-300 shadow-2xs">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><Wallet className="w-5 h-5" /></div>
-          <div><p className="font-black text-slate-900">My Expenses</p><p className="text-[11px] text-slate-500">Submit bills &amp; claims</p></div>
+        <Link href="/staff/expenses" className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 transition">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><Wallet className="w-5 h-5" /></div>
+            <div className="min-w-0"><p className="font-black text-slate-900">My Expenses</p><p className="text-[11px] text-slate-500">Submit bills &amp; claims</p></div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+        </Link>
+        <Link href="/staff/attendance" className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-slate-100 transition">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0"><CalendarDays className="w-5 h-5" /></div>
+            <div className="min-w-0"><p className="font-black text-slate-900">Attendance &amp; Calendar</p><p className="text-[11px] text-slate-500">Shift timings, leaves &amp; logs</p></div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
         </Link>
       </div>
 
@@ -201,6 +221,25 @@ export default function StaffProfilePage() {
             <span>{homeAddress}</span>
           </p>
         )}
+      </div>
+
+      {/* App & Account Controls */}
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-2.5 text-xs shadow-2xs">
+        <PwaInstallButton label="Install Staff App" />
+        <button
+          type="button"
+          onClick={async () => {
+            try {
+              await fetch("/api/auth/staff-logout", { method: "POST", credentials: "include" });
+            } finally {
+              window.location.href = "/staff-login";
+            }
+          }}
+          className="w-full h-10 flex items-center justify-center gap-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold transition-colors cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Sign Out</span>
+        </button>
       </div>
 
       {/* Edit Phone & Photo Modal */}
