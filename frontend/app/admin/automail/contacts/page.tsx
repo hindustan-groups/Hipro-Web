@@ -604,9 +604,42 @@ export default function AutoMailContacts() {
         </div>
       )}
 
-      {/* Contacts Table */}
+      {/* Contacts Table / Mobile Cards */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile App Cards */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="p-6 text-center text-xs text-slate-400">Loading contacts...</div>
+          ) : contacts.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-400">No contacts found.</div>
+          ) : (
+            contacts.map((c) => (
+              <div key={c.id} className="p-4 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 truncate">{c.email}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{c.name || "—"} · {c.brand || "universal"} · {c.source || "manual"}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <a
+                    href={`/admin/automail/compose?to=${encodeURIComponent(c.email)}&name=${encodeURIComponent(c.name || "")}&brand=${c.brand || "all"}`}
+                    className="h-8 px-2.5 text-blue-600 bg-blue-50 border border-blue-100 rounded-xl inline-flex items-center gap-1 font-bold"
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Mail
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => deleteContact(c.id, c.email)}
+                    className="h-8 w-8 text-rose-600 bg-rose-50 border border-rose-200 rounded-xl inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
