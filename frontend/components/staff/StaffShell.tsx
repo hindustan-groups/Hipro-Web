@@ -23,27 +23,27 @@ import {
   FileCheck2,
   UserCircle2,
   HelpCircle,
-  Download,
-  Smartphone,
+  ShieldAlert,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
+import PwaInstallButton from "@/components/pwa/PwaInstallButton";
 
-const STAFF_NAV = [
+const STAFF_NAV: Array<{ href: string; label: string; icon: any; permKey?: string }> = [
   { href: "/staff", label: "My Dashboard", icon: LayoutDashboard },
-  { href: "/staff/tasks", label: "My Tasks", icon: ListTodo },
-  { href: "/staff/requests", label: "Requests & Help", icon: HelpCircle },
-  { href: "/staff/sop", label: "Daily SOP", icon: ClipboardCheck },
-  { href: "/staff/projects", label: "My Projects", icon: FolderKanban },
-  { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin },
-  { href: "/staff/office-entry", label: "In-Office Entry", icon: DoorOpen },
-  { href: "/staff/crm", label: "CRM Leads", icon: TrendingUp },
-  { href: "/staff/quotations", label: "Quotations & Clients", icon: FileText },
-  { href: "/staff/erp", label: "Inventory & Assets", icon: Package },
-  { href: "/staff/expenses", label: "My Expenses", icon: Wallet },
-  { href: "/staff/payslips", label: "My Payslips", icon: IndianRupee },
-  { href: "/staff/documents", label: "My ID & Documents", icon: FileCheck2 },
+  { href: "/staff/tasks", label: "My Tasks", icon: ListTodo, permKey: "staff-tasks" },
+  { href: "/staff/requests", label: "Requests & Help", icon: HelpCircle, permKey: "staff-requests" },
+  { href: "/staff/sop", label: "Daily SOP", icon: ClipboardCheck, permKey: "staff-sop" },
+  { href: "/staff/projects", label: "My Projects", icon: FolderKanban, permKey: "staff-projects" },
+  { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin, permKey: "staff-field" },
+  { href: "/staff/office-entry", label: "In-Office Entry", icon: DoorOpen, permKey: "office-entry" },
+  { href: "/staff/crm", label: "CRM Leads", icon: TrendingUp, permKey: "crm" },
+  { href: "/staff/quotations", label: "Quotations & Clients", icon: FileText, permKey: "crm" },
+  { href: "/staff/erp", label: "Inventory & Assets", icon: Package, permKey: "erp" },
+  { href: "/staff/expenses", label: "My Expenses", icon: Wallet, permKey: "staff-expenses" },
+  { href: "/staff/payslips", label: "My Payslips", icon: IndianRupee, permKey: "staff-payslips" },
+  { href: "/staff/documents", label: "My ID & Documents", icon: FileCheck2, permKey: "staff-documents" },
   { href: "/staff/profile", label: "My Profile", icon: UserCircle2 },
-  { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays },
+  { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays, permKey: "staff-attendance" },
 ];
 
 export default function StaffShell({
@@ -59,63 +59,6 @@ export default function StaffShell({
     dailySopEnabled?: boolean;
     fieldGpsEnabled?: boolean;
   }>({ dailySopEnabled: true, fieldGpsEnabled: true });
-  const [installPrompt, setInstallPrompt] = useState<any>(null);
-  const [isInstalledApp, setIsInstalledApp] = useState(false);
-  const [installHint, setInstallHint] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const standalone =
-      window.matchMedia?.("(display-mode: standalone)").matches ||
-      (window.navigator as any)?.standalone === true;
-    setIsInstalledApp(Boolean(standalone));
-
-    if ((window as any).__hiproDeferredInstallPrompt) {
-      setInstallPrompt((window as any).__hiproDeferredInstallPrompt);
-    }
-
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      (window as any).__hiproDeferredInstallPrompt = e;
-      setInstallPrompt(e);
-    };
-    const onPromptReady = () => {
-      if ((window as any).__hiproDeferredInstallPrompt) {
-        setInstallPrompt((window as any).__hiproDeferredInstallPrompt);
-      }
-    };
-    const onInstalled = () => {
-      (window as any).__hiproDeferredInstallPrompt = null;
-      setInstallPrompt(null);
-      setIsInstalledApp(true);
-      setInstallHint(false);
-    };
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    window.addEventListener("hipro-pwa-prompt-ready", onPromptReady);
-    window.addEventListener("appinstalled", onInstalled);
-    window.addEventListener("hipro-pwa-installed", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-      window.removeEventListener("hipro-pwa-prompt-ready", onPromptReady);
-      window.removeEventListener("appinstalled", onInstalled);
-      window.removeEventListener("hipro-pwa-installed", onInstalled);
-    };
-  }, []);
-
-  const handleInstallApp = async () => {
-    const promptObj = installPrompt || (window as any).__hiproDeferredInstallPrompt;
-    if (promptObj && typeof promptObj.prompt === "function") {
-      promptObj.prompt();
-      const choice = await promptObj.userChoice?.catch(() => null);
-      if (choice?.outcome === "accepted") {
-        setInstallPrompt(null);
-        setIsInstalledApp(true);
-      }
-    } else {
-      setInstallHint((prev) => !prev);
-    }
-  };
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -163,14 +106,14 @@ export default function StaffShell({
       })()
     : [];
 
-  const canUseOfficeEntry =
-    staffPerms.includes("office-entry") || staffPerms.includes("work-manage");
-  const canUseCrm = ["crm", "leads", "marketing-ops", "work-manage"].some((k) =>
-    staffPerms.includes(k)
-  );
-  const canUseErp = ["erp", "freshinbasket", "snaptech", "work-manage"].some((k) =>
-    staffPerms.includes(k)
-  );
+  const hasExplicitStaffConfig =
+    staffPerms.includes("staff-tabs-configured") ||
+    staffPerms.some((p) => p.startsWith("staff-"));
+  const isWorkManager = staffPerms.includes("work-manage");
+
+  const canUseOfficeEntry = staffPerms.includes("office-entry") || isWorkManager;
+  const canUseCrm = staffPerms.includes("crm") || isWorkManager;
+  const canUseErp = staffPerms.includes("erp") || isWorkManager;
 
   const visibleNav = STAFF_NAV.filter((item) => {
     if (item.href === "/staff/sop" && featureControls.dailySopEnabled === false) return false;
@@ -179,8 +122,16 @@ export default function StaffShell({
     if (item.href === "/staff/crm" && !canUseCrm) return false;
     if (item.href === "/staff/quotations" && !canUseCrm) return false;
     if (item.href === "/staff/erp" && !canUseErp) return false;
+    if (item.permKey?.startsWith("staff-") && hasExplicitStaffConfig && !isWorkManager) {
+      return staffPerms.includes(item.permKey);
+    }
     return true;
   });
+
+  const isRouteAllowed =
+    pathname === "/staff" ||
+    pathname === "/staff/profile" ||
+    visibleNav.some((item) => item.href !== "/staff" && pathname?.startsWith(item.href));
 
   const handleLogout = async () => {
     try {
@@ -200,61 +151,59 @@ export default function StaffShell({
       )}
 
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-50 w-68 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 ${
+        className={`fixed md:sticky md:top-0 inset-y-0 left-0 z-50 w-72 h-dvh bg-white border-r border-slate-200 flex flex-col overflow-hidden transition-transform duration-200 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
-        <div>
-          <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                <Briefcase className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-black uppercase tracking-wider text-slate-900 truncate">
-                  Staff Workspace
-                </p>
-                <p className="text-[10px] font-mono text-indigo-600 font-bold truncate">
-                  Hindustan Projects
-                </p>
-              </div>
+        <div className="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <Briefcase className="w-5 h-5" />
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              className="md:hidden p-1.5 rounded-lg text-slate-500"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="min-w-0">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-900 truncate">
+                Staff Workspace
+              </p>
+              <p className="text-[10px] font-mono text-indigo-600 font-bold truncate">
+                Hindustan Projects
+              </p>
+            </div>
           </div>
-
-          <nav className="p-3 space-y-1">
-            {visibleNav.map((item) => {
-              const active =
-                item.href === "/staff"
-                  ? pathname === "/staff"
-                  : pathname?.startsWith(item.href);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                    active
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="md:hidden p-1.5 rounded-lg text-slate-500"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        <div className="p-4 border-t border-slate-100 space-y-3">
+        <nav className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-1">
+          {visibleNav.map((item) => {
+            const active =
+              item.href === "/staff"
+                ? pathname === "/staff"
+                : pathname?.startsWith(item.href);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  active
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-3.5 border-t border-slate-100 space-y-2.5 shrink-0 bg-white">
           <Link
             href="/staff/profile"
             onClick={() => setMobileOpen(false)}
@@ -282,24 +231,7 @@ export default function StaffShell({
               </p>
             </div>
           </Link>
-          {!isInstalledApp && (
-            <div className="md:hidden space-y-1.5">
-              <button
-                type="button"
-                onClick={handleInstallApp}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Install Staff App</span>
-                <Download className="w-3.5 h-3.5 opacity-80" />
-              </button>
-              {installHint && (
-                <p className="text-[10px] text-slate-600 bg-indigo-50 border border-indigo-200 rounded-xl px-2.5 py-1.5 leading-snug">
-                  Tap browser menu (<strong>⋮</strong> or <strong>Share</strong>) → <strong>Add to Home Screen</strong> / <strong>Install App</strong>.
-                </p>
-              )}
-            </div>
-          )}
+          <PwaInstallButton label="Install Staff App" />
           <button
             type="button"
             onClick={handleLogout}
@@ -325,7 +257,8 @@ export default function StaffShell({
               Welcome, <strong className="text-slate-900">{user?.name}</strong>
             </span>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <PwaInstallButton label="Install App" compact />
             <WorkNotificationBell portal="staff" />
             <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hidden sm:inline-flex">
               Staff Portal Active
@@ -333,13 +266,33 @@ export default function StaffShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 pb-24 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">
+          {isRouteAllowed ? (
+            children
+          ) : (
+            <div className="max-w-md mx-auto my-12 rounded-3xl bg-white border border-slate-200 p-8 text-center space-y-4 shadow-sm">
+              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+                <ShieldAlert className="w-6 h-6" />
+              </div>
+              <h2 className="text-lg font-black text-slate-900">Access Restricted</h2>
+              <p className="text-xs text-slate-600">
+                Aapke account ke liye yeh module abhi enabled nahi hai. Admin / HR se permission request karein.
+              </p>
+              <Link
+                href="/staff"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+              >
+                Back to My Dashboard
+              </Link>
+            </div>
+          )}
+        </main>
 
-        {/* Mobile App-Style Bottom Navigation Bar (4 core quick tabs; full menu in top-left drawer) */}
+        {/* Mobile App-Style Bottom Navigation Bar */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-1 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
           {visibleNav
             .filter((item) =>
-              ["/staff", "/staff/tasks", "/staff/sop", "/staff/attendance"].includes(item.href)
+              ["/staff", "/staff/tasks", "/staff/sop", "/staff/attendance", "/staff/crm", "/staff/field"].includes(item.href)
             )
             .slice(0, 4)
             .map((item) => {
@@ -358,11 +311,19 @@ export default function StaffShell({
                 >
                   <Icon className={`w-5 h-5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
                   <span className="truncate max-w-[64px]">
-                    {item.label.replace("My ", "").replace(" & Calendar", "").replace("Daily ", "")}
+                    {item.label.replace("My ", "").replace(" & Calendar", "").replace("Daily ", "").replace(" & Visits", "")}
                   </span>
                 </Link>
               );
             })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-slate-500 cursor-pointer"
+          >
+            <Menu className="w-5 h-5 text-slate-400" />
+            <span>Menu</span>
+          </button>
         </nav>
       </div>
     </div>

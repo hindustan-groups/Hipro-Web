@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bell, CheckCheck, ChevronRight, Loader2 } from "lucide-react";
 
 interface NotificationItem {
   id: string;
@@ -9,6 +10,40 @@ interface NotificationItem {
   message: string;
   isRead: boolean;
   createdAt: string;
+  href?: string;
+}
+
+function resolveNotificationHref(n: NotificationItem, portal: "admin" | "staff"): string {
+  if (n.href) return n.href;
+  const text = `${n.title} ${n.message}`.toLowerCase();
+  if (text.includes("document") || text.includes("aadhaar") || text.includes("pan") || text.includes("kyc")) {
+    return portal === "staff" ? "/staff/documents" : "/admin/work/documents";
+  }
+  if (text.includes("task") || text.includes("subtask") || text.includes("handoff")) {
+    return portal === "staff" ? "/staff/tasks" : "/admin/work/tasks";
+  }
+  if (text.includes("request") || text.includes("requirement") || text.includes("help")) {
+    return portal === "staff" ? "/staff/requests" : "/admin/work/requests";
+  }
+  if (text.includes("leave") || text.includes("attendance") || text.includes("check-in") || text.includes("shift")) {
+    return portal === "staff" ? "/staff/attendance" : "/admin/work/attendance";
+  }
+  if (text.includes("sop") || text.includes("daily work report") || text.includes("report")) {
+    return portal === "staff" ? "/staff/sop" : "/admin/work/sop";
+  }
+  if (text.includes("payslip") || text.includes("salary") || text.includes("payroll")) {
+    return portal === "staff" ? "/staff/payslips" : "/admin/work/payroll";
+  }
+  if (text.includes("expense") || text.includes("invoice") || text.includes("reimbursement")) {
+    return portal === "staff" ? "/staff/expenses" : "/admin/work/finance";
+  }
+  if (text.includes("crm") || text.includes("lead") || text.includes("follow-up") || text.includes("quote")) {
+    return portal === "staff" ? "/staff/crm" : "/admin/work/crm";
+  }
+  if (text.includes("notice")) {
+    return portal === "staff" ? "/staff" : "/admin/work/notices";
+  }
+  return portal === "staff" ? "/staff" : "/admin/work";
 }
 
 export default function WorkNotificationBell({
@@ -16,6 +51,7 @@ export default function WorkNotificationBell({
 }: {
   portal?: "admin" | "staff";
 }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -103,7 +139,7 @@ export default function WorkNotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden">
+        <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
             <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
               Notifications ({unreadCount} unread)
@@ -129,14 +165,21 @@ export default function WorkNotificationBell({
                 <button
                   key={n.id}
                   type="button"
-                  onClick={() => !n.isRead && markOneRead(n.id)}
+                  onClick={() => {
+                    if (!n.isRead) markOneRead(n.id);
+                    setOpen(false);
+                    router.push(resolveNotificationHref(n, portal));
+                  }}
                   className={`w-full text-left p-3.5 hover:bg-slate-50 transition-colors cursor-pointer ${
                     !n.isRead ? "bg-blue-50/50" : "bg-white"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-bold text-slate-900">{n.title}</p>
-                    {!n.isRead && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 mt-1" />}
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {!n.isRead && <span className="w-2 h-2 rounded-full bg-blue-600 mt-0.5" />}
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                    </div>
                   </div>
                   <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">{n.message}</p>
                   <p className="text-[10px] font-mono text-slate-400 mt-1">

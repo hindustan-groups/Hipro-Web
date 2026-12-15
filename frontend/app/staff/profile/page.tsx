@@ -13,6 +13,9 @@ import {
   IndianRupee,
   Wallet,
   Building2,
+  Pencil,
+  Phone,
+  MapPin,
 } from "lucide-react";
 import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
 
@@ -30,6 +33,7 @@ export default function StaffProfilePage() {
   const [homeAddress, setHomeAddress] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
+  const [showEditModal, setShowEditModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -73,6 +77,7 @@ export default function StaffProfilePage() {
       const json = await res.json();
       if (json?.success) {
         setToast("Profile updated! Refresh page to see sidebar photo.");
+        setShowEditModal(false);
         loadData();
       }
     } finally {
@@ -109,9 +114,16 @@ export default function StaffProfilePage() {
             <p className="text-[11px] text-slate-300 mt-1">{profile?.email}</p>
           </div>
         </div>
-        <div className="text-left sm:text-right text-[11px] font-mono text-indigo-200">
+        <div className="flex flex-col sm:items-end gap-2 text-left sm:text-right text-[11px] font-mono text-indigo-200">
           <p>Joined: {profile?.joiningDate ? new Date(profile.joiningDate).toLocaleDateString("en-IN") : "-"}</p>
           <p>Status: {profile?.status || "ACTIVE"}</p>
+          <button
+            type="button"
+            onClick={() => setShowEditModal(true)}
+            className="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-sans font-bold text-xs border border-white/20 cursor-pointer w-fit"
+          >
+            <Pencil className="w-3.5 h-3.5" /> Edit Contact &amp; Photo
+          </button>
         </div>
       </div>
 
@@ -161,9 +173,44 @@ export default function StaffProfilePage() {
         </div>
       )}
 
-      {/* Edit Phone & Photo Form */}
-      <form onSubmit={handleSave} className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4 text-xs">
-        <h2 className="text-sm font-black text-slate-900 flex items-center gap-2"><UserCircle2 className="w-4 h-4 text-indigo-600" /> Update My Contact &amp; Photo</h2>
+      {/* Contact Summary Card */}
+      <div className="rounded-3xl bg-white border border-slate-200 p-5 text-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="font-black text-slate-900 flex items-center gap-1.5"><UserCircle2 className="w-4 h-4 text-indigo-600" /> Contact &amp; Personal Details</p>
+          <button type="button" onClick={() => setShowEditModal(true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">
+            <Pencil className="w-3 h-3" /> Edit
+          </button>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px]">
+          <div className="rounded-2xl bg-slate-50 p-3">
+            <span className="text-slate-400 font-bold uppercase text-[9px] block">Phone</span>
+            <span className="font-bold text-slate-900 flex items-center gap-1 mt-0.5"><Phone className="w-3 h-3 text-indigo-500" /> {phone || "Not set"}</span>
+          </div>
+          <div className="rounded-2xl bg-slate-50 p-3">
+            <span className="text-slate-400 font-bold uppercase text-[9px] block">Emergency Contact</span>
+            <span className="font-bold text-slate-900 block mt-0.5">{emergencyContact || "Not set"}</span>
+          </div>
+          <div className="rounded-2xl bg-slate-50 p-3">
+            <span className="text-slate-400 font-bold uppercase text-[9px] block">Date of Birth</span>
+            <span className="font-bold text-slate-900 block mt-0.5">{dateOfBirth || "Not set"}</span>
+          </div>
+        </div>
+        {homeAddress && (
+          <p className="text-[11px] text-slate-600 flex items-start gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+            <span>{homeAddress}</span>
+          </p>
+        )}
+      </div>
+
+      {/* Edit Phone & Photo Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleSave} className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-sm font-black text-slate-900 flex items-center gap-2"><UserCircle2 className="w-4 h-4 text-indigo-600" /> Update My Contact &amp; Photo</h2>
+              <button type="button" onClick={() => setShowEditModal(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Phone Number</label>
@@ -200,12 +247,15 @@ export default function StaffProfilePage() {
             </div>
           </div>
         </div>
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2 pt-2">
+          <button type="button" onClick={() => setShowEditModal(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
           <button disabled={saving} type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
             <Save className="w-3.5 h-3.5" /> <span>{saving ? "Saving..." : "Save My Profile"}</span>
           </button>
         </div>
-      </form>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

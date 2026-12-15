@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import AdminSpotlightModal from "@/components/admin/AdminSpotlightModal";
 import PortalSwitcherDropdown from "@/components/admin/PortalSwitcherDropdown";
+import PwaInstallButton from "@/components/pwa/PwaInstallButton";
+import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
 const titles: Record<string, string> = {
   "/admin":             "Company Headquarters",
@@ -295,6 +297,12 @@ export default function AdminHeader({ user }: { user: any }) {
           </div>
         )}
 
+        {/* Install HQ App (Desktop & Mobile PWA) */}
+        <PwaInstallButton label="Install HQ App" compact />
+
+        {/* WorkSphere Notifications (Tasks, Requests, Docs, CRM) */}
+        <WorkNotificationBell portal="admin" />
+
         {/* ── Interactive Notification Center Popover ── */}
         <div className="relative" ref={notifRef}>
           <button
@@ -311,7 +319,7 @@ export default function AdminHeader({ user }: { user: any }) {
 
           {/* Apple Frosted Notification Center Dropdown */}
           {isNotifOpen && (
-            <div className="absolute right-0 top-11 w-80 sm:w-96 bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-11 sm:w-96 bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <p className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
