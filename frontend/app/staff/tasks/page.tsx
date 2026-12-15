@@ -224,15 +224,15 @@ export default function StaffTasksPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <ListTodo className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-xl font-black text-slate-900">Tasks &amp; Colleague Handoffs</h1>
-            <p className="text-xs text-slate-500">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Tasks &amp; Colleague Handoffs</h1>
+            <p className="text-xs text-slate-500 mt-0.5">
               Manage tasks assigned to you, or delegate work to colleagues with Admin visibility &amp; verification.
             </p>
           </div>
@@ -240,9 +240,9 @@ export default function StaffTasksPage() {
         <button
           type="button"
           onClick={() => setShowDelegateModal(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
         >
-          <UserPlus className="w-4 h-4" />
+          <UserPlus className="w-4 h-4 shrink-0" />
           <span>Assign to Colleague</span>
         </button>
       </div>

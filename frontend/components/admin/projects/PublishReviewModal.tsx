@@ -263,8 +263,8 @@ export default function PublishReviewModal({
           {/* SECTION 1: REQUIRED (BLOCKING) */}
           <div>
             <div className="flex items-center justify-between mb-2 pb-1 border-b border-slate-200">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                <span className="text-construction-red font-bold">*</span> Mandatory Publish Requirements ({requiredCount}/4)
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-start sm:items-center gap-1.5">
+                <span className="text-construction-red font-bold shrink-0">*</span> <span>Mandatory Publish Requirements ({requiredCount}/4)</span>
               </h4>
               <span className="text-[10px] font-mono text-slate-500 uppercase">
                 {allRequiredMet ? "All 4 Complete" : "Blocks Publishing"}
@@ -322,8 +322,8 @@ export default function PublishReviewModal({
           {/* SECTION 2: RECOMMENDED (NON-BLOCKING) */}
           <div>
             <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-slate-200">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" /> Recommended Specifications ({recommendedCount}/{recommendedChecks.length})
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 flex items-start sm:items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" /> <span>Recommended Specifications ({recommendedCount}/{recommendedChecks.length})</span>
               </h4>
               <span className="text-[10px] font-mono text-slate-500 uppercase">
                 Optional

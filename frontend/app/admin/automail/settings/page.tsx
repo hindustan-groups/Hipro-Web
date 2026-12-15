@@ -1384,8 +1384,8 @@ export default function AutoMailSettingsPage() {
             <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-2xs space-y-5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Shuffle className="w-4 h-4 text-blue-600" />
+                  <h3 className="text-base font-bold text-slate-900 flex items-start sm:items-center gap-2">
+                    <Shuffle className="w-4 h-4 text-blue-600 shrink-0 mt-1 sm:mt-0" />
                     <span>Event-by-Event Dispatch Control (&ldquo;Kisko Kis Mailbox Se Jayega&rdquo;)</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -1664,8 +1664,8 @@ export default function AutoMailSettingsPage() {
                 <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-2xs space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div>
-                      <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                        <Globe className="w-4 h-4 text-blue-600" />
+                      <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-start sm:items-center gap-2">
+                        <Globe className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
                         <span>Hostinger Global Transport &amp; Rate Limits</span>
                       </h3>
                       <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1873,8 +1873,8 @@ export default function AutoMailSettingsPage() {
               {/* Right Column: Live Test Dispatch */}
               <div className="space-y-6">
                 <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-2xs space-y-4">
-                  <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2 border-b border-slate-100 pb-3">
-                    <Send className="w-4 h-4 text-emerald-600" />
+                  <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-start sm:items-center gap-2 border-b border-slate-100 pb-3">
+                    <Send className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
                     <span>Live Test Dispatch Sandbox</span>
                   </h3>
                   <p className="text-xs text-slate-500 leading-relaxed">

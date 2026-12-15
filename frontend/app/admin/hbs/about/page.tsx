@@ -354,8 +354,8 @@ export default function HbsAdminAbout() {
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-600" />
+              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                 <span>1. Hero Section (Light Architectural Layout)</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -524,9 +524,9 @@ export default function HbsAdminAbout() {
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <Info className="w-4 h-4 text-amber-600" />
-                <span>2. Story & Foundation Narrative</span>
+              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                <span>2. Story &amp; Foundation Narrative</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
                 Detailed story of why Hind Build was founded, along with an accompanying on-site diagnostic photo.
@@ -583,9 +583,9 @@ export default function HbsAdminAbout() {
         {/* ── SECTION 3: MISSION & VISION ── */}
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
           <div className="border-b border-slate-100 pb-4">
-            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <Target className="w-4 h-4 text-amber-600" />
-              <span>3. Corporate Mission & Vision Statements</span>
+            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+              <Target className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+              <span>3. Corporate Mission &amp; Vision Statements</span>
             </h2>
             <p className="text-xs text-slate-500 mt-1">
               Guiding institutional goals and long-term vision across Rajasthan.
@@ -629,8 +629,8 @@ export default function HbsAdminAbout() {
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <Award className="w-4 h-4 text-amber-600" />
+              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                <Award className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                 <span>4. Core Guiding Principles (Why Choose Hind Build)</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -697,9 +697,9 @@ export default function HbsAdminAbout() {
         <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs space-y-6">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <Users className="w-4 h-4 text-amber-600" />
-                <span>5. Supervisory Structure & Operational Backbone</span>
+              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                <Users className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                <span>5. Supervisory Structure &amp; Operational Backbone</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
                 Roles and divisions executing civil and maintenance supervision.

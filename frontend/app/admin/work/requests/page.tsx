@@ -82,14 +82,14 @@ export default function AdminWorkRequestsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <HelpCircle className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="text-xl font-black text-slate-900">Staff Requirements &amp; Help Requests</h1>
-            <p className="text-xs text-slate-500">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Staff Requirements &amp; Help Requests</h1>
+            <p className="text-xs text-slate-500 mt-0.5">
               Monitor every employee requirement across firms — assign owners, mark fulfilled, and verify closure.
             </p>
           </div>

@@ -363,9 +363,9 @@ export default function AdminContactPageCMS() {
         {activeTab === "info" && (
           <div className="space-y-6">
             <div className="bg-white border border-slate-200 p-6 space-y-5">
-              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-center gap-2">
-                <Layers className="w-4 h-4 text-construction-red" />
-                Hero Banner Content
+              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-start sm:items-center gap-2">
+                <Layers className="w-4 h-4 text-construction-red shrink-0 mt-0.5 sm:mt-0" />
+                <span>Hero Banner Content</span>
               </h2>
               <div className="grid md:grid-cols-3 gap-4">
                 <div>
@@ -421,9 +421,9 @@ export default function AdminContactPageCMS() {
             </div>
 
             <div className="bg-white border border-slate-200 p-6 space-y-5">
-              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-center gap-2">
-                <Phone className="w-4 h-4 text-construction-red" />
-                Office Communication Details
+              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-start sm:items-center gap-2">
+                <Phone className="w-4 h-4 text-construction-red shrink-0 mt-0.5 sm:mt-0" />
+                <span>Office Communication Details</span>
               </h2>
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
@@ -503,9 +503,9 @@ export default function AdminContactPageCMS() {
             <div className="bg-white border border-slate-200 p-6 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-construction-red" />
-                    Google Maps Integration & Location Fix
+                  <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-start sm:items-center gap-2">
+                    <MapPin className="w-4 h-4 text-construction-red shrink-0 mt-0.5 sm:mt-0" />
+                    <span>Google Maps Integration &amp; Location Fix</span>
                   </h2>
                   <p className="text-xs text-slate-500 font-light mt-0.5">
                     Fix the map location or paste any Google Maps embed link or coordinates.
@@ -612,9 +612,9 @@ export default function AdminContactPageCMS() {
         {activeTab === "form" && (
           <div className="space-y-6">
             <div className="bg-white border border-slate-200 p-6 space-y-5">
-              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-construction-red" />
-                Contact Form Configuration
+              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-start sm:items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-construction-red shrink-0 mt-0.5 sm:mt-0" />
+                <span>Contact Form Configuration</span>
               </h2>
 
               <div className="grid md:grid-cols-2 gap-4">
@@ -681,9 +681,9 @@ export default function AdminContactPageCMS() {
         {activeTab === "seo" && (
           <div className="space-y-6">
             <div className="bg-white border border-slate-200 p-6 space-y-5">
-              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-construction-red" />
-                Search Engine Optimization (SEO)
+              <h2 className="text-sm font-bold text-slate-900 font-display uppercase tracking-wider flex items-start sm:items-center gap-2">
+                <Sparkles className="w-4 h-4 text-construction-red shrink-0 mt-0.5 sm:mt-0" />
+                <span>Search Engine Optimization (SEO)</span>
               </h2>
 
               <div>

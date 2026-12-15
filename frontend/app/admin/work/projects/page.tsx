@@ -188,20 +188,20 @@ export default function WorkProjectsPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
-      <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+      <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Back to WorkSphere Overview</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <FolderKanban className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">Internal Work Projects</h1>
-              <p className="text-xs text-slate-500">Auto-calculated progress from completed tasks across HiPRO, HBS &amp; Vendor Ops.</p>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Internal Work Projects</h1>
+              <p className="text-xs text-slate-500 mt-0.5">Auto-calculated progress from completed tasks across HiPRO, HBS &amp; Vendor Ops.</p>
             </div>
           </div>
         </div>
@@ -210,9 +210,9 @@ export default function WorkProjectsPage() {
           <button
             type="button"
             onClick={() => (showForm ? setShowForm(false) : openCreate())}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shrink-0 shadow-xs"
           >
-            {showForm ? "Cancel" : <><Plus className="w-4 h-4" /> <span>New Project</span></>}
+            {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>New Project</span></>}
           </button>
         )}
       </div>

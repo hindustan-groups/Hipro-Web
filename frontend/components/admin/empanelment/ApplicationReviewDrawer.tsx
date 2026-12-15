@@ -1026,8 +1026,8 @@ export default function ApplicationReviewDrawer({
 
               {/* Trade Classification & Specialized Subcategories */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-amber-600" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-start sm:items-center gap-1.5">
+                  <Award className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>Trade Category &amp; Specialized Scope</span>
                 </h3>
                 <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-3">
@@ -1128,8 +1128,8 @@ export default function ApplicationReviewDrawer({
 
               {/* Enterprise Profile & Ownership Dossier */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-slate-600" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-start sm:items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>Enterprise Profile &amp; Contact Dossier</span>
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50/70 p-4 rounded-2xl border border-slate-200/70 text-xs">
@@ -1215,8 +1215,8 @@ export default function ApplicationReviewDrawer({
 
               {/* Statutory Tax & Bank Registry */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-slate-600" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-start sm:items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>Statutory Tax &amp; Banking Registry</span>
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50/70 p-4 rounded-2xl border border-slate-200/70 text-xs">
@@ -1277,8 +1277,8 @@ export default function ApplicationReviewDrawer({
               {/* Uploaded KYC Documents with In-Drawer Lightbox & Download */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-amber-600" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-start sm:items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                     <span>KYC Document Vault &amp; Verification</span>
                   </h3>
                   <span className="text-[11px] font-semibold text-slate-500">
@@ -1385,9 +1385,9 @@ export default function ApplicationReviewDrawer({
               {/* Assessment & Tier Assignment */}
               <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
-                    <Award className="w-3.5 h-3.5 text-amber-600" />
-                    <span>KYC Assessment & Capacity Tier</span>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-start sm:items-center gap-1.5">
+                    <Award className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                    <span>KYC Assessment &amp; Capacity Tier</span>
                   </h3>
                   {customApplicantText && (
                     <button

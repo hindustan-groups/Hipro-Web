@@ -427,8 +427,8 @@ export default function AdminAboutPage() {
         <div className="space-y-8">
           {/* Hero Section Card */}
           <div className="bg-white border border-slate-200 p-6 md:p-8 shadow-sm">
-            <h2 className="text-lg font-bold text-slate-900 font-display uppercase tracking-tight mb-4 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-construction-navy" /> Hero Configuration
+            <h2 className="text-lg font-bold text-slate-900 font-display uppercase tracking-tight mb-4 flex items-start sm:items-center gap-2">
+              <Sparkles className="w-4 h-4 text-construction-navy shrink-0 mt-1 sm:mt-0" /> <span>Hero Configuration</span>
             </h2>
             <div className="grid gap-5">
               <div>

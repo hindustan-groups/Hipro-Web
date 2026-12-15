@@ -163,10 +163,10 @@ export default function SnapTechAdminBridgePage() {
 
       {/* 3. Agency Operational Services */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest font-mono flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-            SnapTech Digital Agency Portfolio &amp; Capabilities
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest font-mono flex items-start sm:items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+            <span>SnapTech Digital Agency Portfolio &amp; Capabilities</span>
           </h3>
           <span className="text-[11px] text-slate-400 font-mono">Managed via SnapTech Console</span>
         </div>
@@ -216,9 +216,9 @@ export default function SnapTechAdminBridgePage() {
 
       {/* 4. Multi-Brand Executive Switcher */}
       <div className="p-6 bg-slate-100/60 border border-slate-200/80 rounded-2xl space-y-3">
-        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest font-mono flex items-center gap-2">
-          <Layers className="w-3.5 h-3.5 text-slate-600" />
-          Switch Between Hindustan Group Consoles
+        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest font-mono flex items-start sm:items-center gap-2">
+          <Layers className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5 sm:mt-0" />
+          <span>Switch Between Hindustan Group Consoles</span>
         </h3>
 
         <div className="grid sm:grid-cols-2 gap-4">

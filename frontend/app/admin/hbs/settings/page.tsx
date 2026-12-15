@@ -545,8 +545,8 @@ export default function HbsAdminSettings() {
             {/* ── SECTION 1: BRANDING ──────────────────────────── */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
               <div className="border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4 text-amber-600" />
+                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>1. Branding &amp; Logos</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -644,8 +644,8 @@ export default function HbsAdminSettings() {
             {/* ── SECTION 2: NAVIGATION LINKS ─────────────────── */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-amber-600" />
+                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                  <Compass className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>2. Navigation Links</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -721,8 +721,8 @@ export default function HbsAdminSettings() {
             {/* ── SECTION 3: CALL-TO-ACTION (CTA) ──────────────── */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
               <div className="border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-amber-600" />
+                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                  <Wrench className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>3. Conversion CTAs &amp; Actions</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -922,8 +922,8 @@ export default function HbsAdminSettings() {
             {/* ── SECTION 4: BEHAVIOUR ─────────────────────────── */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-amber-600" />
+                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                  <Sliders className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>4. Scroll &amp; Layout Behaviour</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1042,8 +1042,8 @@ export default function HbsAdminSettings() {
             {/* ── SECTION 5: ANIMATION ─────────────────────────── */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-600" />
+                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>5. Animation System</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1177,8 +1177,8 @@ export default function HbsAdminSettings() {
             {/* ── SECTION 6: ACCESSIBILITY ─────────────────────── */}
             <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
               <div className="border-b border-slate-100 pb-3">
-                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                  <Accessibility className="w-4 h-4 text-amber-600" />
+                <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                  <Accessibility className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>6. Accessibility (WCAG AA)</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1286,7 +1286,7 @@ export default function HbsAdminSettings() {
                   {/* Col 2 */}
                   <div className="lg:col-span-2 space-y-2">
                     <h4 className="font-black text-slate-900 uppercase text-[11px] border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
                       <span>Quick Links</span>
                     </h4>
                     <ul className="space-y-1 text-[11px] text-slate-600">
@@ -1302,7 +1302,7 @@ export default function HbsAdminSettings() {
                   {/* Col 3 */}
                   <div className="lg:col-span-3 space-y-2">
                     <h4 className="font-black text-slate-900 uppercase text-[11px] border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
                       <span>Core Services</span>
                     </h4>
                     <ul className="space-y-1 text-[11px] text-slate-600">
@@ -1318,7 +1318,7 @@ export default function HbsAdminSettings() {
                   {/* Col 4 */}
                   <div className="lg:col-span-3 space-y-2.5">
                     <h4 className="font-black text-slate-900 uppercase text-[11px] border-b border-slate-200 pb-1.5 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0" />
                       <span>Contact &amp; Support</span>
                     </h4>
                     <div className="space-y-2 text-[11px]">
@@ -1353,7 +1353,7 @@ export default function HbsAdminSettings() {
             {/* ── 2. FORM: BRAND STORY & COLUMN 1 ─────────────── */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <h3 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-600" />
+                <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
                 <span>Column 1: Company Overview &amp; Social Channels</span>
               </h3>
 
@@ -1430,7 +1430,7 @@ export default function HbsAdminSettings() {
             {/* ── 3. FORM: COLUMN 4 CONTACT & RAJASTHAN SUPPORT ─ */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <h3 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-600" />
+                <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
                 <span>Column 4: Contact, Address &amp; Dispatch Hours</span>
               </h3>
 
@@ -1505,7 +1505,7 @@ export default function HbsAdminSettings() {
             {/* ── 4. FORM: TRUST ASSURANCE PILLARS STRIP ─────── */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <h3 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-600" />
+                <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
                 <span>Trust Assurance Pillars Strip (4 Cards)</span>
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -1566,7 +1566,7 @@ export default function HbsAdminSettings() {
             {/* ── 5. FORM: PARENT COMPANY HERITAGE CARD ───────── */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <h3 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-600" />
+                <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
                 <span>Parent Company Heritage Card (Column 1)</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1630,7 +1630,7 @@ export default function HbsAdminSettings() {
             {/* ── 6. FORM: LEGAL & COMPLIANCE URLS ────────────── */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
               <h3 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-600" />
+                <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
                 <span>Bottom Bar: Legal Policies &amp; Copyright</span>
               </h3>
 
@@ -1702,8 +1702,8 @@ export default function HbsAdminSettings() {
         ======================================================== */}
         {activeTab === "contact" && (
           <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-6">
-            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-amber-600" />
+            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+              <Building2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
               <span>Brand Identity &amp; Contact Details</span>
             </h2>
 
@@ -1806,8 +1806,8 @@ export default function HbsAdminSettings() {
         ======================================================== */}
         {activeTab === "social_legal" && (
           <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-6">
-            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <Shield className="w-4 h-4 text-amber-600" />
+            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+              <Shield className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
               <span>Social Media, Compliance &amp; Analytics</span>
             </h2>
 

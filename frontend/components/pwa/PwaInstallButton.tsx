@@ -91,7 +91,7 @@ export default function PwaInstallButton({
       </button>
 
       {showHint && (
-        <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 text-[11px] text-slate-700 z-50 leading-snug">
+        <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-white border border-slate-200 shadow-2xl p-3 text-[11px] text-slate-700 z-50 leading-snug">
           <p className="font-black text-slate-900 mb-1">Install as Desktop / Mobile App</p>
           <p>
             Chrome / Edge (PC): Click the <strong>Install icon (⊕)</strong> in the address bar or menu (<strong>⋮</strong>) → <strong>Install HiPRO HQ</strong>.

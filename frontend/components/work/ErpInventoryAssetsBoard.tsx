@@ -268,29 +268,29 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
-      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" /> <span>Back to Overview</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to Overview</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Package className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">ERP Products, Stock &amp; Assets Register</h1>
-              <p className="text-xs text-slate-500">Product photos, HSN/barcode, stock IN/OUT, low-stock alerts &amp; company assets.</p>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">ERP Products, Stock &amp; Assets Register</h1>
+              <p className="text-xs text-slate-500 mt-0.5">Product photos, HSN/barcode, stock IN/OUT, low-stock alerts &amp; company assets.</p>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={loadData} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> <span>Refresh</span>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button type="button" onClick={loadData} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} /> <span>Refresh</span>
           </button>
-          <button type="button" onClick={handleExportCsv} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
-            <Download className="w-3.5 h-3.5" /> <span>Export CSV</span>
+          <button type="button" onClick={handleExportCsv} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
+            <Download className="w-3.5 h-3.5 shrink-0" /> <span>Export CSV</span>
           </button>
           {(tab === "inventory" || (tab === "assets" && isManager)) && (
             <button
@@ -300,9 +300,9 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                 setEditingAssetId(null);
                 setShowForm(!showForm);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-bold cursor-pointer"
+              className="col-span-2 sm:col-span-1 h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
             >
-              <Plus className="w-4 h-4" /> <span>{tab === "assets" ? "Register Asset" : "Add Product / Stock"}</span>
+              <Plus className="w-4 h-4 shrink-0" /> <span>{tab === "assets" ? "Register Asset" : "Add Product / Stock"}</span>
             </button>
           )}
         </div>

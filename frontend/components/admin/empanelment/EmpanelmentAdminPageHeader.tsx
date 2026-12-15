@@ -29,16 +29,16 @@ export default function EmpanelmentAdminPageHeader({
   const actionContent = actions || children;
 
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-slate-200/70">
-      <div className="space-y-1.5 max-w-3xl">
+    <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="space-y-1.5 max-w-3xl min-w-0">
         {/* Breadcrumb Trail */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400 font-mono">
           <Link
             href="/admin/empanelment"
             scroll={false}
             className="hover:text-slate-800 transition-colors inline-flex items-center gap-1 font-semibold text-slate-500"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+            <ShieldCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span>Empanelment</span>
           </Link>
 
@@ -60,14 +60,14 @@ export default function EmpanelmentAdminPageHeader({
           ))}
 
           {badge && (
-            <span className="ml-1.5 inline-flex items-center px-2 py-0.5 text-[9px] font-bold font-mono uppercase tracking-wider bg-amber-500/10 text-amber-900 border border-amber-500/20 rounded-full">
+            <span className="ml-1 inline-flex items-center px-2 py-0.5 text-[9px] font-bold font-mono uppercase tracking-wider bg-amber-500/10 text-amber-900 border border-amber-500/20 rounded-full">
               {badge}
             </span>
           )}
         </nav>
 
         {/* Title */}
-        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 font-sans">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 font-sans leading-snug">
           {title}
         </h1>
 
@@ -81,7 +81,7 @@ export default function EmpanelmentAdminPageHeader({
 
       {/* Action Slot */}
       {actionContent && (
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
           {actionContent}
         </div>
       )}

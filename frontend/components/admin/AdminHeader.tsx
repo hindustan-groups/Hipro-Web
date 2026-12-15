@@ -18,6 +18,10 @@ import {
   Briefcase,
   Inbox,
   ChevronRight,
+  ChevronDown,
+  Settings,
+  LayoutDashboard,
+  Users,
 } from "lucide-react";
 import AdminSpotlightModal from "@/components/admin/AdminSpotlightModal";
 import PortalSwitcherDropdown from "@/components/admin/PortalSwitcherDropdown";
@@ -101,12 +105,14 @@ function formatRelativeTime(dateString: string): string {
 export default function AdminHeader({ user }: { user: any }) {
   const pathname = usePathname();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [serverUnreadCount, setServerUnreadCount] = useState(0);
   const [lastReadTimestamp, setLastReadTimestamp] = useState<number>(0);
   const [isLoadingNotifs, setIsLoadingNotifs] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   // Restore client read-timestamp on mount
   useEffect(() => {
@@ -166,18 +172,36 @@ export default function AdminHeader({ user }: { user: any }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Close notifications on click outside
+  // Close notifications & profile popovers on click outside, Escape, or route change
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setIsNotifOpen(false);
       }
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setIsProfileOpen(false);
+      }
     };
-    if (isNotifOpen) {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsNotifOpen(false);
+        setIsProfileOpen(false);
+      }
+    };
+    if (isNotifOpen || isProfileOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      window.addEventListener("keydown", handleEsc);
     }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isNotifOpen]);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [isNotifOpen, isProfileOpen]);
+
+  useEffect(() => {
+    setIsNotifOpen(false);
+    setIsProfileOpen(false);
+  }, [pathname]);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -308,7 +332,10 @@ export default function AdminHeader({ user }: { user: any }) {
         {/* ── Interactive Notification Center Popover ── */}
         <div className="relative" ref={notifRef}>
           <button
-            onClick={() => setIsNotifOpen((prev) => !prev)}
+            onClick={() => {
+              setIsProfileOpen(false);
+              setIsNotifOpen((prev) => !prev);
+            }}
             aria-label="View notifications"
             className="relative w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-slate-200/70 flex items-center justify-center hover:text-slate-900 transition-all text-slate-500 shadow-2xs cursor-pointer"
             title="Notifications"
@@ -464,48 +491,162 @@ export default function AdminHeader({ user }: { user: any }) {
           <LogOut className="w-4 h-4" />
         </button>
 
-        {/* Profile Pill */}
-        <div className="flex items-center gap-2.5 pl-2.5 border-l border-slate-200/60">
-          {isHipro ? (
-            <>
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0F2C59] to-blue-700 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-blue-900/20">
-                H
+        {/* Profile Pill & Clickable Account Popover */}
+        <div className="relative pl-2 border-l border-slate-200/60" ref={profileRef}>
+          <button
+            type="button"
+            onClick={() => {
+              setIsNotifOpen(false);
+              setIsProfileOpen((prev) => !prev);
+            }}
+            aria-haspopup="true"
+            aria-expanded={isProfileOpen}
+            aria-label="Open account menu"
+            title="Account & HQ Controls"
+            className={`flex items-center gap-2 p-1 pr-1.5 rounded-xl transition-all cursor-pointer focus:outline-none ${
+              isProfileOpen ? "bg-slate-100 ring-2 ring-slate-200" : "hover:bg-slate-100/80"
+            }`}
+          >
+            {isHipro ? (
+              <>
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0F2C59] to-blue-700 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-blue-900/20 shrink-0">
+                  H
+                </div>
+                <div className="hidden md:block text-left">
+                  <p className="text-xs font-bold text-slate-900 leading-tight">HiPRO Admin</p>
+                  <p className="text-[10px] font-semibold text-blue-700 uppercase tracking-widest font-mono">CIVIL PORTAL</p>
+                </div>
+              </>
+            ) : isHbs ? (
+              <>
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-600 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-orange-900/20 shrink-0">
+                  B
+                </div>
+                <div className="hidden md:block text-left">
+                  <p className="text-xs font-bold text-slate-900 leading-tight">Hind Build</p>
+                  <p className="text-[10px] font-semibold text-orange-700 uppercase tracking-widest font-mono">WATERPROOFING</p>
+                </div>
+              </>
+            ) : isEmpanelment ? (
+              <>
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-800 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-amber-900/20 shrink-0">
+                  V
+                </div>
+                <div className="hidden md:block text-left">
+                  <p className="text-xs font-bold text-slate-900 leading-tight">Vendor Desk</p>
+                  <p className="text-[10px] font-semibold text-amber-700 uppercase tracking-widest font-mono">PROCUREMENT</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-black/5 shrink-0">
+                  M
+                </div>
+                <div className="hidden md:block text-left">
+                  <p className="text-xs font-bold text-slate-900 leading-tight">Master Admin</p>
+                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest font-mono">HOLDING HQ</p>
+                </div>
+              </>
+            )}
+            <ChevronDown
+              className={`hidden sm:block w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+                isProfileOpen ? "rotate-180 text-slate-700" : ""
+              }`}
+            />
+          </button>
+
+          {isProfileOpen && (
+            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:right-0 sm:top-12 sm:w-72 bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+              {/* Identity Summary */}
+              <div className="px-3 py-2.5 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white flex items-center justify-center font-black text-xs uppercase shrink-0 shadow-xs">
+                  {user?.photoUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={user.photoUrl} alt={user?.name || "Admin"} className="w-full h-full object-cover rounded-xl" />
+                  ) : (
+                    user?.name?.charAt(0) || "M"
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-black text-slate-900 truncate">
+                    {user?.name || "Master Admin"}
+                  </p>
+                  {user?.email && (
+                    <p className="text-[10px] font-mono text-slate-500 truncate">{user.email}</p>
+                  )}
+                  <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-bold uppercase font-mono">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    {user?.role === "admin" ? "Master Admin · HQ" : "WorkSphere Staff"}
+                  </span>
+                </div>
               </div>
-              <div className="hidden md:block">
-                <p className="text-xs font-bold text-slate-900 leading-tight">HiPRO Admin</p>
-                <p className="text-[10px] font-semibold text-blue-700 uppercase tracking-widest font-mono">CIVIL PORTAL</p>
+
+              {/* Quick Navigation Actions */}
+              <div className="space-y-0.5 text-xs">
+                <Link
+                  href="/admin"
+                  onClick={() => setIsProfileOpen(false)}
+                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <LayoutDashboard className="w-4 h-4 text-blue-600 shrink-0" />
+                    <span className="truncate">Master Admin Cockpit</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </Link>
+
+                <Link
+                  href="/admin/security"
+                  onClick={() => setIsProfileOpen(false)}
+                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span className="truncate">Security &amp; 2FA Vault</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </Link>
+
+                <Link
+                  href="/admin/hq-settings"
+                  onClick={() => setIsProfileOpen(false)}
+                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Settings className="w-4 h-4 text-slate-600 shrink-0" />
+                    <span className="truncate">HQ Settings</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                </Link>
+
+                {user?.role === "admin" && (
+                  <Link
+                    href="/admin/users"
+                    onClick={() => setIsProfileOpen(false)}
+                    className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Users className="w-4 h-4 text-indigo-600 shrink-0" />
+                      <span className="truncate">Staff &amp; Roles (RBAC)</span>
+                    </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  </Link>
+                )}
               </div>
-            </>
-          ) : isHbs ? (
-            <>
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-600 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-orange-900/20">
-                B
+
+              {/* Install App & Sign Out */}
+              <div className="mt-1.5 pt-1.5 border-t border-slate-100 space-y-1.5">
+                <PwaInstallButton label="Install HQ App" />
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5 shrink-0" />
+                  <span>Sign Out</span>
+                </button>
               </div>
-              <div className="hidden md:block">
-                <p className="text-xs font-bold text-slate-900 leading-tight">Hind Build</p>
-                <p className="text-[10px] font-semibold text-orange-700 uppercase tracking-widest font-mono">WATERPROOFING</p>
-              </div>
-            </>
-          ) : isEmpanelment ? (
-            <>
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-800 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-amber-900/20">
-                V
-              </div>
-              <div className="hidden md:block">
-                <p className="text-xs font-bold text-slate-900 leading-tight">Vendor Desk</p>
-                <p className="text-[10px] font-semibold text-amber-700 uppercase tracking-widest font-mono">PROCUREMENT</p>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-black/5">
-                M
-              </div>
-              <div className="hidden md:block">
-                <p className="text-xs font-bold text-slate-900 leading-tight">Master Admin</p>
-                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest font-mono">HOLDING HQ</p>
-              </div>
-            </>
+            </div>
           )}
         </div>
       </div>

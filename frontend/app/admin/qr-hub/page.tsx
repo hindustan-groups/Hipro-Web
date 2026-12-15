@@ -527,21 +527,21 @@ export default function AdminQrHubPage() {
       )}
 
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 shadow-sm">
+        <div className="min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <QrCode className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">QR & Group Link Hub</h1>
-              <p className="text-sm text-slate-500">
-                Dynamic Linktree + QR Directory for HiPRO, SnapTech, Freshin Basket & future firms
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">QR &amp; Group Link Hub</h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Dynamic Linktree + QR Directory for HiPRO, SnapTech, Freshin Basket &amp; future firms
               </p>
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           <button
             onClick={() =>
               setQrModalTarget({
@@ -550,10 +550,10 @@ export default function AdminQrHubPage() {
                 filename: "master-group-qr",
               })
             }
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800"
+            className="flex-1 md:flex-initial inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium hover:bg-slate-800 cursor-pointer"
           >
-            <QrCode className="w-4 h-4" />
-            Master QR Code
+            <QrCode className="w-4 h-4 shrink-0" />
+            <span>Master QR Code</span>
           </button>
           <Link
             href="/connect"

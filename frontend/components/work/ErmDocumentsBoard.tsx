@@ -143,21 +143,21 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
   const verifiedCount = documents.filter((d) => d.status === "VERIFIED").length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
-      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" /> <span>Back</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <FileCheck2 className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
                 {portalMode === "staff" ? "My Digital Staff ID & KYC Documents" : "Employee KYC, Joining Docs & Verification"}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Upload Aadhaar, PAN, Bank Passbook, Education/Experience certificates &amp; view verified status.
               </p>
             </div>
@@ -166,39 +166,40 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
         <button
           type="button"
           onClick={() => setShowForm(!showForm)}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shrink-0 shadow-xs"
         >
-          <Plus className="w-4 h-4" /> <span>Upload Document</span>
+          <Plus className="w-4 h-4 shrink-0" /> <span>Upload Document</span>
         </button>
       </div>
 
-      {/* Staff Digital ID Card Summary */}
+      {/* Staff Digital ID Card Summary (Clean Light Apple Style) */}
       {portalMode === "staff" && currentUser && (
-        <div className="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center overflow-hidden font-black text-xl shrink-0">
+        <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 sm:gap-4 min-w-0">
+            <div className="w-16 h-16 rounded-full ring-4 ring-indigo-50 bg-indigo-600 text-white border border-slate-200 flex items-center justify-center overflow-hidden font-black text-xl uppercase shrink-0">
               {currentUser.photoUrl ? (
                 <img src={currentUser.photoUrl} alt={currentUser.name} className="w-full h-full object-cover" />
               ) : (
                 currentUser.name?.charAt(0) || "S"
               )}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-black">{currentUser.name}</h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold">
-                  <BadgeCheck className="w-3 h-3" /> {verifiedCount} Docs Verified
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg font-black text-slate-900">{currentUser.name}</h2>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                  <BadgeCheck className="w-3 h-3 shrink-0" />
+                  <span>{verifiedCount} Docs Verified</span>
                 </span>
               </div>
-              <p className="text-xs text-indigo-200 font-mono mt-0.5">
+              <p className="text-xs text-indigo-700 font-mono font-semibold mt-0.5">
                 {currentUser.employeeCode || "STAFF"} · {currentUser.designation || "Staff Officer"} · {currentUser.department || "General"}
               </p>
-              <p className="text-[11px] text-slate-300 mt-1">{[currentUser.email, currentUser.phone].filter(Boolean).join(" · ")}</p>
+              <p className="text-[11px] text-slate-500 mt-1 truncate">{[currentUser.email, currentUser.phone].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
-          <div className="text-left sm:text-right text-[11px] font-mono text-indigo-200">
-            <p>HINDUSTAN PROJECTS GROUP</p>
-            <p>Bhilwara Head Office</p>
+          <div className="text-left sm:text-right text-[11px] font-mono text-slate-500 bg-slate-50 border border-slate-200/70 rounded-2xl px-3.5 py-2.5 shrink-0">
+            <p className="font-bold text-slate-800">HINDUSTAN PROJECTS GROUP</p>
+            <p className="text-[10px] text-slate-500">Bhilwara Head Office</p>
           </div>
         </div>
       )}
@@ -297,22 +298,22 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
                   </span>
                 </div>
                 {doc.remarks && <p className="text-[11px] text-red-600">Remark: {doc.remarks}</p>}
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   <button type="button" onClick={() => setPreviewDoc(doc)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-bold text-[11px] cursor-pointer">
-                    <Eye className="w-3.5 h-3.5" /> View
+                    <Eye className="w-3.5 h-3.5 shrink-0" /> <span>View</span>
                   </button>
                   {portalMode === "admin" && doc.status !== "VERIFIED" && (
                     <button type="button" onClick={() => handleVerify(doc.id, "VERIFIED")} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold text-[11px] cursor-pointer">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Verify
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> <span>Verify</span>
                     </button>
                   )}
                   {portalMode === "admin" && doc.status !== "REJECTED" && (
                     <button type="button" onClick={() => handleVerify(doc.id, "REJECTED")} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-red-50 text-red-600 font-bold text-[11px] cursor-pointer">
-                      <XCircle className="w-3.5 h-3.5" /> Reject
+                      <XCircle className="w-3.5 h-3.5 shrink-0" /> <span>Reject</span>
                     </button>
                   )}
                   {(portalMode === "admin" || doc.status !== "VERIFIED") && (
-                    <button type="button" onClick={() => handleDelete(doc.id)} className="p-1.5 rounded-xl bg-red-50 text-red-600 cursor-pointer ml-auto">
+                    <button type="button" onClick={() => handleDelete(doc.id)} className="p-1.5 rounded-xl bg-red-50 text-red-600 cursor-pointer ml-auto shrink-0">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   )}

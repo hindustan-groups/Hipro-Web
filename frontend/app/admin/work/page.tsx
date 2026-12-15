@@ -171,10 +171,10 @@ export default function WorkSphereOverviewPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
       {/* Header */}
       <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-sm p-4 sm:p-6 md:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
           <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shrink-0 shadow-sm">
             <Briefcase className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
@@ -202,21 +202,21 @@ export default function WorkSphereOverviewPage() {
             onClick={loadData}
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
           </button>
           <Link
             href="/admin/work/projects"
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold"
           >
-            <FolderKanban className="w-3.5 h-3.5 text-indigo-600" />
+            <FolderKanban className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
             <span>Projects</span>
           </Link>
           <Link
             href="/admin/work/tasks"
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs"
           >
-            <ListTodo className="w-3.5 h-3.5" />
+            <ListTodo className="w-3.5 h-3.5 shrink-0" />
             <span>Tasks</span>
           </Link>
         </div>
@@ -319,17 +319,17 @@ export default function WorkSphereOverviewPage() {
 
       {/* Main Split: My Tasks + Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <ListTodo className="w-4 h-4 text-indigo-600" />
-              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">
+        <div className="lg:col-span-2 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <ListTodo className="w-4 h-4 text-indigo-600 shrink-0" />
+              <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 font-mono truncate">
                 My Assigned Tasks ({stats?.myPendingTasks ?? 0} Open)
               </h2>
             </div>
-            <Link href="/admin/work/tasks" className="text-xs font-bold text-indigo-600 hover:underline inline-flex items-center gap-1">
+            <Link href="/admin/work/tasks" className="text-xs font-bold text-indigo-600 hover:underline inline-flex items-center gap-1 shrink-0">
               <span>Open Full Board</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </div>
 

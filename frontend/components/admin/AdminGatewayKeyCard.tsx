@@ -103,11 +103,11 @@ export default function AdminGatewayKeyCard() {
     <div className="space-y-6">
       {/* ── Top Header & Active Status ────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-        <div className="flex items-start gap-3.5">
+        <div className="flex items-start gap-3.5 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0 ring-1 ring-indigo-500/20">
             <KeyRound className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <span>Admin Stealth Gateway & Secret URL Key</span>
             </h3>

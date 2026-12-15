@@ -361,9 +361,9 @@ export default function AdminImageShowcasePage() {
             <span>/</span>
             <span className="text-construction-navy font-bold">Image Showcase</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-red-600" />
-            Home Dual-Row Image Showcase
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight flex items-start sm:items-center gap-2 leading-snug">
+            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 shrink-0 mt-0.5 sm:mt-0" />
+            <span>Home Dual-Row Image Showcase</span>
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Manage continuous infinite dual-row image marquee displayed on the homepage.
@@ -751,9 +751,9 @@ export default function AdminImageShowcasePage() {
           <div className="bg-white border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-red-600" />
-                {modalMode === "add" ? "Add Showcase Image" : "Edit Showcase Image"}
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2 min-w-0">
+                <Sparkles className="w-4 h-4 text-red-600 shrink-0" />
+                <span className="truncate">{modalMode === "add" ? "Add Showcase Image" : "Edit Showcase Image"}</span>
               </h3>
               <button
                 type="button"

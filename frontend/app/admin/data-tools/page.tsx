@@ -141,24 +141,24 @@ export default function DataToolsPage() {
   };
 
   return (
-    <div className="max-w-5xl 2xl:max-w-6xl mx-auto space-y-8 pb-20 px-4 sm:px-6">
+    <div className="max-w-5xl 2xl:max-w-6xl mx-auto space-y-6 sm:space-y-8 pb-20 px-0 sm:px-2">
       {/* ── Top Header Banner ── */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link
             href="/admin"
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
           >
-            <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>← Back to Master Cockpit</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Master Cockpit</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <ArrowDownUp className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <ArrowDownUp className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <h1 className="text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight">
-                Universal Data Import & Export Center
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight leading-snug">
+                Universal Data Import &amp; Export Center
               </h1>
               <p className="text-xs md:text-sm text-slate-500 mt-0.5">
                 Bulk data extraction and batch ingestion across all 3 Hindustan Group properties.
@@ -176,11 +176,11 @@ export default function DataToolsPage() {
       )}
 
       {/* ── Section 1: One-Click Export Studio ── */}
-      <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-7 shadow-sm space-y-5">
+      <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-4 sm:p-6 md:p-7 shadow-sm space-y-5">
         <div className="pb-3 border-b border-slate-100">
-          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-2">
-            <Download className="w-4 h-4 text-blue-600" />
-            Universal Export by Portal & Collection
+          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono flex items-start sm:items-center gap-2">
+            <Download className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+            <span>Universal Export by Portal &amp; Collection</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Download clean CSV or structured JSON datasets for accounting, auditing, or CRM migration.
@@ -364,9 +364,9 @@ export default function DataToolsPage() {
       {/* ── Section 2: Universal Batch Import Studio ── */}
       <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-7 shadow-sm space-y-4">
         <div className="pb-3 border-b border-slate-100">
-          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-2">
-            <Upload className="w-4 h-4 text-emerald-600" />
-            Universal Batch Data Import
+          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono flex items-start sm:items-center gap-2">
+            <Upload className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
+            <span>Universal Batch Data Import</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Upload CSV or JSON file to batch import contractor directories, project archives, or lead records.

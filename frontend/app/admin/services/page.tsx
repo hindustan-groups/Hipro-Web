@@ -463,16 +463,16 @@ export default function AdminServices() {
   return (
     <div className="space-y-6 pb-24">
       {/* Top Header & Notifications */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 p-6 md:p-8 shadow-[0_4px_30px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-[11px] font-mono tracking-wider text-slate-500 uppercase mb-1">
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 p-4 sm:p-6 md:p-8 shadow-[0_4px_30px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tracking-wider text-slate-500 uppercase mb-1">
             <span>CIVIL CAPABILITIES</span>
             <span className="text-slate-400">/</span>
             <span className="text-blue-600 font-bold">SERVICES CMS</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black font-display tracking-tight text-slate-900 flex items-center gap-2.5">
-            <Building2 className="w-7 h-7 text-blue-600" />
-            HiPRO Civil Services & Specs
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-black font-display tracking-tight text-slate-900 flex items-start sm:items-center gap-2.5 leading-snug">
+            <Building2 className="w-6 h-6 sm:w-7 sm:h-7 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+            <span>HiPRO Civil Services &amp; Specs</span>
           </h1>
           <p className="text-slate-500 text-xs sm:text-sm mt-1">
             Manage comprehensive engineering service pages, technical capabilities, process workflows, FAQs, and guarantees.

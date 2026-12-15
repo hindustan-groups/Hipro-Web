@@ -470,23 +470,23 @@ export default function MasterHqSettingsPage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-20 px-4 sm:px-6">
+    <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8 pb-20 px-0 sm:px-2">
       {/* ── Top Header Banner ── */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link
             href="/admin"
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
           >
-            <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>← Back to Master Cockpit</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Master Cockpit</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
-              <Settings className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
+              <Settings className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
                   Central Governance
                 </span>
@@ -496,7 +496,7 @@ export default function MasterHqSettingsPage() {
                   </span>
                 )}
               </div>
-              <h1 className="text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-0.5">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-1 leading-snug">
                 Master HQ System Settings
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -510,9 +510,9 @@ export default function MasterHqSettingsPage() {
           type="button"
           onClick={handleSave}
           disabled={saving || loading}
-          className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer disabled:opacity-50 shrink-0 self-start sm:self-auto"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer disabled:opacity-50 shrink-0"
         >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {saving ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : <Save className="w-4 h-4 shrink-0" />}
           <span>{saving ? "Saving Changes..." : "Save HQ Configuration"}</span>
         </button>
       </div>
@@ -541,9 +541,9 @@ export default function MasterHqSettingsPage() {
           {/* ── Section 1: Holding Company Legal Identity ── */}
           <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-8 shadow-sm space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2.5">
-                <Building2 className="w-5 h-5 text-slate-900" />
-                <div>
+              <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                <Building2 className="w-5 h-5 text-slate-900 shrink-0 mt-0.5 sm:mt-0" />
+                <div className="min-w-0">
                   <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
                     1. Corporate Legal Identity & Registrations
                   </h2>

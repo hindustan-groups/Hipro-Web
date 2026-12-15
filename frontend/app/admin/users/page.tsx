@@ -819,10 +819,10 @@ export default function UsersPage() {
   }, [customDepartments, summary.departments]);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
       {/* ── Top Header Banner ── */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link
             href="/admin"
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
@@ -830,12 +830,12 @@ export default function UsersPage() {
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
             <span>Back to Master Cockpit</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
-              <UsersIcon className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
+              <UsersIcon className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
                   Super RBAC Matrix
                 </span>
@@ -843,7 +843,7 @@ export default function UsersPage() {
                   {summary.active} Active · {summary.total} Total
                 </span>
               </div>
-              <h1 className="text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-0.5">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-1 leading-snug">
                 Staff Directory, Roles &amp; Access Control
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -853,22 +853,22 @@ export default function UsersPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={users.length === 0}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer"
+            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
           </button>
           <button
             type="button"
             onClick={() => (showForm ? (setShowForm(false), resetForm()) : openCreateForm())}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+            className="h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
           >
-            {showForm ? "Close Form" : <><Plus className="w-4 h-4" /> <span>Add Staff / Admin</span></>}
+            {showForm ? "Close Form" : <><Plus className="w-4 h-4 shrink-0" /> <span>Add Staff</span></>}
           </button>
         </div>
       </div>
@@ -1892,25 +1892,25 @@ export default function UsersPage() {
             className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white px-6 py-5 flex items-center justify-between">
-              <div>
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-[10px] font-mono uppercase tracking-widest text-blue-300 font-bold">
                   Hindustan Projects Group
                 </p>
-                <h3 className="text-base font-black tracking-tight mt-0.5">
+                <h3 className="text-base font-black tracking-tight mt-0.5 truncate">
                   Official Employee ID Card
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIdCardUser(null)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 sm:p-6 space-y-5">
               <div className="flex items-start gap-4">
                 <div className="w-24 h-28 rounded-2xl bg-slate-100 border-2 border-slate-200 overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
                   {idCardUser.photoUrl ? (

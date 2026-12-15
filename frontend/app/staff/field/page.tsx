@@ -88,17 +88,17 @@ export default function StaffFieldPage() {
   const isCheckedInNow = latestTodayCheck?.type === "CHECK_IN";
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <MapPin className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900">My Field GPS &amp; Site Visits</h1>
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">My Field GPS &amp; Site Visits</h1>
               <span
-                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black font-mono border ${
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-black font-mono border shrink-0 ${
                   isCheckedInNow
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                     : "bg-slate-100 text-slate-600 border-slate-200"
@@ -111,7 +111,7 @@ export default function StaffFieldPage() {
                   : "Not Checked In Today"}
               </span>
             </div>
-            <p className="text-xs text-slate-500">Capture live GPS check-ins, check-outs &amp; daily site visits.</p>
+            <p className="text-xs text-slate-500 mt-0.5">Capture live GPS check-ins, check-outs &amp; daily site visits.</p>
           </div>
         </div>
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
@@ -128,7 +128,7 @@ export default function StaffFieldPage() {
                 : "bg-emerald-600 text-white shadow-xs"
             }`}
           >
-            <LogIn className="w-3.5 h-3.5" /> Check-In
+            <LogIn className="w-3.5 h-3.5 shrink-0" /> <span>Check-In</span>
           </button>
           <button
             type="button"
@@ -143,7 +143,7 @@ export default function StaffFieldPage() {
                 : "bg-amber-50 text-amber-800 border border-amber-200"
             }`}
           >
-            <LogOut className="w-3.5 h-3.5" /> Check-Out
+            <LogOut className="w-3.5 h-3.5 shrink-0" /> <span>Check-Out</span>
           </button>
           <button
             type="button"
@@ -153,7 +153,7 @@ export default function StaffFieldPage() {
             }}
             className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 active:scale-[0.98] text-white text-xs font-bold cursor-pointer"
           >
-            <Camera className="w-3.5 h-3.5" /> Log Site Visit
+            <Camera className="w-3.5 h-3.5 shrink-0" /> <span>Log Site Visit</span>
           </button>
         </div>
       </div>
