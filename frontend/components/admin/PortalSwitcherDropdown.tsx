@@ -281,7 +281,7 @@ export default function PortalSwitcherDropdown({
         <div
           className={`absolute top-full mt-2 rounded-xl bg-white border border-slate-200/90 shadow-2xl p-2.5 z-50 animate-in fade-in duration-100 ${
             variant === "header"
-              ? "right-0 w-80 sm:w-96 max-w-[calc(100vw-2rem)]"
+              ? "left-0 right-0 sm:left-auto sm:right-0 sm:w-96"
               : "left-0 w-72 sm:w-80 max-w-[calc(100vw-2rem)]"
           }`}
         >
