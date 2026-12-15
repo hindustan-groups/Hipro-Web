@@ -232,7 +232,7 @@ export default function AdminHeader({ user }: { user: any }) {
   return (
     <header className="h-16 shrink-0 bg-white/80 backdrop-blur-2xl border-b border-slate-200/60 flex items-center justify-between px-4 md:px-6 z-30 sticky top-0 shadow-[0_2px_16px_rgba(15,23,42,0.02)]">
       {/* ── Left: Sidebar Collapse Toggle & Page Title ── */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pr-2">
         <button
           onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
           aria-label="Toggle Sidebar Navigation"
@@ -242,14 +242,14 @@ export default function AdminHeader({ user }: { user: any }) {
           <PanelLeft className="w-4.5 h-4.5" />
         </button>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={pathname?.startsWith("/admin/hbs") ? "/hibuild-brand-logo.png" : "/logo.jpg"}
             alt="Brand Logo"
             className="h-7 w-auto object-contain md:hidden mix-blend-multiply shrink-0"
           />
-          <h1 className="text-slate-900 font-bold text-base md:text-lg tracking-tight whitespace-nowrap">
+          <h1 className="text-slate-900 font-bold text-sm md:text-lg tracking-tight truncate">
             {pathname?.startsWith("/admin/hbs") ? (
               <>
                 <span className="md:hidden">Hind Build Admin</span>
@@ -297,8 +297,10 @@ export default function AdminHeader({ user }: { user: any }) {
           </div>
         )}
 
-        {/* Install HQ App (Desktop & Mobile PWA) */}
-        <PwaInstallButton label="Install HQ App" compact />
+        {/* Install HQ App (Desktop Header; Mobile has Install HQ App in Sidebar) */}
+        <div className="hidden sm:block">
+          <PwaInstallButton label="Install HQ App" compact />
+        </div>
 
         {/* WorkSphere Notifications (Tasks, Requests, Docs, CRM) */}
         <WorkNotificationBell portal="admin" />
@@ -453,11 +455,11 @@ export default function AdminHeader({ user }: { user: any }) {
           )}
         </div>
 
-        {/* Logout Apple Glass Pill */}
+        {/* Logout Apple Glass Pill (Desktop; Mobile has Sign Out in Sidebar) */}
         <button
           onClick={handleLogout}
           title="Logout"
-          className="relative w-9 h-9 rounded-xl bg-white/80 hover:bg-red-50 border border-slate-200/70 hover:border-red-200 flex items-center justify-center hover:text-red-600 transition-all text-slate-500 shadow-2xs cursor-pointer"
+          className="hidden sm:flex relative w-9 h-9 rounded-xl bg-white/80 hover:bg-red-50 border border-slate-200/70 hover:border-red-200 items-center justify-center hover:text-red-600 transition-all text-slate-500 shadow-2xs cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
         </button>

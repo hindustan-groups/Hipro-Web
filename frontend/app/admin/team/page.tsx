@@ -329,12 +329,13 @@ export default function AdminTeam() {
         </div>
       )}
 
-      {/* ── Add / Edit Form Cupertino Container ────────────────── */}
+      {/* ── Add / Edit Modal ────────────────── */}
       {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-200/80 p-6 md:p-8 space-y-5 shadow-2xl animate-in fade-in duration-200"
-        >
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmit}
+            className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200/80 p-6 md:p-8 space-y-5 shadow-2xl"
+          >
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 font-mono">
@@ -477,12 +478,50 @@ export default function AdminTeam() {
               Cancel
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* ── Table Glass Container ─────────────────────────────── */}
       <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 shadow-[0_4px_30px_rgba(15,23,42,0.03)] overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="p-6 text-center text-xs text-slate-400">Loading team...</div>
+          ) : filtered.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500">No team members found.</div>
+          ) : (
+            filtered.map((m) => (
+              <div key={m.id} className={`p-4 space-y-2.5 text-xs ${m.active === false ? "opacity-60 bg-slate-50" : "bg-white"}`}>
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#0F2C59] to-blue-700 flex items-center justify-center font-bold text-white text-xs uppercase shrink-0 overflow-hidden">
+                    {m.img ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={m.img} alt={m.name} className="w-full h-full object-cover" />
+                    ) : (
+                      m.name.charAt(0)
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-black text-slate-900 text-sm truncate">{m.name}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{m.role} · #{m.order}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button type="button" onClick={() => toggleActive(m)} className={`h-8 px-2.5 rounded-xl font-bold border text-[11px] inline-flex items-center gap-1 cursor-pointer ${m.active !== false ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-500 border-slate-200"}`}>
+                    {m.active !== false ? "Live" : "Hidden"}
+                  </button>
+                  <button type="button" onClick={() => handleEdit(m)} className="h-8 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <Pencil className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button type="button" onClick={() => deleteMember(m.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer ml-auto" title="Delete">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="border-b border-slate-200/70 bg-slate-50/70 text-slate-500 text-[11px] font-mono uppercase tracking-wider">

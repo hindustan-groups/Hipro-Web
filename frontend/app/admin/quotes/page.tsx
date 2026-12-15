@@ -293,9 +293,63 @@ export default function AdminQuotes() {
 
       {/* ── Content Grid: Quotes Table & Detail Drawer ────────── */}
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Quotes Table */}
+        {/* Quotes List (Mobile Cards + Desktop Table) */}
         <div className="lg:col-span-2 rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/70 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile App Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="p-6 text-center text-xs text-slate-400">Loading quotes...</div>
+            ) : filteredQuotes.length === 0 ? (
+              <div className="p-10 text-center text-xs text-slate-400">No quotation requests found.</div>
+            ) : (
+              filteredQuotes.map((q) => {
+                const isSelected = selected?.id === q.id;
+                return (
+                  <div
+                    key={q.id}
+                    onClick={() => setSelected(q)}
+                    className={`p-4 space-y-2.5 text-xs cursor-pointer ${isSelected ? "bg-blue-50/70" : "bg-white"}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-black text-slate-900 text-sm truncate">{q.name}</p>
+                        <p className="text-[11px] font-mono text-slate-500 truncate">{q.phone || q.email}</p>
+                      </div>
+                      <StatusBadge status={q.status} />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                      <span className="px-2 py-0.5 rounded-lg bg-slate-100 font-semibold">{q.projectType || "General Civil"}</span>
+                      <span className="font-mono font-bold text-slate-800">{q.budget || "Custom"}</span>
+                      {q.location && <span className="text-slate-400 truncate">· {q.location}</span>}
+                    </div>
+                    <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                      {q.phone && (
+                        <a href={`tel:${q.phone}`} className="h-8 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold inline-flex items-center gap-1">
+                          Call
+                        </a>
+                      )}
+                      {q.email && (
+                        <button type="button" onClick={() => openQuoteMail(q)} className="h-8 px-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold inline-flex items-center gap-1 cursor-pointer">
+                          <Mail className="w-3.5 h-3.5" /> Mail
+                        </button>
+                      )}
+                      <button type="button" onClick={() => updateStatus(q.id, "approved")} className="h-8 w-8 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center justify-center cursor-pointer" title="Approve">
+                        <CheckCircle className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => updateStatus(q.id, "rejected")} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 inline-flex items-center justify-center cursor-pointer" title="Reject">
+                        <XCircle className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => setQuoteToDelete(q)} className="h-8 w-8 rounded-xl bg-slate-50 text-slate-500 border border-slate-200 inline-flex items-center justify-center cursor-pointer ml-auto" title="Delete">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-200/70 bg-slate-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">

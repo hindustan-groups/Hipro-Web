@@ -80,10 +80,14 @@ export default function AdminJobs() {
 
       {error && <div className="p-4 rounded-none-none bg-red-50 border border-red-100 text-red-600 text-sm">{error}</div>}
 
-      {/* Add form */}
+      {/* Add Modal */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white border border-slate-200 shadow-sm rounded-none-none p-6 space-y-4">
-          <h3 className="text-slate-900 font-bold text-lg">New Job Posting</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleSubmit} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white border border-slate-200 shadow-2xl rounded-3xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-slate-900 font-bold text-lg">New Job Posting</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <label className="text-slate-500 text-xs uppercase tracking-wider block mb-1 font-medium">Job Title *</label>
@@ -117,16 +121,43 @@ export default function AdminJobs() {
               {saving ? "Saving..." : "Save Job"}
             </button>
             <button type="button" onClick={() => setShowForm(false)}
-              className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 px-6 py-2 rounded-none-none text-sm font-semibold transition-colors">
+              className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 px-6 py-2 rounded-xl text-sm font-semibold transition-colors">
               Cancel
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
-      {/* Table */}
-      <div className="bg-white border border-slate-200 shadow-sm rounded-none-none overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Table / Mobile Cards */}
+      <div className="bg-white border border-slate-200 shadow-sm rounded-2xl overflow-hidden">
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="p-6 text-center text-xs text-slate-400">Loading jobs...</div>
+          ) : jobs.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500">No job postings yet.</div>
+          ) : (
+            jobs.map((j) => (
+              <div key={j.id} className={`p-4 space-y-2 text-xs ${j.active === false ? "opacity-60 bg-slate-50" : "bg-white"}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-black text-slate-900 text-sm">{j.title}</p>
+                    <p className="text-[11px] text-slate-500">{j.type} · {j.location} · #{j.order}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button type="button" onClick={() => toggleActive(j)} className={`h-8 w-8 rounded-xl flex items-center justify-center border ${j.active !== false ? "bg-green-50 text-green-700 border-green-200" : "bg-slate-50 text-slate-400 border-slate-200"}`}>
+                      {j.active !== false ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                    </button>
+                    <button type="button" onClick={() => deleteJob(j.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">

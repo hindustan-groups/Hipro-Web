@@ -313,12 +313,13 @@ export default function AdminTestimonials() {
         </div>
       )}
 
-      {/* ── Add Review Cupertino Drawer/Form ──────────────────── */}
+      {/* ── Add Review Modal Popup ──────────────────── */}
       {showForm && (
-        <form
-          onSubmit={handleAddSubmit}
-          className="rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-200/80 p-6 md:p-8 space-y-5 shadow-2xl animate-in fade-in duration-200"
-        >
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleAddSubmit}
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200/80 p-6 md:p-8 space-y-5 shadow-2xl"
+          >
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 font-mono">
@@ -414,7 +415,8 @@ export default function AdminTestimonials() {
               Cancel
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* ── Testimonial Cards Grid ────────────────────────────── */}

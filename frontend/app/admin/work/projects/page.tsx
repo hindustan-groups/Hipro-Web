@@ -224,8 +224,12 @@ export default function WorkProjectsPage() {
       )}
 
       {showForm && isManager && (
-        <form onSubmit={handleSubmit} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
-          <h3 className="text-sm font-black text-slate-900">{editingId ? "Edit Project" : "Create New Project"}</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleSubmit} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900">{editingId ? "Edit Project" : "Create New Project"}</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="lg:col-span-2">
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Project Title *</label>
@@ -303,7 +307,8 @@ export default function WorkProjectsPage() {
               {submitting ? "Saving..." : editingId ? "Update Project" : "Create Project"}
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* Filter Bar */}

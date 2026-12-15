@@ -352,10 +352,14 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
         ))}
       </div>
 
-      {/* Add/Edit Inventory Form */}
+      {/* Add/Edit Inventory Modal */}
       {showForm && tab === "inventory" && (
-        <form onSubmit={handleSaveItem} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
-          <h3 className="text-sm font-black text-slate-900">{editingItemId ? "Edit Product / Stock Item" : "Add New Product / Inventory Item"}</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleSaveItem} className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900">{editingItemId ? "Edit Product / Stock Item" : "Add New Product / Inventory Item"}</h3>
+              <button type="button" onClick={() => { setShowForm(false); setEditingItemId(null); }} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Product / Item Name *</label>
@@ -426,13 +430,18 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
             <button type="button" onClick={() => { setShowForm(false); setEditingItemId(null); }} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
             <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">{editingItemId ? "Update Product" : "Save Product"}</button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
-      {/* Add/Edit Asset Form */}
+      {/* Add/Edit Asset Modal */}
       {showForm && tab === "assets" && isManager && (
-        <form onSubmit={handleSaveAsset} className="rounded-3xl bg-white border border-slate-200 shadow-lg p-6 space-y-4 text-xs">
-          <h3 className="text-sm font-black text-slate-900">{editingAssetId ? "Edit Company Asset" : "Register Company Asset"}</h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleSaveAsset} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-black text-slate-900">{editingAssetId ? "Edit Company Asset" : "Register Company Asset"}</h3>
+              <button type="button" onClick={() => { setShowForm(false); setEditingAssetId(null); }} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Asset Name *</label>
@@ -492,7 +501,8 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
             <button type="button" onClick={() => { setShowForm(false); setEditingAssetId(null); }} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
             <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">{editingAssetId ? "Update Asset" : "Register Asset"}</button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* Search & Filters */}

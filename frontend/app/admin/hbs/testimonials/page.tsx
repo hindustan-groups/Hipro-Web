@@ -316,7 +316,39 @@ export default function HbsAdminTestimonials() {
             No testimonials found. Click &ldquo;Add Testimonial&rdquo; to publish your first client review.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {filteredTestimonials.map((item) => (
+              <div key={item.id} className="p-4 space-y-2.5 text-xs bg-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-black text-slate-900 text-sm truncate">{item.name}</p>
+                    {item.designation && <p className="text-[11px] text-slate-500 truncate">{item.designation}</p>}
+                  </div>
+                  <div className="flex items-center gap-0.5 text-amber-500 shrink-0">
+                    {Array.from({ length: item.rating || 5 }).map((_, i) => (
+                      <Star key={i} className="w-3 h-3 fill-amber-400" />
+                    ))}
+                  </div>
+                </div>
+                <p className="italic text-slate-700 line-clamp-2">&ldquo;{item.content}&rdquo;</p>
+                <div className="flex items-center gap-2 pt-1">
+                  <button type="button" onClick={() => handleToggleActive(item)} className={`h-8 px-2.5 rounded-xl font-bold border text-[11px] cursor-pointer ${item.active ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-slate-50 border-slate-200 text-slate-500"}`}>
+                    {item.active ? "Live" : "Hidden"}
+                  </button>
+                  <button type="button" onClick={() => openEditModal(item)} className="h-8 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <Edit className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button type="button" onClick={() => setItemToDelete(item)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer ml-auto" title="Delete">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 text-slate-700 uppercase font-mono text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
@@ -443,6 +475,7 @@ export default function HbsAdminTestimonials() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

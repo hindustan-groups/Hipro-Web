@@ -242,7 +242,42 @@ export default function AdminTicketsPage() {
             <p className="text-xs text-slate-400">Tickets submitted by empanelled vendors will appear here.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {filteredTickets.map((ticket) => (
+              <div key={ticket.id} className="p-4 space-y-2.5 text-xs bg-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">{ticket.ticketNo}</span>
+                    <p className="font-black text-slate-900 text-sm mt-1 truncate">{ticket.vendor?.companyName}</p>
+                    <p className="text-[11px] text-slate-500">{ticket.vendor?.contactName} · {ticket.vendor?.phone}</p>
+                  </div>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                    ticket.status === "RESOLVED" ? "bg-emerald-500/10 text-emerald-800" : ticket.status === "OPEN" ? "bg-amber-500/10 text-amber-800" : "bg-slate-100 text-slate-700"
+                  }`}>
+                    {ticket.status?.replace(/_/g, " ")}
+                  </span>
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900">{ticket.subject}</p>
+                  <p className="text-slate-600 line-clamp-2 mt-0.5">{ticket.message}</p>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] uppercase">{ticket.priority}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenReply(ticket)}
+                    className="h-8 px-3.5 bg-slate-900 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    {ticket.adminReply ? "Edit Reply" : "Reply"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
                 <tr>
@@ -329,6 +364,7 @@ export default function AdminTicketsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

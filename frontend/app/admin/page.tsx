@@ -502,56 +502,56 @@ export default function MasterCompanyDashboard() {
         </div>
 
         {/* ── Sub-Bar: Central Operations Quick Access ── */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-slate-100/80">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-6 pt-6 border-t border-slate-100/80">
           <Link
             href="/admin/backup"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-blue-200 hover:shadow-xs transition-all group"
+            className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-blue-200 hover:shadow-xs transition-all group"
           >
             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <Database className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900 truncate">Database Backup</p>
-              <p className="text-[10px] text-slate-400 font-mono">Vault & Recovery</p>
+              <p className="text-xs font-bold text-slate-900 leading-tight">Database Backup</p>
+              <p className="text-[10px] text-slate-400 font-mono mt-0.5">Vault &amp; Recovery</p>
             </div>
           </Link>
 
           <Link
             href="/admin/data-tools"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-emerald-200 hover:shadow-xs transition-all group"
+            className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-emerald-200 hover:shadow-xs transition-all group"
           >
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
               <ArrowDownUp className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900 truncate">Import & Export</p>
-              <p className="text-[10px] text-slate-400 font-mono">CSV / JSON Studio</p>
+              <p className="text-xs font-bold text-slate-900 leading-tight">Import &amp; Export</p>
+              <p className="text-[10px] text-slate-400 font-mono mt-0.5">CSV / JSON Studio</p>
             </div>
           </Link>
 
           <Link
             href="/admin/api-keys"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-amber-200 hover:shadow-xs transition-all group"
+            className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-amber-200 hover:shadow-xs transition-all group"
           >
             <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:bg-amber-600 group-hover:text-white transition-colors">
               <KeyRound className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900 truncate">API Keys & Secrets</p>
-              <p className="text-[10px] text-slate-400 font-mono">Key Rotation</p>
+              <p className="text-xs font-bold text-slate-900 leading-tight">API Keys &amp; Secrets</p>
+              <p className="text-[10px] text-slate-400 font-mono mt-0.5">Key Rotation</p>
             </div>
           </Link>
 
           <Link
             href="/admin/security"
-            className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-purple-200 hover:shadow-xs transition-all group"
+            className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 p-3 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/60 hover:border-purple-200 hover:shadow-xs transition-all group"
           >
             <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-slate-900 truncate">Security & 2FA</p>
-              <p className="text-[10px] text-slate-400 font-mono">TOTP Vault</p>
+              <p className="text-xs font-bold text-slate-900 leading-tight">Security &amp; 2FA</p>
+              <p className="text-[10px] text-slate-400 font-mono mt-0.5">TOTP Vault</p>
             </div>
           </Link>
         </div>

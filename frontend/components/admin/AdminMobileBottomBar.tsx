@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Briefcase, TrendingUp, HelpCircle, Menu } from "lucide-react";
+import { LayoutDashboard, Briefcase, TrendingUp, HelpCircle } from "lucide-react";
 
 const ADMIN_MOBILE_TABS = [
   { href: "/admin", label: "Cockpit", icon: LayoutDashboard, exact: true },
@@ -34,14 +34,6 @@ export default function AdminMobileBottomBar() {
           </Link>
         );
       })}
-      <button
-        type="button"
-        onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
-        className="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-slate-500 cursor-pointer"
-      >
-        <Menu className="w-5 h-5 text-slate-400" />
-        <span>Menu</span>
-      </button>
     </nav>
   );
 }
