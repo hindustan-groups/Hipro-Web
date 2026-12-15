@@ -112,9 +112,39 @@ export default function AdminNewsletter() {
         <div className="p-4 rounded-none-none bg-red-50 border border-red-100 text-red-600 text-sm">{error}</div>
       )}
 
-      {/* Table */}
-      <div className="bg-white border border-slate-200 rounded-none-none overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+      {/* Table / Mobile Cards */}
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        {/* Mobile App Cards */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="p-6 text-center text-xs text-slate-400">Loading subscribers...</div>
+          ) : filtered.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-500">
+              {search ? "No subscribers match your search" : "No subscribers yet"}
+            </div>
+          ) : (
+            filtered.map((s) => (
+              <div key={s.id} className="p-4 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 truncate">{s.email}</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {new Date(s.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })} · Active
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => unsubscribe(s.email)}
+                  className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center shrink-0 cursor-pointer"
+                  title="Unsubscribe"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">

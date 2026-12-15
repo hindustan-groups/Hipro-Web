@@ -305,7 +305,66 @@ export default function AdminApplicationsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {filtered.map((app) => (
+              <div key={app.id} className="p-4 space-y-2.5 text-xs bg-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-black text-slate-900 text-sm truncate">{app.name}</p>
+                    <p className="text-[11px] font-mono text-slate-500 truncate">{app.email}</p>
+                    {app.phone && (
+                      <a href={`tel:${app.phone}`} className="text-[11px] font-mono text-blue-600 font-bold block mt-0.5">
+                        {app.phone}
+                      </a>
+                    )}
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold text-[10px] shrink-0">
+                    {app.role}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span>Exp: <strong className="text-slate-800">{app.experience || "N/A"}</strong></span>
+                  <select
+                    value={app.status || "new"}
+                    onChange={(e) => updateStatus(app.id!, e.target.value)}
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50"
+                  >
+                    <option value="new">New</option>
+                    <option value="reviewed">Under Review</option>
+                    <option value="interviewed">Shortlisted</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  {app.cvUrl && (
+                    <a href={app.cvUrl} target="_blank" rel="noreferrer" className="h-8 px-3 rounded-xl bg-[#0F2C59] text-white font-bold inline-flex items-center gap-1">
+                      <Download className="w-3.5 h-3.5" /> View CV
+                    </a>
+                  )}
+                  {app.email && (
+                    <button type="button" onClick={() => openApplicationMail(app)} className="h-8 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <Mail className="w-3.5 h-3.5" /> Mail
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError("");
+                      setAppToDelete(app);
+                    }}
+                    className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer ml-auto"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm whitespace-nowrap">
               <thead>
                 <tr className="border-b border-slate-200/70 bg-slate-50/70 text-slate-500 text-[11px] font-mono uppercase tracking-wider">
@@ -437,6 +496,7 @@ export default function AdminApplicationsPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         <div className="px-6 py-3.5 border-t border-slate-200/70 bg-slate-50/50 text-slate-500 text-xs font-medium flex items-center justify-between">

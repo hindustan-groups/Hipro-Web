@@ -488,7 +488,44 @@ export default function WorkOrdersBillingPage() {
               <p className="text-xs text-slate-400">Click &quot;Record Invoice&quot; to log a contractor milestone claim.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Mobile App Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredInvoices.map((inv) => (
+                <div key={inv.id} className="p-4 space-y-2.5 text-xs bg-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded">{inv.invoiceNo}</span>
+                      <p className="font-black text-slate-900 text-sm mt-1 truncate">{inv.vendor?.companyName}</p>
+                      <p className="text-[11px] text-slate-500">{inv.workOrder ? inv.workOrder.packageTitle : "General Milestone"}</p>
+                    </div>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase shrink-0 ${
+                      inv.status === "PAID" ? "bg-emerald-500/10 text-emerald-800" : inv.status === "APPROVED" ? "bg-blue-500/10 text-blue-800" : "bg-amber-500/10 text-amber-800"
+                    }`}>
+                      {inv.status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <span>Gross: ₹{inv.amount.toLocaleString("en-IN")}</span>
+                    <span className="font-extrabold text-amber-800">Net: ₹{inv.netPayable.toLocaleString("en-IN")}</span>
+                  </div>
+                  {inv.status !== "PAID" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedInvoice(inv);
+                        setIsPayModalOpen(true);
+                      }}
+                      className="w-full h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      Mark Paid
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50/70 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-100">
                   <tr>
@@ -574,6 +611,7 @@ export default function WorkOrdersBillingPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}

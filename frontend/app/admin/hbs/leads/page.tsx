@@ -1388,9 +1388,76 @@ export default function HbsAdminLeads() {
           </div>
         )}
 
-        {/* ── 5. ADVANCED DATA TABLE VIEW (macOS NUMBERS GRID) ─────────── */}
+        {/* ── 5. ADVANCED DATA TABLE VIEW (macOS NUMBERS GRID + MOBILE CARDS) ─────────── */}
         {viewMode === "table" && (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {filteredLeads.length === 0 ? (
+              <div className="p-10 text-center text-slate-400 font-mono text-xs">
+                No inquiries found matching current filter parameters.
+              </div>
+            ) : (
+              filteredLeads.map((lead) => {
+                const meta = parseLeadMeta(lead.message);
+                const services = parseSelectedServices(lead.selectedService);
+                return (
+                  <div key={lead.id} className="p-4 space-y-2.5 text-xs bg-white">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => openLeadModal(lead)}
+                          className="font-black text-slate-900 text-sm text-left truncate block cursor-pointer"
+                        >
+                          {lead.name}
+                        </button>
+                        <p className="text-[10px] font-mono text-amber-800 font-bold">
+                          #HB-{(lead.id || "").slice(-6).toUpperCase()} {meta.location ? `· ${meta.location}` : ""}
+                        </p>
+                      </div>
+                      <span className={`px-2 py-0.5 text-[10px] uppercase font-bold rounded-md shrink-0 ${getPriorityBadge(lead.priority)}`}>
+                        {lead.priority || "MEDIUM"}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <span className="px-2 py-0.5 bg-slate-100 text-slate-800 font-semibold rounded">{services[0] || "General Assessment"}</span>
+                      {lead.quotationAmount && (
+                        <span className="font-mono font-bold text-emerald-700">₹{Number(lead.quotationAmount).toLocaleString("en-IN")}</span>
+                      )}
+                      <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-bold uppercase text-[10px]">{lead.status || "NEW"}</span>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      {lead.phone && (
+                        <a href={`tel:${lead.phone}`} className="h-8 px-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold inline-flex items-center gap-1">
+                          <Phone className="w-3.5 h-3.5" /> Call
+                        </a>
+                      )}
+                      <a href={getWhatsAppLink(lead)} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold inline-flex items-center gap-1">
+                        <MessageSquare className="w-3.5 h-3.5" /> WA
+                      </a>
+                      <button type="button" onClick={() => openLeadModal(lead)} className="h-8 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <Eye className="w-3.5 h-3.5" /> View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLeadDeleteError("");
+                          setLeadToDelete(lead);
+                        }}
+                        className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer ml-auto"
+                        title="Delete Lead"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-100/80 text-slate-700 uppercase font-mono text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
@@ -1603,6 +1670,7 @@ export default function HbsAdminLeads() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
       </div>
