@@ -170,14 +170,14 @@ export default function HiproControlCenterPage() {
   return (
     <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto space-y-8 pb-16">
       {/* ── 1. Top Civil Executive Command Banner ─────────────── */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 p-6 md:p-8 shadow-[0_4px_30px_rgba(15,23,42,0.03)] relative overflow-hidden">
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 p-4 sm:p-6 md:p-8 shadow-[0_4px_30px_rgba(15,23,42,0.03)] relative overflow-hidden">
         <div className="absolute -right-20 -top-20 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute right-1/3 -bottom-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+        <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-4 sm:gap-6">
           {/* Brand & Greeting */}
-          <div className="flex items-start gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white p-2 flex items-center justify-center shrink-0 shadow-xs ring-1 ring-slate-200/80">
+          <div className="flex items-start gap-3 sm:gap-4">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 sm:p-2 flex items-center justify-center shrink-0 shadow-xs ring-1 ring-slate-200/80">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo.jpg"
@@ -185,35 +185,35 @@ export default function HiproControlCenterPage() {
                 className="w-full h-full object-contain"
               />
             </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100/90 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 transition-all shadow-2xs group"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100/90 hover:bg-slate-200 text-[10px] sm:text-[11px] font-semibold text-slate-700 transition-all shadow-2xs group"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                  <span>← Back to Master HQ</span>
+                  <ArrowLeft className="w-3 h-3 group-hover:-translate-x-0.5 transition-transform" />
+                  <span>Master HQ</span>
                 </Link>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold uppercase tracking-wider border border-blue-200/80 shadow-2xs">
-                  <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-                  Flagship Civil Portal
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider border border-blue-200/80 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+                  Civil Portal
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold uppercase font-mono border border-emerald-200">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   hindustanprojects.in Live
                 </span>
               </div>
-              <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight font-display mt-2">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 tracking-tight font-display mt-2 leading-tight">
                 {getGreeting()}
               </h1>
-              <p className="text-slate-500 text-xs md:text-sm mt-1 font-medium">
-                Executive performance metrics, turnkey quotation pipeline & civil portfolio status.
+              <p className="text-slate-500 text-xs md:text-sm mt-1 font-medium line-clamp-2">
+                Executive performance metrics, turnkey quotation pipeline &amp; civil portfolio status.
               </p>
             </div>
           </div>
 
           {/* Clock & Action Controls */}
-          <div className="flex flex-wrap items-center gap-3 self-start xl:self-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 w-full xl:w-auto">
             {/* Live IST Digital Clock */}
             <div className="hidden sm:flex items-center gap-3 px-4 py-2 rounded-2xl bg-slate-100/70 border border-slate-200/80 text-xs shadow-2xs">
               <Clock className="w-4 h-4 text-blue-600 shrink-0" />
