@@ -129,8 +129,8 @@ export default function HbsAdminSeo() {
       <form onSubmit={handleSave} className="space-y-8">
         {/* Meta Tags */}
         <div className="bg-white border border-slate-200 p-6 space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-            <Compass className="w-4 h-4 text-amber-600" />
+          <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+            <Compass className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
             <span>Search Engine Meta Tags</span>
           </h2>
 
@@ -184,9 +184,9 @@ export default function HbsAdminSeo() {
         <div className="bg-white border border-slate-200 p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-                <Share2 className="w-4 h-4 text-amber-600" />
-                <span>Social Share Cards (OpenGraph & Twitter)</span>
+              <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+                <Share2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+                <span>Social Share Cards (OpenGraph &amp; Twitter)</span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Upload custom social banners. If left empty, HBS uses the Default OG Image from Brand Settings.
@@ -228,12 +228,12 @@ export default function HbsAdminSeo() {
 
         {/* Isolated Schema Markup Preview */}
         <div className="bg-white border border-slate-200 p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <Code2 className="w-4 h-4 text-amber-600" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+              <Code2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
               <span>Isolated JSON-LD Structured Data Schema</span>
             </h2>
-            <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 font-bold">
+            <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 border border-emerald-200 font-bold shrink-0">
               Isolated from HiPRO Root
             </span>
           </div>

@@ -55,10 +55,26 @@ export default function StaffShell({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [livePhotoUrl, setLivePhotoUrl] = useState<string>(user?.photoUrl || "");
   const [featureControls, setFeatureControls] = useState<{
     dailySopEnabled?: boolean;
     fieldGpsEnabled?: boolean;
   }>({ dailySopEnabled: true, fieldGpsEnabled: true });
+
+  useEffect(() => {
+    setLivePhotoUrl(user?.photoUrl || "");
+  }, [user?.photoUrl]);
+
+  useEffect(() => {
+    const onProfileUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<{ photoUrl?: string }>).detail;
+      if (detail && typeof detail.photoUrl === "string") {
+        setLivePhotoUrl(detail.photoUrl);
+      }
+    };
+    window.addEventListener("staff-profile-updated", onProfileUpdated);
+    return () => window.removeEventListener("staff-profile-updated", onProfileUpdated);
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -210,8 +226,8 @@ export default function StaffShell({
             className="rounded-2xl bg-slate-50 hover:bg-indigo-50/60 border border-slate-200/80 p-3 flex items-center gap-3 transition"
           >
             <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xs uppercase shrink-0 overflow-hidden border border-slate-200">
-              {user?.photoUrl ? (
-                <img src={user.photoUrl} alt={user?.name || "Staff"} className="w-full h-full object-cover" />
+              {livePhotoUrl ? (
+                <img src={livePhotoUrl} alt={user?.name || "Staff"} className="w-full h-full object-cover" />
               ) : (
                 user?.name?.charAt(0) || "S"
               )}
@@ -237,30 +253,43 @@ export default function StaffShell({
             onClick={handleLogout}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition-colors cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
             <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 px-4 md:px-8 flex items-center justify-between sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+        <header className="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 md:px-8 flex items-center justify-between gap-2 sticky top-0 z-30">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+              aria-label="Open menu"
+              className="md:hidden p-2 -ml-1 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-xs font-bold text-slate-700 truncate">
               Welcome, <strong className="text-slate-900">{user?.name}</strong>
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PwaInstallButton label="Install App" compact />
             <WorkNotificationBell portal="staff" />
-            <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hidden sm:inline-flex">
+            <Link
+              href="/staff/profile"
+              aria-label="Open My Profile"
+              title="My Profile & Account"
+              className="w-9 h-9 rounded-full ring-2 ring-indigo-100 hover:ring-indigo-300 bg-indigo-600 text-white flex items-center justify-center font-black text-xs uppercase overflow-hidden shrink-0 transition-all shadow-2xs"
+            >
+              {livePhotoUrl ? (
+                <img src={livePhotoUrl} alt={user?.name || "Staff"} className="w-full h-full object-cover" />
+              ) : (
+                user?.name?.charAt(0) || "S"
+              )}
+            </Link>
+            <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hidden sm:inline-flex shrink-0">
               Staff Portal Active
             </span>
           </div>
@@ -309,7 +338,7 @@ export default function StaffShell({
                     active ? "text-indigo-600" : "text-slate-500"
                   }`}
                 >
-                  <Icon className={`w-5 h-5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
+                  <Icon className={`w-5 h-5 shrink-0 ${active ? "text-indigo-600" : "text-slate-400"}`} />
                   <span className="truncate max-w-[64px]">
                     {item.label.replace("My ", "").replace(" & Calendar", "").replace("Daily ", "").replace(" & Visits", "")}
                   </span>

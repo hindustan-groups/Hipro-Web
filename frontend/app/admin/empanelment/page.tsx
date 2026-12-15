@@ -127,11 +127,11 @@ export default function EmpanelmentAdminDashboard() {
         description="Unified operations center for contractor onboarding, KYC compliance verification, active tenders, and daily site gate passes."
         badge="Live Operations"
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full md:w-auto">
             <button
               onClick={() => fetchDashboardData()}
               disabled={loading}
-              className="p-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200/80 transition-all shadow-xs disabled:opacity-50"
+              className="p-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-600 border border-slate-200/80 transition-all shadow-xs disabled:opacity-50 shrink-0 cursor-pointer"
               title="Refresh All Metrics"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-amber-600" : ""}`} />
@@ -139,9 +139,9 @@ export default function EmpanelmentAdminDashboard() {
 
             <button
               onClick={() => setIsTenderModalOpen(true)}
-              className="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-2 transition-all shadow-xs active:scale-[0.99]"
+              className="flex-1 md:flex-initial px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-xs active:scale-[0.99] cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-amber-400" />
+              <Plus className="w-4 h-4 text-amber-400 shrink-0" />
               <span>Post Tender</span>
             </button>
           </div>
@@ -162,13 +162,13 @@ export default function EmpanelmentAdminDashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column (7 Cols): Pending KYC Queue */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="bg-white/80 backdrop-blur-2xl rounded-3xl border border-white/90 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-800 flex items-center justify-center font-bold">
+          <div className="bg-white/80 backdrop-blur-2xl rounded-3xl border border-white/90 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-4 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-800 flex items-center justify-center font-bold shrink-0">
                   <Inbox className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-sm font-bold text-slate-900 leading-tight">
                     KYC Verification Queue
                   </h2>
@@ -178,7 +178,7 @@ export default function EmpanelmentAdminDashboard() {
                 </div>
               </div>
 
-              <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-900 border border-amber-500/20">
+              <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-900 border border-amber-500/20 shrink-0">
                 {pendingApps.length} Pending
               </span>
             </div>
@@ -268,13 +268,13 @@ export default function EmpanelmentAdminDashboard() {
         {/* Right Column (5 Cols): Active Tenders & Quick Modules */}
         <div className="lg:col-span-5 space-y-4">
           {/* Active Tenders Card */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-3xl border border-white/90 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-700 flex items-center justify-center font-bold">
+          <div className="bg-white/80 backdrop-blur-2xl rounded-3xl border border-white/90 shadow-[0_8px_30px_rgb(0,0,0,0.04)] p-4 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-700 flex items-center justify-center font-bold shrink-0">
                   <Briefcase className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-slate-900 leading-tight">
                     Active Site Tenders
                   </h3>
@@ -287,7 +287,7 @@ export default function EmpanelmentAdminDashboard() {
               <Link
                 href="/admin/empanelment/tenders"
                 scroll={false}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900"
+                className="text-xs font-semibold text-slate-600 hover:text-slate-900 shrink-0"
               >
                 View Radar →
               </Link>
@@ -341,88 +341,88 @@ export default function EmpanelmentAdminDashboard() {
               Empanelment Modules
             </h3>
 
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
               <Link
                 href="/admin/empanelment/directory"
                 scroll={false}
-                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group"
+                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group min-w-0"
               >
-                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700">
+                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700 shrink-0">
                   <Award className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="font-bold text-slate-900 leading-tight">Partner Directory</p>
-                  <p className="text-[10px] text-slate-400">Class A/B/C cards</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 leading-tight truncate">Partner Directory</p>
+                  <p className="text-[10px] text-slate-400 truncate">Class A/B/C cards</p>
                 </div>
               </Link>
 
               <Link
                 href="/admin/empanelment/gate-passes"
                 scroll={false}
-                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group"
+                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group min-w-0"
               >
-                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700">
+                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700 shrink-0">
                   <QrCode className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="font-bold text-slate-900 leading-tight">Gate Passes</p>
-                  <p className="text-[10px] text-slate-400">24-Hr site registry</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 leading-tight truncate">Gate Passes</p>
+                  <p className="text-[10px] text-slate-400 truncate">24-Hr site registry</p>
                 </div>
               </Link>
 
               <Link
                 href="/admin/empanelment/categories"
                 scroll={false}
-                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group"
+                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group min-w-0"
               >
-                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700">
+                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700 shrink-0">
                   <Layers className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="font-bold text-slate-900 leading-tight">Trade Categories</p>
-                  <p className="text-[10px] text-slate-400">Master trade studio</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 leading-tight truncate">Trade Categories</p>
+                  <p className="text-[10px] text-slate-400 truncate">Master trade studio</p>
                 </div>
               </Link>
 
               <Link
                 href="/admin/empanelment/work-orders"
                 scroll={false}
-                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group"
+                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group min-w-0"
               >
-                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700">
+                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700 shrink-0">
                   <FileText className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="font-bold text-slate-900 leading-tight">Work Orders</p>
-                  <p className="text-[10px] text-slate-400">Billing &amp; RTGS</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 leading-tight truncate">Work Orders</p>
+                  <p className="text-[10px] text-slate-400 truncate">Billing &amp; RTGS</p>
                 </div>
               </Link>
 
               <Link
                 href="/admin/empanelment/content"
                 scroll={false}
-                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group"
+                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group min-w-0"
               >
-                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700">
+                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700 shrink-0">
                   <LayoutTemplate className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="font-bold text-slate-900 leading-tight">Portal CMS</p>
-                  <p className="text-[10px] text-slate-400">Landing &amp; Content</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 leading-tight truncate">Portal CMS</p>
+                  <p className="text-[10px] text-slate-400 truncate">Landing &amp; Content</p>
                 </div>
               </Link>
 
               <Link
                 href="/admin/empanelment/tickets"
                 scroll={false}
-                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group"
+                className="p-3 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-200/60 transition-all flex items-center gap-2.5 group min-w-0"
               >
-                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700">
+                <div className="w-8 h-8 rounded-xl bg-white text-slate-700 flex items-center justify-center shadow-2xs border border-slate-200/70 group-hover:text-amber-700 shrink-0">
                   <Mail className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="font-bold text-slate-900 leading-tight">Support Desk</p>
-                  <p className="text-[10px] text-slate-400">Grievances &amp; Q&amp;A</p>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 leading-tight truncate">Support Desk</p>
+                  <p className="text-[10px] text-slate-400 truncate">Grievances &amp; Q&amp;A</p>
                 </div>
               </Link>
             </div>

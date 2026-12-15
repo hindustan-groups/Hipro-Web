@@ -83,19 +83,19 @@ export default function AdminWorkNoticesPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div>
+    <div className="max-w-5xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to WorkSphere Overview
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere Overview</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Megaphone className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">Company-Wide Notice Board</h1>
-              <p className="text-xs text-slate-500">Post announcements for all staff, specific companies, or specific office branches.</p>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Company-Wide Notice Board</h1>
+              <p className="text-xs text-slate-500 mt-0.5">Post announcements for all staff, specific companies, or specific office branches.</p>
             </div>
           </div>
         </div>

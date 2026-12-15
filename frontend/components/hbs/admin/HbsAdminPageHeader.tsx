@@ -23,9 +23,9 @@ export default function HbsAdminPageHeader({
   children,
 }: HbsAdminPageHeaderProps) {
   return (
-    <div className="relative bg-white/80 backdrop-blur-2xl border border-white/90 p-6 sm:p-7 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 overflow-hidden">
+    <div className="relative bg-white/80 backdrop-blur-2xl border border-white/90 p-4 sm:p-6 md:p-7 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 overflow-hidden">
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent" />
-      <div className="space-y-1.5 max-w-2xl relative z-10">
+      <div className="space-y-1.5 max-w-2xl relative z-10 min-w-0">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 font-mono">
           <Link href="/admin/hbs" scroll={false} className="hover:text-red-600 transition-colors inline-flex items-center gap-1 font-semibold">
@@ -53,7 +53,7 @@ export default function HbsAdminPageHeader({
         </nav>
 
         {/* Title */}
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 font-display">
+        <h1 className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-slate-900 font-display leading-snug">
           {title}
         </h1>
 
@@ -67,7 +67,7 @@ export default function HbsAdminPageHeader({
 
       {/* Primary Actions Slot */}
       {children && (
-        <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
+        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
           {children}
         </div>
       )}

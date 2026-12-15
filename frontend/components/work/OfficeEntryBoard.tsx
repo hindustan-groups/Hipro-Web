@@ -266,49 +266,49 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
       {/* Header */}
-      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>{backLabel}</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <DoorOpen className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">In-Office Entry &amp; Reception Register</h1>
-              <p className="text-xs text-slate-500">Track visitors, clients, deliveries &amp; walk-in leads across all offices.</p>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">In-Office Entry &amp; Reception Register</h1>
+              <p className="text-xs text-slate-500 mt-0.5">Track visitors, clients, deliveries &amp; walk-in leads across all offices.</p>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={loadData}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
             <span>Refresh</span>
           </button>
           <button
             type="button"
             onClick={handleExportCsv}
             disabled={entries.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
           </button>
           <button
             type="button"
             onClick={() => setShowForm(!showForm)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer"
+            className="col-span-2 sm:col-span-1 h-10 sm:h-9 inline-flex items-center justify-center gap-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
           >
-            {showForm ? "Cancel" : <><Plus className="w-4 h-4" /> <span>New Visitor Entry</span></>}
+            {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>New Visitor Entry</span></>}
           </button>
         </div>
       </div>

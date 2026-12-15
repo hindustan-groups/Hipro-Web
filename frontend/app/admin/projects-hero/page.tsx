@@ -310,9 +310,9 @@ export default function AdminProjectsHeroCMS() {
               Projects Page Hero
             </span>
           </div>
-          <h1 className="text-2xl font-bold font-display text-slate-900 uppercase tracking-tight flex items-center gap-2.5">
-            <Layers className="w-6 h-6 text-construction-navy" />
-            Projects Page Hero CMS
+          <h1 className="text-xl sm:text-2xl font-bold font-display text-slate-900 uppercase tracking-tight flex items-start sm:items-center gap-2.5 leading-snug">
+            <Layers className="w-5 h-5 sm:w-6 sm:h-6 text-construction-navy shrink-0 mt-0.5 sm:mt-0" />
+            <span>Projects Page Hero CMS</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Configure the public /projects listing hero banner, copywriting,

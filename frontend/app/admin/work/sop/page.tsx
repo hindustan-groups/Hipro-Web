@@ -142,38 +142,38 @@ export default function AdminWorkSopPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
-        <div>
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+        <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to WorkSphere Overview
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere Overview</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <ClipboardCheck className="w-5 h-5" />
             </div>
-            <div>
-              <h1 className="text-xl font-black text-slate-900">Daily SOP System &amp; Fixed Submission Time</h1>
-              <p className="text-xs text-slate-500">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Daily SOP System &amp; Fixed Submission Time</h1>
+              <p className="text-xs text-slate-500 mt-0.5">
                 Create daily checklists per company, office, department, or employee with strict daily cut-off timing.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"
+            className="flex-1 sm:flex-initial bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"
           />
           <button
             type="button"
             onClick={() => setShowForm(!showForm)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>{showForm ? "Close Builder" : "New Daily SOP"}</span>
           </button>
         </div>

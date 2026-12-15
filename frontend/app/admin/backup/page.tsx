@@ -366,31 +366,31 @@ export default function DatabaseBackupVaultPage() {
   };
 
   return (
-    <div className="max-w-6xl 2xl:max-w-7xl mx-auto space-y-8 pb-20 px-4 sm:px-6">
+    <div className="max-w-6xl 2xl:max-w-7xl mx-auto space-y-6 sm:space-y-8 pb-20 px-0 sm:px-2">
       {/* ── Top Header Banner (Apple Cupertino Style) ── */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-4 sm:p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 relative overflow-hidden">
         <div className="absolute -right-20 -top-20 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative">
+        <div className="relative min-w-0">
           <Link
             href="/admin"
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
           >
-            <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>← Back to Master Cockpit</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Master Cockpit</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-slate-900 to-blue-950 text-white flex items-center justify-center shrink-0 shadow-md ring-1 ring-white/20">
-              <Database className="w-6 h-6 text-blue-400" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-tr from-slate-900 to-blue-950 text-white flex items-center justify-center shrink-0 shadow-md ring-1 ring-white/20">
+              <Database className="w-5 h-5 sm:w-6 sm:h-6 text-blue-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight">
-                  Database Backup Vault & Disaster Recovery
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight leading-snug">
+                  Database Backup Vault &amp; Disaster Recovery
                 </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Live Vault
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider border border-emerald-200 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <span>Live Vault</span>
                 </span>
               </div>
               <p className="text-xs md:text-sm text-slate-500 mt-0.5 max-w-2xl leading-relaxed">
@@ -401,12 +401,12 @@ export default function DatabaseBackupVaultPage() {
         </div>
 
         {/* Action Button: Custom Snapshot */}
-        <div className="flex items-center gap-3 relative shrink-0">
+        <div className="flex items-center gap-3 relative shrink-0 w-full md:w-auto">
           <button
             onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider shadow-sm hover:shadow-md transition-all cursor-pointer"
+            className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider shadow-sm hover:shadow-md transition-all cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-amber-300" />
+            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
             <span>Custom Snapshot Studio</span>
           </button>
         </div>
@@ -460,9 +460,9 @@ export default function DatabaseBackupVaultPage() {
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 uppercase tracking-wider font-display flex items-center gap-2">
-              <FolderArchive className="w-4 h-4 text-blue-600" />
-              Isolated Portal Backups (Scoped Databases)
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 uppercase tracking-wider font-display flex items-start sm:items-center gap-2">
+              <FolderArchive className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+              <span>Isolated Portal Backups (Scoped Databases)</span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Take an isolated point-in-time snapshot for a specific portal or download the complete holding company database.
@@ -669,9 +669,9 @@ export default function DatabaseBackupVaultPage() {
       <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-7 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-emerald-600" />
-              Disaster Recovery & Restore Sandbox
+            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono flex items-start sm:items-center gap-2">
+              <RotateCcw className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
+              <span>Disaster Recovery &amp; Restore Sandbox</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Simulate or verify snapshot integrity prior to running a production database restore.

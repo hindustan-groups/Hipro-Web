@@ -380,14 +380,14 @@ export default function WorkTasksPage() {
   const kpiOverdue = tasks.filter((t) => t.isOverdue).length;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-4 sm:px-6">
+    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Back to WorkSphere Overview</span>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <ListTodo className="w-5 h-5" />
             </div>
@@ -405,7 +405,7 @@ export default function WorkTasksPage() {
             disabled={tasks.length === 0}
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
           </button>
           {isManager && (
@@ -433,7 +433,7 @@ export default function WorkTasksPage() {
                 }}
                 className="col-span-2 sm:col-span-1 h-10 sm:h-9 inline-flex items-center justify-center gap-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
               >
-                {showForm ? "Cancel" : <><Plus className="w-4 h-4" /> <span>Assign Task</span></>}
+                {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>Assign Task</span></>}
               </button>
             </>
           )}

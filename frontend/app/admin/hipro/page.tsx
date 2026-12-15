@@ -175,8 +175,8 @@ export default function HiproControlCenterPage() {
         <div className="absolute right-1/3 -bottom-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-4 sm:gap-6">
-          {/* Brand & Greeting */}
-          <div className="flex items-start gap-3 sm:gap-4">
+          {/* Brand & Greeting — Logo on TOP on mobile, side-by-side on sm+ */}
+          <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4 min-w-0">
             <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 sm:p-2 flex items-center justify-center shrink-0 shadow-xs ring-1 ring-slate-200/80">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -229,9 +229,9 @@ export default function HiproControlCenterPage() {
             <button
               onClick={() => loadData(true)}
               disabled={loading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/80 shadow-2xs transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200/80 shadow-2xs transition-all cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-blue-600" : "text-slate-500"}`} />
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin text-blue-600" : "text-slate-500"}`} />
               <span>{loading ? "Refreshing..." : "Sync"}</span>
             </button>
 
@@ -240,10 +240,10 @@ export default function HiproControlCenterPage() {
               href="https://www.hindustanprojects.in"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[#0F2C59] hover:bg-blue-900 shadow-sm transition-all"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-xl text-xs font-semibold text-white bg-[#0F2C59] hover:bg-blue-900 shadow-sm transition-all"
             >
-              <span>View Public Portal</span>
-              <ExternalLink className="w-3.5 h-3.5 text-blue-300" />
+              <span className="truncate">View Public Portal</span>
+              <ExternalLink className="w-3.5 h-3.5 text-blue-300 shrink-0" />
             </a>
           </div>
         </div>
@@ -327,13 +327,13 @@ export default function HiproControlCenterPage() {
           {/* Card 1: Turnkey Quotes Pipeline */}
           <Link
             href="/admin/quotes"
-            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
+            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">
                 Quotes Pipeline
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-100 group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-100 group-hover:scale-110 transition-transform shrink-0">
                 <FileText className="w-5 h-5" />
               </div>
             </div>
@@ -356,13 +356,13 @@ export default function HiproControlCenterPage() {
           {/* Card 2: Direct Inquiries */}
           <Link
             href="/admin/contacts"
-            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
+            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">
                 Direct Inquiries
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center ring-1 ring-blue-100 group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center ring-1 ring-blue-100 group-hover:scale-110 transition-transform shrink-0">
                 <Mail className="w-5 h-5" />
               </div>
             </div>
@@ -385,13 +385,13 @@ export default function HiproControlCenterPage() {
           {/* Card 3: Civil Construction Portfolio */}
           <Link
             href="/admin/projects"
-            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
+            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">
                 Civil Portfolio
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center ring-1 ring-indigo-100 group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center ring-1 ring-indigo-100 group-hover:scale-110 transition-transform shrink-0">
                 <FolderOpen className="w-5 h-5" />
               </div>
             </div>
@@ -414,13 +414,13 @@ export default function HiproControlCenterPage() {
           {/* Card 4: Civil Capabilities */}
           <Link
             href="/admin/services"
-            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
+            className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">
                 Civil Capabilities
               </span>
-              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-100 group-hover:scale-110 transition-transform">
+              <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-100 group-hover:scale-110 transition-transform shrink-0">
                 <HardHat className="w-5 h-5" />
               </div>
             </div>
@@ -443,17 +443,17 @@ export default function HiproControlCenterPage() {
       </div>
 
       {/* ── 3. Civil Inbound & Quotation Velocity Chart (Cupertino Glass) ── */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 p-6 md:p-8 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
-          <div>
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 p-4 sm:p-6 md:p-8 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-blue-600" />
-              <h2 className="text-base font-bold text-slate-900 font-display uppercase tracking-wider">
-                Civil Inbound & Quotation Velocity
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 font-display uppercase tracking-wider flex items-start sm:items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
+                <span>Civil Inbound &amp; Quotation Velocity</span>
               </h2>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold font-mono border border-emerald-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live PostgreSQL Telemetry
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold font-mono border border-emerald-200 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span>Live PostgreSQL Telemetry</span>
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -590,7 +590,7 @@ export default function HiproControlCenterPage() {
               {hiproMetrics.blogs.published} published articles
             </p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center ring-1 ring-purple-100 group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center ring-1 ring-purple-100 group-hover:scale-105 transition-transform shrink-0">
             <BookOpen className="w-5 h-5" />
           </div>
         </Link>
@@ -611,7 +611,7 @@ export default function HiproControlCenterPage() {
               5.0 ★ verified reviews
             </p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-100 group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-100 group-hover:scale-105 transition-transform shrink-0">
             <Star className="w-5 h-5" />
           </div>
         </Link>
@@ -632,7 +632,7 @@ export default function HiproControlCenterPage() {
               Directors & engineers
             </p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center ring-1 ring-cyan-100 group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center ring-1 ring-cyan-100 group-hover:scale-105 transition-transform shrink-0">
             <Users className="w-5 h-5" />
           </div>
         </Link>
@@ -653,7 +653,7 @@ export default function HiproControlCenterPage() {
               {hiproMetrics.careers.new} new engineer CV
             </p>
           </div>
-          <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center ring-1 ring-rose-100 group-hover:scale-105 transition-transform">
+          <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center ring-1 ring-rose-100 group-hover:scale-105 transition-transform shrink-0">
             <Briefcase className="w-5 h-5" />
           </div>
         </Link>
@@ -662,9 +662,9 @@ export default function HiproControlCenterPage() {
       {/* ── 5. Live Inbound Streams: Turnkey Quotes & Inquiries ───── */}
       <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/70 shadow-sm overflow-hidden">
         {/* Stream Header with Tabs */}
-        <div className="p-6 md:p-7 border-b border-slate-200/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 uppercase tracking-wider font-display">
+        <div className="p-4 sm:p-6 md:p-7 border-b border-slate-200/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 uppercase tracking-wider font-display">
               Live HiPRO Operations & Portfolio Stream
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -672,8 +672,8 @@ export default function HiproControlCenterPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 text-xs">
+          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80 text-xs w-full sm:w-auto">
               <button
                 onClick={() => setActiveFeedTab("quotes")}
                 className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${

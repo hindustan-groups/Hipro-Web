@@ -837,8 +837,8 @@ export default function AutoMailCompose() {
       <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-3">
           <div>
-            <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-500" />
+            <h2 className="text-lg font-black text-slate-900 uppercase tracking-tight flex items-start sm:items-center gap-2">
+              <Zap className="w-4 h-4 text-amber-500 shrink-0 mt-1 sm:mt-0" />
               <span>Easy Email Sender Studio</span>
             </h2>
             <p className="text-xs text-slate-500">
@@ -1749,8 +1749,8 @@ export default function AutoMailCompose() {
           <div className="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh] space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-blue-600" />
+                <h3 className="text-base font-bold text-slate-900 flex items-start sm:items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-1 sm:mt-0" />
                   <span>Choose A Business or Custom Template</span>
                 </h3>
                 <p className="text-xs text-slate-500">

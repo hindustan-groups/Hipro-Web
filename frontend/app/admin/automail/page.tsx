@@ -581,8 +581,8 @@ export default function AutoMailDashboard() {
       <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-blue-600" />
+            <h3 className="text-sm font-bold text-slate-900 flex items-start sm:items-center gap-2">
+              <Activity className="w-4 h-4 text-blue-600 shrink-0 mt-0.5 sm:mt-0" />
               <span>Recent Mail Dispatches (All Panels &amp; Campaigns)</span>
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">

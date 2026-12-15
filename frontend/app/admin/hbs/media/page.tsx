@@ -180,9 +180,9 @@ export default function HbsAdminMedia() {
         {/* Upload Panel */}
         <div className="lg:col-span-1 space-y-4">
           <div className="bg-white border border-slate-200 p-5 space-y-4">
-            <h2 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider flex items-center gap-2">
-              <UploadCloud className="w-4 h-4 text-amber-600" />
-              Upload New Asset
+            <h2 className="text-xs font-bold text-slate-900 uppercase font-mono tracking-wider flex items-start sm:items-center gap-2">
+              <UploadCloud className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
+              <span>Upload New Asset</span>
             </h2>
 
             {/* Folder Selector */}

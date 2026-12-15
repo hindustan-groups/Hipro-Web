@@ -688,8 +688,8 @@ export default function AdminCostEstimatorCMS() {
 
               {/* Detailed Technical Specs Matrix */}
               <div className="border-t border-slate-100 pt-6">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-4 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 mb-4 flex items-start sm:items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
                   <span>Technical Brand Specifications for {selectedTierTab}</span>
                 </h3>
 

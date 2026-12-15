@@ -170,24 +170,24 @@ export default function ApiKeysVaultPage() {
   };
 
   return (
-    <div className="max-w-5xl 2xl:max-w-6xl mx-auto space-y-8 pb-20 px-4 sm:px-6">
+    <div className="max-w-5xl 2xl:max-w-6xl mx-auto space-y-6 sm:space-y-8 pb-20 px-0 sm:px-2">
       {/* ── Top Header Banner ── */}
-      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+      <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <Link
             href="/admin"
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
           >
-            <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>← Back to Master Cockpit</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0 group-hover:-translate-x-0.5 transition-transform" />
+            <span>Back to Master Cockpit</span>
           </Link>
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <KeyRound className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <KeyRound className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <div>
-              <h1 className="text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight">
-                API Keys & Master Secrets Vault
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight leading-snug">
+                API Keys &amp; Master Secrets Vault
               </h1>
               <p className="text-xs md:text-sm text-slate-500 mt-0.5">
                 Manage and rotate cryptographic API credentials, webhooks, and emergency bypass tokens for the holding company.
@@ -198,9 +198,9 @@ export default function ApiKeysVaultPage() {
 
         <button
           onClick={handleDownloadEnvFile}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm hover:shadow-md cursor-pointer shrink-0"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all shadow-sm hover:shadow-md cursor-pointer shrink-0"
         >
-          <FileCode className="w-4 h-4 text-emerald-400" />
+          <FileCode className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>Export .env Secrets</span>
         </button>
       </div>

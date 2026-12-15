@@ -2169,8 +2169,8 @@ export default function HbsAdminLeads() {
               {/* ── TAB 2: COMMERCIAL DEAL CONTROLS ──────────────────── */}
               {inspectorTab === "commercial" && (
                 <div className="p-4 bg-amber-50/50 border border-amber-200/80 rounded-2xl space-y-4">
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-amber-700" />
+                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 flex items-start sm:items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
                     <span>Commercial Deal Controls &amp; Quotation Settings</span>
                   </h4>
 
@@ -2289,8 +2289,8 @@ export default function HbsAdminLeads() {
               {/* ── TAB 3: SITE AUDIT TRAIL & NOTES ──────────────────── */}
               {inspectorTab === "notes" && (
                 <div className="space-y-3">
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-amber-700" />
+                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 flex items-start sm:items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
                     <span>Internal Inspection Notes &amp; Audit Trail</span>
                   </h4>
 
