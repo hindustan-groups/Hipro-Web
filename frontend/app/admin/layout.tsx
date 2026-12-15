@@ -2,12 +2,19 @@ import type { Metadata } from "next";
 import AdminSidebar, { AdminNavigationProgress } from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
 import AdminAccessWrapper from "@/components/admin/AdminAccessWrapper";
+import AdminMobileBottomBar from "@/components/admin/AdminMobileBottomBar";
 import { getSessionUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
   title: "Admin Panel — Hindustan Projects",
   description: "Admin dashboard",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "HiPRO HQ",
+  },
   robots: "noindex, nofollow",
 };
 
@@ -40,12 +47,13 @@ export default async function AdminLayout({
         <AdminHeader user={user} />
         <main
           id="admin-main-viewport"
-          className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8 w-full max-w-full overscroll-contain"
+          className="flex-1 min-h-0 overflow-y-auto p-4 pb-24 md:p-8 md:pb-8 w-full max-w-full overscroll-contain"
         >
           <AdminAccessWrapper user={user}>
             {children}
           </AdminAccessWrapper>
         </main>
+        <AdminMobileBottomBar />
       </div>
     </div>
   );

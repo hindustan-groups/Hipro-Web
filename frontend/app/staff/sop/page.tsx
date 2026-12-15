@@ -250,8 +250,36 @@ export default function StaffSopPage() {
         </div>
       )}
 
-      {/* Employee Self Daily Work Report */}
-      {!loading && !disabled && (
+      {/* Employee Self Daily Work Report — only editable when submission window is open */}
+      {!loading && !disabled && windowInfo && !windowInfo.canSubmit && (
+        <div className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 shadow-2xs text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-black text-slate-900 flex items-center gap-2">
+              <Lock className="w-4 h-4 text-amber-600" />
+              Today&apos;s Daily Work Report ({windowInfo.windowState === "CLOSED_AFTER_10PM" ? "Window Closed" : `Opens at ${windowInfo.unlockTime} IST`})
+            </p>
+            {todayReport && (
+              <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">
+                Submitted · {todayReport.status}
+              </span>
+            )}
+          </div>
+          {todayReport ? (
+            <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
+              <p className="font-mono font-bold text-[10px] text-indigo-700">{todayReport.ventureKey} · {todayReport.hoursWorked}h</p>
+              <p className="text-slate-700">{todayReport.workSummary}</p>
+            </div>
+          ) : (
+            <p className="text-slate-500">
+              {windowInfo.windowState === "CLOSED_AFTER_10PM"
+                ? "Aaj 10:00 PM IST ka cutoff pass ho chuka hai. Kal apni shift complete hone ke baad report submit kar payenge."
+                : `Shift (${windowInfo.shiftStart} – ${windowInfo.shiftEnd}) complete hone ke baad (${windowInfo.unlockTime} IST par) report form auto-unlock ho jayega.`}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!loading && !disabled && (!windowInfo || windowInfo.canSubmit) && (
         <form onSubmit={handleSubmitWorkReport} className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 space-y-4 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">

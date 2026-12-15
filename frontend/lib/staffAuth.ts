@@ -8,7 +8,7 @@ const staffSessionCache = globalForStaffSession.__hpStaffSessionCache || new Map
 if (!globalForStaffSession.__hpStaffSessionCache) {
   globalForStaffSession.__hpStaffSessionCache = staffSessionCache;
 }
-const STAFF_SESSION_TTL_MS = 60 * 1000;
+const STAFF_SESSION_TTL_MS = 10 * 1000;
 
 export async function getStaffSessionUser() {
   const cookieStore = await cookies();

@@ -165,9 +165,51 @@ const AVAILABLE_SECTIONS = [
   { key: "backup", label: "Database Backup Vault", group: "Holding Tools" },
   { key: "data-tools", label: "Data Import & Export", group: "Holding Tools" },
   { key: "api-keys", label: "API Keys & Secrets", group: "Holding Tools" },
+
+  // Staff App Sidebar Tabs (Uncheck any tab to hide it from Staff Workspace)
+  { key: "staff-tasks", label: "Staff · My Tasks & Handoffs", group: "Staff Workspace Tabs" },
+  { key: "staff-requests", label: "Staff · Requests & Help", group: "Staff Workspace Tabs" },
+  { key: "staff-sop", label: "Staff · Daily SOP & Work Report", group: "Staff Workspace Tabs" },
+  { key: "staff-projects", label: "Staff · My Projects", group: "Staff Workspace Tabs" },
+  { key: "staff-field", label: "Staff · Field GPS & Visits", group: "Staff Workspace Tabs" },
+  { key: "staff-expenses", label: "Staff · My Expenses", group: "Staff Workspace Tabs" },
+  { key: "staff-payslips", label: "Staff · My Payslips", group: "Staff Workspace Tabs" },
+  { key: "staff-documents", label: "Staff · My ID & Documents", group: "Staff Workspace Tabs" },
+  { key: "staff-attendance", label: "Staff · Attendance & Calendar", group: "Staff Workspace Tabs" },
+];
+
+const STAFF_WORKSPACE_TAB_KEYS = [
+  "staff-tasks",
+  "staff-requests",
+  "staff-sop",
+  "staff-projects",
+  "staff-field",
+  "staff-expenses",
+  "staff-payslips",
+  "staff-documents",
+  "staff-attendance",
 ];
 
 const ROLE_PRESETS: Array<{ label: string; department: string; designation: string; permissions: string[] }> = [
+  {
+    label: "Operations / General Manager",
+    department: "Operations",
+    designation: "General Manager",
+    permissions: [
+      "work-manage", "office-entry", "crm", "erp", "erm", "automail",
+      "leads", "quotes", "contacts", "hbs", "empanelment", "hipro",
+      ...STAFF_WORKSPACE_TAB_KEYS,
+    ],
+  },
+  {
+    label: "Branch / Project Manager",
+    department: "Engineering",
+    designation: "Project Manager",
+    permissions: [
+      "work-manage", "office-entry", "crm", "erp",
+      ...STAFF_WORKSPACE_TAB_KEYS,
+    ],
+  },
   {
     label: "HiPRO CMS Manager",
     department: "Marketing & CMS",
@@ -406,7 +448,7 @@ export default function UsersPage() {
       status: "ACTIVE",
       password: "",
       role: "employee",
-      permissions: [],
+      permissions: [...STAFF_WORKSPACE_TAB_KEYS],
     });
     setShowPassword(false);
   };
@@ -423,6 +465,13 @@ export default function UsersPage() {
   const openEditForm = (user: StaffUser) => {
     setEditingUserId(user.id);
     setPermSearch("");
+    const existingPerms = parsePerms(user.permissions);
+    const hasStaffTabConfig =
+      existingPerms.includes("staff-tabs-configured") ||
+      existingPerms.some((p) => p.startsWith("staff-"));
+    const normalizedPerms = hasStaffTabConfig
+      ? existingPerms.filter((p) => p !== "staff-tabs-configured")
+      : Array.from(new Set([...existingPerms, ...STAFF_WORKSPACE_TAB_KEYS]));
     setFormData({
       name: user.name || "",
       email: user.email || "",
@@ -438,7 +487,7 @@ export default function UsersPage() {
       status: user.status || "ACTIVE",
       password: "",
       role: user.role || "employee",
-      permissions: parsePerms(user.permissions),
+      permissions: normalizedPerms,
     });
     setShowPassword(false);
     setShowForm(true);
@@ -570,11 +619,16 @@ export default function UsersPage() {
       const url = isEdit ? `/api/admin-users/${editingUserId}` : "/api/admin-users";
       const method = isEdit ? "PUT" : "POST";
 
+      const finalPerms =
+        formData.role === "employee"
+          ? Array.from(new Set([...formData.permissions, "staff-tabs-configured"]))
+          : formData.permissions;
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ ...formData, sendWelcomeEmail }),
+        body: JSON.stringify({ ...formData, permissions: finalPerms, sendWelcomeEmail }),
       });
 
       const json = await res.json();

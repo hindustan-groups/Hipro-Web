@@ -54,6 +54,8 @@ import {
   HelpCircle,
   QrCode,
 } from "lucide-react";
+import PwaInstallButton from "@/components/pwa/PwaInstallButton";
+import PortalSwitcherDropdown from "@/components/admin/PortalSwitcherDropdown";
 
 export interface SubNavItem {
   href: string;
@@ -704,8 +706,12 @@ export default function AdminSidebar({ user }: { user: any }) {
           ))}
         </nav>
 
-        {/* ── FOOTER: APPLE PROFILE / SIGNOUT CHIP ────────────── */}
-        <div className="p-3 border-t border-slate-200/70 bg-slate-50/50 shrink-0">
+        {/* ── FOOTER: INSTALL APP + SIGNOUT CHIP ────────────── */}
+        <div className="p-3 border-t border-slate-200/70 bg-slate-50/50 shrink-0 space-y-2">
+          <div className="sm:hidden">
+            <PortalSwitcherDropdown variant="header" />
+          </div>
+          <PwaInstallButton label="Install HQ App" />
           <button
             type="button"
             onClick={handleLogout}
