@@ -277,8 +277,12 @@ export default function AdminWorkSopPage() {
       )}
 
       {showForm && (
-        <form onSubmit={handleCreateTemplate} className="rounded-3xl bg-white border border-slate-200 shadow-md p-6 space-y-4 text-xs">
-          <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">Create Daily SOP Template</h2>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form onSubmit={handleCreateTemplate} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">Create Daily SOP Template</h2>
+              <button type="button" onClick={() => setShowForm(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">SOP Title *</label>
@@ -346,7 +350,8 @@ export default function AdminWorkSopPage() {
               {submitting ? "Saving..." : "Save Daily SOP"}
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       )}
 
       {/* Daily Compliance Summary */}
