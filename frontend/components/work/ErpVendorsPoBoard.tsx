@@ -242,7 +242,37 @@ export default function ErpVendorsPoBoard() {
         {loading ? (
           <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
         ) : tab === "pos" ? (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards — POs */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {pos.map((po) => (
+              <div key={po.id} className="p-4 space-y-2.5 text-xs bg-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono font-bold text-indigo-600 text-[10px]">{po.poNumber} · {po.ventureKey}</p>
+                    <p className="font-black text-slate-900 text-sm truncate">{po.vendorName}</p>
+                    <span className="font-mono text-[10px] font-bold text-slate-600">{po.status}</span>
+                  </div>
+                  <p className="font-black text-slate-900 text-sm shrink-0">₹{Number(po.grandTotal).toLocaleString("en-IN")}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {po.status !== "RECEIVED" && (
+                    <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="h-8 px-3 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Receive
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setPrintPo(po)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <Printer className="w-3.5 h-3.5" /> PDF
+                  </button>
+                  <button type="button" onClick={() => handleDelete("purchase-orders", po.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -279,8 +309,33 @@ export default function ErpVendorsPoBoard() {
               </tbody>
             </table>
           </div>
+          </>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards — Vendors */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {vendors.map((v) => (
+              <div key={v.id} className="p-4 flex items-center justify-between gap-3 text-xs bg-white">
+                <div className="min-w-0">
+                  <p className="font-mono font-bold text-indigo-600 text-[10px]">{v.vendorCode}</p>
+                  <p className="font-black text-slate-900 text-sm truncate">{v.name}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{[v.contactPerson, v.phone, v.city].filter(Boolean).join(" · ") || "-"}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {v.phone && (
+                    <a href={`tel:${v.phone}`} className="h-8 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold inline-flex items-center">
+                      Call
+                    </a>
+                  )}
+                  <button type="button" onClick={() => handleDelete("vendors", v.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -305,6 +360,7 @@ export default function ErpVendorsPoBoard() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

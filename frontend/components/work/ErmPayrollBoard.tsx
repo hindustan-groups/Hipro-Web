@@ -319,7 +319,44 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                 : "No approved payslips available yet."}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Mobile App Cards — Payslips */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {slips.map((s) => (
+                <div key={s.id} className="p-4 space-y-2.5 text-xs bg-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{s.slipNumber} · {s.month}</p>
+                      <p className="font-black text-slate-900 text-sm truncate">{s.employee?.name}</p>
+                      <p className="text-[11px] text-slate-500">Present: {s.presentDays}d · {s.status}</p>
+                    </div>
+                    <p className="font-black text-emerald-700 text-sm shrink-0">₹{Number(s.netPay).toLocaleString("en-IN")}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {portalMode === "admin" && s.status === "DRAFT" && (
+                      <button type="button" onClick={() => handleSlipStatus(s.id, "APPROVED")} className="h-8 px-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      </button>
+                    )}
+                    {portalMode === "admin" && s.status === "APPROVED" && (
+                      <button type="button" onClick={() => handleSlipStatus(s.id, "PAID")} className="h-8 px-2.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                        Mark Paid
+                      </button>
+                    )}
+                    {portalMode === "admin" && (
+                      <button type="button" onClick={() => openManualModal(s)} className="h-8 px-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <Pencil className="w-3.5 h-3.5" /> Edit
+                      </button>
+                    )}
+                    <button type="button" onClick={() => setPrintSlip(s)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer ml-auto">
+                      <Printer className="w-3.5 h-3.5" /> Payslip
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -376,9 +413,46 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                 </tbody>
               </table>
             </div>
+            </>
           )
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards — Salary Structures */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {profiles.map((emp) => {
+              const p = emp.salaryProfile;
+              const gross = p ? p.baseSalary + p.hra + p.allowances : 0;
+              return (
+                <div key={emp.id} className="p-4 flex items-center justify-between gap-3 text-xs bg-white">
+                  <div className="min-w-0">
+                    <p className="font-black text-slate-900 text-sm truncate">{emp.name}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{emp.designation} · Gross ₹{gross.toLocaleString("en-IN")}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditEmp(emp);
+                      setProfForm({
+                        baseSalary: String(p?.baseSalary || 0),
+                        hra: String(p?.hra || 0),
+                        allowances: String(p?.allowances || 0),
+                        pfDeduction: String(p?.pfDeduction || 0),
+                        tdsDeduction: String(p?.tdsDeduction || 0),
+                        bankAccount: p?.bankAccount || "",
+                        ifscCode: p?.ifscCode || "",
+                        upiId: p?.upiId || "",
+                      });
+                    }}
+                    className="h-8 px-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold shrink-0 cursor-pointer"
+                  >
+                    Configure
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -429,6 +503,7 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

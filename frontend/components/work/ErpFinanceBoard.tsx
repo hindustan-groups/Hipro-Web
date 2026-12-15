@@ -387,7 +387,54 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
         {loading ? (
           <div className="p-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
         ) : tab === "expenses" ? (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards — Expenses */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {expenses.map((ex) => (
+              <div key={ex.id} className="p-4 space-y-2.5 text-xs bg-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono font-bold text-indigo-600 text-[10px]">{ex.expenseCode} · {new Date(ex.expenseDate).toLocaleDateString("en-IN")}</p>
+                    <p className="font-black text-slate-900 text-sm truncate">{ex.title}</p>
+                    <p className="text-[11px] text-slate-500">{ex.employee?.name} · {ex.ventureKey} · {ex.category}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-black text-slate-900 text-sm">₹{Number(ex.amount).toLocaleString("en-IN")}</p>
+                    <span className="font-mono text-[10px] font-bold text-slate-600">{ex.status}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  {ex.receiptUrl && (
+                    <a href={ex.receiptUrl} target="_blank" rel="noreferrer" className="h-8 px-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center">
+                      Receipt
+                    </a>
+                  )}
+                  {isManager && ex.status === "PENDING" && (
+                    <>
+                      <button type="button" onClick={() => handleExpenseAction(ex.id, "APPROVED")} className="h-8 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      </button>
+                      <button type="button" onClick={() => handleExpenseAction(ex.id, "REJECTED")} className="h-8 px-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <XCircle className="w-3.5 h-3.5" /> Reject
+                      </button>
+                    </>
+                  )}
+                  {isManager && ex.status === "APPROVED" && (
+                    <button type="button" onClick={() => handleExpenseAction(ex.id, "PAID")} className="h-8 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                      Mark Paid
+                    </button>
+                  )}
+                  {(isManager || ex.status === "PENDING") && (
+                    <button type="button" onClick={() => handleDelete("expenses", ex.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -444,8 +491,42 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               </tbody>
             </table>
           </div>
+          </>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards — Invoices */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {invoices.map((inv) => (
+              <div key={inv.id} className="p-4 space-y-2.5 text-xs bg-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono font-bold text-indigo-600 text-[10px]">{inv.invoiceNumber} · {inv.ventureKey}</p>
+                    <p className="font-black text-slate-900 text-sm truncate">{inv.clientName}</p>
+                    <p className="text-[11px] text-slate-500 truncate">{inv.subject}</p>
+                  </div>
+                  <div className="text-right shrink-0 font-mono">
+                    <p className="font-black text-slate-900">₹{Number(inv.grandTotal).toLocaleString("en-IN")}</p>
+                    <p className="text-[10px] text-emerald-700">{inv.status}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  {inv.status !== "PAID" && (
+                    <button type="button" onClick={() => handleRecordPayment(inv)} className="h-8 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                      + Payment
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setPrintInv(inv)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <Printer className="w-3.5 h-3.5" /> PDF
+                  </button>
+                  <button type="button" onClick={() => handleDelete("invoices", inv.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -488,6 +569,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

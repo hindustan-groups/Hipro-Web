@@ -390,7 +390,45 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
           quotations.length === 0 ? (
             <div className="p-12 text-center text-xs text-slate-500">No quotations found.</div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Mobile App Cards — Quotations */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {quotations.map((q) => (
+                <div key={q.id} className="p-4 space-y-2.5 text-xs bg-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{q.quoteNumber} · {q.ventureKey}</p>
+                      <p className="font-black text-slate-900 text-sm truncate">{q.clientName}</p>
+                      <p className="text-[11px] text-slate-600 truncate">{q.subject}</p>
+                    </div>
+                    <span className="font-black text-emerald-700 text-sm shrink-0">₹{(q.grandTotal || 0).toLocaleString("en-IN")}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <select value={q.status} onChange={(e) => handleQuoteStatus(q.id, e.target.value)} className="h-8 bg-slate-50 border border-slate-200 rounded-xl px-2 text-[10px] font-bold font-mono">
+                      <option value="DRAFT">DRAFT</option>
+                      <option value="SENT">SENT</option>
+                      <option value="APPROVED">APPROVED</option>
+                      <option value="REJECTED">REJECTED</option>
+                    </select>
+                    <button type="button" onClick={() => setPrintQuote(q)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <Printer className="w-3.5 h-3.5" /> PDF
+                    </button>
+                    {isManager && (
+                      <button type="button" onClick={() => handleConvertToInvoice(q.id)} className="h-8 px-2.5 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <Receipt className="w-3.5 h-3.5" /> Invoice
+                      </button>
+                    )}
+                    {isManager && (
+                      <button type="button" onClick={() => handleDelete("quotations", q.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer ml-auto">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -439,11 +477,38 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                 </tbody>
               </table>
             </div>
+            </>
           )
         ) : clients.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500">No clients found.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile App Cards — Clients */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {clients.map((c) => (
+              <div key={c.id} className="p-4 flex items-center justify-between gap-3 text-xs bg-white">
+                <div className="min-w-0">
+                  <p className="font-mono font-bold text-indigo-600 text-[10px]">{c.clientCode} · {c.ventureKey}</p>
+                  <p className="font-black text-slate-900 text-sm truncate">{c.name}</p>
+                  <p className="text-[11px] text-slate-500 truncate">{[c.companyName, c.phone, c.city].filter(Boolean).join(" · ")}</p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {c.phone && (
+                    <a href={`tel:${c.phone}`} className="h-8 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold inline-flex items-center">
+                      Call
+                    </a>
+                  )}
+                  {isManager && (
+                    <button type="button" onClick={() => handleDelete("clients", c.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-slate-500 uppercase font-mono">
@@ -477,6 +542,7 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
