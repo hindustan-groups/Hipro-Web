@@ -316,14 +316,6 @@ export default function StaffShell({
                 </Link>
               );
             })}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-slate-500 cursor-pointer"
-          >
-            <Menu className="w-5 h-5 text-slate-400" />
-            <span>Menu</span>
-          </button>
         </nav>
       </div>
     </div>
