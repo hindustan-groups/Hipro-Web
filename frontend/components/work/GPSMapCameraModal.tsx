@@ -19,6 +19,21 @@ import {
 } from "lucide-react";
 import { detectLiveFace, preloadFaceDetector, LivenessSession, type FaceCheckResult } from "@/lib/faceDetector";
 
+interface NearbyPlaceItem {
+  name: string;
+  category?: string;
+  distanceMeters?: number;
+  address?: string;
+}
+
+interface BranchMatchInfo {
+  id: string;
+  name: string;
+  city?: string;
+  distanceMeters: number;
+  radiusMeters: number;
+}
+
 interface GeoData {
   latitude: number;
   longitude: number;
@@ -28,6 +43,22 @@ interface GeoData {
   city: string;
   state: string;
   country: string;
+  source?: string;
+  matchedBranch?: BranchMatchInfo | null;
+  matchedSite?: BranchMatchInfo | null;
+  nearestBranch?: BranchMatchInfo | null;
+  nearbyPlaces?: NearbyPlaceItem[];
+}
+
+function approxMetersApart(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 interface GPSMapCameraModalProps {
@@ -54,6 +85,11 @@ export default function GPSMapCameraModal({
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const bestAccuracyRef = useRef<number>(Infinity);
+  const watchStartedAtRef = useRef<number>(0);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const geoSeqRef = useRef<number>(0);
+  const lastGeocodedCoordsRef = useRef<{ lat: number; lng: number } | null>(null);
+  const lastResolvedGeoRef = useRef<GeoData | null>(null);
 
   const isDestinationMode = mode === "DESTINATION";
   const [checkType, setCheckType] = useState<"CHECK_IN" | "CHECK_OUT">(initialType);
@@ -82,8 +118,13 @@ export default function GPSMapCameraModal({
   const [cameraError, setCameraError] = useState("");
 
   const [gpsStatus, setGpsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [gpsSettlingHint, setGpsSettlingHint] = useState<string>("");
   const [gpsError, setGpsError] = useState("");
   const [geoData, setGeoData] = useState<GeoData | null>(null);
+  const [strictGpsRule, setStrictGpsRule] = useState<{ enabled: boolean; maxMeters: number }>({
+    enabled: false,
+    maxMeters: 150,
+  });
 
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -225,12 +266,21 @@ export default function GPSMapCameraModal({
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     }
+    if (settleTimerRef.current) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
   }, []);
 
   const fetchLocation = useCallback(() => {
     stopGpsWatch();
     bestAccuracyRef.current = Infinity;
+    watchStartedAtRef.current = Date.now();
+    lastGeocodedCoordsRef.current = null;
+    lastResolvedGeoRef.current = null;
+    geoSeqRef.current += 1;
     setGpsStatus("loading");
+    setGpsSettlingHint("");
     setGpsError("");
 
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -242,136 +292,191 @@ export default function GPSMapCameraModal({
     const updateWithPosition = async (pos: GeolocationPosition) => {
       const lat = pos.coords.latitude;
       const lng = pos.coords.longitude;
-      const acc = Math.round(pos.coords.accuracy || 10);
+      const rawAcc = pos.coords.accuracy;
+      const acc =
+        typeof rawAcc === "number" && Number.isFinite(rawAcc) && rawAcc > 0
+          ? Math.round(rawAcc)
+          : 999;
 
-      // Accept first reading immediately, then only update if accuracy improves or is already <= 15m
-      if (acc > bestAccuracyRef.current && acc > 15 && bestAccuracyRef.current !== Infinity) {
+      const prevBest = bestAccuracyRef.current;
+      const elapsedMs = Date.now() - watchStartedAtRef.current;
+
+      // Never allow worse accuracy readings to overwrite a higher-precision GPS lock
+      if (prevBest !== Infinity && acc > prevBest && !(acc <= 20 && prevBest <= 20 && elapsedMs > 5000)) {
         return;
       }
       bestAccuracyRef.current = acc;
 
-      let placeName = "";
-      let address = `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`;
-      let city = "";
-      let state = "";
-      let country = "India";
+      const lastCoords = lastGeocodedCoordsRef.current;
+      const movedMeters = lastCoords
+        ? approxMetersApart(lastCoords.lat, lastCoords.lng, lat, lng)
+        : Infinity;
 
-      try {
-        const proxyResp = await fetch(`/api/work/reverse-geocode?lat=${lat}&lon=${lng}`, {
-          headers: portal === "staff" ? { "x-work-portal": "staff" } : {},
-          credentials: "include",
-        });
-        if (proxyResp.ok) {
-          const proxyJson = await proxyResp.json();
-          if (proxyJson?.success) {
-            placeName = proxyJson.placeName || "";
-            if (proxyJson.address) address = proxyJson.address;
-            city = proxyJson.city || "";
-            state = proxyJson.state || "";
-            country = proxyJson.country || "India";
-          }
-        }
-      } catch {
-        // Fallback to direct geocoders below
-      }
+      let resolved: GeoData;
+      const seq = ++geoSeqRef.current;
 
-      if (!city && address === `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
+      if (lastResolvedGeoRef.current && movedMeters < 12 && lastResolvedGeoRef.current.city) {
+        resolved = {
+          ...lastResolvedGeoRef.current,
+          latitude: lat,
+          longitude: lng,
+          accuracy: acc,
+        };
+      } else {
+        let placeName = "";
+        let address = `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`;
+        let city = "";
+        let state = "";
+        let country = "India";
+        let source = "COORDINATES";
+        let matchedBranch: BranchMatchInfo | null = null;
+        let matchedSite: BranchMatchInfo | null = null;
+        let nearestBranch: BranchMatchInfo | null = null;
+        let nearbyPlaces: NearbyPlaceItem[] = [];
+
         try {
-          const resp = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&namedetails=1`
-          );
-          if (resp.ok) {
-            const data = await resp.json();
-            const addr = data?.address || {};
-            placeName =
-              data?.name ||
-              addr.shop ||
-              addr.amenity ||
-              addr.office ||
-              addr.building ||
-              addr.commercial ||
-              addr.industrial ||
-              addr.hospital ||
-              addr.school ||
-              addr.mall ||
-              "";
-            if (data?.display_name) {
-              address =
-                placeName && !data.display_name.startsWith(placeName)
-                  ? `${placeName} — ${data.display_name}`
-                  : data.display_name;
-            }
-            city = addr.city || addr.town || addr.village || addr.county || "";
-            state = addr.state || "";
-            country = addr.country || "India";
-          }
-        } catch {
-          // Nominatim failed; fallback below
-        }
-      }
-
-      // Fallback reverse geocode (CORS-friendly BigDataCloud) if Nominatim returned no street/city name
-      if (!city && address === `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
-        try {
-          const bdcResp = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
-          );
-          if (bdcResp.ok) {
-            const bdc = await bdcResp.json();
-            const parts = [
-              bdc.locality,
-              bdc.city && bdc.city !== bdc.locality ? bdc.city : "",
-              bdc.principalSubdivision,
-              bdc.countryName,
-            ].filter(Boolean);
-            if (parts.length > 0) {
-              placeName = bdc.locality || bdc.city || "";
-              address = parts.join(", ");
-              city = bdc.city || bdc.locality || "";
-              state = bdc.principalSubdivision || "";
-              country = bdc.countryName || "India";
+          const proxyResp = await fetch(`/api/work/reverse-geocode?lat=${lat}&lon=${lng}`, {
+            headers: portal === "staff" ? { "x-work-portal": "staff" } : {},
+            credentials: "include",
+          });
+          if (proxyResp.ok) {
+            const proxyJson = await proxyResp.json();
+            if (proxyJson?.success) {
+              placeName = proxyJson.placeName || "";
+              if (proxyJson.address) address = proxyJson.address;
+              city = proxyJson.city || "";
+              state = proxyJson.state || "";
+              country = proxyJson.country || "India";
+              source = proxyJson.source || "COORDINATES";
+              matchedBranch = proxyJson.matchedBranch || null;
+              matchedSite = proxyJson.matchedSite || null;
+              nearestBranch = proxyJson.nearestBranch || null;
+              nearbyPlaces = Array.isArray(proxyJson.nearbyPlaces) ? proxyJson.nearbyPlaces : [];
             }
           }
         } catch {
-          // Keep coordinates if both reverse geocoders fail
+          // Fallback directly to BigDataCloud only if backend proxy is unreachable
+        }
+
+        if (!city && address === `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
+          try {
+            const bdcResp = await fetch(
+              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+            );
+            if (bdcResp.ok) {
+              const bdc = await bdcResp.json();
+              const parts = [
+                bdc.locality,
+                bdc.city && bdc.city !== bdc.locality ? bdc.city : "",
+                bdc.principalSubdivision,
+                bdc.countryName,
+              ].filter(Boolean);
+              if (parts.length > 0) {
+                placeName = bdc.locality || bdc.city || "";
+                address = parts.join(", ");
+                city = bdc.city || bdc.locality || "";
+                state = bdc.principalSubdivision || "";
+                country = bdc.countryName || "India";
+                source = "BIGDATACLOUD";
+              }
+            }
+          } catch {
+            // Keep coordinates if fallback fails
+          }
+        }
+
+        if (seq !== geoSeqRef.current) return;
+        lastGeocodedCoordsRef.current = { lat, lng };
+        resolved = {
+          latitude: lat,
+          longitude: lng,
+          accuracy: acc,
+          placeName,
+          address,
+          city,
+          state,
+          country,
+          source,
+          matchedBranch,
+          matchedSite,
+          nearestBranch,
+          nearbyPlaces,
+        };
+        lastResolvedGeoRef.current = resolved;
+        if (isDestinationMode && matchedSite?.name) {
+          setDestinationName((prev) => (prev.trim() ? prev : matchedSite.name));
         }
       }
 
-      setGeoData({ latitude: lat, longitude: lng, accuracy: acc, placeName, address, city, state, country });
-      setGpsStatus("ready");
+      setGeoData(resolved);
 
-      // Stop watching once we achieve ultra-high precision (<= 5m)
-      if (acc <= 5) {
+      // Hold brief 3.5s settling window if initial fix is coarse (> 65m) so satellite GPS can lock before capture unlocks
+      const isGoodLock = acc <= 65 || elapsedMs >= 3500;
+      if (isGoodLock) {
+        if (settleTimerRef.current) {
+          clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
+        setGpsSettlingHint("");
+        setGpsStatus("ready");
+      } else {
+        setGpsSettlingHint(`Initial signal ±${acc}m — refining satellite GPS lock...`);
+        if (!settleTimerRef.current) {
+          settleTimerRef.current = setTimeout(() => {
+            settleTimerRef.current = null;
+            setGpsSettlingHint("");
+            setGpsStatus((curr) => (curr === "loading" ? "ready" : curr));
+          }, 3500);
+        }
+      }
+
+      // Stop watching once ultra-high precision (<= 8m) and place info resolved
+      if (acc <= 8 && resolved.address !== `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
         stopGpsWatch();
       }
     };
 
-    // Continuous watchPosition keeps refining accuracy from 70m -> 15m -> 5m while user prepares photo
+    // Continuous watchPosition keeps refining accuracy from tower/Wi-Fi -> high-accuracy satellite GPS
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        updateWithPosition(pos);
+        void updateWithPosition(pos);
       },
       (err) => {
-        if (bestAccuracyRef.current !== Infinity) return; // Already have a fix
+        if (bestAccuracyRef.current !== Infinity) return;
         setGpsStatus("error");
+        setGpsSettlingHint("");
         if (err.code === err.PERMISSION_DENIED) {
           setGpsError("Location permission denied. Allow Location access in browser site settings and click Retry GPS.");
         } else if (err.code === err.TIMEOUT) {
-          setGpsError("GPS signal timed out. Click Retry GPS to fetch live coordinates.");
+          setGpsError("GPS signal timed out. Move near a window or outdoors and click Retry GPS.");
         } else {
-          setGpsError("Unable to fetch live GPS coordinates. Ensure location services are ON and click Retry GPS.");
+          setGpsError("Unable to fetch live GPS coordinates. Turn ON Device Location (High Accuracy) and click Retry GPS.");
         }
       },
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 }
     );
-  }, [stopGpsWatch]);
+  }, [portal, stopGpsWatch]);
 
   useEffect(() => {
     if (isOpen) {
       setCheckType(initialType);
-      setPurpose(isDestinationMode ? "CLIENT_MEETING" : initialType === "CHECK_OUT" ? "SHIFT_END" : "CLIENT_VISIT");
+      setPurpose(isDestinationMode ? "CLIENT_MEETING" : initialType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START");
       setCapturedPhoto(null);
       setSubmitError("");
+      fetch("/api/work/org-config", {
+        headers: portal === "staff" ? { "x-work-portal": "staff" } : {},
+        credentials: "include",
+      })
+        .then((r) => r.json())
+        .then((json) => {
+          if (json?.success && json.workFeatureControls) {
+            setStrictGpsRule({
+              enabled: Boolean(json.workFeatureControls.strictGpsAccuracy),
+              maxMeters: Number(json.workFeatureControls.maxGpsAccuracyMeters) || 150,
+            });
+          }
+        })
+        .catch(() => {});
       fetchLocation();
       const initialFacing = isDestinationMode ? "environment" : "user";
       setFacingMode(initialFacing);
@@ -388,6 +493,31 @@ export default function GPSMapCameraModal({
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const strictGpsBlocked = Boolean(
+    portal === "staff" &&
+      strictGpsRule.enabled &&
+      geoData &&
+      geoData.accuracy > strictGpsRule.maxMeters
+  );
+
+  const selectNearbyPoi = (place: NearbyPlaceItem) => {
+    if (!geoData) return;
+    const baseClean = geoData.address.replace(/^[^—]+—\s*/, "");
+    const nextAddr = place.address
+      ? `${place.name} — ${place.address}`
+      : baseClean && !baseClean.toLowerCase().includes(place.name.toLowerCase())
+      ? `${place.name} — ${baseClean}`
+      : place.name;
+    setGeoData({
+      ...geoData,
+      placeName: place.name,
+      address: nextAddr,
+    });
+    if (isDestinationMode && !destinationName.trim()) {
+      setDestinationName(place.name);
+    }
+  };
 
   const toggleCamera = () => {
     const next = facingMode === "user" ? "environment" : "user";
@@ -450,8 +580,11 @@ export default function GPSMapCameraModal({
         second: "2-digit",
         hour12: true,
       }) + " IST";
+    const primaryLine = geoData.placeName
+      ? `${geoData.placeName} · ${geoData.city || "India"}`
+      : geoData.address;
     ctx.fillText(
-      `${geoData.address.slice(0, 56)} | ${istStamp}`,
+      `${primaryLine.slice(0, 74)} | ${istStamp}`,
       20,
       h - barHeight + 78
     );
@@ -465,6 +598,12 @@ export default function GPSMapCameraModal({
     e.preventDefault();
     if (!geoData || gpsStatus !== "ready") {
       setSubmitError("Live GPS coordinates are required. Please allow Location access and click Retry GPS.");
+      return;
+    }
+    if (strictGpsBlocked) {
+      setSubmitError(
+        `Strict GPS Mode Active: Precision is ±${geoData.accuracy}m (max allowed ±${strictGpsRule.maxMeters}m). Move near a window or outdoors and tap Retry GPS.`
+      );
       return;
     }
     if (!capturedPhoto) {
@@ -559,64 +698,139 @@ export default function GPSMapCameraModal({
 
         {/* Live GPS Status Banner */}
         <div
-          className={`rounded-2xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs ${
-            gpsStatus === "error"
+          className={`rounded-2xl border p-3 space-y-2.5 text-xs ${
+            gpsStatus === "error" || strictGpsBlocked
               ? "bg-red-50 border-red-200"
+              : geoData?.matchedBranch || geoData?.matchedSite
+              ? "bg-emerald-50/90 border-emerald-300"
               : gpsStatus === "ready"
-              ? "bg-emerald-50/70 border-emerald-200"
+              ? "bg-emerald-50/60 border-emerald-200"
               : "bg-slate-50 border-slate-200"
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <MapPin
-              className={`w-4 h-4 shrink-0 ${
-                gpsStatus === "error" ? "text-red-600" : gpsStatus === "ready" ? "text-emerald-600" : "text-blue-600"
-              }`}
-            />
-            <div className="min-w-0">
-              {gpsStatus === "loading" ? (
-                <p className="font-bold text-slate-700">Fetching live GPS coordinates...</p>
-              ) : gpsStatus === "error" ? (
-                <p className="font-bold text-red-700">{gpsError}</p>
-              ) : geoData ? (
-                <>
-                  <p className="font-bold text-slate-800 truncate">
-                    {geoData.placeName ? `📍 ${geoData.placeName} — ` : ""}
-                    {geoData.address}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                    <span className="text-[10px] font-mono text-emerald-700">
-                      LIVE GPS: {geoData.latitude.toFixed(6)}°, {geoData.longitude.toFixed(6)}°
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold font-mono ${
-                        geoData.accuracy <= 15
-                          ? "bg-emerald-100 text-emerald-800"
-                          : geoData.accuracy <= 50
-                          ? "bg-blue-100 text-blue-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      ±{geoData.accuracy}m{" "}
-                      {geoData.accuracy <= 10
-                        ? "(5m–10m EXACT GPS)"
-                        : geoData.accuracy <= 30
-                        ? "(HIGH ACCURACY · Refining...)"
-                        : "(COARSE/WIFI · Refining... Use Mobile GPS for 5m)"}
-                    </span>
-                  </div>
-                </>
-              ) : null}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-start gap-2 min-w-0">
+              <MapPin
+                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                  gpsStatus === "error" || strictGpsBlocked
+                    ? "text-red-600"
+                    : gpsStatus === "ready"
+                    ? "text-emerald-600"
+                    : "text-blue-600"
+                }`}
+              />
+              <div className="min-w-0 space-y-1">
+                {gpsStatus === "loading" ? (
+                  <>
+                    <p className="font-bold text-slate-700">
+                      {gpsSettlingHint || "Fetching high-accuracy GPS coordinates..."}
+                    </p>
+                    {geoData && (
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {geoData.placeName || geoData.address}
+                      </p>
+                    )}
+                  </>
+                ) : gpsStatus === "error" ? (
+                  <p className="font-bold text-red-700">{gpsError}</p>
+                ) : geoData ? (
+                  <>
+                    <p className="font-bold text-slate-900 leading-snug line-clamp-2">
+                      {geoData.placeName &&
+                      !geoData.address.toLowerCase().startsWith(geoData.placeName.toLowerCase())
+                        ? `📍 ${geoData.placeName} — ${geoData.address}`
+                        : `📍 ${geoData.address}`}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {geoData.matchedBranch && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white font-mono">
+                          🏢 Verified Office · {geoData.matchedBranch.distanceMeters}m
+                        </span>
+                      )}
+                      {geoData.matchedSite && !geoData.matchedBranch && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white font-mono">
+                          🏗️ Verified Site · {geoData.matchedSite.distanceMeters}m
+                        </span>
+                      )}
+                      {geoData.source === "GOOGLE_MAPS" && !geoData.matchedBranch && !geoData.matchedSite && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
+                          Google Business
+                        </span>
+                      )}
+                      <span className="text-[10px] font-mono text-emerald-700">
+                        {geoData.latitude.toFixed(6)}°, {geoData.longitude.toFixed(6)}°
+                      </span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold font-mono ${
+                          geoData.accuracy <= 20
+                            ? "bg-emerald-100 text-emerald-800"
+                            : geoData.accuracy <= 80
+                            ? "bg-blue-100 text-blue-800"
+                            : geoData.accuracy <= 150
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-red-100 text-red-800"
+                        }`}
+                      >
+                        ±{geoData.accuracy}m{" "}
+                        {geoData.accuracy <= 20
+                          ? "(EXACT GPS)"
+                          : geoData.accuracy <= 80
+                          ? "(HIGH ACCURACY)"
+                          : geoData.accuracy <= 150
+                          ? "(MODERATE · Step near window)"
+                          : "(LOW / WI-FI IP · Location may be far!)"}
+                      </span>
+                    </div>
+                    {!geoData.matchedBranch && geoData.nearestBranch && (
+                      <p className="text-[10px] text-slate-500 font-mono">
+                        Nearest Office: {geoData.nearestBranch.name} ({geoData.nearestBranch.distanceMeters}m away)
+                      </p>
+                    )}
+                    {strictGpsBlocked && (
+                      <p className="text-[11px] font-bold text-red-700">
+                        Strict GPS Mode ON: Accuracy ±{geoData.accuracy}m exceeds ±{strictGpsRule.maxMeters}m limit. Move outdoors / enable Mobile High-Accuracy Location and tap Retry GPS.
+                      </p>
+                    )}
+                  </>
+                ) : null}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={fetchLocation}
+              className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0 cursor-pointer whitespace-nowrap self-start sm:self-center"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${gpsStatus === "loading" ? "animate-spin" : ""}`} />
+              <span>Retry GPS</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={fetchLocation}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0 cursor-pointer whitespace-nowrap"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${gpsStatus === "loading" ? "animate-spin" : ""}`} />
-            <span>Retry GPS</span>
-          </button>
+
+          {/* Nearby Businesses / Verified Places Chips */}
+          {gpsStatus === "ready" && geoData?.nearbyPlaces && geoData.nearbyPlaces.length > 0 && (
+            <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-0.5">
+                Nearby:
+              </span>
+              {geoData.nearbyPlaces.slice(0, 5).map((p, idx) => {
+                const isActive = geoData.placeName?.toLowerCase() === p.name.toLowerCase();
+                return (
+                  <button
+                    key={`${p.name}-${idx}`}
+                    type="button"
+                    onClick={() => selectNearbyPoi(p)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-blue-400"
+                    }`}
+                  >
+                    {p.name}
+                    {typeof p.distanceMeters === "number" ? ` · ${p.distanceMeters}m` : ""}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Live Camera / Captured Preview */}
@@ -745,11 +959,13 @@ export default function GPSMapCameraModal({
               )}
               <button
                 type="button"
-                disabled={!cameraActive || gpsStatus !== "ready" || (!isDestinationMode && faceCheck.status !== "verified")}
+                disabled={!cameraActive || gpsStatus !== "ready" || strictGpsBlocked || (!isDestinationMode && faceCheck.status !== "verified")}
                 onClick={handleCapture}
                 title={
                   gpsStatus !== "ready"
                     ? "Waiting for live GPS lock"
+                    : strictGpsBlocked
+                    ? `GPS precision ±${geoData?.accuracy}m exceeds ±${strictGpsRule.maxMeters}m limit`
                     : !isDestinationMode && faceCheck.status !== "verified"
                     ? faceCheck.message
                     : "Capture live GPS photo"
@@ -928,7 +1144,7 @@ export default function GPSMapCameraModal({
             </button>
             <button
               type="submit"
-              disabled={submitting || !capturedPhoto || gpsStatus !== "ready"}
+              disabled={submitting || !capturedPhoto || gpsStatus !== "ready" || strictGpsBlocked}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />

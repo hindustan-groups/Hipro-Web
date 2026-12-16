@@ -3,6 +3,16 @@ import { prisma } from "../lib/db";
 import { hasPermission } from "../middleware/authGuard";
 import { getSessionUser, getStaffSessionUser, verifyPassword } from "../lib/auth";
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
+import {
+  findBranchGeofenceMatch,
+  findSiteGeofenceMatch,
+  haversineDistanceMeters,
+  parseValidCoord,
+  resolveReverseGeocode,
+  sanitizeRadiusMeters,
+  type OfficeBranchGeo,
+  type SavedWorkSiteGeo,
+} from "../services/workGeolocationService";
 
 const router = Router();
 
@@ -951,92 +961,25 @@ router.patch("/notifications/:id/read", async (req: Request, res: Response) => {
 // FIELD OPERATIONS: GPS CHECK-INS & SITE VISITS
 // ==================================================
 
-// GET /api/work/reverse-geocode?lat=...&lon=... — Server-side reverse geocoding proxy (bypasses browser CSP/User-Agent limits)
+// GET /api/work/reverse-geocode?lat=...&lon=... — Server-side multi-source reverse geocoding (Office Geofence -> Google Places/Geocode -> OSM Overpass/Nominatim/Photon -> BigDataCloud)
 router.get("/reverse-geocode", async (req: Request, res: Response) => {
   try {
+    const user = (req as any).user;
     const lat = Number(req.query.lat);
     const lon = Number(req.query.lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
       return res.status(400).json({ success: false, error: "Valid lat and lon are required" });
     }
 
-    let placeName = "";
-    let address = `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`;
-    let city = "";
-    let state = "";
-    let country = "India";
+    const org = await getEffectiveOrgConfig();
+    const assignedOfficeId = org.employeeAssignments?.[user?.id]?.officeId;
+    const result = await resolveReverseGeocode(lat, lon, {
+      branches: org.officeBranches as OfficeBranchGeo[],
+      workSites: org.workSites as SavedWorkSiteGeo[],
+      assignedOfficeId,
+    });
 
-    try {
-      const resp = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&namedetails=1`,
-        {
-          headers: {
-            "User-Agent": "HiproWeb/1.0 (https://hindustanprojects.in; info@hindustanprojects.in)",
-            "Accept-Language": "en",
-          },
-          signal: AbortSignal.timeout(6000),
-        }
-      );
-      if (resp.ok) {
-        const data: any = await resp.json();
-        const addr = data?.address || {};
-        placeName =
-          data?.name ||
-          addr.shop ||
-          addr.amenity ||
-          addr.office ||
-          addr.building ||
-          addr.commercial ||
-          addr.industrial ||
-          addr.hospital ||
-          addr.school ||
-          addr.mall ||
-          addr.road ||
-          addr.suburb ||
-          addr.neighbourhood ||
-          "";
-        if (data?.display_name) {
-          address =
-            placeName && !String(data.display_name).startsWith(placeName)
-              ? `${placeName} — ${data.display_name}`
-              : String(data.display_name);
-        }
-        city = addr.city || addr.town || addr.village || addr.state_district || addr.county || "";
-        state = addr.state || "";
-        country = addr.country || "India";
-      }
-    } catch {
-      // Fall through to BigDataCloud
-    }
-
-    if (!city && address === `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`) {
-      try {
-        const bdcResp = await fetch(
-          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
-          { signal: AbortSignal.timeout(5000) }
-        );
-        if (bdcResp.ok) {
-          const bdc: any = await bdcResp.json();
-          const parts = [
-            bdc.locality,
-            bdc.city && bdc.city !== bdc.locality ? bdc.city : "",
-            bdc.principalSubdivision,
-            bdc.countryName,
-          ].filter(Boolean);
-          if (parts.length > 0) {
-            placeName = bdc.locality || bdc.city || "";
-            address = parts.join(", ");
-            city = bdc.city || bdc.locality || "";
-            state = bdc.principalSubdivision || "";
-            country = bdc.countryName || "India";
-          }
-        }
-      } catch {
-        // Keep coordinates fallback
-      }
-    }
-
-    return res.json({ success: true, placeName, address, city, state, country });
+    return res.json({ success: true, ...result });
   } catch (err) {
     console.error("Reverse geocode error:", err);
     return res.status(500).json({ success: false, error: "Reverse geocode failed" });
@@ -1047,8 +990,8 @@ router.get("/reverse-geocode", async (req: Request, res: Response) => {
 router.post("/field-checkins", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
+    const org = await getEffectiveOrgConfig();
     if (!isPortalManager(req)) {
-      const org = await getEffectiveOrgConfig();
       if (org.workFeatureControls?.fieldGpsEnabled === false) {
         return res.status(403).json({
           success: false,
@@ -1085,9 +1028,29 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
     const checkType = type === "CHECK_OUT" ? "CHECK_OUT" : "CHECK_IN";
     const lat = Number(latitude);
     const lng = Number(longitude);
-    if (isNaN(lat) || isNaN(lng)) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       return res.status(400).json({ success: false, error: "Invalid GPS coordinates" });
     }
+
+    const numericAccuracy = Number.isFinite(Number(accuracy)) ? Math.round(Number(accuracy)) : 0;
+    const maxAllowedAccuracy = org.workFeatureControls?.maxGpsAccuracyMeters || 150;
+    if (!isPortalManager(req) && org.workFeatureControls?.strictGpsAccuracy && numericAccuracy > maxAllowedAccuracy) {
+      return res.status(400).json({
+        success: false,
+        error: `GPS accuracy too low (±${numericAccuracy}m). Required <= ${maxAllowedAccuracy}m. Step near a window or outdoors, tap Retry GPS, and submit from mobile.`,
+      });
+    }
+
+    const assignedOfficeId = org.employeeAssignments?.[user?.id]?.officeId;
+    const geoMatch = findBranchGeofenceMatch(
+      lat,
+      lng,
+      org.officeBranches as OfficeBranchGeo[],
+      assignedOfficeId
+    );
+    const siteMatch = !geoMatch.matchedBranch
+      ? findSiteGeofenceMatch(lat, lng, org.workSites as SavedWorkSiteGeo[])
+      : { matchedSite: null, nearbySites: [] };
 
     const baseNotes = typeof notes === "string" ? notes.trim() : "";
     const confidencePct = Number.isFinite(Number(faceConfidence))
@@ -1099,7 +1062,22 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
           ? `[Liveness: Face + Eye Blink Verified ✓${confidencePct !== null ? ` ${confidencePct}%` : ""}]`
           : `[Face Verified ✓${confidencePct !== null ? ` ${confidencePct}%` : ""}]`
         : "";
-    const finalNotes = faceTag ? (baseNotes ? `${faceTag} ${baseNotes}` : faceTag) : baseNotes;
+    const geoTag = geoMatch.matchedBranch
+      ? `[Verified Office: ${geoMatch.matchedBranch.name} · ${geoMatch.matchedBranch.distanceMeters}m]`
+      : siteMatch.matchedSite
+      ? `[Verified Site: ${siteMatch.matchedSite.name} · ${siteMatch.matchedSite.distanceMeters}m]`
+      : numericAccuracy > 150
+      ? `[Coarse GPS ±${numericAccuracy}m]`
+      : "";
+    const combinedPrefix = [faceTag, geoTag].filter(Boolean).join(" ");
+    const finalNotes = combinedPrefix ? (baseNotes ? `${combinedPrefix} ${baseNotes}` : combinedPrefix) : baseNotes;
+
+    const incomingAddress = typeof address === "string" ? address.trim() : "";
+    const matchedLabel = geoMatch.matchedBranch?.name || siteMatch.matchedSite?.name || "";
+    const resolvedAddress =
+      matchedLabel && (!incomingAddress || !incomingAddress.toLowerCase().includes(matchedLabel.toLowerCase()))
+        ? `${matchedLabel}${incomingAddress ? ` — ${incomingAddress}` : ""}`
+        : incomingAddress || "GPS Location";
 
     const checkIn = await prisma.fieldCheckIn.create({
       data: {
@@ -1108,9 +1086,12 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
         photo: String(photo),
         latitude: lat,
         longitude: lng,
-        accuracy: accuracy ? Number(accuracy) : 0,
-        address: typeof address === "string" && address.trim() ? address.trim() : "GPS Location",
-        city: typeof city === "string" ? city.trim() : "",
+        accuracy: numericAccuracy,
+        address: resolvedAddress,
+        city:
+          (typeof city === "string" && city.trim())
+            ? city.trim()
+            : geoMatch.matchedBranch?.city || siteMatch.matchedSite?.city || "",
         state: typeof state === "string" ? state.trim() : "",
         country: typeof country === "string" && country.trim() ? country.trim() : "India",
         purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : checkType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START",
@@ -1123,7 +1104,13 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       },
     });
 
-    const locDesc = checkIn.city ? `${checkIn.city}${checkIn.state ? `, ${checkIn.state}` : ""}` : `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
+    const locDesc = geoMatch.matchedBranch
+      ? `${geoMatch.matchedBranch.name} (${geoMatch.matchedBranch.distanceMeters}m)`
+      : siteMatch.matchedSite
+      ? `${siteMatch.matchedSite.name} (${siteMatch.matchedSite.distanceMeters}m)`
+      : checkIn.city
+      ? `${checkIn.city}${checkIn.state ? `, ${checkIn.state}` : ""}`
+      : `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
     const actionLabel = checkType === "CHECK_OUT" ? "Check-out" : "Check-in";
 
     await logWorkActivity(
@@ -1151,6 +1138,7 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       success: true,
       message: `Field ${actionLabel.toLowerCase()} recorded with GPS watermark`,
       checkIn,
+      geofence: geoMatch,
     });
   } catch (err) {
     console.error("Create field check-in error:", err);
@@ -1215,8 +1203,8 @@ router.get("/field-checkins", async (req: Request, res: Response) => {
 router.post("/site-visits", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
+    const org = await getEffectiveOrgConfig();
     if (!isPortalManager(req)) {
-      const org = await getEffectiveOrgConfig();
       if (org.workFeatureControls?.fieldGpsEnabled === false) {
         return res.status(403).json({
           success: false,
@@ -1248,12 +1236,34 @@ router.post("/site-visits", async (req: Request, res: Response) => {
       });
     }
 
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return res.status(400).json({ success: false, error: "Invalid GPS coordinates" });
+    }
+
+    const numericAccuracy = Number.isFinite(Number(accuracy)) ? Math.round(Number(accuracy)) : 0;
+    const maxAllowedAccuracy = org.workFeatureControls?.maxGpsAccuracyMeters || 150;
+    if (!isPortalManager(req) && org.workFeatureControls?.strictGpsAccuracy && numericAccuracy > maxAllowedAccuracy) {
+      return res.status(400).json({
+        success: false,
+        error: `GPS accuracy too low (±${numericAccuracy}m). Required <= ${maxAllowedAccuracy}m. Step near a window or outdoors, tap Retry GPS, and submit from mobile.`,
+      });
+    }
+
     const now = new Date();
     const startOfToday = new Date(`${toIstDateKey(now)}T00:00:00.000+05:30`);
     const todayVisitsCount = await prisma.siteVisit.count({
       where: { employeeId: user.id, timestamp: { gte: startOfToday } },
     });
     const stopNumber = todayVisitsCount + 1;
+
+    const siteMatch = findSiteGeofenceMatch(lat, lng, org.workSites as SavedWorkSiteGeo[]);
+    const rawSiteAddr = typeof address === "string" ? address.trim() : "";
+    const resolvedSiteAddr =
+      siteMatch.matchedSite && (!rawSiteAddr || !rawSiteAddr.toLowerCase().includes(siteMatch.matchedSite.name.toLowerCase()))
+        ? `${siteMatch.matchedSite.name}${rawSiteAddr ? ` — ${rawSiteAddr}` : ""}`
+        : rawSiteAddr;
 
     const siteVisit = await prisma.siteVisit.create({
       data: {
@@ -1264,11 +1274,14 @@ router.post("/site-visits", async (req: Request, res: Response) => {
         purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : "CLIENT_MEETING",
         workDone: workDone.trim(),
         photo: String(photo),
-        latitude: Number(latitude),
-        longitude: Number(longitude),
-        accuracy: accuracy ? Number(accuracy) : 0,
-        address: typeof address === "string" ? address.trim() : "",
-        city: typeof city === "string" ? city.trim() : "",
+        latitude: lat,
+        longitude: lng,
+        accuracy: numericAccuracy,
+        address: resolvedSiteAddr,
+        city:
+          (typeof city === "string" && city.trim())
+            ? city.trim()
+            : siteMatch.matchedSite?.city || "",
         state: typeof state === "string" ? state.trim() : "",
         stopNumber,
         projectId: projectId || null,
@@ -2640,9 +2653,19 @@ async function getEffectiveOrgConfig() {
     { id: "freshinbasket", name: "Fresh In Basket", code: "freshinbasket", category: "E-Commerce", enabled: true, description: "Fresh produce, store & dispatch operations" },
   ];
   const defaultBranches = [
-    { id: "hq-bhilwara", name: "Head Office (Bhilwara)", city: "Bhilwara", enabled: true },
-    { id: "jaipur-branch", name: "Jaipur Branch", city: "Jaipur", enabled: true },
-    { id: "udaipur-site", name: "Udaipur Office", city: "Udaipur", enabled: true },
+    {
+      id: "hq-bhilwara",
+      name: "Head Office (Bhilwara)",
+      city: "Bhilwara",
+      area: "Opp. Mukherji Park, Bhopal Ganj",
+      fullAddress: "Opposite Mukherji Park, Above Bhagwati Coffee House, Bhopal Ganj, Bhilwara, Rajasthan 311001",
+      latitude: 25.3510922,
+      longitude: 74.6330429,
+      radiusMeters: 150,
+      enabled: true,
+    },
+    { id: "jaipur-branch", name: "Jaipur Branch", city: "Jaipur", radiusMeters: 150, enabled: true },
+    { id: "udaipur-site", name: "Udaipur Office", city: "Udaipur", radiusMeters: 150, enabled: true },
   ];
   const defaultControls = {
     dailySopEnabled: true,
@@ -2650,13 +2673,44 @@ async function getEffectiveOrgConfig() {
     fieldGpsEnabled: true,
     leaveSystemEnabled: true,
     marketingTrackingEnabled: true,
+    strictGpsAccuracy: false,
+    maxGpsAccuracyMeters: 150,
   };
+  const rawBranches = Array.isArray(hq.officeBranches) && hq.officeBranches.length > 0 ? hq.officeBranches : defaultBranches;
+  const enrichedBranches = rawBranches.map((b: any) => {
+    const hasCoords =
+      parseValidCoord(b.latitude, -90, 90) !== undefined &&
+      parseValidCoord(b.longitude, -180, 180) !== undefined;
+    if (!hasCoords && b.id === "hq-bhilwara") {
+      return {
+        ...b,
+        area: b.area || "Opp. Mukherji Park, Bhopal Ganj",
+        fullAddress:
+          b.fullAddress ||
+          "Opposite Mukherji Park, Above Bhagwati Coffee House, Bhopal Ganj, Bhilwara, Rajasthan 311001",
+        latitude: 25.3510922,
+        longitude: 74.6330429,
+        radiusMeters: sanitizeRadiusMeters(b.radiusMeters, 150),
+      };
+    }
+    return {
+      ...b,
+      radiusMeters: sanitizeRadiusMeters(b.radiusMeters, 150),
+    };
+  });
+  const enrichedSites = (Array.isArray(hq.workSites) ? hq.workSites : []).map((s: any) => ({
+    ...s,
+    radiusMeters: sanitizeRadiusMeters(s.radiusMeters, 150),
+  }));
   return {
     ventures: Array.isArray(hq.ventures) && hq.ventures.length > 0 ? hq.ventures : defaultVentures,
-    officeBranches: Array.isArray(hq.officeBranches) && hq.officeBranches.length > 0 ? hq.officeBranches : defaultBranches,
+    officeBranches: enrichedBranches,
+    workSites: enrichedSites,
     workFeatureControls: {
       ...defaultControls,
       ...(hq.workFeatureControls || {}),
+      strictGpsAccuracy: Boolean(hq.workFeatureControls?.strictGpsAccuracy),
+      maxGpsAccuracyMeters: sanitizeRadiusMeters(hq.workFeatureControls?.maxGpsAccuracyMeters, 150),
     },
     employeeAssignments:
       hq.employeeAssignments && typeof hq.employeeAssignments === "object" ? hq.employeeAssignments : {},
@@ -2678,6 +2732,7 @@ router.get("/org-config", async (req: Request, res: Response) => {
       success: true,
       ventures: org.ventures.filter((v) => v.enabled),
       officeBranches: org.officeBranches.filter((b) => b.enabled),
+      workSites: org.workSites.filter((s) => s.enabled !== false),
       workFeatureControls: org.workFeatureControls,
       myAssignment: org.employeeAssignments[user.id] || {
         officeId: "",
@@ -2700,10 +2755,16 @@ router.put("/org-config", async (req: Request, res: Response) => {
     const existing = await getEffectiveOrgConfig();
     const incomingVentures = Array.isArray(req.body?.ventures) ? req.body.ventures : existing.ventures;
     const incomingBranches = Array.isArray(req.body?.officeBranches) ? req.body.officeBranches : existing.officeBranches;
-    const incomingControls =
+    const incomingSites = Array.isArray(req.body?.workSites) ? req.body.workSites : existing.workSites;
+    const rawControls =
       req.body?.workFeatureControls && typeof req.body.workFeatureControls === "object"
         ? { ...existing.workFeatureControls, ...req.body.workFeatureControls }
         : existing.workFeatureControls;
+    const incomingControls = {
+      ...rawControls,
+      strictGpsAccuracy: Boolean(rawControls.strictGpsAccuracy),
+      maxGpsAccuracyMeters: sanitizeRadiusMeters(rawControls.maxGpsAccuracyMeters, 150),
+    };
 
     const cleanVentures = incomingVentures
       .filter((v: any) => v && typeof v.name === "string" && v.name.trim())
@@ -2732,19 +2793,52 @@ router.put("/org-config", async (req: Request, res: Response) => {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-|-$/g, "");
+        const latitude = parseValidCoord(b.latitude, -90, 90);
+        const longitude = parseValidCoord(b.longitude, -180, 180);
         return {
           id: cleanId,
           name: b.name.trim(),
           city: typeof b.city === "string" ? b.city.trim() : "",
           area: typeof b.area === "string" ? b.area.trim() : "",
+          fullAddress: typeof b.fullAddress === "string" ? b.fullAddress.trim() : "",
           ventureCode: typeof b.ventureCode === "string" ? b.ventureCode.trim() : "",
+          ...(latitude !== undefined && longitude !== undefined
+            ? { latitude, longitude }
+            : {}),
+          radiusMeters: sanitizeRadiusMeters(b.radiusMeters, 150),
           enabled: b.enabled !== false,
         };
       });
 
+    const cleanSites = incomingSites
+      .filter((s: any) => s && typeof s.name === "string" && s.name.trim())
+      .map((s: any) => {
+        const cleanId = (typeof s.id === "string" && s.id.trim() ? s.id.trim() : s.name)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        const latitude = parseValidCoord(s.latitude, -90, 90);
+        const longitude = parseValidCoord(s.longitude, -180, 180);
+        return {
+          id: cleanId || `site-${Date.now().toString(36)}`,
+          name: s.name.trim(),
+          clientName: typeof s.clientName === "string" ? s.clientName.trim() : "",
+          city: typeof s.city === "string" ? s.city.trim() : "",
+          area: typeof s.area === "string" ? s.area.trim() : "",
+          fullAddress: typeof s.fullAddress === "string" ? s.fullAddress.trim() : "",
+          latitude: latitude ?? 0,
+          longitude: longitude ?? 0,
+          radiusMeters: sanitizeRadiusMeters(s.radiusMeters, 150),
+          enabled: s.enabled !== false,
+        };
+      })
+      .filter((s: any) => s.latitude !== 0 || s.longitude !== 0);
+
     await saveHqSettings({
       ventures: cleanVentures,
       officeBranches: cleanBranches,
+      workSites: cleanSites,
       workFeatureControls: incomingControls,
     });
 
@@ -2754,19 +2848,90 @@ router.put("/org-config", async (req: Request, res: Response) => {
       "UPDATED_ORG_CONFIG",
       "ORG_CONFIG",
       null,
-      `Updated companies (${cleanVentures.length}), offices (${cleanBranches.length}), and Boss module controls`
+      `Updated companies (${cleanVentures.length}), offices (${cleanBranches.length}), saved sites (${cleanSites.length}), and Boss module controls`
     );
 
     return res.json({
       success: true,
       ventures: cleanVentures,
       officeBranches: cleanBranches,
+      workSites: cleanSites,
       workFeatureControls: incomingControls,
-      message: "Companies, offices & Boss controls saved!",
+      message: "Companies, offices, sites & Boss controls saved!",
     });
   } catch (err) {
     console.error("Save org config error:", err);
     return res.status(500).json({ success: false, error: "Failed to save organization settings" });
+  }
+});
+
+// POST /api/work/org-config/quick-pin-site — 1-Tap Save a Field Visit / Check-in GPS coordinate as a Permanent Verified Site
+router.post("/org-config/quick-pin-site", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const lat = parseValidCoord(req.body?.latitude, -90, 90);
+    const lng = parseValidCoord(req.body?.longitude, -180, 180);
+    if (!name || lat === undefined || lng === undefined || (Math.abs(lat) < 0.001 && Math.abs(lng) < 0.001)) {
+      return res.status(400).json({ success: false, error: "Valid site name and GPS coordinates are required" });
+    }
+
+    const existing = await getEffectiveOrgConfig();
+    const existingSites = existing.workSites || [];
+    const nearbyDuplicate = existingSites.find(
+      (s: any) =>
+        parseValidCoord(s.latitude, -90, 90) !== undefined &&
+        parseValidCoord(s.longitude, -180, 180) !== undefined &&
+        haversineDistanceMeters(lat, lng, Number(s.latitude), Number(s.longitude)) <= 60
+    );
+
+    if (nearbyDuplicate) {
+      return res.json({
+        success: true,
+        alreadyPinned: true,
+        site: nearbyDuplicate,
+        message: `Coordinates already pinned as "${nearbyDuplicate.name}"`,
+      });
+    }
+
+    const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "site";
+    const id = existingSites.some((s: any) => s.id === baseId) ? `${baseId}-${Date.now().toString(36).slice(-4)}` : baseId;
+    const newSite = {
+      id,
+      name,
+      clientName: typeof req.body?.clientName === "string" ? req.body.clientName.trim() : "",
+      city: typeof req.body?.city === "string" ? req.body.city.trim() : "",
+      area: typeof req.body?.area === "string" ? req.body.area.trim() : "",
+      fullAddress: typeof req.body?.fullAddress === "string" ? req.body.fullAddress.trim() : "",
+      latitude: lat,
+      longitude: lng,
+      radiusMeters: sanitizeRadiusMeters(req.body?.radiusMeters, 150),
+      enabled: true,
+    };
+
+    const nextSites = [...existingSites, newSite];
+    await saveHqSettings({ workSites: nextSites });
+
+    const adminUser = (req as any).user;
+    await logWorkActivity(
+      adminUser.id,
+      "PINNED_WORK_SITE",
+      "ORG_CONFIG",
+      newSite.id,
+      `Pinned verified work site "${newSite.name}" (${lat.toFixed(5)}, ${lng.toFixed(5)})`
+    );
+
+    return res.status(201).json({
+      success: true,
+      site: newSite,
+      workSites: nextSites,
+      message: `Pinned "${newSite.name}" (${newSite.radiusMeters}m geofence) — future visits here auto-match!`,
+    });
+  } catch (err) {
+    console.error("Quick pin work site error:", err);
+    return res.status(500).json({ success: false, error: "Failed to save work site pin" });
   }
 });
 
