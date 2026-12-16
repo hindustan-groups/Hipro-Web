@@ -28,22 +28,28 @@ import {
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 import PwaInstallButton from "@/components/pwa/PwaInstallButton";
 
-const STAFF_NAV: Array<{ href: string; label: string; icon: any; permKey?: string }> = [
-  { href: "/staff", label: "My Dashboard", icon: LayoutDashboard },
-  { href: "/staff/tasks", label: "My Tasks", icon: ListTodo, permKey: "staff-tasks" },
-  { href: "/staff/requests", label: "Requests & Help", icon: HelpCircle, permKey: "staff-requests" },
-  { href: "/staff/sop", label: "Daily SOP", icon: ClipboardCheck, permKey: "staff-sop" },
-  { href: "/staff/projects", label: "My Projects", icon: FolderKanban, permKey: "staff-projects" },
-  { href: "/staff/field", label: "Field GPS & Visits", icon: MapPin, permKey: "staff-field" },
-  { href: "/staff/office-entry", label: "In-Office Entry", icon: DoorOpen, permKey: "office-entry" },
-  { href: "/staff/crm", label: "CRM Leads", icon: TrendingUp, permKey: "crm" },
-  { href: "/staff/quotations", label: "Quotations & Clients", icon: FileText, permKey: "crm" },
-  { href: "/staff/erp", label: "Inventory & Assets", icon: Package, permKey: "erp" },
-  { href: "/staff/expenses", label: "My Expenses", icon: Wallet, permKey: "staff-expenses" },
-  { href: "/staff/payslips", label: "My Payslips", icon: IndianRupee, permKey: "staff-payslips" },
-  { href: "/staff/documents", label: "My ID & Documents", icon: FileCheck2, permKey: "staff-documents" },
-  { href: "/staff/profile", label: "My Profile", icon: UserCircle2 },
-  { href: "/staff/attendance", label: "Attendance & Calendar", icon: CalendarDays, permKey: "staff-attendance" },
+const STAFF_NAV: Array<{
+  href: string;
+  label: string;
+  shortLabel?: string;
+  icon: any;
+  permKey?: string;
+  group: "Daily Work" | "Operations & CRM" | "HR & Money";
+}> = [
+  { href: "/staff", label: "My Dashboard", shortLabel: "Home", icon: LayoutDashboard, group: "Daily Work" },
+  { href: "/staff/tasks", label: "My Tasks", shortLabel: "Tasks", icon: ListTodo, permKey: "staff-tasks", group: "Daily Work" },
+  { href: "/staff/sop", label: "Daily SOP", shortLabel: "SOP", icon: ClipboardCheck, permKey: "staff-sop", group: "Daily Work" },
+  { href: "/staff/attendance", label: "Attendance & Calendar", shortLabel: "Attend", icon: CalendarDays, permKey: "staff-attendance", group: "Daily Work" },
+  { href: "/staff/field", label: "Field GPS & Visits", shortLabel: "Field", icon: MapPin, permKey: "staff-field", group: "Daily Work" },
+  { href: "/staff/projects", label: "My Projects", shortLabel: "Projects", icon: FolderKanban, permKey: "staff-projects", group: "Operations & CRM" },
+  { href: "/staff/office-entry", label: "In-Office Entry", shortLabel: "Entry", icon: DoorOpen, permKey: "office-entry", group: "Operations & CRM" },
+  { href: "/staff/crm", label: "CRM Leads", shortLabel: "CRM", icon: TrendingUp, permKey: "crm", group: "Operations & CRM" },
+  { href: "/staff/quotations", label: "Quotations & Clients", shortLabel: "Quotes", icon: FileText, permKey: "crm", group: "Operations & CRM" },
+  { href: "/staff/erp", label: "Inventory & Assets", shortLabel: "Assets", icon: Package, permKey: "erp", group: "Operations & CRM" },
+  { href: "/staff/requests", label: "Requests & Help", shortLabel: "Help", icon: HelpCircle, permKey: "staff-requests", group: "HR & Money" },
+  { href: "/staff/expenses", label: "My Expenses", shortLabel: "Expenses", icon: Wallet, permKey: "staff-expenses", group: "HR & Money" },
+  { href: "/staff/payslips", label: "My Payslips", shortLabel: "Payslips", icon: IndianRupee, permKey: "staff-payslips", group: "HR & Money" },
+  { href: "/staff/documents", label: "My ID & Documents", shortLabel: "Docs", icon: FileCheck2, permKey: "staff-documents", group: "HR & Money" },
 ];
 
 export default function StaffShell({
@@ -128,8 +134,10 @@ export default function StaffShell({
   const isWorkManager = staffPerms.includes("work-manage");
 
   const canUseOfficeEntry = staffPerms.includes("office-entry") || isWorkManager;
-  const canUseCrm = staffPerms.includes("crm") || isWorkManager;
-  const canUseErp = staffPerms.includes("erp") || isWorkManager;
+  const canUseCrm =
+    staffPerms.some((p) => ["crm", "leads", "marketing-ops"].includes(p)) || isWorkManager;
+  const canUseErp =
+    staffPerms.some((p) => ["erp", "freshinbasket", "snaptech"].includes(p)) || isWorkManager;
 
   const visibleNav = STAFF_NAV.filter((item) => {
     if (item.href === "/staff/sop" && featureControls.dailySopEnabled === false) return false;
@@ -195,27 +203,38 @@ export default function StaffShell({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-1">
-          {visibleNav.map((item) => {
-            const active =
-              item.href === "/staff"
-                ? pathname === "/staff"
-                : pathname?.startsWith(item.href);
-            const Icon = item.icon;
+        <nav className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-4">
+          {(["Daily Work", "Operations & CRM", "HR & Money"] as const).map((groupName) => {
+            const groupItems = visibleNav.filter((item) => item.group === groupName);
+            if (groupItems.length === 0) return null;
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                  active
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
-              </Link>
+              <div key={groupName} className="space-y-1">
+                <p className="px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  {groupName}
+                </p>
+                {groupItems.map((item) => {
+                  const active =
+                    item.href === "/staff"
+                      ? pathname === "/staff"
+                      : pathname?.startsWith(item.href);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                        active
+                          ? "bg-indigo-600 text-white shadow-xs"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
             );
           })}
         </nav>
@@ -276,7 +295,6 @@ export default function StaffShell({
             </span>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <PwaInstallButton label="Install App" compact />
             <WorkNotificationBell portal="staff" />
             <Link
               href="/staff/profile"
@@ -318,14 +336,20 @@ export default function StaffShell({
           )}
         </main>
 
-        {/* Mobile App-Style Bottom Navigation Bar */}
+        {/* Mobile App-Style Bottom Navigation Bar — 5 direct single-tap tabs (no duplicate Menu button) */}
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
-          {visibleNav
-            .filter((item) =>
-              ["/staff", "/staff/tasks", "/staff/sop", "/staff/attendance", "/staff/crm", "/staff/field"].includes(item.href)
-            )
-            .slice(0, 4)
-            .map((item) => {
+          {(() => {
+            const coreHrefs = ["/staff", "/staff/tasks", "/staff/sop", "/staff/attendance"];
+            const extraHrefs = ["/staff/field", "/staff/crm", "/staff/office-entry", "/staff/expenses", "/staff/requests"];
+            const selectedTabs = [
+              ...coreHrefs
+                .map((h) => visibleNav.find((n) => n.href === h))
+                .filter((x): x is (typeof STAFF_NAV)[number] => Boolean(x)),
+              ...extraHrefs
+                .map((h) => visibleNav.find((n) => n.href === h))
+                .filter((x): x is (typeof STAFF_NAV)[number] => Boolean(x)),
+            ].slice(0, 5);
+            return selectedTabs.map((item) => {
               const active =
                 item.href === "/staff"
                   ? pathname === "/staff"
@@ -340,20 +364,13 @@ export default function StaffShell({
                   }`}
                 >
                   <Icon className={`w-5 h-5 shrink-0 ${active ? "text-indigo-600" : "text-slate-400"}`} />
-                  <span className="truncate max-w-[64px]">
-                    {item.label.replace("My ", "").replace(" & Calendar", "").replace("Daily ", "").replace(" & Visits", "")}
+                  <span className="truncate max-w-[60px]">
+                    {item.shortLabel || item.label}
                   </span>
                 </Link>
               );
-            })}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1.5 min-h-[44px] rounded-xl text-[10px] font-bold text-slate-500 hover:text-indigo-600 transition-colors min-w-0"
-          >
-            <Menu className="w-5 h-5 shrink-0 text-slate-400" />
-            <span className="truncate max-w-[64px]">More</span>
-          </button>
+            });
+          })()}
         </nav>
       </div>
     </div>

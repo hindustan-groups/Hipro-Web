@@ -307,8 +307,8 @@ router.get("/", async (req: Request, res: Response) => {
     const mappedUsers = filteredUsers.map(({ assignedWorkTasks, fieldCheckIns, _count, ...rest }) => ({
       ...rest,
       tracking: {
-        tasksOpen: (assignedWorkTasks || []).filter((t) => t.status !== "DONE").length,
-        tasksDone: (assignedWorkTasks || []).filter((t) => t.status === "DONE").length,
+        tasksOpen: (assignedWorkTasks || []).filter((t) => t.status !== "COMPLETED").length,
+        tasksDone: (assignedWorkTasks || []).filter((t) => t.status === "COMPLETED").length,
         tasksTotal: _count?.assignedWorkTasks || 0,
         checkInsTotal: _count?.fieldCheckIns || 0,
         lastCheckIn: fieldCheckIns?.[0]

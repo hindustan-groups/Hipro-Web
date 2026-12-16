@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   Package,
@@ -109,8 +109,10 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
   const [moveRef, setMoveRef] = useState("");
   const [previewImg, setPreviewImg] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const hasLoadedRef = useRef(false);
+
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const p = new URLSearchParams();
       if (search.trim()) p.set("search", search.trim());
@@ -150,17 +152,21 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
         setOffices(ao);
       }
       if (sJson?.success) setStaff(sJson.staff || []);
+      hasLoadedRef.current = true;
     } finally {
       setLoading(false);
     }
   }, [search, ventureFilter, categoryFilter, lowStockOnly, portalMode]);
 
   useEffect(() => {
-    const t = setTimeout(loadData, 160);
+    const t = setTimeout(() => {
+      void loadData();
+    }, 160);
     return () => clearTimeout(t);
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000, !showForm && !moveTarget && !previewImg);
+  const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+  useAutoRefresh(silentRefresh, 30000, !showForm && !moveTarget && !previewImg);
 
   const handleImagePick = async (e: React.ChangeEvent<HTMLInputElement>, target: "item" | "asset") => {
     const file = e.target.files?.[0];
@@ -252,17 +258,34 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
   const handleExportCsv = () => {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const cols = tab === "assets"
-      ? ["Asset Code", "Name", "Category", "Venture", "Serial", "Value", "Condition", "Status", "Assigned To"]
-      : ["SKU", "Item Name", "Category", "Venture", "Office", "Stock", "Unit", "Cost", "Selling Price", "HSN", "Supplier"];
-    const rows = tab === "assets"
-      ? assets.map((a) => [esc(a.assetCode), esc(a.name), esc(a.category), esc(a.ventureKey), esc(a.serialNo), esc(a.purchaseValue), esc(a.condition || "GOOD"), esc(a.status), esc(a.assignedTo?.name || "Unassigned")].join(","))
-      : items.map((i) => [esc(i.sku), esc(i.name), esc(i.category), esc(i.ventureKey), esc(i.officeKey), esc(i.currentStock), esc(i.unit), esc(i.unitCost), esc(i.sellingPrice || 0), esc(i.hsnCode || ""), esc(i.supplierName)].join(","));
+    const cols =
+      tab === "assets"
+        ? ["Asset Code", "Name", "Category", "Venture", "Serial", "Value", "Condition", "Status", "Assigned To"]
+        : tab === "movements"
+        ? ["Timestamp IST", "Item", "SKU", "Venture", "Type", "Quantity", "Unit", "Reference", "Notes", "Logged By"]
+        : ["SKU", "Item Name", "Category", "Venture", "Office", "Stock", "Unit", "Cost", "Selling Price", "HSN", "Barcode", "Supplier"];
+    const rows =
+      tab === "assets"
+        ? assets.map((a) => [esc(a.assetCode), esc(a.name), esc(a.category), esc(a.ventureKey), esc(a.serialNo), esc(a.purchaseValue), esc(a.condition || "GOOD"), esc(a.status), esc(a.assignedTo?.name || "Unassigned")].join(","))
+        : tab === "movements"
+        ? movements.map((m) => [
+            esc(new Date(m.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })),
+            esc(m.item?.name || ""),
+            esc(m.item?.sku || ""),
+            esc(m.item?.ventureKey || ""),
+            esc(m.type),
+            esc(m.quantity),
+            esc(m.item?.unit || ""),
+            esc(m.reference || ""),
+            esc(m.notes || ""),
+            esc(m.loggedBy?.name || ""),
+          ].join(","))
+        : items.map((i) => [esc(i.sku), esc(i.name), esc(i.category), esc(i.ventureKey), esc(i.officeKey), esc(i.currentStock), esc(i.unit), esc(i.unitCost), esc(i.sellingPrice || 0), esc(i.hsnCode || ""), esc(i.barcode || ""), esc(i.supplierName)].join(","));
     const blob = new Blob([[cols.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `erp-${tab}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `erp-${tab}-${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -286,7 +309,7 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button type="button" onClick={loadData} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
+          <button type="button" onClick={() => void loadData({ silent: true })} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} /> <span>Refresh</span>
           </button>
           <button type="button" onClick={handleExportCsv} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
@@ -298,6 +321,35 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
               onClick={() => {
                 setEditingItemId(null);
                 setEditingAssetId(null);
+                setItemForm({
+                  ventureKey: ventures[0]?.key || "HOLDING",
+                  officeKey: offices[0]?.key || "bhilwara-hq",
+                  name: "",
+                  category: "MATERIAL",
+                  unit: "Nos",
+                  currentStock: "0",
+                  lowStockThreshold: "5",
+                  unitCost: "0",
+                  sellingPrice: "0",
+                  hsnCode: "",
+                  barcode: "",
+                  imageUrl: "",
+                  supplierName: "",
+                  notes: "",
+                });
+                setAssetForm({
+                  ventureKey: ventures[0]?.key || "HOLDING",
+                  officeKey: offices[0]?.key || "bhilwara-hq",
+                  name: "",
+                  category: "IT_EQUIPMENT",
+                  serialNo: "",
+                  purchaseValue: "0",
+                  condition: "GOOD",
+                  warrantyUntil: "",
+                  imageUrl: "",
+                  assignedToId: "",
+                  notes: "",
+                });
                 setShowForm(!showForm);
               }}
               className="col-span-2 sm:col-span-1 h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
@@ -408,12 +460,20 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
               <input type="number" step="0.01" value={itemForm.sellingPrice} onChange={(e) => setItemForm({ ...itemForm, sellingPrice: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">HSN / Barcode</label>
-              <input value={itemForm.hsnCode} onChange={(e) => setItemForm({ ...itemForm, hsnCode: e.target.value })} placeholder="HSN or Barcode" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">HSN Code</label>
+              <input value={itemForm.hsnCode} onChange={(e) => setItemForm({ ...itemForm, hsnCode: e.target.value })} placeholder="HSN Code" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Barcode / EAN</label>
+              <input value={itemForm.barcode} onChange={(e) => setItemForm({ ...itemForm, barcode: e.target.value })} placeholder="Barcode" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Supplier Name</label>
               <input value={itemForm.supplierName} onChange={(e) => setItemForm({ ...itemForm, supplierName: e.target.value })} placeholder="Vendor / Brand" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Notes</label>
+              <input value={itemForm.notes} onChange={(e) => setItemForm({ ...itemForm, notes: e.target.value })} placeholder="Shelf / specs notes..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Product Photo</label>

@@ -13,6 +13,7 @@ import {
   List,
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
+import Employee360Modal from "@/components/work/Employee360Modal";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -46,16 +47,18 @@ const STATUS_STYLES: Record<string, string> = {
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function StaffAttendancePage() {
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const istToday = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const [month, setMonth] = useState(() => istToday.slice(0, 7));
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
   const [selectedDay, setSelectedDay] = useState<AttendanceDay | null>(null);
+  const [inspectDateModal, setInspectDateModal] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"calendar" | "agenda">("calendar");
   const [myLeaves, setMyLeaves] = useState<any[]>([]);
   const [showLeaveForm, setShowLeaveForm] = useState(false);
   const [leaveForm, setLeaveForm] = useState({
-    fromDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-    toDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    fromDate: new Date(Date.now() + 5.5 * 3600000 + 86400000).toISOString().slice(0, 10),
+    toDate: new Date(Date.now() + 5.5 * 3600000 + 86400000).toISOString().slice(0, 10),
     leaveType: "CASUAL",
     reason: "",
   });
@@ -82,9 +85,12 @@ export default function StaffAttendancePage() {
       const lvJson = await lvRes.json();
       if (json?.success) {
         setData(json);
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const matchToday = (json.days || []).find((d: AttendanceDay) => d.date === todayStr);
-        setSelectedDay(matchToday || (json.days || [])[0] || null);
+        const todayStr = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+        setSelectedDay((prev) => {
+          const daysList: AttendanceDay[] = json.days || [];
+          const keep = prev ? daysList.find((d) => d.date === prev.date) : null;
+          return keep || daysList.find((d) => d.date === todayStr) || daysList[0] || null;
+        });
       }
       if (lvJson?.success) {
         setMyLeaves(lvJson.leaves || []);
@@ -275,7 +281,7 @@ export default function StaffAttendancePage() {
 
           {/* Monthly Summary */}
           {data?.summary && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
               <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
                 <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Present</p>
                 <p className="text-2xl font-black text-emerald-900 mt-1">{data.summary.present}</p>
@@ -291,6 +297,10 @@ export default function StaffAttendancePage() {
               <div className="rounded-2xl bg-red-50 border border-red-200 p-4">
                 <p className="text-[10px] font-bold uppercase text-red-700 font-mono">Absent</p>
                 <p className="text-2xl font-black text-red-800 mt-1">{data.summary.absent}</p>
+              </div>
+              <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-teal-700 font-mono">On Leave</p>
+                <p className="text-2xl font-black text-teal-900 mt-1">{data.summary.onLeave ?? 0}</p>
               </div>
               <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4">
                 <p className="text-[10px] font-bold uppercase text-blue-700 font-mono">Off / Holidays</p>
@@ -481,6 +491,13 @@ export default function StaffAttendancePage() {
                     </p>
                     <p className="text-[11px] text-slate-600">{selectedDay.address || "No GPS check-in logged"}</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setInspectDateModal(selectedDay.date)}
+                    className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] cursor-pointer"
+                  >
+                    Open Full Day Record (Photos, Visits, SOP &amp; Tasks)
+                  </button>
                 </div>
               ) : (
                 <p className="text-xs text-slate-400">Tap any date to view attendance details.</p>
@@ -531,6 +548,15 @@ export default function StaffAttendancePage() {
         initialType="CHECK_IN"
         portal="staff"
       />
+
+      {inspectDateModal && data?.employee?.id && (
+        <Employee360Modal
+          employeeId={data.employee.id}
+          initialDate={inspectDateModal}
+          portal="staff"
+          onClose={() => setInspectDateModal(null)}
+        />
+      )}
     </div>
   );
 }

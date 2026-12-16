@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   Briefcase,
@@ -17,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
+import Employee360Modal from "@/components/work/Employee360Modal";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 
 interface DashboardStats {
@@ -35,6 +36,7 @@ interface DashboardStats {
 
 export default function WorkSphereOverviewPage() {
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
   const [isManager, setIsManager] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [staffSnapshot, setStaffSnapshot] = useState<{
@@ -42,12 +44,16 @@ export default function WorkSphereOverviewPage() {
     totalStaff: number;
     presentCount: number;
     presentNames: string[];
+    presentStaff?: Array<{ id: string; name: string }>;
     onLeaveCount: number;
     onLeaveNames: string[];
+    onLeaveStaff?: Array<{ id: string; name: string }>;
     notCheckedInCount: number;
     notCheckedInNames: string[];
+    notCheckedInStaff?: Array<{ id: string; name: string }>;
     openRequirementsCount: number;
   } | null>(null);
+  const [threeSixtyTarget, setThreeSixtyTarget] = useState<{ id: string; date?: string } | null>(null);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [myTasks, setMyTasks] = useState<any[]>([]);
   const [selectedLogIds, setSelectedLogIds] = useState<string[]>([]);
@@ -62,8 +68,8 @@ export default function WorkSphereOverviewPage() {
     activeNotices: number;
   }>({ sopOnTime: 0, sopPending: 0, sopLateOrMissed: 0, pendingLeaves: 0, activeNotices: 0 });
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const [dashRes, tasksRes, sopRes, lvRes, ntRes] = await Promise.all([
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store" }),
@@ -98,6 +104,7 @@ export default function WorkSphereOverviewPage() {
         pendingLeaves: Array.isArray(lvJson?.leaves) ? lvJson.leaves.length : 0,
         activeNotices: Array.isArray(ntJson?.notices) ? ntJson.notices.filter((n: any) => n.isActive).length : 0,
       });
+      hasLoadedRef.current = true;
     } catch (err) {
       console.error("Failed to load WorkSphere overview:", err);
     } finally {
@@ -106,10 +113,11 @@ export default function WorkSphereOverviewPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000, selectedLogIds.length === 0);
+  const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+  useAutoRefresh(silentRefresh, 30000, selectedLogIds.length === 0);
 
   const toggleSelectLog = (id: string) => {
     setSelectedLogIds((prev) =>
@@ -199,7 +207,7 @@ export default function WorkSphereOverviewPage() {
         <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => void loadData()}
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
@@ -230,27 +238,81 @@ export default function WorkSphereOverviewPage() {
             <p className="text-2xl font-black text-slate-900 mt-1">{staffSnapshot.totalStaff}</p>
             <p className="text-[11px] text-slate-500 mt-0.5">{staffSnapshot.openRequirementsCount} open request(s)</p>
           </Link>
-          <Link href="/admin/work/attendance" className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 hover:bg-emerald-100/70 transition">
-            <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Present Today</p>
-            <p className="text-2xl font-black text-emerald-900 mt-1">{staffSnapshot.presentCount}</p>
-            <p className="text-[10px] text-emerald-800 mt-0.5 truncate" title={staffSnapshot.presentNames.join(", ")}>
-              {staffSnapshot.presentNames.length > 0 ? staffSnapshot.presentNames.join(", ") : "No check-ins yet"}
-            </p>
-          </Link>
-          <Link href="/admin/work/attendance" className="rounded-2xl bg-teal-50 border border-teal-200 p-4 hover:bg-teal-100/70 transition">
-            <p className="text-[10px] font-bold uppercase text-teal-700 font-mono">On Leave Today</p>
-            <p className="text-2xl font-black text-teal-900 mt-1">{staffSnapshot.onLeaveCount}</p>
-            <p className="text-[10px] text-teal-800 mt-0.5 truncate" title={staffSnapshot.onLeaveNames.join(", ")}>
-              {staffSnapshot.onLeaveNames.length > 0 ? staffSnapshot.onLeaveNames.join(", ") : "None on approved leave"}
-            </p>
-          </Link>
-          <Link href="/admin/work/attendance" className="rounded-2xl bg-rose-50 border border-rose-200 p-4 hover:bg-rose-100/70 transition">
-            <p className="text-[10px] font-bold uppercase text-rose-700 font-mono">Not Checked-In Today</p>
-            <p className="text-2xl font-black text-rose-900 mt-1">{staffSnapshot.notCheckedInCount}</p>
-            <p className="text-[10px] text-rose-800 mt-0.5 truncate" title={staffSnapshot.notCheckedInNames.join(", ")}>
-              {staffSnapshot.notCheckedInNames.length > 0 ? staffSnapshot.notCheckedInNames.join(", ") : "Everyone accounted for!"}
-            </p>
-          </Link>
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Present Today</p>
+              <Link href="/admin/work/attendance" className="text-[10px] font-bold text-emerald-700 hover:underline">Calendar →</Link>
+            </div>
+            <p className="text-2xl font-black text-emerald-900">{staffSnapshot.presentCount}</p>
+            {staffSnapshot.presentStaff && staffSnapshot.presentStaff.length > 0 ? (
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {staffSnapshot.presentStaff.slice(0, 6).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setThreeSixtyTarget({ id: s.id, date: staffSnapshot.date })}
+                    className="px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-emerald-300 text-[10px] font-bold text-emerald-900 cursor-pointer"
+                  >
+                    {s.name}
+                  </button>
+                ))}
+                {staffSnapshot.presentStaff.length > 6 && (
+                  <span className="text-[10px] text-emerald-800 font-bold">+{staffSnapshot.presentStaff.length - 6}</span>
+                )}
+              </div>
+            ) : (
+              <p className="text-[10px] text-emerald-800 truncate">{staffSnapshot.presentNames.join(", ") || "No check-ins yet"}</p>
+            )}
+          </div>
+          <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase text-teal-700 font-mono">On Leave Today</p>
+              <Link href="/admin/work/attendance" className="text-[10px] font-bold text-teal-700 hover:underline">Leaves →</Link>
+            </div>
+            <p className="text-2xl font-black text-teal-900">{staffSnapshot.onLeaveCount}</p>
+            {staffSnapshot.onLeaveStaff && staffSnapshot.onLeaveStaff.length > 0 ? (
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {staffSnapshot.onLeaveStaff.slice(0, 6).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setThreeSixtyTarget({ id: s.id, date: staffSnapshot.date })}
+                    className="px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-teal-300 text-[10px] font-bold text-teal-900 cursor-pointer"
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[10px] text-teal-800 truncate">{staffSnapshot.onLeaveNames.join(", ") || "None on approved leave"}</p>
+            )}
+          </div>
+          <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase text-rose-700 font-mono">Not Checked-In Today</p>
+              <Link href="/admin/work/attendance" className="text-[10px] font-bold text-rose-700 hover:underline">Mark →</Link>
+            </div>
+            <p className="text-2xl font-black text-rose-900">{staffSnapshot.notCheckedInCount}</p>
+            {staffSnapshot.notCheckedInStaff && staffSnapshot.notCheckedInStaff.length > 0 ? (
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {staffSnapshot.notCheckedInStaff.slice(0, 6).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setThreeSixtyTarget({ id: s.id, date: staffSnapshot.date })}
+                    className="px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-rose-300 text-[10px] font-bold text-rose-900 cursor-pointer"
+                  >
+                    {s.name}
+                  </button>
+                ))}
+                {staffSnapshot.notCheckedInStaff.length > 6 && (
+                  <span className="text-[10px] text-rose-800 font-bold">+{staffSnapshot.notCheckedInStaff.length - 6}</span>
+                )}
+              </div>
+            ) : (
+              <p className="text-[10px] text-rose-800 truncate">{staffSnapshot.notCheckedInNames.join(", ") || "Everyone accounted for!"}</p>
+            )}
+          </div>
         </div>
       )}
 
@@ -485,6 +547,15 @@ export default function WorkSphereOverviewPage() {
           )}
         </div>
       </div>
+
+      {threeSixtyTarget && (
+        <Employee360Modal
+          employeeId={threeSixtyTarget.id}
+          initialDate={threeSixtyTarget.date}
+          onClose={() => setThreeSixtyTarget(null)}
+          onDataUpdated={() => void loadData({ silent: true })}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   MapPin,
@@ -17,9 +17,11 @@ import {
   Trash2,
   Lock,
   Download,
+  RefreshCw,
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
+import Employee360Modal from "@/components/work/Employee360Modal";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { fetchCachedJson } from "@/lib/fastCache";
 
@@ -31,6 +33,8 @@ export default function WorkFieldOpsPage() {
   const [staff, setStaff] = useState<Array<{ id: string; name: string }>>([]);
   const [isManager, setIsManager] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasLoadedRef = useRef(false);
 
   // Filters
   const [search, setSearch] = useState("");
@@ -43,6 +47,7 @@ export default function WorkFieldOpsPage() {
   const [modalMode, setModalMode] = useState<"ATTENDANCE" | "DESTINATION">("ATTENDANCE");
   const [modalInitialType, setModalInitialType] = useState<"CHECK_IN" | "CHECK_OUT">("CHECK_IN");
   const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
+  const [threeSixtyTarget, setThreeSixtyTarget] = useState<{ employeeId: string; date?: string } | null>(null);
 
   // Admin password-protected GPS delete modal
   const [deleteTarget, setDeleteTarget] = useState<{
@@ -55,8 +60,13 @@ export default function WorkFieldOpsPage() {
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    const isSilent = Boolean(opts?.silent) || hasLoadedRef.current;
+    if (!isSilent) {
+      setLoading(true);
+    } else {
+      setRefreshing(true);
+    }
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
@@ -77,19 +87,28 @@ export default function WorkFieldOpsPage() {
       if (svJson?.success) setSiteVisits(svJson.siteVisits || []);
       if (dJson?.success) setIsManager(Boolean(dJson.isManager));
       if (sJson?.success) setStaff(sJson.staff || []);
+      hasLoadedRef.current = true;
     } catch (err) {
       console.error("Failed to load field ops:", err);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [tab, search, employeeFilter, typeFilter, dateFilter]);
 
   useEffect(() => {
-    const t = setTimeout(loadData, 180);
+    const t = setTimeout(() => {
+      void loadData();
+    }, 180);
     return () => clearTimeout(t);
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000, !modalOpen && !deleteTarget && !zoomedPhoto);
+  const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+
+  // Disable focus-triggered auto-refresh so interacting/scrolling near embedded Map iframe never snaps scroll back to top
+  useAutoRefresh(silentRefresh, 60000, !modalOpen && !deleteTarget && !zoomedPhoto && tab !== "map", {
+    refreshOnFocus: false,
+  });
 
   const openAttendanceModal = (type: "CHECK_IN" | "CHECK_OUT") => {
     setModalMode("ATTENDANCE");
@@ -262,8 +281,18 @@ export default function WorkFieldOpsPage() {
           )}
           <button
             type="button"
+            onClick={() => void loadData({ silent: true })}
+            disabled={refreshing}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-60"
+            title="Refresh check-ins & visits"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+          <button
+            type="button"
             onClick={handleExportFieldCsv}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export GPS CSV</span>
@@ -373,12 +402,21 @@ export default function WorkFieldOpsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {checkIns.map((ci) => (
+            {checkIns.map((ci) => {
+              const ciIstDate = new Date(new Date(ci.timestamp).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+              return (
               <div key={ci.id} className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
-                <button type="button" onClick={() => setZoomedPhoto(ci.photo)} className="aspect-video bg-slate-900 overflow-hidden cursor-pointer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={ci.photo} alt={ci.type} className="w-full h-full object-cover hover:scale-105 transition-transform" />
-                </button>
+                {ci.photo ? (
+                  <button type="button" onClick={() => setZoomedPhoto(ci.photo)} className="aspect-video bg-slate-900 overflow-hidden cursor-pointer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={ci.photo} alt={ci.type} className="w-full h-full object-cover hover:scale-105 transition-transform" />
+                  </button>
+                ) : (
+                  <div className="aspect-video bg-slate-100 flex flex-col items-center justify-center text-slate-400 text-[11px] font-bold">
+                    <Calendar className="w-6 h-6 mb-1 text-slate-300" />
+                    <span>Manual / No Selfie Photo</span>
+                  </div>
+                )}
                 <div className="p-4 space-y-2 text-xs flex-1 flex flex-col justify-between">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -389,7 +427,13 @@ export default function WorkFieldOpsPage() {
                         {new Date(ci.timestamp).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}
                       </span>
                     </div>
-                    <p className="font-bold text-slate-900">{ci.employee?.name}</p>
+                    <button
+                      type="button"
+                      onClick={() => ci.employee?.id && setThreeSixtyTarget({ employeeId: ci.employee.id, date: ciIstDate })}
+                      className="font-bold text-slate-900 hover:text-indigo-700 hover:underline text-left cursor-pointer"
+                    >
+                      {ci.employee?.name} →
+                    </button>
                     <p className="text-[11px] text-slate-600 line-clamp-2">{ci.address}</p>
                     {ci.notes && <p className="text-[11px] text-slate-500 italic">&ldquo;{ci.notes}&rdquo;</p>}
                   </div>
@@ -428,7 +472,8 @@ export default function WorkFieldOpsPage() {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )
       ) : siteVisits.length === 0 ? (
@@ -437,12 +482,20 @@ export default function WorkFieldOpsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {siteVisits.map((sv) => (
+          {siteVisits.map((sv) => {
+            const svIstDate = new Date(new Date(sv.timestamp).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+            return (
             <div key={sv.id} className="rounded-3xl bg-white border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
-              <button type="button" onClick={() => setZoomedPhoto(sv.photo)} className="aspect-video bg-slate-900 overflow-hidden cursor-pointer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={sv.photo} alt={sv.destinationName} className="w-full h-full object-cover hover:scale-105 transition-transform" />
-              </button>
+              {sv.photo ? (
+                <button type="button" onClick={() => setZoomedPhoto(sv.photo)} className="aspect-video bg-slate-900 overflow-hidden cursor-pointer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={sv.photo} alt={sv.destinationName} className="w-full h-full object-cover hover:scale-105 transition-transform" />
+                </button>
+              ) : (
+                <div className="aspect-video bg-slate-100 flex items-center justify-center text-slate-400 text-[11px] font-bold">
+                  No Site Photo
+                </div>
+              )}
               <div className="p-4 space-y-2 text-xs flex-1 flex flex-col justify-between">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
@@ -456,7 +509,13 @@ export default function WorkFieldOpsPage() {
                   <p className="font-black text-slate-900 inline-flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5 text-blue-600" /> {sv.destinationName}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-700">{sv.employee?.name}</p>
+                  <button
+                    type="button"
+                    onClick={() => sv.employee?.id && setThreeSixtyTarget({ employeeId: sv.employee.id, date: svIstDate })}
+                    className="block text-[11px] font-semibold text-indigo-700 hover:underline text-left cursor-pointer"
+                  >
+                    {sv.employee?.name} → View Full Day
+                  </button>
                   <p className="text-[11px] text-slate-600 line-clamp-2">{sv.workDone}</p>
                 </div>
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
@@ -494,7 +553,8 @@ export default function WorkFieldOpsPage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -572,7 +632,7 @@ export default function WorkFieldOpsPage() {
       <GPSMapCameraModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSuccess={loadData}
+        onSuccess={() => void loadData({ silent: true })}
         mode={modalMode}
         initialType={modalInitialType}
         nextStopNumber={siteVisits.length + 1}
@@ -586,6 +646,15 @@ export default function WorkFieldOpsPage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={zoomedPhoto} alt="Zoomed GPS Proof" className="max-w-4xl w-full rounded-2xl shadow-2xl" />
         </div>
+      )}
+
+      {threeSixtyTarget && (
+        <Employee360Modal
+          employeeId={threeSixtyTarget.employeeId}
+          initialDate={threeSixtyTarget.date}
+          onClose={() => setThreeSixtyTarget(null)}
+          onDataUpdated={() => void loadData({ silent: true })}
+        />
       )}
     </div>
   );

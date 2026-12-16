@@ -281,7 +281,9 @@ export default function FieldRouteMap({
                   </p>
                 </div>
                 <p className="text-[11px] text-slate-500 font-mono mt-0.5">
-                  {activeStop.latitude.toFixed(6)}°, {activeStop.longitude.toFixed(6)}° · Precision ±{Math.round(activeStop.accuracy || 0)}m
+                  {hasValidGps(activeStop)
+                    ? `${activeStop.latitude.toFixed(6)}°, ${activeStop.longitude.toFixed(6)}° · Precision ±${Math.round(activeStop.accuracy || 0)}m`
+                    : "Admin Manual Attendance (No GPS Coordinates)"}
                 </p>
               </div>
 

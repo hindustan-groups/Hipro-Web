@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   RefreshCw,
 } from "lucide-react";
+import Employee360Modal from "@/components/work/Employee360Modal";
 
 function downloadCsv(filename: string, headers: string[], rows: any[][]) {
   const csv = [headers, ...rows]
@@ -33,6 +34,7 @@ export default function WorkReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reportData, setReportData] = useState<any>(null);
+  const [threeSixtyEmpId, setThreeSixtyEmpId] = useState<string | null>(null);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -291,10 +293,14 @@ export default function WorkReportsPage() {
                 </div>
               ))}
               {tab === "staff" && reportData.employees.map((e: any) => (
-                <div key={e.id} className="p-4 space-y-1.5 text-xs">
+                <div
+                  key={e.id}
+                  onClick={() => setThreeSixtyEmpId(e.id)}
+                  className="p-4 space-y-1.5 text-xs hover:bg-indigo-50/40 cursor-pointer"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-black text-slate-900">{e.name}</p>
+                      <p className="font-black text-indigo-700">{e.name} →</p>
                       <p className="text-[11px] text-slate-500">{e.designation} · {e.department}</p>
                     </div>
                     <span className="font-mono font-bold text-indigo-700 shrink-0">{e.completionRate}%</span>
@@ -383,9 +389,13 @@ export default function WorkReportsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {reportData.employees.map((e: any) => (
-                    <tr key={e.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={e.id}
+                      onClick={() => setThreeSixtyEmpId(e.id)}
+                      className="hover:bg-indigo-50/40 cursor-pointer"
+                    >
                       <td className="px-5 py-3.5">
-                        <p className="font-bold text-slate-900">{e.name}</p>
+                        <p className="font-bold text-indigo-700 hover:underline">{e.name} →</p>
                         <p className="text-[10px] text-slate-400 font-mono">{e.designation}</p>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-[11px]">{e.department}</td>
@@ -406,6 +416,14 @@ export default function WorkReportsPage() {
             </div>
           </div>
         </>
+      )}
+
+      {threeSixtyEmpId && (
+        <Employee360Modal
+          employeeId={threeSixtyEmpId}
+          onClose={() => setThreeSixtyEmpId(null)}
+          onDataUpdated={loadReports}
+        />
       )}
     </div>
   );

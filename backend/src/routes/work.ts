@@ -52,6 +52,14 @@ function getParam(val: unknown): string {
   return typeof val === "string" ? val : "";
 }
 
+function parseDeadlineIst(val: unknown): Date {
+  const raw = String(val || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return new Date(`${raw}T23:59:59.999+05:30`);
+  }
+  return new Date(raw);
+}
+
 async function logWorkActivity(
   userId: string,
   action: string,
@@ -188,19 +196,28 @@ router.get("/dashboard", async (req: Request, res: Response) => {
 
       const presentSet = new Set(todayCheckIns.map((c) => c.employeeId));
       const leaveSet = new Set(todayLeaves.map((l) => l.employeeId));
-      const presentNames = activeEmployees.filter((e) => presentSet.has(e.id)).map((e) => e.name);
-      const leaveNames = activeEmployees.filter((e) => !presentSet.has(e.id) && leaveSet.has(e.id)).map((e) => e.name);
-      const absentNames = activeEmployees.filter((e) => !presentSet.has(e.id) && !leaveSet.has(e.id)).map((e) => e.name);
+      const presentStaff = activeEmployees
+        .filter((e) => presentSet.has(e.id))
+        .map((e) => ({ id: e.id, name: e.name }));
+      const onLeaveStaff = activeEmployees
+        .filter((e) => !presentSet.has(e.id) && leaveSet.has(e.id))
+        .map((e) => ({ id: e.id, name: e.name }));
+      const notCheckedInStaff = activeEmployees
+        .filter((e) => !presentSet.has(e.id) && !leaveSet.has(e.id))
+        .map((e) => ({ id: e.id, name: e.name }));
 
       todayStaffSnapshot = {
         date: todayStr,
         totalStaff: activeEmployees.length,
-        presentCount: presentNames.length,
-        presentNames,
-        onLeaveCount: leaveNames.length,
-        onLeaveNames: leaveNames,
-        notCheckedInCount: absentNames.length,
-        notCheckedInNames: absentNames,
+        presentCount: presentStaff.length,
+        presentNames: presentStaff.map((s) => s.name),
+        presentStaff,
+        onLeaveCount: onLeaveStaff.length,
+        onLeaveNames: onLeaveStaff.map((s) => s.name),
+        onLeaveStaff,
+        notCheckedInCount: notCheckedInStaff.length,
+        notCheckedInNames: notCheckedInStaff.map((s) => s.name),
+        notCheckedInStaff,
         openRequirementsCount: openReqCount,
       };
     }
@@ -231,26 +248,9 @@ router.get("/dashboard", async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/work/staff-options — Active staff list for assigning projects & tasks
-router.get("/staff-options", async (req: Request, res: Response) => {
+// GET /api/work/staff-options — Active staff roster for tasks, delegation, requests & reception
+router.get("/staff-options", async (_req: Request, res: Response) => {
   try {
-    const user = (req as any).user;
-    if (!isPortalManager(req)) {
-      return res.json({
-        success: true,
-        staff: [
-          {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            designation: user.designation || "Staff Officer",
-            department: user.department || "General",
-            role: user.role,
-          },
-        ],
-      });
-    }
-
     const staff = await prisma.adminUser.findMany({
       where: { status: "ACTIVE", role: "employee" },
       select: {
@@ -402,7 +402,7 @@ router.put("/projects/:id", async (req: Request, res: Response) => {
         ...(portal && ["hipro", "hbs", "vendor", "general"].includes(portal) ? { portal } : {}),
         ...(status && ["PLANNING", "ACTIVE", "ON_HOLD", "COMPLETED"].includes(status) ? { status } : {}),
         ...(startDate ? { startDate: new Date(startDate) } : {}),
-        ...(deadline ? { deadline: new Date(deadline) } : {}),
+        ...(deadline ? { deadline: parseDeadlineIst(deadline) } : {}),
         ...(managerId ? { managerId } : {}),
       },
       include: {
@@ -478,10 +478,12 @@ router.get("/tasks", async (req: Request, res: Response) => {
     if (priority && priority !== "ALL") where.priority = priority;
 
     const now = new Date();
+    const todayIstKey = toIstDateKey(now);
+    const todayStartIst = new Date(`${todayIstKey}T00:00:00.000+05:30`);
     if (status && status !== "ALL") {
       if (status === "OVERDUE") {
         where.status = { not: "COMPLETED" };
-        where.deadline = { lt: now };
+        where.deadline = { lt: todayStartIst };
       } else {
         where.status = status;
       }
@@ -523,7 +525,7 @@ router.get("/tasks", async (req: Request, res: Response) => {
       })
       .map((t) => ({
         ...t,
-        isOverdue: t.status !== "COMPLETED" && new Date(t.deadline) < now,
+        isOverdue: t.status !== "COMPLETED" && toIstDateKey(new Date(t.deadline)) < todayIstKey,
       }));
 
     return res.json({ success: true, count: filtered.length, tasks: filtered });
@@ -549,6 +551,7 @@ router.patch("/tasks/bulk", async (req: Request, res: Response) => {
     const data: Record<string, any> = {};
     if (["PENDING", "IN_PROGRESS", "COMPLETED"].includes(String(req.body?.status || "").toUpperCase())) {
       data.status = String(req.body.status).toUpperCase();
+      data.completedAt = data.status === "COMPLETED" ? new Date() : null;
     }
     if (["LOW", "MEDIUM", "HIGH", "URGENT"].includes(String(req.body?.priority || "").toUpperCase())) {
       data.priority = String(req.body.priority).toUpperCase();
@@ -648,7 +651,7 @@ router.post("/tasks", async (req: Request, res: Response) => {
         priority: ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) ? priority : "MEDIUM",
         status: ["PENDING", "IN_PROGRESS", "COMPLETED"].includes(status) ? status : "PENDING",
         startDate: startDate ? new Date(startDate) : new Date(),
-        deadline: new Date(deadline),
+        deadline: parseDeadlineIst(deadline),
         completedAt: status === "COMPLETED" ? new Date() : null,
       },
       include: {
@@ -709,7 +712,7 @@ router.put("/tasks/:id", async (req: Request, res: Response) => {
           ? { status, completedAt: status === "COMPLETED" ? new Date() : null }
           : {}),
         ...(startDate ? { startDate: new Date(startDate) } : {}),
-        ...(deadline ? { deadline: new Date(deadline) } : {}),
+        ...(deadline ? { deadline: parseDeadlineIst(deadline) } : {}),
       },
     });
 
@@ -1044,6 +1047,15 @@ router.get("/reverse-geocode", async (req: Request, res: Response) => {
 router.post("/field-checkins", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
+    if (!isPortalManager(req)) {
+      const org = await getEffectiveOrgConfig();
+      if (org.workFeatureControls?.fieldGpsEnabled === false) {
+        return res.status(403).json({
+          success: false,
+          error: "Field GPS check-in module is disabled by HQ Admin.",
+        });
+      }
+    }
     const {
       type,
       photo,
@@ -1165,8 +1177,8 @@ router.get("/field-checkins", async (req: Request, res: Response) => {
 
     if (type && type !== "ALL") where.type = type;
     if (date) {
-      const start = new Date(`${date}T00:00:00.000Z`);
-      const end = new Date(`${date}T23:59:59.999Z`);
+      const start = new Date(`${date}T00:00:00.000+05:30`);
+      const end = new Date(`${date}T23:59:59.999+05:30`);
       if (!isNaN(start.getTime())) {
         where.timestamp = { gte: start, lte: end };
       }
@@ -1178,7 +1190,7 @@ router.get("/field-checkins", async (req: Request, res: Response) => {
         employee: { select: { id: true, name: true, email: true, designation: true, department: true, phone: true } },
       },
       orderBy: { timestamp: "desc" },
-      take: 100,
+      take: date ? 500 : 250,
     });
 
     const filtered = checkIns.filter((c) => {
@@ -1203,6 +1215,15 @@ router.get("/field-checkins", async (req: Request, res: Response) => {
 router.post("/site-visits", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
+    if (!isPortalManager(req)) {
+      const org = await getEffectiveOrgConfig();
+      if (org.workFeatureControls?.fieldGpsEnabled === false) {
+        return res.status(403).json({
+          success: false,
+          error: "Field GPS site visits are disabled by HQ Admin.",
+        });
+      }
+    }
     const {
       destinationName,
       contactPerson,
@@ -1228,7 +1249,7 @@ router.post("/site-visits", async (req: Request, res: Response) => {
     }
 
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const startOfToday = new Date(`${toIstDateKey(now)}T00:00:00.000+05:30`);
     const todayVisitsCount = await prisma.siteVisit.count({
       where: { employeeId: user.id, timestamp: { gte: startOfToday } },
     });
@@ -1309,8 +1330,8 @@ router.get("/site-visits", async (req: Request, res: Response) => {
 
     if (purpose && purpose !== "ALL") where.purpose = purpose;
     if (date) {
-      const start = new Date(`${date}T00:00:00.000Z`);
-      const end = new Date(`${date}T23:59:59.999Z`);
+      const start = new Date(`${date}T00:00:00.000+05:30`);
+      const end = new Date(`${date}T23:59:59.999+05:30`);
       if (!isNaN(start.getTime())) {
         where.timestamp = { gte: start, lte: end };
       }
@@ -1322,7 +1343,7 @@ router.get("/site-visits", async (req: Request, res: Response) => {
         employee: { select: { id: true, name: true, email: true, designation: true, department: true, phone: true } },
       },
       orderBy: { timestamp: "desc" },
-      take: 100,
+      take: date ? 500 : 250,
     });
 
     const filtered = visits.filter((v) => {
@@ -1724,6 +1745,10 @@ async function getEffectiveAttendanceConfig() {
       cfg?.employeeFlexibleMode && typeof cfg.employeeFlexibleMode === "object"
         ? cfg.employeeFlexibleMode
         : {},
+    manualAbsentOverrides:
+      cfg?.manualAbsentOverrides && typeof cfg.manualAbsentOverrides === "object"
+        ? cfg.manualAbsentOverrides
+        : {},
   };
 }
 
@@ -1802,6 +1827,7 @@ router.put("/attendance/settings", async (req: Request, res: Response) => {
       employeeShiftOverrides: existingCfg.employeeShiftOverrides || {},
       employeeLeaveAllowed: existingCfg.employeeLeaveAllowed || {},
       employeeFlexibleMode: existingCfg.employeeFlexibleMode || {},
+      manualAbsentOverrides: existingCfg.manualAbsentOverrides || {},
     };
 
     await saveHqSettings({ workAttendanceConfig: cleanConfig });
@@ -1939,21 +1965,45 @@ router.post("/attendance/manual-mark", async (req: Request, res: Response) => {
         ? "14:00"
         : empShift?.shiftEnd || cfg.shiftEnd || "18:30";
 
+    const cleanMode = ["PRESENT", "HALF_DAY", "ABSENT", "CLEAR"].includes(String(mode).toUpperCase())
+      ? String(mode).toUpperCase()
+      : "PRESENT";
+    const isSingleDay = String(fromDate) === endStr;
+
     const dates: string[] = [];
     const cur = new Date(`${fromDate}T00:00:00.000Z`);
     const end = new Date(`${endStr}T00:00:00.000Z`);
-    while (cur <= end && dates.length < 45) {
+    while (cur <= end && dates.length < 366) {
       const iso = cur.toISOString().slice(0, 10);
-      if (!(skipSundays && cur.getUTCDay() === 0 && mode !== "CLEAR")) {
+      if (!(skipSundays && !isSingleDay && cur.getUTCDay() === 0 && cleanMode !== "CLEAR")) {
         dates.push(iso);
       }
       cur.setUTCDate(cur.getUTCDate() + 1);
     }
 
+    const nextAbsentMap: Record<string, Record<string, string | boolean>> = {
+      ...(cfg.manualAbsentOverrides || {}),
+    };
+    const empAbsentDays: Record<string, string | boolean> = {
+      ...(nextAbsentMap[emp.id] || {}),
+    };
+    let absentMapChanged = false;
+
     let updatedDays = 0;
     for (const d of dates) {
       const dayStart = new Date(`${d}T00:00:00.000+05:30`);
       const dayEnd = new Date(`${d}T23:59:59.999+05:30`);
+      const existingLogs = await prisma.fieldCheckIn.findMany({
+        where: { employeeId: emp.id, timestamp: { gte: dayStart, lte: dayEnd } },
+        orderBy: { timestamp: "asc" },
+      });
+      const preservedIn =
+        existingLogs.find((l) => l.type === "CHECK_IN" && l.photo) ||
+        existingLogs.find((l) => l.photo) ||
+        null;
+      const preservedOut =
+        [...existingLogs].reverse().find((l) => l.type === "CHECK_OUT" && l.photo) || null;
+
       await prisma.fieldCheckIn.deleteMany({
         where: {
           employeeId: emp.id,
@@ -1961,41 +2011,73 @@ router.post("/attendance/manual-mark", async (req: Request, res: Response) => {
         },
       });
 
-      if (mode === "PRESENT" || mode === "HALF_DAY") {
+      if (cleanMode === "PRESENT" || cleanMode === "HALF_DAY") {
+        if (empAbsentDays[d] !== undefined) {
+          delete empAbsentDays[d];
+          absentMapChanged = true;
+        }
         const checkInTs = new Date(`${d}T${defaultIn}:00.000+05:30`);
         const checkOutTs = new Date(`${d}T${defaultOut}:00.000+05:30`);
-        const reason = String(note || "").trim() || `Marked ${mode === "HALF_DAY" ? "Half-Day" : "Present"} by ${adminUser.name}`;
+        const reason = String(note || "").trim() || `Marked ${cleanMode === "HALF_DAY" ? "Half-Day" : "Present"} by ${adminUser.name}`;
 
         await prisma.fieldCheckIn.createMany({
           data: [
             {
               employeeId: emp.id,
               type: "CHECK_IN",
-              photo: "",
-              latitude: 0,
-              longitude: 0,
-              accuracy: 0,
-              address: "Admin Manual Attendance",
-              purpose: "OFFICE_ATTENDANCE",
-              notes: reason,
+              photo: preservedIn?.photo || "",
+              latitude: preservedIn?.latitude ?? 0,
+              longitude: preservedIn?.longitude ?? 0,
+              accuracy: preservedIn?.accuracy ?? 0,
+              address: preservedIn?.address || "Admin Manual Attendance",
+              city: preservedIn?.city || "",
+              state: preservedIn?.state || "",
+              country: preservedIn?.country || "India",
+              purpose: preservedIn?.purpose || "OFFICE_ATTENDANCE",
+              notes: preservedIn?.notes ? `${preservedIn.notes} · [${reason}]` : reason,
               timestamp: checkInTs,
             },
             {
               employeeId: emp.id,
               type: "CHECK_OUT",
-              photo: "",
-              latitude: 0,
-              longitude: 0,
-              accuracy: 0,
-              address: "Admin Manual Attendance",
-              purpose: "OFFICE_ATTENDANCE",
-              notes: reason,
+              photo: preservedOut?.photo || "",
+              latitude: preservedOut?.latitude ?? 0,
+              longitude: preservedOut?.longitude ?? 0,
+              accuracy: preservedOut?.accuracy ?? 0,
+              address: preservedOut?.address || "Admin Manual Attendance",
+              city: preservedOut?.city || "",
+              state: preservedOut?.state || "",
+              country: preservedOut?.country || "India",
+              purpose: preservedOut?.purpose || "OFFICE_ATTENDANCE",
+              notes: preservedOut?.notes ? `${preservedOut.notes} · [${reason}]` : reason,
               timestamp: checkOutTs,
             },
           ],
         });
+      } else if (cleanMode === "ABSENT") {
+        empAbsentDays[d] = String(note || "").trim() || `Marked Absent by ${adminUser.name}`;
+        absentMapChanged = true;
+      } else if (cleanMode === "CLEAR") {
+        if (empAbsentDays[d] !== undefined) {
+          delete empAbsentDays[d];
+          absentMapChanged = true;
+        }
       }
       updatedDays += 1;
+    }
+
+    if (absentMapChanged) {
+      if (Object.keys(empAbsentDays).length === 0) {
+        delete nextAbsentMap[emp.id];
+      } else {
+        nextAbsentMap[emp.id] = empAbsentDays;
+      }
+      await saveHqSettings({
+        workAttendanceConfig: {
+          ...cfg,
+          manualAbsentOverrides: nextAbsentMap,
+        },
+      });
     }
 
     await logWorkActivity(
@@ -2003,16 +2085,18 @@ router.post("/attendance/manual-mark", async (req: Request, res: Response) => {
       "MANUAL_ATTENDANCE_MARKED",
       "ATTENDANCE",
       emp.id,
-      `${adminUser.name} marked ${mode} for ${emp.name} (${fromDate} to ${endStr}, ${updatedDays} days)`
+      `${adminUser.name} marked ${cleanMode} for ${emp.name} (${fromDate} to ${endStr}, ${updatedDays} days)`
     );
 
     return res.json({
       success: true,
       updatedDays,
       message:
-        mode === "CLEAR"
-          ? `Cleared attendance for ${emp.name} (${updatedDays} days)`
-          : `Marked ${mode === "HALF_DAY" ? "Half-Day" : "Present"} for ${emp.name} (${updatedDays} days)`,
+        cleanMode === "CLEAR"
+          ? `Reset attendance to automatic for ${emp.name} (${updatedDays} days)`
+          : cleanMode === "ABSENT"
+          ? `Marked Absent for ${emp.name} (${updatedDays} days)`
+          : `Marked ${cleanMode === "HALF_DAY" ? "Half-Day" : "Present"} for ${emp.name} (${updatedDays} days)`,
     });
   } catch (err) {
     console.error("Manual attendance mark error:", err);
@@ -2020,170 +2104,158 @@ router.post("/attendance/manual-mark", async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/work/attendance/calendar — Monthly attendance calendar for an employee (strictly isolated)
-router.get("/attendance/calendar", async (req: Request, res: Response) => {
-  try {
-    const user = (req as any).user;
-    const manager = isPortalManager(req);
-    const requestedEmployeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
-    const targetEmployeeId = manager && requestedEmployeeId ? requestedEmployeeId : user.id;
-
-    const nowIstKey = toIstDateKey(new Date());
-    const rawMonth = typeof req.query.month === "string" && /^\d{4}-\d{2}$/.test(req.query.month.trim())
-      ? req.query.month.trim()
+async function computeEmployeeMonthCalendar(targetEmployeeId: string, monthInput?: string) {
+  const nowIstKey = toIstDateKey(new Date());
+  const rawMonth =
+    typeof monthInput === "string" && /^\d{4}-\d{2}$/.test(monthInput.trim())
+      ? monthInput.trim()
       : nowIstKey.slice(0, 7);
-    const [yearNum, monthNum] = rawMonth.split("-").map(Number);
-    const daysInMonth = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
+  const [yearNum, monthNum] = rawMonth.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(yearNum, monthNum, 0)).getUTCDate();
 
-    const rangeStart = new Date(`${rawMonth}-01T00:00:00.000+05:30`);
-    const rangeEnd = new Date(`${rawMonth}-${String(daysInMonth).padStart(2, "0")}T23:59:59.999+05:30`);
+  const rangeStart = new Date(`${rawMonth}-01T00:00:00.000+05:30`);
+  const rangeEnd = new Date(`${rawMonth}-${String(daysInMonth).padStart(2, "0")}T23:59:59.999+05:30`);
 
-    const [config, employee, checkIns, tasks, approvedLeaves] = await Promise.all([
-      getEffectiveAttendanceConfig(),
-      prisma.adminUser.findUnique({
-        where: { id: targetEmployeeId },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          phone: true,
-          emergencyContact: true,
-          homeAddress: true,
-          dateOfBirth: true,
-          photoUrl: true,
-          employeeCode: true,
-          designation: true,
-          department: true,
-          joiningDate: true,
-          status: true,
-          lastLoginAt: true,
-        },
-      }),
-      prisma.fieldCheckIn.findMany({
-        where: {
-          employeeId: targetEmployeeId,
-          timestamp: { gte: rangeStart, lte: rangeEnd },
-        },
-        orderBy: { timestamp: "asc" },
-      }),
-      prisma.workTask.findMany({
-        where: { assignedToId: targetEmployeeId },
-        select: { id: true, status: true },
-      }),
-      prisma.leaveRequest.findMany({
-        where: {
-          employeeId: targetEmployeeId,
-          status: "APPROVED",
-          fromDate: { lte: `${rawMonth}-${String(daysInMonth).padStart(2, "0")}` },
-          toDate: { gte: `${rawMonth}-01` },
-        },
-      }),
-    ]);
+  const [config, employee, checkIns, tasks, approvedLeaves] = await Promise.all([
+    getEffectiveAttendanceConfig(),
+    prisma.adminUser.findUnique({
+      where: { id: targetEmployeeId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        emergencyContact: true,
+        homeAddress: true,
+        dateOfBirth: true,
+        photoUrl: true,
+        employeeCode: true,
+        designation: true,
+        department: true,
+        joiningDate: true,
+        status: true,
+        lastLoginAt: true,
+      },
+    }),
+    prisma.fieldCheckIn.findMany({
+      where: {
+        employeeId: targetEmployeeId,
+        timestamp: { gte: rangeStart, lte: rangeEnd },
+      },
+      orderBy: { timestamp: "asc" },
+    }),
+    prisma.workTask.findMany({
+      where: { assignedToId: targetEmployeeId },
+      select: { id: true, status: true },
+    }),
+    prisma.leaveRequest.findMany({
+      where: {
+        employeeId: targetEmployeeId,
+        status: "APPROVED",
+        fromDate: { lte: `${rawMonth}-${String(daysInMonth).padStart(2, "0")}` },
+        toDate: { gte: `${rawMonth}-01` },
+      },
+    }),
+  ]);
 
-    if (!employee) {
-      return res.status(404).json({ success: false, error: "Employee not found" });
-    }
+  if (!employee) {
+    return null;
+  }
 
-    const empShiftOverride = config.employeeShiftOverrides?.[targetEmployeeId];
-    const effectiveShift = {
-      shiftStart: empShiftOverride?.shiftStart || config.shiftStart,
-      shiftEnd: empShiftOverride?.shiftEnd || config.shiftEnd,
-      lunchStart: empShiftOverride?.lunchStart || config.lunchStart,
-      lunchEnd: empShiftOverride?.lunchEnd || config.lunchEnd,
-      graceMinutes: typeof empShiftOverride?.graceMinutes === "number" ? empShiftOverride.graceMinutes : config.graceMinutes,
-      isCustom: Boolean(empShiftOverride),
-    };
-    const leaveAllowed = config.employeeLeaveAllowed?.[targetEmployeeId] !== false;
-    const isFlexibleMode = config.employeeFlexibleMode?.[targetEmployeeId] === true;
-    const nowIstMins = toIstMinutes(new Date());
+  const empShiftOverride = config.employeeShiftOverrides?.[targetEmployeeId];
+  const effectiveShift = {
+    shiftStart: empShiftOverride?.shiftStart || config.shiftStart,
+    shiftEnd: empShiftOverride?.shiftEnd || config.shiftEnd,
+    lunchStart: empShiftOverride?.lunchStart || config.lunchStart,
+    lunchEnd: empShiftOverride?.lunchEnd || config.lunchEnd,
+    graceMinutes: typeof empShiftOverride?.graceMinutes === "number" ? empShiftOverride.graceMinutes : config.graceMinutes,
+    isCustom: Boolean(empShiftOverride),
+  };
+  const leaveAllowed = config.employeeLeaveAllowed?.[targetEmployeeId] !== false;
+  const isFlexibleMode = config.employeeFlexibleMode?.[targetEmployeeId] === true;
+  const nowIstMins = toIstMinutes(new Date());
 
-    const shiftStartMins = parseTimeToMinutes(effectiveShift.shiftStart, 9 * 60 + 30);
-    const lateCutoffMins = shiftStartMins + effectiveShift.graceMinutes;
-    const holidayMap = new Map(config.holidays.map((h) => [h.date, h.name]));
-    const effectiveWeeklyOffDays =
-      Array.isArray(config.employeeWeeklyOffOverrides?.[targetEmployeeId])
-        ? config.employeeWeeklyOffOverrides[targetEmployeeId]
-        : config.weeklyOffDays;
-    const joiningDateStr = employee.joiningDate ? toIstDateKey(new Date(employee.joiningDate)) : null;
+  const shiftStartMins = parseTimeToMinutes(effectiveShift.shiftStart, 9 * 60 + 30);
+  const lateCutoffMins = shiftStartMins + effectiveShift.graceMinutes;
+  const holidayMap = new Map(config.holidays.map((h) => [h.date, h.name]));
+  const effectiveWeeklyOffDays = Array.isArray(config.employeeWeeklyOffOverrides?.[targetEmployeeId])
+    ? config.employeeWeeklyOffOverrides[targetEmployeeId]
+    : config.weeklyOffDays;
+  const joiningDateStr = employee.joiningDate ? toIstDateKey(new Date(employee.joiningDate)) : null;
 
-    const byDay = new Map<string, typeof checkIns>();
-    for (const ci of checkIns) {
-      const key = toIstDateKey(new Date(ci.timestamp));
-      const list = byDay.get(key) || [];
-      list.push(ci);
-      byDay.set(key, list);
-    }
+  const byDay = new Map<string, typeof checkIns>();
+  for (const ci of checkIns) {
+    const key = toIstDateKey(new Date(ci.timestamp));
+    const list = byDay.get(key) || [];
+    list.push(ci);
+    byDay.set(key, list);
+  }
 
-    const days = [];
-    let present = 0;
-    let late = 0;
-    let halfDay = 0;
-    let absent = 0;
-    let weeklyOff = 0;
-    let holiday = 0;
-    let onLeave = 0;
-    let totalHours = 0;
+  const days = [];
+  let present = 0;
+  let late = 0;
+  let halfDay = 0;
+  let absent = 0;
+  let weeklyOff = 0;
+  let holiday = 0;
+  let onLeave = 0;
+  let totalHours = 0;
 
-    for (let day = 1; day <= daysInMonth; day++) {
-      const dateStr = `${rawMonth}-${String(day).padStart(2, "0")}`;
-      const dayOfWeek = new Date(`${dateStr}T12:00:00Z`).getUTCDay();
-      const dayLogs = byDay.get(dateStr) || [];
-      const checkInLogs = dayLogs.filter((l) => l.type === "CHECK_IN");
-      const checkOutLogs = dayLogs.filter((l) => l.type === "CHECK_OUT");
-      const firstIn = checkInLogs[0] || dayLogs[0] || null;
-      const lastOut = checkOutLogs[checkOutLogs.length - 1] || null;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${rawMonth}-${String(day).padStart(2, "0")}`;
+    const dayOfWeek = new Date(`${dateStr}T12:00:00Z`).getUTCDay();
+    const dayLogs = byDay.get(dateStr) || [];
+    const checkInLogs = dayLogs.filter((l) => l.type === "CHECK_IN");
+    const checkOutLogs = dayLogs.filter((l) => l.type === "CHECK_OUT");
+    const firstIn = checkInLogs[0] || dayLogs[0] || null;
+    const lastOut = checkOutLogs[checkOutLogs.length - 1] || null;
 
-      let workingHours = 0;
-      let openSessionStart: Date | null = null;
-      for (const lg of dayLogs) {
-        if (lg.type === "CHECK_IN") {
-          if (!openSessionStart) openSessionStart = new Date(lg.timestamp);
-        } else if (lg.type === "CHECK_OUT" && openSessionStart) {
-          const outTs = new Date(lg.timestamp);
-          if (outTs > openSessionStart) {
-            workingHours += (outTs.getTime() - openSessionStart.getTime()) / 3600000;
-          }
-          openSessionStart = null;
+    let workingHours = 0;
+    let openSessionStart: Date | null = null;
+    for (const lg of dayLogs) {
+      if (lg.type === "CHECK_IN") {
+        if (!openSessionStart) openSessionStart = new Date(lg.timestamp);
+      } else if (lg.type === "CHECK_OUT" && openSessionStart) {
+        const outTs = new Date(lg.timestamp);
+        if (outTs > openSessionStart) {
+          workingHours += (outTs.getTime() - openSessionStart.getTime()) / 3600000;
         }
+        openSessionStart = null;
       }
-      if (workingHours === 0 && firstIn && lastOut && new Date(lastOut.timestamp) > new Date(firstIn.timestamp)) {
-        workingHours = (new Date(lastOut.timestamp).getTime() - new Date(firstIn.timestamp).getTime()) / 3600000;
-      }
-      workingHours = Math.round(workingHours * 10) / 10;
+    }
+    if (workingHours === 0 && firstIn && lastOut && new Date(lastOut.timestamp) > new Date(firstIn.timestamp)) {
+      workingHours = (new Date(lastOut.timestamp).getTime() - new Date(firstIn.timestamp).getTime()) / 3600000;
+    }
+    workingHours = Math.round(workingHours * 10) / 10;
 
-      const lateMinutes = isFlexibleMode
-        ? 0
-        : firstIn
-        ? Math.max(0, toIstMinutes(new Date(firstIn.timestamp)) - lateCutoffMins)
-        : 0;
-      const holidayName = holidayMap.get(dateStr) || null;
-      const isWeeklyOff = effectiveWeeklyOffDays.includes(dayOfWeek);
-      const matchingLeave = approvedLeaves.find((lv) => dateStr >= lv.fromDate && dateStr <= lv.toDate) || null;
+    const lateMinutes = isFlexibleMode
+      ? 0
+      : firstIn
+      ? Math.max(0, toIstMinutes(new Date(firstIn.timestamp)) - lateCutoffMins)
+      : 0;
+    const holidayName = holidayMap.get(dateStr) || null;
+    const isWeeklyOff = effectiveWeeklyOffDays.includes(dayOfWeek);
+    const matchingLeave = approvedLeaves.find((lv) => dateStr >= lv.fromDate && dateStr <= lv.toDate) || null;
+    const empManualAbsent = config.manualAbsentOverrides?.[targetEmployeeId] || {};
+    const isManualAbsent = Boolean(empManualAbsent[dateStr]);
 
-      let status: "PRESENT" | "LATE" | "HALF_DAY" | "ABSENT" | "WEEKLY_OFF" | "HOLIDAY" | "ON_LEAVE" | "UPCOMING" | "NOT_JOINED";
-      if (joiningDateStr && dateStr < joiningDateStr && dayLogs.length === 0) {
-        status = "NOT_JOINED";
-      } else if (holidayName && dayLogs.length === 0) {
-        status = "HOLIDAY";
-        if (dateStr <= nowIstKey) holiday++;
-      } else if (isWeeklyOff && dayLogs.length === 0) {
-        status = "WEEKLY_OFF";
-        if (dateStr <= nowIstKey) weeklyOff++;
-      } else if (matchingLeave && dayLogs.length === 0) {
-        status = "ON_LEAVE";
-        onLeave++;
-      } else if (dateStr > nowIstKey) {
-        status = "UPCOMING";
-      } else if (dayLogs.length === 0) {
-        if (isFlexibleMode) {
-          status = "WEEKLY_OFF";
-        } else if (dateStr === nowIstKey && nowIstMins < 20 * 60) {
-          // Do not mark today ABSENT until 8:00 PM IST
-          status = "UPCOMING";
-        } else {
-          status = "ABSENT";
-          absent++;
-        }
+    let status:
+      | "PRESENT"
+      | "LATE"
+      | "HALF_DAY"
+      | "ABSENT"
+      | "WEEKLY_OFF"
+      | "HOLIDAY"
+      | "ON_LEAVE"
+      | "UPCOMING"
+      | "NOT_JOINED";
+    if (isManualAbsent) {
+      status = "ABSENT";
+      absent++;
+    } else if (dayLogs.length > 0) {
+      if (!isFlexibleMode && dateStr < nowIstKey && !lastOut && workingHours === 0) {
+        status = "HALF_DAY";
+        halfDay++;
       } else if (!isFlexibleMode && lastOut && workingHours > 0 && workingHours < config.halfDayHours) {
         status = "HALF_DAY";
         halfDay++;
@@ -2194,54 +2266,111 @@ router.get("/attendance/calendar", async (req: Request, res: Response) => {
         status = "PRESENT";
         present++;
       }
+    } else if (joiningDateStr && dateStr < joiningDateStr) {
+      status = "NOT_JOINED";
+    } else if (holidayName) {
+      status = "HOLIDAY";
+      if (dateStr <= nowIstKey) holiday++;
+    } else if (isWeeklyOff) {
+      status = "WEEKLY_OFF";
+      if (dateStr <= nowIstKey) weeklyOff++;
+    } else if (matchingLeave) {
+      status = "ON_LEAVE";
+      onLeave++;
+    } else if (dateStr > nowIstKey) {
+      status = "UPCOMING";
+    } else if (isFlexibleMode) {
+      status = "WEEKLY_OFF";
+      if (dateStr <= nowIstKey) weeklyOff++;
+    } else if (dateStr === nowIstKey && nowIstMins < 20 * 60) {
+      status = "UPCOMING";
+    } else {
+      status = "ABSENT";
+      absent++;
+    }
 
-      totalHours += workingHours;
+    totalHours += workingHours;
 
-      days.push({
-        date: dateStr,
-        day,
-        dayOfWeek,
-        status,
-        isJoiningDate: Boolean(joiningDateStr && dateStr === joiningDateStr),
-        holidayName,
-        leaveType: matchingLeave?.leaveType || null,
-        firstCheckIn: firstIn ? firstIn.timestamp : null,
-        lastCheckOut: lastOut ? lastOut.timestamp : null,
-        workingHours,
-        lateMinutes,
-        address: firstIn?.address || lastOut?.address || "",
-        accuracy: firstIn?.accuracy ?? null,
-        checkInsCount: dayLogs.length,
-      });
+    days.push({
+      date: dateStr,
+      day,
+      dayOfWeek,
+      status,
+      isJoiningDate: Boolean(joiningDateStr && dateStr === joiningDateStr),
+      holidayName,
+      leaveType: matchingLeave?.leaveType || null,
+      firstCheckIn: firstIn ? firstIn.timestamp : null,
+      lastCheckOut: lastOut ? lastOut.timestamp : null,
+      workingHours,
+      lateMinutes,
+      address: firstIn?.address || lastOut?.address || "",
+      accuracy: firstIn?.accuracy ?? null,
+      checkInsCount: dayLogs.length,
+      hasPhoto: dayLogs.some((l) => Boolean(l.photo)),
+    });
+  }
+
+  return {
+    month: rawMonth,
+    rangeStart,
+    rangeEnd,
+    config,
+    effectiveShift,
+    effectiveWeeklyOffDays,
+    sundayOffEnabled: effectiveWeeklyOffDays.includes(0),
+    leaveAllowed,
+    flexibleMode: isFlexibleMode,
+    leavesInMonth: approvedLeaves,
+    employee: {
+      ...employee,
+      tasksOpen: tasks.filter((t) => t.status !== "COMPLETED").length,
+      tasksDone: tasks.filter((t) => t.status === "COMPLETED").length,
+    },
+    summary: {
+      present,
+      late,
+      halfDay,
+      absent,
+      weeklyOff,
+      holiday,
+      onLeave,
+      totalHours: Math.round(totalHours * 10) / 10,
+      totalCheckIns: checkIns.length,
+    },
+    days,
+    checkIns,
+  };
+}
+
+// GET /api/work/attendance/calendar — Monthly attendance calendar for an employee (strictly isolated)
+router.get("/attendance/calendar", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const requestedEmployeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
+    const targetEmployeeId = manager && requestedEmployeeId ? requestedEmployeeId : user.id;
+
+    const cal = await computeEmployeeMonthCalendar(
+      targetEmployeeId,
+      typeof req.query.month === "string" ? req.query.month : undefined
+    );
+    if (!cal) {
+      return res.status(404).json({ success: false, error: "Employee not found" });
     }
 
     return res.json({
       success: true,
-      month: rawMonth,
-      config,
-      effectiveShift,
-      effectiveWeeklyOffDays,
-      sundayOffEnabled: effectiveWeeklyOffDays.includes(0),
-      leaveAllowed,
-      flexibleMode: isFlexibleMode,
-      leavesInMonth: approvedLeaves,
-      employee: {
-        ...employee,
-        tasksOpen: tasks.filter((t) => t.status !== "COMPLETED").length,
-        tasksDone: tasks.filter((t) => t.status === "COMPLETED").length,
-      },
-      summary: {
-        present,
-        late,
-        halfDay,
-        absent,
-        weeklyOff,
-        holiday,
-        onLeave,
-        totalHours: Math.round(totalHours * 10) / 10,
-        totalCheckIns: checkIns.length,
-      },
-      days,
+      month: cal.month,
+      config: cal.config,
+      effectiveShift: cal.effectiveShift,
+      effectiveWeeklyOffDays: cal.effectiveWeeklyOffDays,
+      sundayOffEnabled: cal.sundayOffEnabled,
+      leaveAllowed: cal.leaveAllowed,
+      flexibleMode: cal.flexibleMode,
+      leavesInMonth: cal.leavesInMonth,
+      employee: cal.employee,
+      summary: cal.summary,
+      days: cal.days,
     });
   } catch (err) {
     console.error("Attendance calendar error:", err);
@@ -2376,6 +2505,29 @@ router.post("/leaves", async (req: Request, res: Response) => {
       return res.status(400).json({
         success: false,
         error: `Planned ${leaveType.toLowerCase()} leave must be applied at least ${cfg.minLeaveNoticeDays} day(s) in advance (or choose Emergency/Sick Leave for urgent requests).`,
+      });
+    }
+
+    if (diffDays < -7) {
+      return res.status(400).json({
+        success: false,
+        error: "Leave cannot be applied for dates more than 7 days in the past. Ask Admin to update your attendance sheet instead.",
+      });
+    }
+
+    const overlapping = await prisma.leaveRequest.findFirst({
+      where: {
+        employeeId: user.id,
+        status: { in: ["PENDING", "APPROVED"] },
+        fromDate: { lte: toDate },
+        toDate: { gte: fromDate },
+      },
+      select: { id: true, fromDate: true, toDate: true, status: true },
+    });
+    if (overlapping) {
+      return res.status(409).json({
+        success: false,
+        error: `You already have a ${overlapping.status.toLowerCase()} leave overlapping (${overlapping.fromDate} to ${overlapping.toDate}).`,
       });
     }
 
@@ -2688,10 +2840,9 @@ router.get("/notices", async (req: Request, res: Response) => {
 
     const myAssign = org.employeeAssignments[user.id] || { officeId: "", ventureIds: [] };
     const filtered = notices.filter((n) => {
-      const officeMatch = n.officeId === "ALL" || !myAssign.officeId || n.officeId === myAssign.officeId;
+      const officeMatch = n.officeId === "ALL" || (Boolean(myAssign.officeId) && n.officeId === myAssign.officeId);
       const ventureMatch =
         n.ventureCode === "ALL" ||
-        (myAssign.ventureIds || []).length === 0 ||
         (myAssign.ventureIds || []).includes(n.ventureCode);
       return officeMatch && ventureMatch;
     });
@@ -2818,13 +2969,12 @@ function doesSopMatchStaff(
   if (tpl.assignedToId) {
     return tpl.assignedToId === emp.id;
   }
-  const officeOk = tpl.officeId === "ALL" || !assignment?.officeId || assignment.officeId === tpl.officeId;
+  const officeOk = tpl.officeId === "ALL" || (Boolean(assignment?.officeId) && assignment?.officeId === tpl.officeId);
   const deptOk =
     tpl.department === "ALL" ||
     (emp.department || "General").toLowerCase() === tpl.department.toLowerCase();
   const ventureOk =
     tpl.ventureCode === "ALL" ||
-    (assignment?.ventureIds || []).length === 0 ||
     (assignment?.ventureIds || []).includes(tpl.ventureCode);
   return officeOk && deptOk && ventureOk;
 }
@@ -3082,11 +3232,13 @@ router.get("/sop/daily", async (req: Request, res: Response) => {
       const myAssign = org.employeeAssignments[user.id];
       const myTemplates = templates.filter((t) => doesSopMatchStaff(t, user, myAssign));
       const subMap = new Map(submissions.map((s) => [s.templateId, s]));
+      const windowInfo = await getStaffSopWindowAndHours(user.id);
 
       const sops = myTemplates.map((t) => {
         const items = parseJsonArray(t.itemsJson) as string[];
         const sub = subMap.get(t.id) || null;
-        const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > t.cutoffTime);
+        const effectiveCutoff = t.cutoffTime > windowInfo.unlockTime ? t.cutoffTime : windowInfo.unlockTime;
+        const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > effectiveCutoff);
         const status = sub ? sub.status : isPastCutoff ? "MISSED" : "PENDING";
         return {
           templateId: t.id,
@@ -3109,27 +3261,30 @@ router.get("/sop/daily", async (req: Request, res: Response) => {
         };
       });
 
-      const windowInfo = await getStaffSopWindowAndHours(user.id);
-
       return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, windowInfo, sops });
     }
 
     // Manager view: compliance across all active employees
-    const activeStaff = await prisma.adminUser.findMany({
-      where: { status: "ACTIVE", role: "employee" },
-      select: { id: true, name: true, email: true, department: true, designation: true, employeeCode: true },
-      orderBy: { name: "asc" },
-    });
+    const [activeStaff, attendanceCfg] = await Promise.all([
+      prisma.adminUser.findMany({
+        where: { status: "ACTIVE", role: "employee" },
+        select: { id: true, name: true, email: true, department: true, designation: true, employeeCode: true },
+        orderBy: { name: "asc" },
+      }),
+      getEffectiveAttendanceConfig(),
+    ]);
 
     const subByKey = new Map(submissions.map((s) => [`${s.templateId}:${s.employeeId}`, s]));
     const complianceRows: any[] = [];
 
     for (const emp of activeStaff) {
       const empAssign = org.employeeAssignments[emp.id];
+      const empShiftEnd = attendanceCfg.employeeShiftOverrides?.[emp.id]?.shiftEnd || attendanceCfg.shiftEnd || "18:30";
       for (const t of templates) {
         if (!doesSopMatchStaff(t, emp, empAssign)) continue;
         const sub = subByKey.get(`${t.id}:${emp.id}`) || null;
-        const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > t.cutoffTime);
+        const effectiveCutoff = t.cutoffTime > empShiftEnd ? t.cutoffTime : empShiftEnd;
+        const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > effectiveCutoff);
         const status = sub ? sub.status : isPastCutoff ? "MISSED" : "PENDING";
         complianceRows.push({
           templateId: t.id,
@@ -3311,6 +3466,10 @@ router.get("/office-entries", async (req: Request, res: Response) => {
     const todayStart = new Date(`${todayStr}T00:00:00+05:30`);
     const todayEnd = new Date(`${todayStr}T23:59:59.999+05:30`);
 
+    const summaryWhere: any = { checkInAt: { gte: todayStart, lte: todayEnd } };
+    if (officeKey && officeKey !== "ALL") summaryWhere.officeKey = officeKey;
+    if (ventureKey && ventureKey !== "ALL") summaryWhere.ventureKey = ventureKey;
+
     const [entries, todayEntries] = await Promise.all([
       prisma.officeEntry.findMany({
         where,
@@ -3322,7 +3481,7 @@ router.get("/office-entries", async (req: Request, res: Response) => {
         },
       }),
       prisma.officeEntry.findMany({
-        where: { checkInAt: { gte: todayStart, lte: todayEnd } },
+        where: summaryWhere,
         select: { status: true },
       }),
     ]);
@@ -3775,8 +3934,7 @@ router.post("/tasks/delegate", async (req: Request, res: Response) => {
     let resolvedProjectId = typeof projectId === "string" && projectId.trim() ? projectId.trim() : "";
     if (!resolvedProjectId) {
       let defaultProj = await prisma.workProject.findFirst({
-        where: { status: { not: "ARCHIVED" } },
-        orderBy: { createdAt: "asc" },
+        where: { title: "General Operations & Inter-Staff Tasks", status: { not: "ARCHIVED" } },
         select: { id: true },
       });
       if (!defaultProj) {
@@ -3807,7 +3965,7 @@ router.post("/tasks/delegate", async (req: Request, res: Response) => {
         delegationType: "STAFF_HANDOFF",
         priority: ["LOW", "MEDIUM", "HIGH", "URGENT"].includes(priority) ? priority : "MEDIUM",
         status: "PENDING",
-        deadline: new Date(deadline),
+        deadline: parseDeadlineIst(deadline),
       },
       include: {
         project: { select: { id: true, title: true, portal: true } },
@@ -3940,7 +4098,7 @@ router.get("/requirements", async (req: Request, res: Response) => {
       }
     }
     if (status && status !== "ALL") where.status = status;
-    if (ventureKey && ventureKey !== "all") where.ventureKey = ventureKey;
+    if (ventureKey && ventureKey !== "all") where.ventureKey = { equals: ventureKey, mode: "insensitive" };
     if (category && category !== "ALL") where.category = category;
 
     const requirements = await prisma.workRequirement.findMany({
@@ -4161,6 +4319,211 @@ router.delete("/requirements/:id", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Delete requirement error:", err);
     return res.status(500).json({ success: false, error: "Failed to delete requirement" });
+  }
+});
+
+// =========================================================================
+// UNIFIED EMPLOYEE 360° & SINGLE-DATE CONSOLIDATED RECORD
+// =========================================================================
+
+router.get("/employees/:id/360", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const requestedId = getParam(req.params.id).trim();
+    const targetId = requestedId === "me" ? user.id : requestedId;
+
+    if (!targetId) {
+      return res.status(400).json({ success: false, error: "Employee ID is required" });
+    }
+    if (!manager && targetId !== user.id) {
+      return res.status(403).json({ success: false, error: "Forbidden — You can only inspect your own record" });
+    }
+
+    const todayIstKey = toIstDateKey(new Date());
+    const dateParam =
+      typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date.trim())
+        ? req.query.date.trim()
+        : null;
+    const monthParam =
+      typeof req.query.month === "string" && /^\d{4}-\d{2}$/.test(req.query.month.trim())
+        ? req.query.month.trim()
+        : dateParam
+        ? dateParam.slice(0, 7)
+        : todayIstKey.slice(0, 7);
+
+    const cal = await computeEmployeeMonthCalendar(targetId, monthParam);
+    if (!cal) {
+      return res.status(404).json({ success: false, error: "Employee not found" });
+    }
+
+    const monthPrefix = cal.month;
+    const [
+      org,
+      siteVisits,
+      sopTemplates,
+      sopSubmissions,
+      workReports,
+      tasks,
+      leaves,
+      expenses,
+      payslips,
+      documents,
+      requirements,
+      salaryProfile,
+    ] = await Promise.all([
+      getEffectiveOrgConfig(),
+      prisma.siteVisit.findMany({
+        where: { employeeId: targetId, timestamp: { gte: cal.rangeStart, lte: cal.rangeEnd } },
+        orderBy: { timestamp: "desc" },
+        take: 150,
+      }),
+      prisma.sopTemplate.findMany({
+        select: { id: true, title: true, ventureCode: true, cutoffTime: true, itemsJson: true },
+      }),
+      prisma.sopSubmission.findMany({
+        where: {
+          employeeId: targetId,
+          date: { gte: `${monthPrefix}-01`, lte: `${monthPrefix}-31` },
+        },
+        orderBy: { date: "desc" },
+      }),
+      prisma.dailyWorkReport.findMany({
+        where: { employeeId: targetId },
+        orderBy: { date: "desc" },
+        take: 31,
+        include: { reviewedBy: { select: { id: true, name: true } } },
+      }),
+      prisma.workTask.findMany({
+        where: { OR: [{ assignedToId: targetId }, { createdById: targetId }] },
+        include: {
+          project: { select: { id: true, title: true, portal: true } },
+          assignedTo: { select: { id: true, name: true } },
+          createdBy: { select: { id: true, name: true } },
+        },
+        orderBy: [{ deadline: "asc" }],
+        take: 80,
+      }),
+      prisma.leaveRequest.findMany({
+        where: { employeeId: targetId },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        include: { reviewedBy: { select: { id: true, name: true } } },
+      }),
+      prisma.erpExpense.findMany({
+        where: { employeeId: targetId },
+        orderBy: { expenseDate: "desc" },
+        take: 40,
+        include: { reviewedBy: { select: { id: true, name: true } } },
+      }),
+      prisma.ermPayrollSlip.findMany({
+        where: manager ? { employeeId: targetId } : { employeeId: targetId, status: { in: ["APPROVED", "PAID"] } },
+        orderBy: { month: "desc" },
+        take: 12,
+      }),
+      prisma.employeeDocument.findMany({
+        where: { employeeId: targetId },
+        orderBy: { createdAt: "desc" },
+        take: 40,
+        include: { verifiedBy: { select: { id: true, name: true } } },
+      }),
+      prisma.workRequirement.findMany({
+        where: { OR: [{ requesterId: targetId }, { targetUserId: targetId }] },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        include: {
+          requester: { select: { id: true, name: true } },
+          targetUser: { select: { id: true, name: true } },
+        },
+      }),
+      prisma.ermSalaryProfile.findUnique({ where: { employeeId: targetId } }),
+    ]);
+
+    const tplMap = new Map(sopTemplates.map((t) => [t.id, t]));
+    const enrichedSops = sopSubmissions.map((s) => {
+      const tpl = tplMap.get(s.templateId);
+      return {
+        ...s,
+        templateTitle: tpl?.title || "Daily SOP",
+        ventureCode: tpl?.ventureCode || "ALL",
+        cutoffTime: tpl?.cutoffTime || "",
+        items: tpl ? parseJsonArray(tpl.itemsJson) : [],
+        completedItems: parseJsonArray(s.completedItemsJson),
+      };
+    });
+
+    const assign = org.employeeAssignments?.[targetId] || { officeId: "", ventureIds: [], marketingVentures: [] };
+    const officeName = org.officeBranches.find((b: any) => b.id === assign.officeId)?.name || assign.officeId || "Unassigned";
+    const ventureNames = (assign.ventureIds || []).map(
+      (vid: string) => (org.ventures as any[]).find((v) => v.id === vid || v.code === vid)?.name || vid
+    );
+
+    const focusDate =
+      dateParam || (todayIstKey.startsWith(cal.month) ? todayIstKey : `${cal.month}-01`);
+
+    const dayAttendance = cal.days.find((d) => d.date === focusDate) || null;
+    const dayCheckIns = [...cal.checkIns]
+      .filter((ci) => toIstDateKey(new Date(ci.timestamp)) === focusDate)
+      .reverse();
+    const daySiteVisits = siteVisits.filter((sv) => toIstDateKey(new Date(sv.timestamp)) === focusDate);
+    const daySops = enrichedSops.filter((s) => s.date === focusDate);
+    const dayWorkReport = workReports.find((r) => r.date === focusDate) || null;
+    const dayTasks = tasks.filter(
+      (t) =>
+        toIstDateKey(new Date(t.deadline)) === focusDate ||
+        toIstDateKey(new Date(t.createdAt)) === focusDate ||
+        (t.completedAt && toIstDateKey(new Date(t.completedAt)) === focusDate)
+    );
+    const dayLeaves = leaves.filter((lv) => focusDate >= lv.fromDate && focusDate <= lv.toDate);
+    const dayExpenses = expenses.filter((ex) => toIstDateKey(new Date(ex.expenseDate)) === focusDate);
+
+    return res.json({
+      success: true,
+      month: cal.month,
+      focusDate,
+      employee: {
+        ...cal.employee,
+        officeId: assign.officeId || "",
+        officeName,
+        ventureIds: assign.ventureIds || [],
+        ventureNames,
+      },
+      salaryProfile: manager || targetId === user.id ? salaryProfile : null,
+      effectiveShift: cal.effectiveShift,
+      sundayOffEnabled: cal.sundayOffEnabled,
+      flexibleMode: cal.flexibleMode,
+      leaveAllowed: cal.leaveAllowed,
+      attendance: {
+        summary: cal.summary,
+        days: cal.days,
+      },
+      dayRecord: {
+        date: focusDate,
+        attendance: dayAttendance,
+        checkIns: dayCheckIns,
+        siteVisits: daySiteVisits,
+        sopSubmissions: daySops,
+        workReport: dayWorkReport,
+        tasks: dayTasks,
+        leaves: dayLeaves,
+        expenses: dayExpenses,
+      },
+      records: {
+        checkIns: [...cal.checkIns].reverse(),
+        siteVisits,
+        sopSubmissions: enrichedSops,
+        workReports,
+        tasks,
+        leaves,
+        expenses,
+        payslips,
+        documents,
+        requirements,
+      },
+    });
+  } catch (err) {
+    console.error("Employee 360 error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load unified employee 360 record" });
   }
 });
 

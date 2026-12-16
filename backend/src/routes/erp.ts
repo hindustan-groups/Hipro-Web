@@ -69,18 +69,19 @@ router.get("/inventory", async (req: Request, res: Response) => {
       ];
     }
 
-    let items = await prisma.erpInventoryItem.findMany({
+    const rawItems = await prisma.erpInventoryItem.findMany({
       where,
       orderBy: { updatedAt: "desc" },
       take: 250,
     });
 
+    const items =
+      lowStockOnly === "true"
+        ? rawItems.filter((i) => i.currentStock <= i.lowStockThreshold)
+        : rawItems;
+
     const lowStockCount = items.filter((i) => i.currentStock <= i.lowStockThreshold).length;
     const totalStockValue = items.reduce((s, i) => s + i.currentStock * i.unitCost, 0);
-
-    if (lowStockOnly === "true") {
-      items = items.filter((i) => i.currentStock <= i.lowStockThreshold);
-    }
 
     return res.json({
       success: true,
@@ -203,11 +204,18 @@ router.post("/inventory/:id/move", async (req: Request, res: Response) => {
     const existing = await prisma.erpInventoryItem.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, message: "Inventory item not found" });
 
+    if (type === "OUT" && qty > existing.currentStock) {
+      return res.status(400).json({
+        success: false,
+        message: `Insufficient stock: only ${existing.currentStock} ${existing.unit} available`,
+      });
+    }
+
     const nextStock =
       type === "IN"
         ? existing.currentStock + qty
         : type === "OUT"
-        ? Math.max(0, existing.currentStock - qty)
+        ? existing.currentStock - qty
         : qty;
 
     const [updated] = await prisma.$transaction([
@@ -618,8 +626,14 @@ router.patch("/invoices/:id", async (req: Request, res: Response) => {
     const existing = await prisma.erpInvoice.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, message: "Invoice not found" });
 
-    const addPayment = Number(req.body?.addPayment) || 0;
-    const paidAmount = Math.min(existing.grandTotal, existing.paidAmount + addPayment);
+    let paidAmount = existing.paidAmount;
+    if (req.body?.addPayment !== undefined && req.body?.addPayment !== "") {
+      const addPayment = Number(req.body.addPayment);
+      if (!Number.isFinite(addPayment) || addPayment <= 0) {
+        return res.status(400).json({ success: false, message: "Payment amount must be a positive number" });
+      }
+      paidAmount = Math.min(existing.grandTotal, existing.paidAmount + addPayment);
+    }
     const status =
       paidAmount >= existing.grandTotal
         ? "PAID"
@@ -658,6 +672,16 @@ router.post("/invoices/from-quotation/:quotationId", async (req: Request, res: R
     const quote = await prisma.crmQuotation.findUnique({ where: { id: quotationId } });
     if (!quote) return res.status(404).json({ success: false, message: "Quotation not found" });
 
+    const existingInv = await prisma.erpInvoice.findFirst({
+      where: { subject: { contains: `[${quote.quoteNumber}]` } },
+    });
+    if (existingInv) {
+      return res.status(409).json({
+        success: false,
+        message: `Invoice ${existingInv.invoiceNumber} has already been generated for ${quote.quoteNumber}.`,
+      });
+    }
+
     const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
     const invoiceNumber = `INV-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
@@ -671,7 +695,7 @@ router.post("/invoices/from-quotation/:quotationId", async (req: Request, res: R
         companyName: quote.companyName,
         phone: quote.phone,
         email: quote.email,
-        subject: quote.subject,
+        subject: `${quote.subject} [${quote.quoteNumber}]`,
         itemsJson: quote.itemsJson,
         subtotal: quote.subtotal,
         gstTotal: quote.gstTotal,
@@ -759,7 +783,21 @@ router.delete("/vendors/:id", async (req: Request, res: Response) => {
 router.get("/purchase-orders", async (req: Request, res: Response) => {
   try {
     if (!canAccessErp(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const { ventureKey, officeKey, status, search } = req.query as Record<string, string>;
+    const where: any = {};
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
+    if (officeKey && officeKey !== "ALL") where.officeKey = officeKey;
+    if (status && status !== "ALL") where.status = status;
+    if (search && search.trim()) {
+      const q = search.trim();
+      where.OR = [
+        { poNumber: { contains: q, mode: "insensitive" } },
+        { vendorName: { contains: q, mode: "insensitive" } },
+        { notes: { contains: q, mode: "insensitive" } },
+      ];
+    }
     const pos = await prisma.erpPurchaseOrder.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       take: 200,
       include: { vendor: { select: { id: true, name: true, phone: true } } },
@@ -840,42 +878,52 @@ router.patch("/purchase-orders/:id", async (req: Request, res: Response) => {
     if (!["DRAFT", "ORDERED", "RECEIVED", "CANCELLED"].includes(status)) {
       return res.status(400).json({ success: false, message: "Invalid PO status" });
     }
+    if (existing.status === "RECEIVED" && status !== "RECEIVED") {
+      return res.status(400).json({ success: false, message: "Received PO cannot be reverted because stock was already credited" });
+    }
+    if (existing.status === "CANCELLED" && status === "RECEIVED") {
+      return res.status(400).json({ success: false, message: "Cancelled PO cannot be marked Received" });
+    }
 
-    const updated = await prisma.erpPurchaseOrder.update({
-      where: { id },
-      data: { status, receivedAt: status === "RECEIVED" ? new Date() : existing.receivedAt },
-    });
-
-    // Automation: When PO is marked RECEIVED, auto-increment linked inventory items!
     let stockAddedCount = 0;
-    if (status === "RECEIVED" && existing.status !== "RECEIVED") {
-      try {
-        const items = JSON.parse(existing.itemsJson || "[]") as any[];
+    const updated = await prisma.$transaction(async (tx) => {
+      const po = await tx.erpPurchaseOrder.update({
+        where: { id },
+        data: { status, receivedAt: status === "RECEIVED" ? (existing.receivedAt || new Date()) : existing.receivedAt },
+      });
+
+      // Automation: When PO transitions to RECEIVED once, auto-increment linked inventory items!
+      if (status === "RECEIVED" && existing.status !== "RECEIVED") {
+        let items: any[] = [];
+        try {
+          items = JSON.parse(existing.itemsJson || "[]");
+        } catch {
+          items = [];
+        }
         for (const it of items) {
           if (it.inventoryItemId && Number(it.qty) > 0) {
-            await prisma.$transaction([
-              prisma.erpInventoryItem.update({
-                where: { id: String(it.inventoryItemId) },
-                data: { currentStock: { increment: Number(it.qty) } },
-              }),
-              prisma.erpStockMovement.create({
-                data: {
-                  itemId: String(it.inventoryItemId),
-                  type: "IN",
-                  quantity: Number(it.qty),
-                  reference: `PO:${existing.poNumber}`,
-                  notes: `Auto stock-in from ${existing.vendorName}`,
-                  loggedById: user.id,
-                },
-              }),
-            ]);
+            const invItem = await tx.erpInventoryItem.findUnique({ where: { id: String(it.inventoryItemId) }, select: { id: true } });
+            if (!invItem) continue;
+            await tx.erpInventoryItem.update({
+              where: { id: invItem.id },
+              data: { currentStock: { increment: Number(it.qty) } },
+            });
+            await tx.erpStockMovement.create({
+              data: {
+                itemId: invItem.id,
+                type: "IN",
+                quantity: Number(it.qty),
+                reference: `PO:${existing.poNumber}`,
+                notes: `Auto stock-in from ${existing.vendorName}`,
+                loggedById: user.id,
+              },
+            });
             stockAddedCount += 1;
           }
         }
-      } catch {
-        // non-fatal
       }
-    }
+      return po;
+    });
 
     return res.json({
       success: true,

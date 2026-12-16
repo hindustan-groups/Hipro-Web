@@ -69,6 +69,7 @@ export interface MasterHqSettings {
     >;
     employeeLeaveAllowed?: Record<string, boolean>;
     employeeFlexibleMode?: Record<string, boolean>;
+    manualAbsentOverrides?: Record<string, Record<string, string | boolean>>;
   };
   ventures?: Array<{
     id: string;

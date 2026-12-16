@@ -16,13 +16,15 @@ import {
   Pencil,
 } from "lucide-react";
 import PrintableDocumentModal from "./PrintableDocumentModal";
+import Employee360Modal from "./Employee360Modal";
 
 export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
   const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
   const backHref = portalMode === "admin" ? "/admin/work" : "/staff";
+  const istMonth = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7);
 
   const [tab, setTab] = useState<"payroll" | "pending" | "profiles">("payroll");
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(istMonth);
   const [slips, setSlips] = useState<any[]>([]);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [summary, setSummary] = useState({ pendingTotal: 0, pendingCount: 0, paidTotal: 0, paidCount: 0 });
@@ -30,13 +32,14 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
   const [generating, setGenerating] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [printSlip, setPrintSlip] = useState<any | null>(null);
+  const [threeSixtyEmpId, setThreeSixtyEmpId] = useState<string | null>(null);
 
   // Manual / Historical Month Entry Modal
   const [showManualModal, setShowManualModal] = useState(false);
   const [savingManual, setSavingManual] = useState(false);
   const [manualForm, setManualForm] = useState({
     employeeId: "",
-    month: new Date().toISOString().slice(0, 7),
+    month: istMonth,
     presentDays: "26",
     paidLeaveDays: "0",
     unpaidLeaveDays: "0",
@@ -60,8 +63,8 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
     upiId: "",
   });
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const p = new URLSearchParams();
       if (portalMode === "admin") {
@@ -86,13 +89,15 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
         if (sJson.summary) setSummary(sJson.summary);
       }
       if (pJson?.success) setProfiles(pJson.staff || []);
+    } catch {
+      setToast({ message: "Failed to load payroll data", type: "error" });
     } finally {
       setLoading(false);
     }
   }, [month, portalMode, tab]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   const handleGenerate = async () => {
@@ -108,57 +113,75 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
       const json = await res.json();
       if (json?.success) {
         setToast({ message: json.message, type: "success" });
-        loadData();
+        void loadData(true);
       } else {
         setToast({ message: json?.message || "Failed to generate", type: "error" });
       }
+    } catch {
+      setToast({ message: "Network error generating payroll", type: "error" });
     } finally {
       setGenerating(false);
     }
   };
 
   const handleSlipStatus = async (id: string, status: "APPROVED" | "PAID") => {
-    const res = await fetch(`/api/erm/payslips/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...headers },
-      credentials: "include",
-      body: JSON.stringify({ status }),
-    });
-    const json = await res.json();
-    if (json?.success) {
-      setToast({ message: json.message, type: "success" });
-      loadData();
+    try {
+      const res = await fetch(`/api/erm/payslips/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message, type: "success" });
+        void loadData(true);
+      } else {
+        setToast({ message: json?.message || "Failed to update payslip", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error updating payslip", type: "error" });
     }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editEmp) return;
-    const res = await fetch(`/api/erm/profiles/${editEmp.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json", ...headers },
-      credentials: "include",
-      body: JSON.stringify(profForm),
-    });
-    const json = await res.json();
-    if (json?.success) {
-      setToast({ message: `Saved salary structure for ${editEmp.name}`, type: "success" });
-      setEditEmp(null);
-      loadData();
+    try {
+      const res = await fetch(`/api/erm/profiles/${editEmp.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify(profForm),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: `Saved salary structure for ${editEmp.name}`, type: "success" });
+        setEditEmp(null);
+        void loadData(true);
+      } else {
+        setToast({ message: json?.message || "Failed to save salary structure", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error saving salary structure", type: "error" });
     }
   };
 
   const openManualModal = (existingSlip?: any) => {
     if (existingSlip) {
+      const gross = Number(existingSlip.grossSalary ?? 0);
+      const ulDays = Number(existingSlip.unpaidLeaveDays ?? 0);
+      const estUnpaidCut = ulDays * (gross / 30);
+      const baseDeductions = Math.max(0, Math.round(Number(existingSlip.deductions ?? 0) - estUnpaidCut));
       setManualForm({
         employeeId: existingSlip.employeeId,
         month: existingSlip.month || month,
         presentDays: String(existingSlip.presentDays ?? 26),
         paidLeaveDays: String(existingSlip.paidLeaveDays ?? 0),
-        unpaidLeaveDays: String(existingSlip.unpaidLeaveDays ?? 0),
-        grossSalary: String(existingSlip.grossSalary ?? 0),
+        unpaidLeaveDays: String(ulDays),
+        grossSalary: String(gross),
         reimbursements: String(existingSlip.reimbursements ?? 0),
-        deductions: String(existingSlip.deductions ?? 0),
+        deductions: String(baseDeductions),
         status: existingSlip.status || "APPROVED",
         paidAt: existingSlip.paidAt ? new Date(existingSlip.paidAt).toISOString().slice(0, 10) : "",
       });
@@ -270,7 +293,7 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
               </button>
             </>
           )}
-          <button type="button" onClick={loadData} className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
+          <button type="button" onClick={() => void loadData()} className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
@@ -327,7 +350,17 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-mono font-bold text-indigo-600 text-[10px]">{s.slipNumber} · {s.month}</p>
-                      <p className="font-black text-slate-900 text-sm truncate">{s.employee?.name}</p>
+                      {portalMode === "admin" ? (
+                        <button
+                          type="button"
+                          onClick={() => setThreeSixtyEmpId(s.employeeId)}
+                          className="font-black text-indigo-700 hover:underline text-sm truncate text-left cursor-pointer"
+                        >
+                          {s.employee?.name} →
+                        </button>
+                      ) : (
+                        <p className="font-black text-slate-900 text-sm truncate">{s.employee?.name}</p>
+                      )}
                       <p className="text-[11px] text-slate-500">Present: {s.presentDays}d · {s.status}</p>
                     </div>
                     <p className="font-black text-emerald-700 text-sm shrink-0">₹{Number(s.netPay).toLocaleString("en-IN")}</p>
@@ -374,7 +407,17 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                     <tr key={s.id}>
                       <td className="px-5 py-4">
                         <p className="font-mono font-bold text-indigo-600 text-[10px]">{s.slipNumber} · {s.month}</p>
-                        <p className="font-bold text-slate-900">{s.employee?.name}</p>
+                        {portalMode === "admin" ? (
+                          <button
+                            type="button"
+                            onClick={() => setThreeSixtyEmpId(s.employeeId)}
+                            className="font-bold text-indigo-700 hover:underline text-left cursor-pointer"
+                          >
+                            {s.employee?.name} →
+                          </button>
+                        ) : (
+                          <p className="font-bold text-slate-900">{s.employee?.name}</p>
+                        )}
                         <p className="text-[11px] text-slate-500">{s.employee?.designation}</p>
                       </td>
                       <td className="px-5 py-4 font-mono text-[11px]">
@@ -668,6 +711,15 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
             </div>
           </form>
         </div>
+      )}
+
+      {threeSixtyEmpId && portalMode === "admin" && (
+        <Employee360Modal
+          employeeId={threeSixtyEmpId}
+          initialMonth={month}
+          onClose={() => setThreeSixtyEmpId(null)}
+          onDataUpdated={() => void loadData(true)}
+        />
       )}
     </div>
   );

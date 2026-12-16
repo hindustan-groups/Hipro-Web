@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import Employee360Modal from "@/components/work/Employee360Modal";
 import { fetchCachedJson } from "@/lib/fastCache";
 import {
   ArrowLeft,
@@ -30,6 +31,7 @@ export default function AdminWorkSopPage() {
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [threeSixtyTarget, setThreeSixtyTarget] = useState<{ id: string; date?: string } | null>(null);
   const [newItemText, setNewItemText] = useState("");
   const [form, setForm] = useState({
     title: "",
@@ -242,7 +244,13 @@ export default function AdminWorkSopPage() {
                   <div key={rep.id} className="py-4 space-y-2 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-black text-slate-900">{rep.employee?.name}</span>{" "}
+                        <button
+                          type="button"
+                          onClick={() => rep.employee?.id && setThreeSixtyTarget({ id: rep.employee.id, date })}
+                          className="font-black text-slate-900 hover:text-indigo-700 hover:underline cursor-pointer"
+                        >
+                          {rep.employee?.name}
+                        </button>{" "}
                         <span className="text-[10px] font-mono text-indigo-600 font-bold">({rep.ventureKey} · {rep.hoursWorked}h)</span>
                       </div>
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
@@ -396,7 +404,13 @@ export default function AdminWorkSopPage() {
                 {compliance.rows.map((r, i) => (
                   <div key={`${r.templateId}-${r.employee.id}-${i}`} className="py-3 flex items-start justify-between gap-3 text-xs">
                     <div className="space-y-0.5">
-                      <p className="font-black text-slate-900">{r.employee.name} <span className="font-mono text-[10px] text-slate-400">({r.employee.employeeCode || "Staff"})</span></p>
+                      <button
+                        type="button"
+                        onClick={() => setThreeSixtyTarget({ id: r.employee.id, date })}
+                        className="font-black text-slate-900 hover:text-indigo-700 hover:underline text-left cursor-pointer"
+                      >
+                        {r.employee.name} <span className="font-mono text-[10px] text-slate-400">({r.employee.employeeCode || "Staff"})</span>
+                      </button>
                       <p className="text-slate-700 font-semibold">{r.templateTitle}</p>
                       <p className="text-[10px] font-mono text-slate-500">
                         Cutoff: {r.cutoffTime} · Checked: {r.completedCount}/{r.totalItems}
@@ -475,6 +489,15 @@ export default function AdminWorkSopPage() {
         <CheckCircle2 />
         <AlertTriangle />
       </div>
+
+      {threeSixtyTarget && (
+        <Employee360Modal
+          employeeId={threeSixtyTarget.id}
+          initialDate={threeSixtyTarget.date}
+          onClose={() => setThreeSixtyTarget(null)}
+          onDataUpdated={loadData}
+        />
+      )}
     </div>
   );
 }

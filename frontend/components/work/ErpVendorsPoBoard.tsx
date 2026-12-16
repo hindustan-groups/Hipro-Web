@@ -13,6 +13,8 @@ export default function ErpVendorsPoBoard() {
   const [ventures, setVentures] = useState<Array<{ key: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [ventureFilter, setVentureFilter] = useState("ALL");
+  const [poStatusFilter, setPoStatusFilter] = useState("ALL");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [printPo, setPrintPo] = useState<any | null>(null);
 
@@ -28,9 +30,12 @@ export default function ErpVendorsPoBoard() {
     try {
       const p = new URLSearchParams();
       if (search.trim()) p.set("search", search.trim());
+      if (ventureFilter !== "ALL") p.set("ventureKey", ventureFilter);
+      const poParams = new URLSearchParams(p);
+      if (poStatusFilter !== "ALL") poParams.set("status", poStatusFilter);
       const [vRes, poRes, invRes, orgRes] = await Promise.all([
         fetch(`/api/erp/vendors?${p.toString()}`, { credentials: "include", cache: "no-store" }),
-        fetch("/api/erp/purchase-orders", { credentials: "include", cache: "no-store" }),
+        fetch(`/api/erp/purchase-orders?${poParams.toString()}`, { credentials: "include", cache: "no-store" }),
         fetch("/api/erp/inventory", { credentials: "include", cache: "no-store" }),
         fetch("/api/work/org-config", { credentials: "include", cache: "no-store" }),
       ]);
@@ -51,7 +56,7 @@ export default function ErpVendorsPoBoard() {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, ventureFilter, poStatusFilter]);
 
   useEffect(() => {
     const t = setTimeout(loadData, 160);
@@ -72,6 +77,8 @@ export default function ErpVendorsPoBoard() {
       setShowForm(false);
       setVendorForm({ ventureKey: "HOLDING", name: "", contactPerson: "", phone: "", gstin: "", city: "Bhilwara", category: "MATERIAL" });
       loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to save vendor", type: "error" });
     }
   };
 
@@ -87,7 +94,11 @@ export default function ErpVendorsPoBoard() {
     if (json?.success) {
       setToast({ message: json.message, type: "success" });
       setShowForm(false);
+      setPoForm({ ventureKey: "HOLDING", vendorId: "", vendorName: "", expectedDate: "", notes: "" });
+      setPoItems([{ inventoryItemId: "", title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }]);
       loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to create purchase order", type: "error" });
     }
   };
 
@@ -102,6 +113,8 @@ export default function ErpVendorsPoBoard() {
     if (json?.success) {
       setToast({ message: json.message, type: "success" });
       loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to update PO status", type: "error" });
     }
   };
 
@@ -191,6 +204,8 @@ export default function ErpVendorsPoBoard() {
             <select value={poForm.ventureKey} onChange={(e) => setPoForm({ ...poForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
               {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
+            <input type="date" value={poForm.expectedDate} onChange={(e) => setPoForm({ ...poForm, expectedDate: e.target.value })} title="Expected Delivery Date" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={poForm.notes} onChange={(e) => setPoForm({ ...poForm, notes: e.target.value })} placeholder="PO Delivery Terms / Notes" className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
           </div>
           <div className="space-y-2">
             <p className="text-[10px] font-bold uppercase text-slate-500">PO Items (Link Inventory item for auto stock-in on Receive)</p>
@@ -229,14 +244,24 @@ export default function ErpVendorsPoBoard() {
         </div>
       )}
 
-      {tab === "vendors" && (
-        <div className="rounded-2xl bg-white border border-slate-200 p-4 text-xs">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search vendor..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
-          </div>
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "pos" ? "Search PO #, vendor, notes..." : "Search vendor..."} className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
         </div>
-      )}
+        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <option value="ALL">All Ventures</option>
+          {ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+        </select>
+        {tab === "pos" && (
+          <select value={poStatusFilter} onChange={(e) => setPoStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <option value="ALL">All PO Statuses</option>
+            <option value="ORDERED">ORDERED</option>
+            <option value="RECEIVED">RECEIVED</option>
+            <option value="CANCELLED">CANCELLED</option>
+          </select>
+        )}
+      </div>
 
       <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
         {loading ? (
@@ -258,7 +283,7 @@ export default function ErpVendorsPoBoard() {
                   <p className="font-black text-slate-900 text-sm shrink-0">₹{Number(po.grandTotal).toLocaleString("en-IN")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {po.status !== "RECEIVED" && (
+                  {po.status !== "RECEIVED" && po.status !== "CANCELLED" && (
                     <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="h-8 px-3 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Receive
                     </button>
@@ -296,7 +321,7 @@ export default function ErpVendorsPoBoard() {
                     <td className="px-5 py-4 font-black text-slate-900">₹{Number(po.grandTotal).toLocaleString("en-IN")}</td>
                     <td className="px-5 py-4 font-mono text-[10px] font-bold">{po.status}</td>
                     <td className="px-5 py-4 text-right space-x-1.5">
-                      {po.status !== "RECEIVED" && (
+                      {po.status !== "RECEIVED" && po.status !== "CANCELLED" && (
                         <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">
                           <CheckCircle2 className="w-3 h-3" /> Receive &amp; Stock-In
                         </button>

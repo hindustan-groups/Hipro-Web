@@ -35,7 +35,13 @@ export default function AdminWorkRequestsPage() {
       fetch("/api/work/org-config", { credentials: "include" }).then((r) => r.json()).catch(() => null),
     ]).then(([colJson, orgJson]) => {
       if (colJson?.success) setColleagues(colJson.colleagues || []);
-      if (orgJson?.success && Array.isArray(orgJson.ventures)) setVentures(orgJson.ventures);
+      if (orgJson?.success && Array.isArray(orgJson.ventures)) {
+        setVentures(
+          orgJson.ventures
+            .filter((v: any) => v.enabled !== false)
+            .map((v: any) => ({ key: v.code || v.id, name: v.name }))
+        );
+      }
     });
   }, []);
 
@@ -148,7 +154,7 @@ export default function AdminWorkRequestsPage() {
           <option value="all">All Companies / Ventures</option>
           <option value="general">General / Holding</option>
           {ventures.map((v) => (
-            <option key={v.key} value={v.key}>{v.name}</option>
+            <option key={v.key} value={v.key.toLowerCase()}>{v.name}</option>
           ))}
         </select>
       </div>

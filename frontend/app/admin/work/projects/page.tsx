@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { invalidateFastCache } from "@/lib/fastCache";
 import {
   FolderKanban,
   Plus,
@@ -167,6 +168,7 @@ export default function WorkProjectsPage() {
         setShowForm(false);
         setEditingId(null);
         setToast({ message: editingId ? "Project updated!" : "Project created!", type: "success" });
+        invalidateFastCache("/api/work/projects");
         loadProjects();
       } else {
         setToast({ message: json.error || "Failed to save project", type: "error" });
@@ -183,6 +185,7 @@ export default function WorkProjectsPage() {
     const res = await fetch(`/api/work/projects/${id}`, { method: "DELETE", credentials: "include" });
     if (res.ok) {
       setToast({ message: `Deleted "${title}".`, type: "success" });
+      invalidateFastCache("/api/work/projects");
       loadProjects();
     }
   };
@@ -278,6 +281,16 @@ export default function WorkProjectsPage() {
                 <option value="ON_HOLD">ON_HOLD</option>
                 <option value="COMPLETED">COMPLETED</option>
               </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Start Date *</label>
+              <input
+                required
+                type="date"
+                value={form.startDate}
+                onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
+              />
             </div>
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Deadline *</label>

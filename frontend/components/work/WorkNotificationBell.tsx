@@ -37,8 +37,23 @@ function resolveNotificationHref(n: NotificationItem, portal: "admin" | "staff")
   if (text.includes("expense") || text.includes("invoice") || text.includes("reimbursement")) {
     return portal === "staff" ? "/staff/expenses" : "/admin/work/finance";
   }
-  if (text.includes("crm") || text.includes("lead") || text.includes("follow-up") || text.includes("quote")) {
+  if (text.includes("office entry") || text.includes("visitor") || text.includes("in-office")) {
+    return portal === "staff" ? "/staff/office-entry" : "/admin/work/office-entry";
+  }
+  if (text.includes("quotation") || text.includes("quote ")) {
+    return portal === "staff" ? "/staff/quotations" : "/admin/work/quotations";
+  }
+  if (text.includes("crm") || text.includes("lead") || text.includes("follow-up")) {
     return portal === "staff" ? "/staff/crm" : "/admin/work/crm";
+  }
+  if (text.includes("project")) {
+    return portal === "staff" ? "/staff/projects" : "/admin/work/projects";
+  }
+  if (text.includes("purchase order") || text.includes("vendor") || text.includes("supplier")) {
+    return portal === "staff" ? "/staff/erp" : "/admin/work/vendors";
+  }
+  if (text.includes("inventory") || text.includes("stock") || text.includes("asset")) {
+    return portal === "staff" ? "/staff/erp" : "/admin/work/inventory";
   }
   if (text.includes("notice")) {
     return portal === "staff" ? "/staff" : "/admin/work/notices";

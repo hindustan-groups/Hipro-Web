@@ -234,9 +234,21 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
   const subKey = segments[2] === "hbs" && segments[3] ? `hbs-${segments[3]}` : null;
   const empanelmentSubKey = segments[2] === "empanelment" && segments[3] ? `empanelment-${segments[3]}` : null;
 
+  const workSubKey = segments[2] === "work" ? (segments[3] || "overview") : null;
+
+  const hasWorkSubAccess =
+    userPermissions.includes("work-manage") ||
+    userPermissions.includes("work") ||
+    ((workSubKey === "crm" || workSubKey === "quotations") &&
+      ["crm", "leads", "marketing-ops"].some((p) => userPermissions.includes(p))) ||
+    (["erp", "inventory", "finance", "vendors"].includes(workSubKey || "") &&
+      ["erp", "freshinbasket", "snaptech"].some((p) => userPermissions.includes(p))) ||
+    (["payroll", "documents"].includes(workSubKey || "") && userPermissions.includes("erm")) ||
+    (workSubKey === "office-entry" && userPermissions.includes("office-entry"));
+
   const hasAccess =
     sectionKey === "dashboard" ||
-    sectionKey === "work" ||
+    (sectionKey === "work" && hasWorkSubAccess) ||
     sectionKey === "snaptech" ||
     (sectionKey === "hipro" && (
       userPermissions.includes("hipro") ||
