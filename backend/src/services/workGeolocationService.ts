@@ -11,6 +11,19 @@ export interface OfficeBranchGeo {
   enabled: boolean;
 }
 
+export interface SavedWorkSiteGeo {
+  id: string;
+  name: string;
+  clientName?: string;
+  city: string;
+  area?: string;
+  fullAddress?: string;
+  latitude?: number;
+  longitude?: number;
+  radiusMeters?: number;
+  enabled: boolean;
+}
+
 export interface NearbyPlaceItem {
   name: string;
   category?: string;
@@ -24,6 +37,7 @@ export interface BranchGeofenceMatch {
   city: string;
   area?: string;
   fullAddress?: string;
+  clientName?: string;
   distanceMeters: number;
   radiusMeters: number;
   insideGeofence: boolean;
@@ -37,6 +51,7 @@ export interface ReverseGeocodeResult {
   country: string;
   source:
     | "OFFICE_GEOFENCE"
+    | "WORK_SITE_GEOFENCE"
     | "GOOGLE_MAPS"
     | "OSM_OVERPASS"
     | "OSM_NOMINATIM"
@@ -44,6 +59,7 @@ export interface ReverseGeocodeResult {
     | "BIGDATACLOUD"
     | "COORDINATES";
   matchedBranch: BranchGeofenceMatch | null;
+  matchedSite: BranchGeofenceMatch | null;
   nearestBranch: BranchGeofenceMatch | null;
   assignedBranchDistanceMeters: number | null;
   nearbyPlaces: NearbyPlaceItem[];
@@ -89,7 +105,7 @@ export function sanitizeRadiusMeters(val: unknown, fallback = 150): number {
 export function findBranchGeofenceMatch(
   lat: number,
   lon: number,
-  branches: OfficeBranchGeo[],
+  branches: Array<OfficeBranchGeo | SavedWorkSiteGeo>,
   assignedOfficeId?: string
 ): {
   matchedBranch: BranchGeofenceMatch | null;
@@ -117,6 +133,7 @@ export function findBranchGeofenceMatch(
       city: b.city,
       area: b.area,
       fullAddress: b.fullAddress,
+      clientName: "clientName" in b ? b.clientName : undefined,
       distanceMeters,
       radiusMeters,
       insideGeofence,
@@ -139,6 +156,49 @@ export function findBranchGeofenceMatch(
   }
 
   return { matchedBranch, nearestBranch, assignedBranchDistanceMeters };
+}
+
+export function findSiteGeofenceMatch(
+  lat: number,
+  lon: number,
+  sites: SavedWorkSiteGeo[]
+): {
+  matchedSite: BranchGeofenceMatch | null;
+  nearbySites: NearbyPlaceItem[];
+} {
+  const { matchedBranch } = findBranchGeofenceMatch(lat, lon, sites);
+  const nearbySites: NearbyPlaceItem[] = [];
+  for (const s of sites) {
+    if (!s || s.enabled === false) continue;
+    const sLat = parseValidCoord(s.latitude, -90, 90);
+    const sLon = parseValidCoord(s.longitude, -180, 180);
+    if (sLat === undefined || sLon === undefined) continue;
+    const distanceMeters = haversineDistanceMeters(lat, lon, sLat, sLon);
+    if (distanceMeters <= 500) {
+      nearbySites.push({
+        name: s.name,
+        category: "Saved Work Site",
+        distanceMeters,
+        address: s.fullAddress || [s.area, s.city].filter(Boolean).join(", "),
+      });
+    }
+  }
+  return { matchedSite: matchedBranch, nearbySites };
+}
+
+function cleanIndianDisplayAddress(raw: string): string {
+  const parts = raw
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .filter((p) => !/\b(Tehsil|Subdistrict|District|Division)\b/i.test(p) && p.toLowerCase() !== "india");
+  const deduped: string[] = [];
+  for (const part of parts) {
+    if (!deduped.some((existing) => existing.toLowerCase() === part.toLowerCase())) {
+      deduped.push(part);
+    }
+  }
+  return deduped.join(", ");
 }
 
 function dedupeNearbyPlaces(items: NearbyPlaceItem[]): NearbyPlaceItem[] {
@@ -286,12 +346,17 @@ async function resolveWithGoogleMaps(
 export async function resolveReverseGeocode(
   lat: number,
   lon: number,
-  opts?: { branches?: OfficeBranchGeo[]; assignedOfficeId?: string }
+  opts?: {
+    branches?: OfficeBranchGeo[];
+    workSites?: SavedWorkSiteGeo[];
+    assignedOfficeId?: string;
+  }
 ): Promise<ReverseGeocodeResult> {
   const googleKey = (process.env.GOOGLE_MAPS_API_KEY || "").trim();
   const googleMapsEnabled = googleKey.length > 10;
 
   const branches = opts?.branches || [];
+  const workSites = opts?.workSites || [];
   const { matchedBranch, nearestBranch, assignedBranchDistanceMeters } =
     findBranchGeofenceMatch(lat, lon, branches, opts?.assignedOfficeId);
 
@@ -312,6 +377,7 @@ export async function resolveReverseGeocode(
       country: "India",
       source: "OFFICE_GEOFENCE",
       matchedBranch,
+      matchedSite: null,
       nearestBranch,
       assignedBranchDistanceMeters,
       nearbyPlaces: [
@@ -326,7 +392,33 @@ export async function resolveReverseGeocode(
     };
   }
 
-  // 2. Live Google Maps Places Nearby + Geocoding (if configured)
+  // 2. Saved Project / Client Work Site Geofence Match
+  const { matchedSite, nearbySites } = findSiteGeofenceMatch(lat, lon, workSites);
+  if (matchedSite) {
+    const siteDetail =
+      matchedSite.fullAddress ||
+      [matchedSite.area, matchedSite.city].filter(Boolean).join(", ") ||
+      matchedSite.city;
+
+    return {
+      placeName: matchedSite.name,
+      address: siteDetail
+        ? `${matchedSite.name} — ${siteDetail}`
+        : matchedSite.name,
+      city: matchedSite.city || "",
+      state: "",
+      country: "India",
+      source: "WORK_SITE_GEOFENCE",
+      matchedBranch: null,
+      matchedSite,
+      nearestBranch,
+      assignedBranchDistanceMeters,
+      nearbyPlaces: dedupeNearbyPlaces(nearbySites),
+      googleMapsEnabled,
+    };
+  }
+
+  // 3. Live Google Maps Places Nearby + Geocoding (if configured)
   if (googleMapsEnabled) {
     const googleResult = await resolveWithGoogleMaps(lat, lon, googleKey);
     if (googleResult && (googleResult.address || googleResult.placeName)) {
@@ -338,24 +430,25 @@ export async function resolveReverseGeocode(
         country: googleResult.country || "India",
         source: "GOOGLE_MAPS",
         matchedBranch: null,
+        matchedSite: null,
         nearestBranch,
         assignedBranchDistanceMeters,
-        nearbyPlaces: googleResult.nearbyPlaces || [],
+        nearbyPlaces: dedupeNearbyPlaces([...nearbySites, ...(googleResult.nearbyPlaces || [])]),
         googleMapsEnabled: true,
       };
     }
   }
 
-  // 3. Free Multi-Source Indian POI + Street Lookup (Nominatim + Photon + Overpass)
+  // 4. Free Multi-Source Indian POI + Street Lookup (Nominatim + Photon + Overpass 220m)
   let placeName = "";
   let address = `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`;
   let city = "";
   let state = "";
   let country = "India";
   let source: ReverseGeocodeResult["source"] = "COORDINATES";
-  const nearbyCandidates: NearbyPlaceItem[] = [];
+  const nearbyCandidates: NearbyPlaceItem[] = [...nearbySites];
 
-  const overpassQuery = `[out:json][timeout:4];(node["name"](around:120,${lat},${lon});way["name"]["building"](around:120,${lat},${lon});way["name"]["shop"](around:120,${lat},${lon});way["name"]["amenity"](around:120,${lat},${lon});way["name"]["office"](around:120,${lat},${lon}););out center 12;`;
+  const overpassQuery = `[out:json][timeout:4];(node["name"](around:220,${lat},${lon});way["name"]["building"](around:220,${lat},${lon});way["name"]["shop"](around:220,${lat},${lon});way["name"]["amenity"](around:220,${lat},${lon});way["name"]["office"](around:220,${lat},${lon}););out center 15;`;
 
   const [nomSettled, photonSettled, overpassSettled] = await Promise.allSettled([
     fetch(
@@ -391,7 +484,6 @@ export async function resolveReverseGeocode(
         const tags = el.tags || {};
         const name = tags["name:en"] || tags.name;
         if (!name) continue;
-        // Skip bare roads unless no POIs exist
         if (tags.highway && !tags.amenity && !tags.shop && !tags.office && !tags.building) {
           continue;
         }
@@ -440,7 +532,7 @@ export async function resolveReverseGeocode(
         addr.suburb ||
         addr.neighbourhood ||
         "";
-      nomDisplay = data?.display_name ? String(data.display_name) : "";
+      nomDisplay = data?.display_name ? cleanIndianDisplayAddress(String(data.display_name)) : "";
       city =
         addr.city ||
         addr.town ||
@@ -494,14 +586,19 @@ export async function resolveReverseGeocode(
 
   const dedupedNearby = dedupeNearbyPlaces(nearbyCandidates);
   const closestPoi = dedupedNearby.find(
-    (p) => p.category && p.category !== "Street / Landmark" && (p.distanceMeters ?? 999) <= 120
+    (p) => p.category && p.category !== "Street / Landmark" && (p.distanceMeters ?? 999) <= 220
   );
 
-  placeName = closestPoi?.name || nomPlace || dedupedNearby[0]?.name || "";
+  const poiPrefix =
+    closestPoi?.distanceMeters && closestPoi.distanceMeters > 70
+      ? `Near ${closestPoi.name} (${closestPoi.distanceMeters}m)`
+      : closestPoi?.name || "";
+
+  placeName = poiPrefix || nomPlace || dedupedNearby[0]?.name || "";
 
   if (closestPoi?.name && nomDisplay) {
     address = !nomDisplay.toLowerCase().includes(closestPoi.name.toLowerCase())
-      ? `${closestPoi.name} — ${nomDisplay}`
+      ? `${poiPrefix} — ${nomDisplay}`
       : nomDisplay;
     source = "OSM_OVERPASS";
   } else if (nomDisplay) {
@@ -515,7 +612,7 @@ export async function resolveReverseGeocode(
     source = "PHOTON";
   }
 
-  // 4. BigDataCloud final safety fallback if Nominatim & Photon gave no street/city
+  // 5. BigDataCloud final safety fallback if Nominatim & Photon gave no street/city
   if (!city && address === `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`) {
     try {
       const bdcResp = await fetch(
@@ -552,6 +649,7 @@ export async function resolveReverseGeocode(
     country,
     source,
     matchedBranch: null,
+    matchedSite: null,
     nearestBranch,
     assignedBranchDistanceMeters,
     nearbyPlaces: dedupedNearby,

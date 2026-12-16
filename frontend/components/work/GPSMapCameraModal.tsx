@@ -45,6 +45,7 @@ interface GeoData {
   country: string;
   source?: string;
   matchedBranch?: BranchMatchInfo | null;
+  matchedSite?: BranchMatchInfo | null;
   nearestBranch?: BranchMatchInfo | null;
   nearbyPlaces?: NearbyPlaceItem[];
 }
@@ -329,6 +330,7 @@ export default function GPSMapCameraModal({
         let country = "India";
         let source = "COORDINATES";
         let matchedBranch: BranchMatchInfo | null = null;
+        let matchedSite: BranchMatchInfo | null = null;
         let nearestBranch: BranchMatchInfo | null = null;
         let nearbyPlaces: NearbyPlaceItem[] = [];
 
@@ -347,6 +349,7 @@ export default function GPSMapCameraModal({
               country = proxyJson.country || "India";
               source = proxyJson.source || "COORDINATES";
               matchedBranch = proxyJson.matchedBranch || null;
+              matchedSite = proxyJson.matchedSite || null;
               nearestBranch = proxyJson.nearestBranch || null;
               nearbyPlaces = Array.isArray(proxyJson.nearbyPlaces) ? proxyJson.nearbyPlaces : [];
             }
@@ -395,10 +398,14 @@ export default function GPSMapCameraModal({
           country,
           source,
           matchedBranch,
+          matchedSite,
           nearestBranch,
           nearbyPlaces,
         };
         lastResolvedGeoRef.current = resolved;
+        if (isDestinationMode && matchedSite?.name) {
+          setDestinationName((prev) => (prev.trim() ? prev : matchedSite.name));
+        }
       }
 
       setGeoData(resolved);
@@ -694,7 +701,7 @@ export default function GPSMapCameraModal({
           className={`rounded-2xl border p-3 space-y-2.5 text-xs ${
             gpsStatus === "error" || strictGpsBlocked
               ? "bg-red-50 border-red-200"
-              : geoData?.matchedBranch
+              : geoData?.matchedBranch || geoData?.matchedSite
               ? "bg-emerald-50/90 border-emerald-300"
               : gpsStatus === "ready"
               ? "bg-emerald-50/60 border-emerald-200"
@@ -729,8 +736,10 @@ export default function GPSMapCameraModal({
                 ) : geoData ? (
                   <>
                     <p className="font-bold text-slate-900 leading-snug line-clamp-2">
-                      {geoData.placeName ? `📍 ${geoData.placeName} — ` : ""}
-                      {geoData.address}
+                      {geoData.placeName &&
+                      !geoData.address.toLowerCase().startsWith(geoData.placeName.toLowerCase())
+                        ? `📍 ${geoData.placeName} — ${geoData.address}`
+                        : `📍 ${geoData.address}`}
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {geoData.matchedBranch && (
@@ -738,7 +747,12 @@ export default function GPSMapCameraModal({
                           🏢 Verified Office · {geoData.matchedBranch.distanceMeters}m
                         </span>
                       )}
-                      {geoData.source === "GOOGLE_MAPS" && !geoData.matchedBranch && (
+                      {geoData.matchedSite && !geoData.matchedBranch && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-600 text-white font-mono">
+                          🏗️ Verified Site · {geoData.matchedSite.distanceMeters}m
+                        </span>
+                      )}
+                      {geoData.source === "GOOGLE_MAPS" && !geoData.matchedBranch && !geoData.matchedSite && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">
                           Google Business
                         </span>

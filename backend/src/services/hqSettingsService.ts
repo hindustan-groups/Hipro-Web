@@ -92,6 +92,18 @@ export interface MasterHqSettings {
     fullAddress?: string;
     enabled: boolean;
   }>;
+  workSites?: Array<{
+    id: string;
+    name: string;
+    clientName?: string;
+    city: string;
+    area?: string;
+    fullAddress?: string;
+    latitude: number;
+    longitude: number;
+    radiusMeters?: number;
+    enabled: boolean;
+  }>;
   workFeatureControls?: {
     dailySopEnabled: boolean;
     noticeBoardEnabled: boolean;
@@ -211,6 +223,7 @@ export function getDefaultHqSettings(): MasterHqSettings {
       { id: "jaipur-branch", name: "Jaipur Branch", city: "Jaipur", radiusMeters: 150, enabled: true },
       { id: "udaipur-site", name: "Udaipur Office", city: "Udaipur", radiusMeters: 150, enabled: true },
     ],
+    workSites: [],
     workFeatureControls: {
       dailySopEnabled: true,
       noticeBoardEnabled: true,

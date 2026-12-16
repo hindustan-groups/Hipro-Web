@@ -5,10 +5,13 @@ import { getSessionUser, getStaffSessionUser, verifyPassword } from "../lib/auth
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 import {
   findBranchGeofenceMatch,
+  findSiteGeofenceMatch,
+  haversineDistanceMeters,
   parseValidCoord,
   resolveReverseGeocode,
   sanitizeRadiusMeters,
   type OfficeBranchGeo,
+  type SavedWorkSiteGeo,
 } from "../services/workGeolocationService";
 
 const router = Router();
@@ -972,6 +975,7 @@ router.get("/reverse-geocode", async (req: Request, res: Response) => {
     const assignedOfficeId = org.employeeAssignments?.[user?.id]?.officeId;
     const result = await resolveReverseGeocode(lat, lon, {
       branches: org.officeBranches as OfficeBranchGeo[],
+      workSites: org.workSites as SavedWorkSiteGeo[],
       assignedOfficeId,
     });
 
@@ -1044,6 +1048,9 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       org.officeBranches as OfficeBranchGeo[],
       assignedOfficeId
     );
+    const siteMatch = !geoMatch.matchedBranch
+      ? findSiteGeofenceMatch(lat, lng, org.workSites as SavedWorkSiteGeo[])
+      : { matchedSite: null, nearbySites: [] };
 
     const baseNotes = typeof notes === "string" ? notes.trim() : "";
     const confidencePct = Number.isFinite(Number(faceConfidence))
@@ -1057,6 +1064,8 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
         : "";
     const geoTag = geoMatch.matchedBranch
       ? `[Verified Office: ${geoMatch.matchedBranch.name} · ${geoMatch.matchedBranch.distanceMeters}m]`
+      : siteMatch.matchedSite
+      ? `[Verified Site: ${siteMatch.matchedSite.name} · ${siteMatch.matchedSite.distanceMeters}m]`
       : numericAccuracy > 150
       ? `[Coarse GPS ±${numericAccuracy}m]`
       : "";
@@ -1064,9 +1073,10 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
     const finalNotes = combinedPrefix ? (baseNotes ? `${combinedPrefix} ${baseNotes}` : combinedPrefix) : baseNotes;
 
     const incomingAddress = typeof address === "string" ? address.trim() : "";
+    const matchedLabel = geoMatch.matchedBranch?.name || siteMatch.matchedSite?.name || "";
     const resolvedAddress =
-      geoMatch.matchedBranch && (!incomingAddress || !incomingAddress.toLowerCase().includes(geoMatch.matchedBranch.name.toLowerCase()))
-        ? `${geoMatch.matchedBranch.name}${incomingAddress ? ` — ${incomingAddress}` : ""}`
+      matchedLabel && (!incomingAddress || !incomingAddress.toLowerCase().includes(matchedLabel.toLowerCase()))
+        ? `${matchedLabel}${incomingAddress ? ` — ${incomingAddress}` : ""}`
         : incomingAddress || "GPS Location";
 
     const checkIn = await prisma.fieldCheckIn.create({
@@ -1078,7 +1088,10 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
         longitude: lng,
         accuracy: numericAccuracy,
         address: resolvedAddress,
-        city: (typeof city === "string" && city.trim()) ? city.trim() : geoMatch.matchedBranch?.city || "",
+        city:
+          (typeof city === "string" && city.trim())
+            ? city.trim()
+            : geoMatch.matchedBranch?.city || siteMatch.matchedSite?.city || "",
         state: typeof state === "string" ? state.trim() : "",
         country: typeof country === "string" && country.trim() ? country.trim() : "India",
         purpose: typeof purpose === "string" && purpose.trim() ? purpose.trim() : checkType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START",
@@ -1093,6 +1106,8 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
 
     const locDesc = geoMatch.matchedBranch
       ? `${geoMatch.matchedBranch.name} (${geoMatch.matchedBranch.distanceMeters}m)`
+      : siteMatch.matchedSite
+      ? `${siteMatch.matchedSite.name} (${siteMatch.matchedSite.distanceMeters}m)`
       : checkIn.city
       ? `${checkIn.city}${checkIn.state ? `, ${checkIn.state}` : ""}`
       : `${lat.toFixed(4)}°, ${lng.toFixed(4)}°`;
@@ -1243,6 +1258,13 @@ router.post("/site-visits", async (req: Request, res: Response) => {
     });
     const stopNumber = todayVisitsCount + 1;
 
+    const siteMatch = findSiteGeofenceMatch(lat, lng, org.workSites as SavedWorkSiteGeo[]);
+    const rawSiteAddr = typeof address === "string" ? address.trim() : "";
+    const resolvedSiteAddr =
+      siteMatch.matchedSite && (!rawSiteAddr || !rawSiteAddr.toLowerCase().includes(siteMatch.matchedSite.name.toLowerCase()))
+        ? `${siteMatch.matchedSite.name}${rawSiteAddr ? ` — ${rawSiteAddr}` : ""}`
+        : rawSiteAddr;
+
     const siteVisit = await prisma.siteVisit.create({
       data: {
         employeeId: user.id,
@@ -1255,8 +1277,11 @@ router.post("/site-visits", async (req: Request, res: Response) => {
         latitude: lat,
         longitude: lng,
         accuracy: numericAccuracy,
-        address: typeof address === "string" ? address.trim() : "",
-        city: typeof city === "string" ? city.trim() : "",
+        address: resolvedSiteAddr,
+        city:
+          (typeof city === "string" && city.trim())
+            ? city.trim()
+            : siteMatch.matchedSite?.city || "",
         state: typeof state === "string" ? state.trim() : "",
         stopNumber,
         projectId: projectId || null,
@@ -2673,9 +2698,14 @@ async function getEffectiveOrgConfig() {
       radiusMeters: sanitizeRadiusMeters(b.radiusMeters, 150),
     };
   });
+  const enrichedSites = (Array.isArray(hq.workSites) ? hq.workSites : []).map((s: any) => ({
+    ...s,
+    radiusMeters: sanitizeRadiusMeters(s.radiusMeters, 150),
+  }));
   return {
     ventures: Array.isArray(hq.ventures) && hq.ventures.length > 0 ? hq.ventures : defaultVentures,
     officeBranches: enrichedBranches,
+    workSites: enrichedSites,
     workFeatureControls: {
       ...defaultControls,
       ...(hq.workFeatureControls || {}),
@@ -2702,6 +2732,7 @@ router.get("/org-config", async (req: Request, res: Response) => {
       success: true,
       ventures: org.ventures.filter((v) => v.enabled),
       officeBranches: org.officeBranches.filter((b) => b.enabled),
+      workSites: org.workSites.filter((s) => s.enabled !== false),
       workFeatureControls: org.workFeatureControls,
       myAssignment: org.employeeAssignments[user.id] || {
         officeId: "",
@@ -2724,6 +2755,7 @@ router.put("/org-config", async (req: Request, res: Response) => {
     const existing = await getEffectiveOrgConfig();
     const incomingVentures = Array.isArray(req.body?.ventures) ? req.body.ventures : existing.ventures;
     const incomingBranches = Array.isArray(req.body?.officeBranches) ? req.body.officeBranches : existing.officeBranches;
+    const incomingSites = Array.isArray(req.body?.workSites) ? req.body.workSites : existing.workSites;
     const rawControls =
       req.body?.workFeatureControls && typeof req.body.workFeatureControls === "object"
         ? { ...existing.workFeatureControls, ...req.body.workFeatureControls }
@@ -2778,9 +2810,35 @@ router.put("/org-config", async (req: Request, res: Response) => {
         };
       });
 
+    const cleanSites = incomingSites
+      .filter((s: any) => s && typeof s.name === "string" && s.name.trim())
+      .map((s: any) => {
+        const cleanId = (typeof s.id === "string" && s.id.trim() ? s.id.trim() : s.name)
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        const latitude = parseValidCoord(s.latitude, -90, 90);
+        const longitude = parseValidCoord(s.longitude, -180, 180);
+        return {
+          id: cleanId || `site-${Date.now().toString(36)}`,
+          name: s.name.trim(),
+          clientName: typeof s.clientName === "string" ? s.clientName.trim() : "",
+          city: typeof s.city === "string" ? s.city.trim() : "",
+          area: typeof s.area === "string" ? s.area.trim() : "",
+          fullAddress: typeof s.fullAddress === "string" ? s.fullAddress.trim() : "",
+          latitude: latitude ?? 0,
+          longitude: longitude ?? 0,
+          radiusMeters: sanitizeRadiusMeters(s.radiusMeters, 150),
+          enabled: s.enabled !== false,
+        };
+      })
+      .filter((s: any) => s.latitude !== 0 || s.longitude !== 0);
+
     await saveHqSettings({
       ventures: cleanVentures,
       officeBranches: cleanBranches,
+      workSites: cleanSites,
       workFeatureControls: incomingControls,
     });
 
@@ -2790,19 +2848,90 @@ router.put("/org-config", async (req: Request, res: Response) => {
       "UPDATED_ORG_CONFIG",
       "ORG_CONFIG",
       null,
-      `Updated companies (${cleanVentures.length}), offices (${cleanBranches.length}), and Boss module controls`
+      `Updated companies (${cleanVentures.length}), offices (${cleanBranches.length}), saved sites (${cleanSites.length}), and Boss module controls`
     );
 
     return res.json({
       success: true,
       ventures: cleanVentures,
       officeBranches: cleanBranches,
+      workSites: cleanSites,
       workFeatureControls: incomingControls,
-      message: "Companies, offices & Boss controls saved!",
+      message: "Companies, offices, sites & Boss controls saved!",
     });
   } catch (err) {
     console.error("Save org config error:", err);
     return res.status(500).json({ success: false, error: "Failed to save organization settings" });
+  }
+});
+
+// POST /api/work/org-config/quick-pin-site — 1-Tap Save a Field Visit / Check-in GPS coordinate as a Permanent Verified Site
+router.post("/org-config/quick-pin-site", async (req: Request, res: Response) => {
+  try {
+    if (!isPortalManager(req)) {
+      return res.status(403).json({ success: false, error: "Forbidden — Admin access required" });
+    }
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const lat = parseValidCoord(req.body?.latitude, -90, 90);
+    const lng = parseValidCoord(req.body?.longitude, -180, 180);
+    if (!name || lat === undefined || lng === undefined || (Math.abs(lat) < 0.001 && Math.abs(lng) < 0.001)) {
+      return res.status(400).json({ success: false, error: "Valid site name and GPS coordinates are required" });
+    }
+
+    const existing = await getEffectiveOrgConfig();
+    const existingSites = existing.workSites || [];
+    const nearbyDuplicate = existingSites.find(
+      (s: any) =>
+        parseValidCoord(s.latitude, -90, 90) !== undefined &&
+        parseValidCoord(s.longitude, -180, 180) !== undefined &&
+        haversineDistanceMeters(lat, lng, Number(s.latitude), Number(s.longitude)) <= 60
+    );
+
+    if (nearbyDuplicate) {
+      return res.json({
+        success: true,
+        alreadyPinned: true,
+        site: nearbyDuplicate,
+        message: `Coordinates already pinned as "${nearbyDuplicate.name}"`,
+      });
+    }
+
+    const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "site";
+    const id = existingSites.some((s: any) => s.id === baseId) ? `${baseId}-${Date.now().toString(36).slice(-4)}` : baseId;
+    const newSite = {
+      id,
+      name,
+      clientName: typeof req.body?.clientName === "string" ? req.body.clientName.trim() : "",
+      city: typeof req.body?.city === "string" ? req.body.city.trim() : "",
+      area: typeof req.body?.area === "string" ? req.body.area.trim() : "",
+      fullAddress: typeof req.body?.fullAddress === "string" ? req.body.fullAddress.trim() : "",
+      latitude: lat,
+      longitude: lng,
+      radiusMeters: sanitizeRadiusMeters(req.body?.radiusMeters, 150),
+      enabled: true,
+    };
+
+    const nextSites = [...existingSites, newSite];
+    await saveHqSettings({ workSites: nextSites });
+
+    const adminUser = (req as any).user;
+    await logWorkActivity(
+      adminUser.id,
+      "PINNED_WORK_SITE",
+      "ORG_CONFIG",
+      newSite.id,
+      `Pinned verified work site "${newSite.name}" (${lat.toFixed(5)}, ${lng.toFixed(5)})`
+    );
+
+    return res.status(201).json({
+      success: true,
+      site: newSite,
+      workSites: nextSites,
+      message: `Pinned "${newSite.name}" (${newSite.radiusMeters}m geofence) — future visits here auto-match!`,
+    });
+  } catch (err) {
+    console.error("Quick pin work site error:", err);
+    return res.status(500).json({ success: false, error: "Failed to save work site pin" });
   }
 });
 

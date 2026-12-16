@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
-import { MapPin, Navigation, Clock, AlertTriangle, CheckCircle2, Layers } from "lucide-react";
+import { MapPin, Navigation, Clock, AlertTriangle, CheckCircle2, Layers, ExternalLink } from "lucide-react";
 
 export interface RouteStopItem {
   id: string;
@@ -287,7 +287,18 @@ export default function FieldRouteMap({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {hasValidGps(activeStop) && (
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${activeStop.latitude},${activeStop.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold whitespace-nowrap"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open in Google Maps</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => setMapLayer(mapLayer === "m" ? "k" : "m")}

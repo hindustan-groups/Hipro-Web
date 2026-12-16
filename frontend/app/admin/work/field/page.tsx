@@ -58,7 +58,50 @@ export default function WorkFieldOpsPage() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [pinningSiteId, setPinningSiteId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  const handleQuickPinSite = async (record: {
+    id: string;
+    defaultName: string;
+    clientName?: string;
+    city?: string;
+    address?: string;
+    latitude?: number;
+    longitude?: number;
+  }) => {
+    const lat = Number(record.latitude);
+    const lng = Number(record.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (Math.abs(lat) < 0.001 && Math.abs(lng) < 0.001)) {
+      setToast("This record has no valid GPS coordinates to pin.");
+      return;
+    }
+    const siteName = window.prompt("Save this GPS location as a Verified Project/Client Site name:", record.defaultName);
+    if (!siteName || !siteName.trim()) return;
+    setPinningSiteId(record.id);
+    try {
+      const res = await fetch("/api/work/org-config/quick-pin-site", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: siteName.trim(),
+          clientName: record.clientName || "",
+          city: record.city || "",
+          fullAddress: record.address || "",
+          latitude: lat,
+          longitude: lng,
+          radiusMeters: 150,
+        }),
+      });
+      const json = await res.json();
+      setToast(json?.message || json?.error || "Site pin updated.");
+    } catch {
+      setToast("Network error while saving site pin.");
+    } finally {
+      setPinningSiteId(null);
+    }
+  };
 
   const loadData = useCallback(async (opts?: { silent?: boolean }) => {
     const isSilent = Boolean(opts?.silent) || hasLoadedRef.current;
@@ -442,7 +485,28 @@ export default function WorkFieldOpsPage() {
                     <span className="font-mono text-slate-500">
                       {ci.purpose} · ±{Math.round(ci.accuracy || 0)}m
                     </span>
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
+                      {isManager && (Math.abs(Number(ci.latitude) || 0) > 0.001 || Math.abs(Number(ci.longitude) || 0) > 0.001) && (
+                        <button
+                          type="button"
+                          disabled={pinningSiteId === ci.id}
+                          onClick={() =>
+                            handleQuickPinSite({
+                              id: ci.id,
+                              defaultName: ci.city ? `Site · ${ci.city}` : "Saved Site",
+                              city: ci.city,
+                              address: ci.address,
+                              latitude: ci.latitude,
+                              longitude: ci.longitude,
+                            })
+                          }
+                          title="Pin GPS coordinate as a permanent Saved Work Site"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[10px] cursor-pointer disabled:opacity-50"
+                        >
+                          <MapPin className="w-3 h-3" />
+                          <span>{pinningSiteId === ci.id ? "Pinning..." : "Pin Site"}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => openOnInBuiltMap(ci.id)}
@@ -518,12 +582,37 @@ export default function WorkFieldOpsPage() {
                     {sv.employee?.name} → View Full Day
                   </button>
                   <p className="text-[11px] text-slate-600 line-clamp-2">{sv.workDone}</p>
+                  {sv.address && (
+                    <p className="text-[10px] text-slate-500 line-clamp-1 font-mono">📍 {sv.address}</p>
+                  )}
                 </div>
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
                   <span className="font-mono text-slate-500">
                     {sv.purpose} · ±{Math.round(sv.accuracy || 0)}m
                   </span>
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2">
+                    {isManager && (Math.abs(Number(sv.latitude) || 0) > 0.001 || Math.abs(Number(sv.longitude) || 0) > 0.001) && (
+                      <button
+                        type="button"
+                        disabled={pinningSiteId === sv.id}
+                        onClick={() =>
+                          handleQuickPinSite({
+                            id: sv.id,
+                            defaultName: sv.destinationName || "Saved Client Site",
+                            clientName: sv.contactPerson,
+                            city: sv.city,
+                            address: sv.address,
+                            latitude: sv.latitude,
+                            longitude: sv.longitude,
+                          })
+                        }
+                        title="Pin GPS coordinate as a permanent Saved Work Site"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[10px] cursor-pointer disabled:opacity-50"
+                      >
+                        <MapPin className="w-3 h-3" />
+                        <span>{pinningSiteId === sv.id ? "Pinning..." : "Pin Site"}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => openOnInBuiltMap(sv.id)}
