@@ -484,25 +484,26 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>{backLabel}</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Unified Multi-Venture CRM Pipeline</h1>
-              <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">Manage HiPRO, HBS, Snaptech &amp; Fresh In Basket leads, follow-ups &amp; conversions.</p>
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">CRM Pipeline &amp; Leads</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Manage HiPRO, HBS, Snaptech &amp; FIB leads and follow-ups.</p>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void loadData({ silent: true })}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+            aria-label="Refresh CRM leads"
+            className="w-10 h-10 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            <span className="hidden sm:inline">Refresh</span>
           </button>
           {isManager && (
             <>
@@ -510,18 +511,18 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                 type="button"
                 disabled={importing}
                 onClick={handleImportSources}
-                className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer disabled:opacity-50"
+                className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{importing ? "Syncing..." : "Sync Leads"}</span>
+                <span>{importing ? "Syncing..." : "Sync Leads"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => { setCsvRows([]); setShowCsvModal(true); }}
-                className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5 shrink-0" />
-                <span>Import CSV</span>
+                <span>Import</span>
               </button>
             </>
           )}
@@ -529,15 +530,15 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             type="button"
             onClick={handleExportCsv}
             disabled={leads.length === 0}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Export CSV</span>
+            <span>CSV</span>
           </button>
           <button
             type="button"
             onClick={() => setShowForm(!showForm)}
-            className="col-span-2 sm:col-span-1 h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
+            className="flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
           >
             {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>New Lead</span></>}
           </button>
@@ -676,27 +677,27 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             </select>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="grid grid-cols-3 sm:flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl">
             {(["ALL", "TODAY", "OVERDUE"] as const).map((w) => (
               <button
                 key={w}
                 type="button"
                 onClick={() => setFollowUpWindow(w)}
-                className={`px-3 py-1 rounded-lg font-bold border cursor-pointer ${
-                  followUpWindow === w ? "bg-indigo-600 text-white border-indigo-600" : "bg-slate-50 text-slate-600 border-slate-200"
+                className={`h-9 px-2.5 sm:px-3 rounded-xl text-[11px] font-bold cursor-pointer whitespace-nowrap transition-all ${
+                  followUpWindow === w ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"
                 }`}
               >
-                {w === "ALL" ? "All Leads" : w === "TODAY" ? "Follow-up Today" : "Overdue Follow-ups"}
+                {w === "ALL" ? "All Leads" : w === "TODAY" ? "Today" : "Overdue"}
               </button>
             ))}
           </div>
-          <div className="inline-flex items-center rounded-xl bg-slate-100 p-1">
-            <button type="button" onClick={() => setViewMode("board")} className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg font-bold cursor-pointer ${viewMode === "board" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600"}`}>
-              <LayoutGrid className="w-3.5 h-3.5" /> <span>Pipeline</span>
+          <div className="grid grid-cols-2 sm:inline-flex items-center rounded-2xl bg-slate-100 p-1">
+            <button type="button" onClick={() => setViewMode("board")} className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold cursor-pointer whitespace-nowrap transition-all ${viewMode === "board" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}`}>
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" /> <span>Pipeline</span>
             </button>
-            <button type="button" onClick={() => setViewMode("list")} className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg font-bold cursor-pointer ${viewMode === "list" ? "bg-white text-indigo-700 shadow-2xs" : "text-slate-600"}`}>
-              <List className="w-3.5 h-3.5" /> <span>List</span>
+            <button type="button" onClick={() => setViewMode("list")} className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold cursor-pointer whitespace-nowrap transition-all ${viewMode === "list" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}`}>
+              <List className="w-3.5 h-3.5 shrink-0" /> <span>List</span>
             </button>
           </div>
         </div>
@@ -828,8 +829,8 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                         )}
                       </button>
                       {isManager && (
-                        <button type="button" onClick={() => handleDeleteLead(l.id)} className="p-2 rounded-xl bg-red-50 text-red-600 shrink-0 cursor-pointer">
-                          <Trash2 className="w-3.5 h-3.5" />
+                        <button type="button" onClick={() => handleDeleteLead(l.id)} aria-label="Delete lead" className="w-10 h-10 flex items-center justify-center rounded-xl bg-red-50 text-red-600 shrink-0 cursor-pointer">
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       )}
                     </div>
@@ -839,19 +840,19 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                     <div className="flex flex-wrap items-center gap-2">
                       {l.phone && (
                         <>
-                          <a href={`tel:${l.phone}`} className="inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 rounded-xl bg-blue-600 text-white font-bold text-[11px]">
+                          <a href={`tel:${l.phone}`} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-blue-600 text-white font-bold text-xs whitespace-nowrap">
                             <Phone className="w-3.5 h-3.5 shrink-0" /> Call
                           </a>
-                          <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">
+                          <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs whitespace-nowrap">
                             <MessageCircle className="w-3.5 h-3.5 shrink-0" /> WhatsApp
                           </a>
                         </>
                       )}
-                      <button type="button" onClick={() => openLeadDetail(l)} className="inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px] flex-1 cursor-pointer">
-                        <Eye className="w-3.5 h-3.5 shrink-0" /> Full Details ({l._count?.followUps ?? 0})
+                      <button type="button" onClick={() => openLeadDetail(l)} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-xs flex-1 cursor-pointer whitespace-nowrap">
+                        <Eye className="w-3.5 h-3.5 shrink-0" /> Details ({l._count?.followUps ?? 0})
                       </button>
                     </div>
-                    <select value={l.stage} onChange={(e) => handlePatchLead(l.id, { stage: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-[11px] font-bold font-mono">
+                    <select value={l.stage} onChange={(e) => handlePatchLead(l.id, { stage: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs font-bold font-mono">
                       {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                     </select>
                   </div>
@@ -953,8 +954,8 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
 
       {/* Lead Detail & Follow-Up Modal */}
       {selectedLead && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-5 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-5 text-xs">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div className="flex items-start justify-between gap-2 min-w-0 flex-1">
                 <div className="min-w-0 flex-1">
@@ -963,23 +964,23 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                   <p className="text-slate-500 break-words">{[selectedLead.companyName, selectedLead.phone, selectedLead.email].filter(Boolean).join(" · ")}</p>
                   {selectedLead.phone && (
                     <div className="flex flex-wrap items-center gap-2 mt-2">
-                      <a href={`tel:${selectedLead.phone}`} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold text-[10px]">
-                        <Phone className="w-3 h-3 shrink-0" /> Call
+                      <a href={`tel:${selectedLead.phone}`} className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">
+                        <Phone className="w-3.5 h-3.5 shrink-0" /> Call
                       </a>
-                      <a href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                      <a href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
                         WhatsApp
                       </a>
                     </div>
                   )}
                 </div>
-                <button type="button" onClick={() => setSelectedLead(null)} aria-label="Close lead detail" className="sm:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 cursor-pointer shrink-0">
+                <button type="button" onClick={() => setSelectedLead(null)} aria-label="Close lead detail" className="sm:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 cursor-pointer shrink-0">
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <Link
                   href={`${portalMode === "admin" ? "/admin/work/quotations" : "/staff/quotations"}?leadId=${selectedLead.id}`}
-                  className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold"
+                  className="h-10 sm:h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold whitespace-nowrap"
                 >
                   <FileText className="w-3.5 h-3.5 shrink-0" /> Quote
                 </Link>
@@ -988,7 +989,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                     type="button"
                     disabled={converting}
                     onClick={() => handleConvertWon(selectedLead.id)}
-                    className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    className="h-10 sm:h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     <Rocket className="w-3.5 h-3.5 shrink-0" /> {converting ? "Converting..." : "Mark WON → Project"}
                   </button>
@@ -997,13 +998,13 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                   <button
                     type="button"
                     onClick={() => handleDeleteLead(selectedLead.id)}
-                    className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
+                    className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-red-50 hover:bg-red-100 text-red-600 cursor-pointer"
                     title="Delete lead"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
-                <button type="button" onClick={() => setSelectedLead(null)} aria-label="Close lead detail" className="hidden sm:inline-flex p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+                <button type="button" onClick={() => setSelectedLead(null)} aria-label="Close lead detail" className="hidden sm:inline-flex w-9 h-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -1019,14 +1020,14 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Stage</label>
-                <select value={selectedLead.stage} onChange={(e) => handlePatchLead(selectedLead.id, { stage: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+                <select value={selectedLead.stage} onChange={(e) => handlePatchLead(selectedLead.id, { stage: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs">
                   {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                 </select>
               </div>
               {isManager && (
                 <div>
                   <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Assignee</label>
-                  <select value={selectedLead.assignedToId || ""} onChange={(e) => handlePatchLead(selectedLead.id, { assignedToId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+                  <select value={selectedLead.assignedToId || ""} onChange={(e) => handlePatchLead(selectedLead.id, { assignedToId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs">
                     <option value="">Unassigned</option>
                     {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
@@ -1038,7 +1039,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                   type="number"
                   defaultValue={selectedLead.estimatedValue}
                   onBlur={(e) => handlePatchLead(selectedLead.id, { estimatedValue: Number(e.target.value) || 0 })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                  className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs"
                 />
               </div>
             </div>
@@ -1047,7 +1048,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <form onSubmit={handleAddFollowUp} className="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-3">
               <p className="font-black text-slate-800 flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5 text-indigo-600" /> Log Follow-Up / Call Note</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <select value={fuChannel} onChange={(e) => setFuChannel(e.target.value)} className="bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+                <select value={fuChannel} onChange={(e) => setFuChannel(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-white border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                   <option value="CALL">Phone Call</option>
                   <option value="WHATSAPP">WhatsApp</option>
                   <option value="MEETING">In-Office Meeting</option>

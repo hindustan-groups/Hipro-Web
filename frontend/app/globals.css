@@ -789,6 +789,16 @@ h1, h2, h3, h4, h5 {
   }
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+
 /* Staggered items inside fullscreen popup */
 .hbs-mnav__item {
   opacity: 0;
@@ -870,4 +880,14 @@ h1, h2, h3, h4, h5 {
     display: none !important;
   }
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 

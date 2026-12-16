@@ -147,23 +147,23 @@ export default function StaffRequestsPage() {
   const pendingConfirmationCount = items.filter((r) => r.status === "FULFILLED").length;
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <HelpCircle className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Requirements &amp; Help Requests</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Raise material, IT, purchase or colleague support requirements and confirm once fulfilled.
+            <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Requirements &amp; Help</h1>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+              Raise material, IT, purchase or team support requests.
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
+          className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
         >
           <Plus className="w-4 h-4 shrink-0" />
           <span>Raise Requirement</span>
@@ -442,14 +442,14 @@ export default function StaffRequestsPage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="h-10 inline-flex items-center justify-center gap-1.5 px-5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Send className="w-3.5 h-3.5 shrink-0" />}
                 <span>{submitting ? "Submitting..." : "Submit Requirement"}</span>

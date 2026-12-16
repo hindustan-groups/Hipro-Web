@@ -179,16 +179,16 @@ export default function StaffSopPage() {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <ClipboardCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">My Daily SOP Checklists</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Complete &amp; submit your daily SOP before the fixed cut-off time. {currentTime ? `Current IST: ${currentTime}` : ""}
+            <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Daily SOP &amp; Work Report</h1>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+              Submit before cut-off. {currentTime ? `IST: ${currentTime}` : ""}
             </p>
           </div>
         </div>
@@ -266,10 +266,8 @@ export default function StaffSopPage() {
                 <h2 className="text-sm font-black text-slate-900">Today&apos;s Daily Work Report</h2>
                 <p className="text-[11px] text-slate-500">
                   {windowInfo && !windowInfo.canSubmit
-                    ? windowInfo.windowState === "CLOSED_AFTER_10PM"
-                      ? "Window Closed (10:00 PM IST Passed)"
-                      : `Locked until shift end (${windowInfo.unlockTime} IST)`
-                    : "Aaj aapne kya kaam kiya — popup me report submit karein."}
+                    ? "See submission window status above before filing."
+                    : "Submit your end-of-day summary for Manager review."}
                 </p>
               </div>
             </div>
@@ -289,7 +287,7 @@ export default function StaffSopPage() {
                 <button
                   type="button"
                   onClick={() => setShowReportModal(true)}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs"
+                  className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
                 >
                   <Send className="w-3.5 h-3.5 shrink-0" />
                   <span>{todayReport ? "Edit Today's Report" : "Submit Daily Work Report"}</span>
@@ -309,12 +307,6 @@ export default function StaffSopPage() {
               <p className="font-mono font-bold text-[10px] text-indigo-700">{todayReport.ventureKey} · {todayReport.hoursWorked}h</p>
               <p className="text-slate-700">{todayReport.workSummary}</p>
             </div>
-          ) : windowInfo && !windowInfo.canSubmit ? (
-            <p className="text-slate-500">
-              {windowInfo.windowState === "CLOSED_AFTER_10PM"
-                ? "Aaj 10:00 PM IST ka cutoff pass ho chuka hai. Kal apni shift complete hone ke baad report submit kar payenge."
-                : `Shift (${windowInfo.shiftStart} – ${windowInfo.shiftEnd}) complete hone ke baad (${windowInfo.unlockTime} IST par) report submit button unlock ho jayega.`}
-            </p>
           ) : null}
 
           {recentReports.length > 0 && (
@@ -338,8 +330,8 @@ export default function StaffSopPage() {
 
       {/* Daily Work Report Modal Popup */}
       {!loading && !disabled && showReportModal && (!windowInfo || windowInfo.canSubmit) && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleSubmitWorkReport} className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleSubmitWorkReport} className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4">
             <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="flex items-start sm:items-center gap-2 min-w-0 flex-1">
                 <FileText className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5 sm:mt-0" />
@@ -348,7 +340,7 @@ export default function StaffSopPage() {
                   <p className="text-[11px] text-slate-500">Aaj aapne kya kaam kiya, kitne ghante kaam hua — Manager review ke liye submit karein.</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setShowReportModal(false)} aria-label="Close modal" className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
+              <button type="button" onClick={() => setShowReportModal(false)} aria-label="Close modal" className="h-10 w-10 sm:h-9 sm:w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
 
           {todayReport?.adminRemark && (
@@ -554,7 +546,7 @@ export default function StaffSopPage() {
                     type="button"
                     disabled={submittingId === s.templateId || (windowInfo ? !windowInfo.canSubmit : false)}
                     onClick={() => handleSubmit(s.templateId)}
-                    className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                    className="h-10 inline-flex items-center justify-center gap-1.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
                   >
                     {windowInfo && !windowInfo.canSubmit ? <Lock className="w-3.5 h-3.5 shrink-0" /> : <Send className="w-3.5 h-3.5 shrink-0" />}
                     <span>

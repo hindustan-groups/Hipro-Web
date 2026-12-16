@@ -239,7 +239,7 @@ export default function StaffShell({
           })}
         </nav>
 
-        <div className="p-3.5 border-t border-slate-100 space-y-2.5 shrink-0 bg-white">
+        <div className="p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 space-y-2.5 shrink-0 bg-white">
           <Link
             href="/staff/profile"
             onClick={() => setMobileOpen(false)}
@@ -280,19 +280,27 @@ export default function StaffShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 px-3 sm:px-4 md:px-8 flex items-center justify-between gap-2 sticky top-0 z-30">
+        <header className="h-14 bg-white/85 backdrop-blur-xl border-b border-slate-200/70 px-3 sm:px-4 md:px-8 flex items-center justify-between gap-2 sticky top-0 z-30">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
-              className="md:hidden p-2 -ml-1 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0"
+              className="md:hidden w-10 h-10 -ml-1.5 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 shrink-0 cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="text-xs font-bold text-slate-700 truncate">
-              Welcome, <strong className="text-slate-900">{user?.name}</strong>
-            </span>
+            <div className="min-w-0">
+              <span className="md:hidden block text-sm font-black text-slate-900 tracking-tight truncate">
+                {pathname === "/staff/profile"
+                  ? "My Profile"
+                  : STAFF_NAV.find((n) => (n.href === "/staff" ? pathname === "/staff" : pathname?.startsWith(n.href)))?.label ||
+                    "Staff Workspace"}
+              </span>
+              <span className="hidden md:block text-xs font-bold text-slate-700 truncate">
+                Welcome, <strong className="text-slate-900">{user?.name}</strong>
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <WorkNotificationBell portal="staff" />
@@ -314,7 +322,7 @@ export default function StaffShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 pb-28 md:p-8 md:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:p-8 md:pb-8 max-w-7xl w-full mx-auto">
           {isRouteAllowed ? (
             children
           ) : (

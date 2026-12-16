@@ -829,29 +829,29 @@ export default function UsersPage() {
         <div className="min-w-0">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-2.5 group"
           >
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Back to Master Cockpit</span>
+            <span>Back to Cockpit</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
               <UsersIcon className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
-                  Super RBAC Matrix
+                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200 font-mono">
+                  RBAC Matrix
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 font-mono">
-                  {summary.active} Active · {summary.total} Total
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-mono">
+                  {summary.active} Active · {summary.total}
                 </span>
               </div>
-              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-1 leading-snug">
-                Staff Directory, Roles &amp; Access Control
+              <h1 className="text-base sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-0.5 leading-snug">
+                Staff Directory &amp; Access Control
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Granular module-by-module RBAC across HiPRO, Hind Building (HBS), Vendor Hub &amp; Global Operations.
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+                Module-by-module RBAC across HiPRO, HBS, Vendor Hub &amp; Global Ops.
               </p>
             </div>
           </div>
@@ -862,7 +862,7 @@ export default function UsersPage() {
             type="button"
             onClick={handleExportCsv}
             disabled={users.length === 0}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer"
+            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
@@ -870,7 +870,7 @@ export default function UsersPage() {
           <button
             type="button"
             onClick={() => (showForm ? (setShowForm(false), resetForm()) : openCreateForm())}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer whitespace-nowrap"
           >
             {showForm ? "Close Form" : <><Plus className="w-4 h-4 shrink-0" /> <span>Add Staff</span></>}
           </button>
@@ -929,8 +929,8 @@ export default function UsersPage() {
             </div>
 
             {formData.role === "employee" && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase text-slate-400 mr-1 inline-flex items-center gap-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1">
+                <span className="text-[10px] font-bold uppercase text-slate-400 mr-1 inline-flex items-center gap-1 shrink-0">
                   <Sparkles className="w-3 h-3 text-blue-500" /> Presets:
                 </span>
                 {ROLE_PRESETS.map((preset) => (
@@ -938,7 +938,7 @@ export default function UsersPage() {
                     key={preset.label}
                     type="button"
                     onClick={() => applyPreset(preset)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[10px] font-bold text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+                    className="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[10px] font-bold text-slate-700 border border-slate-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     {preset.label}
                   </button>
@@ -1411,20 +1411,20 @@ export default function UsersPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <div className="relative lg:col-span-1">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+            <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3 top-3.5 sm:top-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name, email, phone..."
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+              className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
             />
           </div>
 
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="all">All Role Tiers</option>
             <option value="admin">Master Admin</option>
@@ -1434,7 +1434,7 @@ export default function UsersPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="ALL">All Status</option>
             <option value="ACTIVE">Active Only</option>
@@ -1445,7 +1445,7 @@ export default function UsersPage() {
           <select
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="ALL">All Departments</option>
             {departmentOptions.map((dept) => (
@@ -1458,7 +1458,7 @@ export default function UsersPage() {
           <select
             value={permissionFilter}
             onChange={(e) => setPermissionFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="ALL">All Portal Permissions</option>
             {AVAILABLE_SECTIONS.map((sec) => (
@@ -1560,21 +1560,30 @@ export default function UsersPage() {
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
+                        onClick={() => setThreeSixtyUserId(user.id)}
+                        title="Open Employee 360° Complete Record"
+                        className="h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 text-white text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap shadow-2xs"
+                      >
+                        <span className="font-mono font-black text-[10px]">360°</span>
+                        <span>Record</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setIdCardUser(user)}
                         title="View Official Employee ID Card"
-                        className="h-9 px-3 sm:flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer shrink-0"
+                        className="h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap"
                       >
                         <CreditCard className="w-4 h-4 shrink-0" />
-                        <span className="hidden sm:inline">ID Card</span>
+                        <span>ID</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => openEditForm(user)}
                         title={isRoot ? "Edit Admin" : "Edit Staff"}
-                        className="h-9 flex-1 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer"
+                        className="h-10 flex-1 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer whitespace-nowrap"
                       >
                         <Pencil className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isRoot ? "Edit" : "Edit"}</span>
+                        <span>Edit</span>
                       </button>
                       {!isRoot && (
                         <>
@@ -1582,16 +1591,18 @@ export default function UsersPage() {
                             type="button"
                             disabled={invitingId === user.id}
                             onClick={() => handleSendInvite(user)}
-                            className="h-9 px-3 inline-flex items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer shrink-0"
+                            className="h-10 w-10 inline-flex items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer shrink-0"
                             title="Send login credentials email"
+                            aria-label="Send login credentials email"
                           >
                             <Mail className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() => openOffboardModal(user)}
-                            className="h-9 px-3 inline-flex items-center justify-center rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer shrink-0"
+                            className="h-10 w-10 inline-flex items-center justify-center rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer shrink-0"
                             title="Offboard (Mark Left) or Delete"
+                            aria-label="Offboard or delete staff"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1600,8 +1611,9 @@ export default function UsersPage() {
                       {user.phone && (
                         <a
                           href={`tel:${user.phone}`}
-                          className="h-9 px-3 inline-flex items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0"
+                          className="h-10 w-10 inline-flex items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0"
                           title="Call Staff"
+                          aria-label="Call staff"
                         >
                           <Phone className="w-4 h-4" />
                         </a>
@@ -1897,11 +1909,11 @@ export default function UsersPage() {
       {/* Official Employee ID Card Modal */}
       {idCardUser && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setIdCardUser(null)}
         >
           <div
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-2">
@@ -1916,7 +1928,8 @@ export default function UsersPage() {
               <button
                 type="button"
                 onClick={() => setIdCardUser(null)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                aria-label="Close ID card"
+                className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1966,7 +1979,7 @@ export default function UsersPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
                 <div>
                   <p className="text-[10px] font-bold uppercase text-slate-400">Official Email</p>
                   <p className="font-mono font-semibold text-slate-800 truncate">{idCardUser.email}</p>
@@ -2127,48 +2140,49 @@ export default function UsersPage() {
       {/* Modern Staff Offboarding & Password-Protected Delete Modal */}
       {offboardTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setOffboardTarget(null)}
         >
           <form
             onSubmit={handleOffboardOrDeleteSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90dvh] overflow-y-auto"
           >
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-              <div>
+            <div className="bg-slate-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                   Staff Separation &amp; Account Control
                 </p>
-                <h3 className="text-base font-black">
+                <h3 className="text-base font-black truncate">
                   {offboardTarget.name} ({offboardTarget.employeeCode || "Staff"})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setOffboardTarget(null)}
-                className="p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+                aria-label="Close offboarding modal"
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4">
               {/* Mode Switcher */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 text-xs">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     setOffboardMode("offboard");
                     setOffboardErr("");
                   }}
-                  className={`py-2 px-3 rounded-xl font-bold transition cursor-pointer ${
+                  className={`h-10 px-3 rounded-xl font-bold transition cursor-pointer whitespace-nowrap ${
                     offboardMode === "offboard"
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  Mark as Ex-Employee
+                  Mark Ex-Employee
                 </button>
                 <button
                   type="button"
@@ -2176,7 +2190,7 @@ export default function UsersPage() {
                     setOffboardMode("delete");
                     setOffboardErr("");
                   }}
-                  className={`py-2 px-3 rounded-xl font-bold transition cursor-pointer ${
+                  className={`h-10 px-3 rounded-xl font-bold transition cursor-pointer whitespace-nowrap ${
                     offboardMode === "delete"
                       ? "bg-red-600 text-white shadow-xs"
                       : "text-slate-600 hover:text-red-700"
@@ -2197,13 +2211,13 @@ export default function UsersPage() {
                   <div className="rounded-2xl bg-blue-50 border border-blue-200 p-3 text-[11px] text-blue-900">
                     <strong>Recommended:</strong> Marks employee as <strong>EX-EMPLOYEE (LEFT)</strong>, blocks login immediately, and keeps all their tasks, Daily SOP reports, attendance, payslips &amp; KYC documents safely in company records.
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">Separation Type *</label>
                       <select
                         value={exitType}
                         onChange={(e) => setExitType(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                        className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                       >
                         <option value="RESIGNED">Resigned (Self Exit)</option>
                         <option value="TERMINATED">Terminated</option>

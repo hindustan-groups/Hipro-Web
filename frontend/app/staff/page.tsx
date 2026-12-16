@@ -59,30 +59,31 @@ export default function StaffDashboardPage() {
   useAutoRefresh(silentRefresh, 30000);
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <Briefcase className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">My Staff Dashboard</h1>
-            <p className="text-xs text-slate-500 mt-0.5">View your assigned tasks, project deadlines &amp; field GPS check-ins.</p>
+            <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug truncate">My Staff Workspace</h1>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Assigned tasks, deadlines &amp; field GPS check-ins.</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
+        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => void loadData()}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+            aria-label="Refresh dashboard"
+            className="w-10 h-10 sm:w-auto sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            <span className="hidden sm:inline">Refresh</span>
           </button>
           {orgInfo?.workFeatureControls?.fieldGpsEnabled !== false && (
             <Link
               href="/staff/field"
-              className="h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+              className="flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shadow-2xs"
             >
               <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span>Field Check-In</span>

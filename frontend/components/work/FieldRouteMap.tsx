@@ -291,7 +291,7 @@ export default function FieldRouteMap({
                 <button
                   type="button"
                   onClick={() => setMapLayer(mapLayer === "m" ? "k" : "m")}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
                 >
                   <Layers className="w-3.5 h-3.5 text-blue-600" />
                   <span>{mapLayer === "m" ? "Satellite View" : "Street View"}</span>
@@ -311,14 +311,16 @@ export default function FieldRouteMap({
             </div>
 
             <div className="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-white">
-              <button
-                type="button"
-                onClick={() => onZoomPhoto(activeStop.photo)}
-                className="w-28 h-20 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200 cursor-pointer"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={activeStop.photo} alt={activeStop.label} className="w-full h-full object-cover" />
-              </button>
+              {activeStop.photo && (
+                <button
+                  type="button"
+                  onClick={() => onZoomPhoto(activeStop.photo)}
+                  className="w-28 h-20 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200 cursor-pointer"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={activeStop.photo} alt={activeStop.label} className="w-full h-full object-cover" />
+                </button>
+              )}
               <div className="min-w-0 flex-1 space-y-1 text-xs">
                 <p className="font-bold text-slate-900">{activeStop.address}</p>
                 {activeStop.notes && <p className="text-slate-600">{activeStop.notes}</p>}

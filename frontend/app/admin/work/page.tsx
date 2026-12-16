@@ -246,18 +246,21 @@ export default function WorkSphereOverviewPage() {
             <p className="text-2xl font-black text-emerald-900">{staffSnapshot.presentCount}</p>
             {staffSnapshot.presentStaff && staffSnapshot.presentStaff.length > 0 ? (
               <div className="flex flex-wrap gap-1 pt-0.5">
-                {staffSnapshot.presentStaff.slice(0, 6).map((s) => (
+                {staffSnapshot.presentStaff.slice(0, 6).map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setThreeSixtyTarget({ id: s.id, date: staffSnapshot.date })}
-                    className="px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-emerald-300 text-[10px] font-bold text-emerald-900 cursor-pointer"
+                    className={`${idx >= 3 ? "hidden sm:inline-flex" : "inline-flex"} px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-emerald-300 text-[10px] font-bold text-emerald-900 cursor-pointer whitespace-nowrap`}
                   >
                     {s.name}
                   </button>
                 ))}
+                {staffSnapshot.presentStaff.length > 3 && (
+                  <span className="sm:hidden text-[10px] text-emerald-800 font-bold">+{staffSnapshot.presentStaff.length - 3}</span>
+                )}
                 {staffSnapshot.presentStaff.length > 6 && (
-                  <span className="text-[10px] text-emerald-800 font-bold">+{staffSnapshot.presentStaff.length - 6}</span>
+                  <span className="hidden sm:inline text-[10px] text-emerald-800 font-bold">+{staffSnapshot.presentStaff.length - 6}</span>
                 )}
               </div>
             ) : (
@@ -272,16 +275,19 @@ export default function WorkSphereOverviewPage() {
             <p className="text-2xl font-black text-teal-900">{staffSnapshot.onLeaveCount}</p>
             {staffSnapshot.onLeaveStaff && staffSnapshot.onLeaveStaff.length > 0 ? (
               <div className="flex flex-wrap gap-1 pt-0.5">
-                {staffSnapshot.onLeaveStaff.slice(0, 6).map((s) => (
+                {staffSnapshot.onLeaveStaff.slice(0, 6).map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setThreeSixtyTarget({ id: s.id, date: staffSnapshot.date })}
-                    className="px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-teal-300 text-[10px] font-bold text-teal-900 cursor-pointer"
+                    className={`${idx >= 3 ? "hidden sm:inline-flex" : "inline-flex"} px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-teal-300 text-[10px] font-bold text-teal-900 cursor-pointer whitespace-nowrap`}
                   >
                     {s.name}
                   </button>
                 ))}
+                {staffSnapshot.onLeaveStaff.length > 3 && (
+                  <span className="sm:hidden text-[10px] text-teal-800 font-bold">+{staffSnapshot.onLeaveStaff.length - 3}</span>
+                )}
               </div>
             ) : (
               <p className="text-[10px] text-teal-800 truncate">{staffSnapshot.onLeaveNames.join(", ") || "None on approved leave"}</p>
@@ -295,18 +301,21 @@ export default function WorkSphereOverviewPage() {
             <p className="text-2xl font-black text-rose-900">{staffSnapshot.notCheckedInCount}</p>
             {staffSnapshot.notCheckedInStaff && staffSnapshot.notCheckedInStaff.length > 0 ? (
               <div className="flex flex-wrap gap-1 pt-0.5">
-                {staffSnapshot.notCheckedInStaff.slice(0, 6).map((s) => (
+                {staffSnapshot.notCheckedInStaff.slice(0, 6).map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setThreeSixtyTarget({ id: s.id, date: staffSnapshot.date })}
-                    className="px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-rose-300 text-[10px] font-bold text-rose-900 cursor-pointer"
+                    className={`${idx >= 3 ? "hidden sm:inline-flex" : "inline-flex"} px-2 py-0.5 rounded-full bg-white/80 hover:bg-white border border-rose-300 text-[10px] font-bold text-rose-900 cursor-pointer whitespace-nowrap`}
                   >
                     {s.name}
                   </button>
                 ))}
+                {staffSnapshot.notCheckedInStaff.length > 3 && (
+                  <span className="sm:hidden text-[10px] text-rose-800 font-bold">+{staffSnapshot.notCheckedInStaff.length - 3}</span>
+                )}
                 {staffSnapshot.notCheckedInStaff.length > 6 && (
-                  <span className="text-[10px] text-rose-800 font-bold">+{staffSnapshot.notCheckedInStaff.length - 6}</span>
+                  <span className="hidden sm:inline text-[10px] text-rose-800 font-bold">+{staffSnapshot.notCheckedInStaff.length - 6}</span>
                 )}
               </div>
             ) : (

@@ -299,7 +299,7 @@ export default function WorkProjectsPage() {
                 type="date"
                 value={form.deadline}
                 onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
+                className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs"
               />
             </div>
             <div className="md:col-span-2 lg:col-span-3">
@@ -309,14 +309,14 @@ export default function WorkProjectsPage() {
                 rows={3}
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium text-base sm:text-xs"
                 placeholder="Project scope, milestones, and deliverables..."
               />
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button disabled={submitting} type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
+            <button type="button" onClick={() => setShowForm(false)} className="h-10 px-4 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer whitespace-nowrap">Cancel</button>
+            <button disabled={submitting} type="submit" className="h-10 px-5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer whitespace-nowrap">
               {submitting ? "Saving..." : editingId ? "Update Project" : "Create Project"}
             </button>
           </div>
@@ -327,22 +327,22 @@ export default function WorkProjectsPage() {
       {/* Filter Bar */}
       <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+          <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3 top-3.5 sm:top-3" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search projects or manager..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-base sm:text-xs"
           />
         </div>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
           <option value="ALL">All Statuses</option>
           <option value="PLANNING">PLANNING</option>
           <option value="ACTIVE">ACTIVE</option>
           <option value="ON_HOLD">ON_HOLD</option>
           <option value="COMPLETED">COMPLETED</option>
         </select>
-        <select value={portalFilter} onChange={(e) => setPortalFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={portalFilter} onChange={(e) => setPortalFilter(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
           <option value="all">All Companies / Divisions</option>
           {ventures.map((v) => (
             <option key={`f-${v.id}`} value={v.id}>{v.name}</option>
@@ -358,9 +358,9 @@ export default function WorkProjectsPage() {
           No projects found. {isManager ? 'Click "New Project" to create one.' : ""}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {projects.map((p) => (
-            <div key={p.id} className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-6 flex flex-col justify-between space-y-4">
+            <div key={p.id} className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col justify-between space-y-4">
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border font-mono ${STATUS_BADGE[p.status] || STATUS_BADGE.PLANNING}`}>
@@ -410,12 +410,12 @@ export default function WorkProjectsPage() {
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   {isManager && (
-                    <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => openEdit(p)} className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg cursor-pointer">
-                        <Pencil className="w-3.5 h-3.5" />
+                    <div className="flex items-center gap-1.5">
+                      <button type="button" onClick={() => openEdit(p)} aria-label="Edit project" className="w-9 h-9 flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-xl cursor-pointer">
+                        <Pencil className="w-4 h-4" />
                       </button>
-                      <button type="button" onClick={() => handleDelete(p.id, p.title)} className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg cursor-pointer">
-                        <Trash2 className="w-3.5 h-3.5" />
+                      <button type="button" onClick={() => handleDelete(p.id, p.title)} aria-label="Delete project" className="w-9 h-9 flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl cursor-pointer">
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   )}

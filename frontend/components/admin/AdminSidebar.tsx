@@ -486,11 +486,12 @@ export default function AdminSidebar({ user }: { user: any }) {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-amber-200/80 text-[11px] font-bold text-amber-900 hover:bg-white hover:shadow-2xs transition-all group shadow-2xs"
               >
                 <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                <span>← Back to Master HQ</span>
+                <span>Back to Master HQ</span>
               </Link>
               <button
                 onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
-                className="p-1 rounded-lg text-amber-700 hover:bg-amber-100/60 transition-colors cursor-pointer"
+                aria-label="Close Sidebar"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-amber-700 hover:bg-amber-100/60 transition-colors cursor-pointer"
                 title="Collapse Sidebar (Ctrl + B)"
               >
                 <PanelLeftClose className="w-4 h-4" />
@@ -516,11 +517,12 @@ export default function AdminSidebar({ user }: { user: any }) {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-orange-200/80 text-[11px] font-bold text-orange-900 hover:bg-white hover:shadow-2xs transition-all group shadow-2xs"
               >
                 <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                <span>← Back to Master HQ</span>
+                <span>Back to Master HQ</span>
               </Link>
               <button
                 onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
-                className="p-1 rounded-lg text-orange-700 hover:bg-orange-100/60 transition-colors cursor-pointer"
+                aria-label="Close Sidebar"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-orange-700 hover:bg-orange-100/60 transition-colors cursor-pointer"
                 title="Collapse Sidebar (Ctrl + B)"
               >
                 <PanelLeftClose className="w-4 h-4" />
@@ -547,11 +549,12 @@ export default function AdminSidebar({ user }: { user: any }) {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-blue-200/80 text-[11px] font-bold text-blue-900 hover:bg-white hover:shadow-2xs transition-all group shadow-2xs"
               >
                 <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                <span>← Back to Master HQ</span>
+                <span>Back to Master HQ</span>
               </Link>
               <button
                 onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
-                className="p-1 rounded-lg text-blue-700 hover:bg-blue-100/60 transition-colors cursor-pointer"
+                aria-label="Close Sidebar"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-blue-700 hover:bg-blue-100/60 transition-colors cursor-pointer"
                 title="Collapse Sidebar (Ctrl + B)"
               >
                 <PanelLeftClose className="w-4 h-4" />
@@ -577,11 +580,12 @@ export default function AdminSidebar({ user }: { user: any }) {
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-indigo-200/80 text-[11px] font-bold text-indigo-900 hover:bg-white hover:shadow-2xs transition-all group shadow-2xs"
               >
                 <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-                <span>← Back to Master HQ</span>
+                <span>Back to Master HQ</span>
               </Link>
               <button
                 onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
-                className="p-1 rounded-lg text-indigo-700 hover:bg-indigo-100/60 transition-colors cursor-pointer"
+                aria-label="Close Sidebar"
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-indigo-700 hover:bg-indigo-100/60 transition-colors cursor-pointer"
                 title="Collapse Sidebar (Ctrl + B)"
               >
                 <PanelLeftClose className="w-4 h-4" />
@@ -676,7 +680,7 @@ export default function AdminSidebar({ user }: { user: any }) {
                       key={href}
                       href={href}
                       scroll={false}
-                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 min-h-[38px] group ${
+                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-all duration-150 min-h-[42px] group ${
                         active
                           ? "bg-slate-900 text-white font-semibold shadow-xs"
                           : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 font-medium"
@@ -692,7 +696,7 @@ export default function AdminSidebar({ user }: { user: any }) {
                       </div>
                       {badge && (
                         <span
-                          className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full transition-colors ${
+                          className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap transition-colors ${
                             active
                               ? "bg-white/20 text-white"
                               : "bg-slate-200/60 text-slate-600 border border-slate-200/80 group-hover:bg-slate-200"
@@ -710,7 +714,7 @@ export default function AdminSidebar({ user }: { user: any }) {
         </nav>
 
         {/* ── FOOTER: INSTALL APP + SIGNOUT CHIP ────────────── */}
-        <div className="p-3 border-t border-slate-200/70 bg-slate-50/50 shrink-0 space-y-2">
+        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-200/70 bg-slate-50/50 shrink-0 space-y-2">
           <PwaInstallButton label="Install HQ App" />
           <button
             type="button"

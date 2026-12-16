@@ -454,21 +454,21 @@ export default function AdminWorkAttendancePage() {
   const emp = data?.employee;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-6 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span>Back to WorkSphere Overview</span>
+            <span>Back to WorkSphere</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <CalendarDays className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Office Timing &amp; Monthly Attendance Calendar</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Shift: <strong>{config.shiftStart} – {config.shiftEnd}</strong> · Grace: <strong>{config.graceMinutes}m</strong> · Track employee hours, late marks &amp; GPS logs.
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Attendance &amp; Shift Timing</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+                Shift: <strong>{config.shiftStart} – {config.shiftEnd}</strong> · Grace: <strong>{config.graceMinutes}m</strong>
               </p>
             </div>
           </div>
@@ -478,7 +478,7 @@ export default function AdminWorkAttendancePage() {
           <button
             type="button"
             onClick={() => openManualMarkModal()}
-            className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs"
+            className="col-span-2 sm:col-span-1 h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
           >
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>Mark Attendance (Any Date)</span>
@@ -486,7 +486,7 @@ export default function AdminWorkAttendancePage() {
           <button
             type="button"
             onClick={() => setShowSettings(!showSettings)}
-            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             <Settings className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Shift Timing</span>
@@ -495,7 +495,7 @@ export default function AdminWorkAttendancePage() {
             type="button"
             onClick={handleExportCsv}
             disabled={!data?.days}
-            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Export CSV</span>
@@ -504,50 +504,50 @@ export default function AdminWorkAttendancePage() {
       </div>
 
       {toast && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between gap-2">
           <span>{toast}</span>
-          <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
+          <button type="button" onClick={() => setToast(null)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-emerald-100 cursor-pointer shrink-0">✕</button>
         </div>
       )}
 
       {/* Office Timing & Holidays Configuration */}
       {showSettings && (
-        <form onSubmit={handleSaveSettings} className="rounded-3xl bg-white border border-slate-200 shadow-md p-6 space-y-5 text-xs">
+        <form onSubmit={handleSaveSettings} className="rounded-3xl bg-white border border-slate-200 shadow-md p-4 sm:p-6 space-y-5 text-xs">
           <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider font-mono">
             Configure Company Office Timing &amp; Holidays
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Shift Start</label>
-              <input type="time" value={config.shiftStart} onChange={(e) => setConfig({ ...config, shiftStart: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="time" value={config.shiftStart} onChange={(e) => setConfig({ ...config, shiftStart: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Shift End</label>
-              <input type="time" value={config.shiftEnd} onChange={(e) => setConfig({ ...config, shiftEnd: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="time" value={config.shiftEnd} onChange={(e) => setConfig({ ...config, shiftEnd: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lunch Start</label>
-              <input type="time" value={config.lunchStart || "13:30"} onChange={(e) => setConfig({ ...config, lunchStart: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="time" value={config.lunchStart || "13:30"} onChange={(e) => setConfig({ ...config, lunchStart: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lunch End</label>
-              <input type="time" value={config.lunchEnd || "14:15"} onChange={(e) => setConfig({ ...config, lunchEnd: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="time" value={config.lunchEnd || "14:15"} onChange={(e) => setConfig({ ...config, lunchEnd: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Grace (Mins)</label>
-              <input type="number" min={0} max={120} value={config.graceMinutes} onChange={(e) => setConfig({ ...config, graceMinutes: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="number" min={0} max={120} value={config.graceMinutes} onChange={(e) => setConfig({ ...config, graceMinutes: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Half-Day (&lt; Hrs)</label>
-              <input type="number" step="0.5" min={1} max={12} value={config.halfDayHours} onChange={(e) => setConfig({ ...config, halfDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="number" step="0.5" min={1} max={12} value={config.halfDayHours} onChange={(e) => setConfig({ ...config, halfDayHours: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Full-Day Hrs</label>
-              <input type="number" step="0.5" min={1} max={16} value={config.fullDayHours} onChange={(e) => setConfig({ ...config, fullDayHours: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="number" step="0.5" min={1} max={16} value={config.fullDayHours} onChange={(e) => setConfig({ ...config, fullDayHours: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Leave Notice (Days)</label>
-              <input type="number" min={0} max={30} value={config.minLeaveNoticeDays ?? 1} onChange={(e) => setConfig({ ...config, minLeaveNoticeDays: Number(e.target.value) })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold" />
+              <input type="number" min={0} max={30} value={config.minLeaveNoticeDays ?? 1} onChange={(e) => setConfig({ ...config, minLeaveNoticeDays: Number(e.target.value) })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
           </div>
 
@@ -569,7 +569,7 @@ export default function AdminWorkAttendancePage() {
                   key={dn}
                   type="button"
                   onClick={() => toggleWeeklyOff(idx)}
-                  className={`px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+                  className={`h-9 px-3 rounded-xl font-bold border cursor-pointer ${
                     config.weeklyOffDays.includes(idx)
                       ? "bg-indigo-600 text-white border-indigo-600"
                       : "bg-slate-50 text-slate-700 border-slate-200"
@@ -584,9 +584,9 @@ export default function AdminWorkAttendancePage() {
           <div className="space-y-2">
             <label className="block text-[10px] font-bold uppercase text-slate-500">Company Holidays</label>
             <div className="flex flex-wrap gap-2">
-              <input type="date" value={newHolidayDate} onChange={(e) => setNewHolidayDate(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-              <input type="text" value={newHolidayName} onChange={(e) => setNewHolidayName(e.target.value)} placeholder="Holiday name (e.g. Holi / Republic Day)" className="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-              <button type="button" onClick={addHoliday} className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">
+              <input type="date" value={newHolidayDate} onChange={(e) => setNewHolidayDate(e.target.value)} className="w-full sm:w-auto min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+              <input type="text" value={newHolidayName} onChange={(e) => setNewHolidayName(e.target.value)} placeholder="Holiday name (e.g. Holi / Republic Day)" className="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px] min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+              <button type="button" onClick={addHoliday} className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-slate-900 text-white font-bold cursor-pointer whitespace-nowrap">
                 <Plus className="w-3.5 h-3.5" /> Add Holiday
               </button>
             </div>
@@ -605,8 +605,8 @@ export default function AdminWorkAttendancePage() {
           </div>
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowSettings(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="submit" disabled={savingSettings} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+            <button type="button" onClick={() => setShowSettings(false)} className="h-10 px-4 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer whitespace-nowrap">Cancel</button>
+            <button type="submit" disabled={savingSettings} className="h-10 inline-flex items-center gap-1.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer whitespace-nowrap">
               <Save className="w-3.5 h-3.5" />
               <span>{savingSettings ? "Saving..." : "Save Office Timing"}</span>
             </button>
@@ -621,7 +621,7 @@ export default function AdminWorkAttendancePage() {
           <select
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold text-slate-900"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold text-base sm:text-xs text-slate-900"
           >
             {staffList.map((s) => (
               <option key={s.id} value={s.id}>
@@ -1086,14 +1086,14 @@ export default function AdminWorkAttendancePage() {
       )}
 
       {showManualMark && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleManualMarkSubmit} className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleManualMarkSubmit} className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="min-w-0">
                 <h3 className="text-sm font-black text-slate-900">Admin Manual Attendance</h3>
                 <p className="text-[11px] text-slate-500">Mark Present, Half-Day, Absent, or Reset for any date or range (past, today, or upcoming).</p>
               </div>
-              <button type="button" onClick={() => setShowManualMark(false)} className="px-2 py-1 rounded-lg hover:bg-slate-100 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => setShowManualMark(false)} aria-label="Close manual attendance modal" className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer shrink-0">✕</button>
             </div>
 
             <div className="space-y-3">
@@ -1103,7 +1103,7 @@ export default function AdminWorkAttendancePage() {
                   required
                   value={manualMarkForm.employeeId}
                   onChange={(e) => setManualMarkForm({ ...manualMarkForm, employeeId: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                  className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs"
                 >
                   <option value="">Select Employee...</option>
                   {staffList.map((s) => (
@@ -1120,7 +1120,7 @@ export default function AdminWorkAttendancePage() {
                     required
                     value={manualMarkForm.fromDate}
                     onChange={(e) => setManualMarkForm({ ...manualMarkForm, fromDate: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                    className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs"
                   />
                 </div>
                 <div>
@@ -1130,7 +1130,7 @@ export default function AdminWorkAttendancePage() {
                     required
                     value={manualMarkForm.toDate}
                     onChange={(e) => setManualMarkForm({ ...manualMarkForm, toDate: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold"
+                    className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs"
                   />
                 </div>
               </div>

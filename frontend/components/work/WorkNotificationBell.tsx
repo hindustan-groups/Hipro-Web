@@ -142,7 +142,7 @@ export default function WorkNotificationBell({
           setOpen((prev) => !prev);
           if (!open) fetchNotifications();
         }}
-        className="relative w-10 h-10 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+        className="relative w-9 h-9 flex items-center justify-center rounded-xl bg-white/80 hover:bg-slate-100 border border-slate-200/70 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shrink-0 shadow-2xs"
         title="WorkSphere Notifications"
         aria-label="WorkSphere Notifications"
       >
@@ -155,9 +155,9 @@ export default function WorkNotificationBell({
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl z-50">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-            <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
+        <div className="fixed inset-x-3 top-14 sm:inset-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white rounded-2xl border border-slate-200 shadow-2xl z-50">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+            <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono truncate">
               Notifications ({unreadCount} unread)
             </span>
             {unreadCount > 0 && (
@@ -165,7 +165,7 @@ export default function WorkNotificationBell({
                 type="button"
                 disabled={loading}
                 onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCheck className="w-3.5 h-3.5" />}
                 <span>Mark all read</span>
@@ -191,7 +191,7 @@ export default function WorkNotificationBell({
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-bold text-slate-900">{n.title}</p>
+                    <p className="text-xs font-bold text-slate-900 min-w-0 truncate">{n.title}</p>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {!n.isRead && <span className="w-2 h-2 rounded-full bg-blue-600 mt-0.5" />}
                       <ChevronRight className="w-3.5 h-3.5 text-slate-400" />

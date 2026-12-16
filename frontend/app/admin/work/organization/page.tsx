@@ -273,27 +273,27 @@ export default function AdminWorkOrganizationPage() {
     arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-6 px-0 sm:px-2">
       <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere Overview</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Building2 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Companies, Offices, Marketing &amp; Boss Controls</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Add new businesses (SnapTech, Fresh In Basket, etc.), manage 3–5+ offices, assign marketing leads, and turn any module ON/OFF.
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Organization &amp; Boss Controls</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+                Manage businesses, offices, marketing leads &amp; module switches.
               </p>
             </div>
           </div>
         </div>
         <Link
           href="/admin/work/notices"
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shrink-0 shadow-xs"
+          className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shrink-0 shadow-xs whitespace-nowrap"
         >
           <Megaphone className="w-3.5 h-3.5 shrink-0" /> <span>Notice Board</span>
         </Link>

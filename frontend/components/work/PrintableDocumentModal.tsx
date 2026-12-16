@@ -56,14 +56,14 @@ function numberToIndianWords(num: number): string {
 
 export default function PrintableDocumentModal(props: PrintableDocumentProps) {
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="print-sheet bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-5 sm:space-y-6 text-xs shadow-2xl border border-slate-200">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="print-sheet bg-white rounded-t-3xl sm:rounded-3xl max-w-3xl w-full max-h-[92dvh] overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-8 space-y-5 sm:space-y-6 text-xs shadow-2xl border border-slate-200">
         {/* Mobile Action Toolbar */}
         <div className="no-print flex items-center justify-end gap-2 sm:hidden pb-2 border-b border-slate-100">
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+            className="flex-1 h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer whitespace-nowrap"
           >
             <Printer className="w-3.5 h-3.5 shrink-0" /> Print / Save PDF
           </button>

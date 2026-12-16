@@ -244,23 +244,23 @@ export default function StaffTasksPage() {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-2xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <ListTodo className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Tasks &amp; Colleague Handoffs</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Manage tasks assigned to you, or delegate work to colleagues with Admin visibility &amp; verification.
+            <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Tasks &amp; Colleague Handoffs</h1>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+              Manage assigned tasks or delegate work with Admin verification.
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setShowDelegateModal(true)}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0"
+          className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
         >
           <UserPlus className="w-4 h-4 shrink-0" />
           <span>Assign to Colleague</span>
@@ -374,7 +374,7 @@ export default function StaffTasksPage() {
           <button
             type="button"
             onClick={() => setDueTodayOnly(!dueTodayOnly)}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+            className={`h-9 inline-flex items-center gap-1 px-3 rounded-xl font-bold border cursor-pointer shrink-0 whitespace-nowrap ${
               dueTodayOnly ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"
             }`}
           >
@@ -384,7 +384,7 @@ export default function StaffTasksPage() {
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === "OVERDUE" ? "ALL" : "OVERDUE")}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+            className={`h-9 inline-flex items-center gap-1 px-3 rounded-xl font-bold border cursor-pointer shrink-0 whitespace-nowrap ${
               statusFilter === "OVERDUE" ? "bg-red-600 text-white border-red-600" : "bg-red-50 text-red-700 border-red-200"
             }`}
           >
@@ -393,12 +393,12 @@ export default function StaffTasksPage() {
           </button>
         </div>
 
-        <div className="inline-flex items-center rounded-xl bg-white border border-slate-200 p-1 text-xs">
+        <div className="grid grid-cols-2 sm:inline-flex items-center rounded-2xl bg-slate-200/80 p-1 text-xs">
           <button
             type="button"
             onClick={() => setViewMode("list")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
-              viewMode === "list" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
+            className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold cursor-pointer whitespace-nowrap ${
+              viewMode === "list" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <List className="w-3.5 h-3.5" />
@@ -407,12 +407,12 @@ export default function StaffTasksPage() {
           <button
             type="button"
             onClick={() => setViewMode("board")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
-              viewMode === "board" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
+            className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold cursor-pointer whitespace-nowrap ${
+              viewMode === "board" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Kanban Board</span>
+            <span>Board</span>
           </button>
         </div>
       </div>
@@ -683,14 +683,14 @@ export default function StaffTasksPage() {
       )}
 
       {selectedTask && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-5">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-5">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div className="min-w-0 flex-1">
                 <h2 className="text-base sm:text-lg font-black text-slate-900 break-words">{selectedTask.title}</h2>
                 <p className="text-xs text-slate-500">{selectedTask.project?.title}</p>
               </div>
-              <button type="button" onClick={() => setSelectedTask(null)} aria-label="Close task detail" className="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0">
+              <button type="button" onClick={() => setSelectedTask(null)} aria-label="Close task detail" className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -743,7 +743,7 @@ export default function StaffTasksPage() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <form
             onSubmit={handleDelegateSubmit}
-            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-4"
+            className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4"
           >
             <div className="flex items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="min-w-0">
@@ -756,7 +756,7 @@ export default function StaffTasksPage() {
                 type="button"
                 onClick={() => setShowDelegateModal(false)}
                 aria-label="Close modal"
-                className="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -775,7 +775,7 @@ export default function StaffTasksPage() {
                   required
                   value={delegateForm.assignedToId}
                   onChange={(e) => setDelegateForm({ ...delegateForm, assignedToId: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
+                  className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                 >
                   <option value="">Select colleague...</option>
                   {colleagues.map((c) => (
@@ -856,14 +856,14 @@ export default function StaffTasksPage() {
               <button
                 type="button"
                 onClick={() => setShowDelegateModal(false)}
-                className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+                className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer whitespace-nowrap"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={delegating}
-                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="h-10 inline-flex items-center justify-center gap-1.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 {delegating ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <UserPlus className="w-3.5 h-3.5 shrink-0" />}
                 <span>{delegating ? "Assigning..." : "Assign Task"}</span>

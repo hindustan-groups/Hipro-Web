@@ -209,7 +209,7 @@ export default function StaffProfilePage() {
               <UserCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
               <span className="truncate">Contact &amp; Personal Details</span>
             </p>
-            <button type="button" onClick={() => setShowEditModal(true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer shrink-0 transition-colors">
+            <button type="button" onClick={() => setShowEditModal(true)} className="h-9 inline-flex items-center gap-1.5 px-3.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer shrink-0 transition-colors whitespace-nowrap">
               <Pencil className="w-3 h-3 shrink-0" />
               <span>Edit</span>
             </button>
@@ -313,38 +313,38 @@ export default function StaffProfilePage() {
 
       {/* Edit Phone & Photo Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleSave} className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleSave} className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-sm font-black text-slate-900 flex items-center gap-2 min-w-0">
                 <UserCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
                 <span className="truncate">Update My Contact &amp; Photo</span>
               </h2>
-              <button type="button" onClick={() => setShowEditModal(false)} className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">
+              <button type="button" onClick={() => setShowEditModal(false)} aria-label="Close modal" className="h-10 w-10 sm:h-9 sm:w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Phone Number</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98..." className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Emergency Contact Number</label>
-            <input value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="Family / Guardian +91..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
+            <input value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="Family / Guardian +91..." className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Date of Birth (DOB)</label>
-            <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
+            <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div className="sm:col-span-2">
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Home Address</label>
-            <input value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} placeholder="House No., Street, City, PIN Code" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
+            <input value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} placeholder="House No., Street, City, PIN Code" className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Profile Photo</label>
             <div className="flex items-center gap-3">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">
+              <label className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer whitespace-nowrap">
                 <Upload className="w-3.5 h-3.5 shrink-0" /> <span>Upload Photo</span>
                 <input
                   type="file"
@@ -361,8 +361,8 @@ export default function StaffProfilePage() {
           </div>
         </div>
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-          <button type="button" onClick={() => setShowEditModal(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-          <button disabled={saving} type="submit" className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+          <button type="button" onClick={() => setShowEditModal(false)} className="h-10 px-4 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer whitespace-nowrap">Cancel</button>
+          <button disabled={saving} type="submit" className="h-10 inline-flex items-center justify-center gap-1.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer whitespace-nowrap">
             <Save className="w-3.5 h-3.5 shrink-0" /> <span>{saving ? "Saving..." : "Save My Profile"}</span>
           </button>
         </div>

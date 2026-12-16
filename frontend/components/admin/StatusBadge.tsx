@@ -21,7 +21,7 @@ export default function StatusBadge({ status }: { status: string }) {
   const s = statusMap[norm] ?? { bg: "bg-slate-100", text: "text-slate-700", dot: "bg-slate-500" };
   const label = (status || "new").replace(/_/g, " ");
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${s.bg} ${s.text}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 text-[11px] font-bold uppercase tracking-wider ${s.bg} ${s.text}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
       {label}
     </span>
