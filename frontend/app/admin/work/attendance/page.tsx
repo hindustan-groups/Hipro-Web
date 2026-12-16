@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -18,7 +18,9 @@ import {
   Save,
   UserCheck,
   CheckCircle2,
+  Eye,
 } from "lucide-react";
+import Employee360Modal from "@/components/work/Employee360Modal";
 
 interface AttendanceDay {
   date: string;
@@ -65,17 +67,20 @@ const STATUS_STYLES: Record<string, string> = {
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function AdminWorkAttendancePage() {
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const istNowStr = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const [month, setMonth] = useState(() => istNowStr.slice(0, 7));
   const [staffList, setStaffList] = useState<Array<{ id: string; name: string; department?: string; designation?: string }>>([]);
   const [employeeId, setEmployeeId] = useState("");
   const [loading, setLoading] = useState(true);
+  const [quickMarkingMode, setQuickMarkingMode] = useState<string | null>(null);
+  const [threeSixtyTarget, setThreeSixtyTarget] = useState<{ employeeId: string; date?: string } | null>(null);
   const [showManualMark, setShowManualMark] = useState(false);
   const [markingAttendance, setMarkingAttendance] = useState(false);
   const [manualMarkForm, setManualMarkForm] = useState({
     employeeId: "",
-    fromDate: new Date().toISOString().slice(0, 10),
-    toDate: new Date().toISOString().slice(0, 10),
-    mode: "PRESENT" as "PRESENT" | "HALF_DAY" | "CLEAR",
+    fromDate: istNowStr,
+    toDate: istNowStr,
+    mode: "PRESENT" as "PRESENT" | "HALF_DAY" | "ABSENT" | "CLEAR",
     inTime: "09:30",
     outTime: "18:30",
     skipSundays: true,
@@ -83,6 +88,7 @@ export default function AdminWorkAttendancePage() {
   });
   const [data, setData] = useState<any>(null);
   const [selectedDay, setSelectedDay] = useState<AttendanceDay | null>(null);
+  const selectedDayDateRef = useRef<string | null>(null);
 
   // Office timing settings editor
   const [showSettings, setShowSettings] = useState(false);
@@ -118,20 +124,31 @@ export default function AdminWorkAttendancePage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
+    const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const urlEmpId = sp?.get("employeeId") || "";
+    const urlDate = sp?.get("date") || "";
+    if (urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) {
+      selectedDayDateRef.current = urlDate;
+      setMonth(urlDate.slice(0, 7));
+    }
     fetch("/api/work/staff-options", { credentials: "include", cache: "no-store" })
       .then((r) => r.json())
       .then((json) => {
         if (json?.success && Array.isArray(json.staff) && json.staff.length > 0) {
           setStaffList(json.staff);
-          setEmployeeId((prev) => prev || json.staff[0].id);
+          setEmployeeId((prev) => urlEmpId || prev || json.staff[0].id);
         }
       })
       .catch(() => {});
   }, []);
 
-  const loadCalendar = useCallback(async () => {
+  useEffect(() => {
+    selectedDayDateRef.current = selectedDay?.date || null;
+  }, [selectedDay]);
+
+  const loadCalendar = useCallback(async (opts?: { silent?: boolean }) => {
     if (!employeeId) return;
-    setLoading(true);
+    if (!opts?.silent) setLoading(true);
     try {
       const params = new URLSearchParams({ month, employeeId });
       const [res, lvRes] = await Promise.all([
@@ -158,9 +175,12 @@ export default function AdminWorkAttendancePage() {
             graceMinutes: json.effectiveShift.graceMinutes ?? 15,
           });
         }
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const matchToday = (json.days || []).find((d: AttendanceDay) => d.date === todayStr);
-        setSelectedDay(matchToday || (json.days || [])[0] || null);
+        const todayStr = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+        const daysList: AttendanceDay[] = json.days || [];
+        const keepDate = selectedDayDateRef.current;
+        const matchKept = keepDate ? daysList.find((d) => d.date === keepDate) : null;
+        const matchToday = daysList.find((d) => d.date === todayStr);
+        setSelectedDay(matchKept || matchToday || daysList[0] || null);
       }
       if (lvJson?.success) {
         setLeaveRequests(lvJson.leaves || []);
@@ -173,7 +193,7 @@ export default function AdminWorkAttendancePage() {
   }, [month, employeeId]);
 
   const openManualMarkModal = (dateOverride?: string) => {
-    const d = dateOverride || selectedDay?.date || new Date().toISOString().slice(0, 10);
+    const d = dateOverride || selectedDay?.date || new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
     setManualMarkForm({
       employeeId: employeeId || "",
       fromDate: d,
@@ -185,6 +205,46 @@ export default function AdminWorkAttendancePage() {
       note: "",
     });
     setShowManualMark(true);
+  };
+
+  const handleQuickDayMark = async (
+    dateStr: string,
+    mode: "PRESENT" | "HALF_DAY" | "ABSENT" | "CLEAR",
+  ) => {
+    if (!employeeId || !dateStr) return;
+    setQuickMarkingMode(mode);
+    setToast(null);
+    try {
+      const inTime = data?.effectiveShift?.shiftStart || config.shiftStart || "09:30";
+      const outTime =
+        mode === "HALF_DAY"
+          ? "14:00"
+          : data?.effectiveShift?.shiftEnd || config.shiftEnd || "18:30";
+      const res = await fetch("/api/work/attendance/manual-mark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          employeeId,
+          fromDate: dateStr,
+          toDate: dateStr,
+          mode,
+          inTime,
+          outTime,
+          skipSundays: false,
+          note: `Admin quick mark (${mode}) on ${dateStr}`,
+        }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast(json.message);
+        await loadCalendar({ silent: true });
+      } else {
+        setToast(json?.error || "Failed to update day attendance");
+      }
+    } finally {
+      setQuickMarkingMode(null);
+    }
   };
 
   const handleManualMarkSubmit = async (e: React.FormEvent) => {
@@ -421,7 +481,7 @@ export default function AdminWorkAttendancePage() {
             className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shadow-xs"
           >
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>Mark Present / Past Days</span>
+            <span>Mark Attendance (Any Date)</span>
           </button>
           <button
             type="button"
@@ -620,6 +680,13 @@ export default function AdminWorkAttendancePage() {
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <button
                   type="button"
+                  onClick={() => setThreeSixtyTarget({ employeeId: emp.id, date: selectedDay?.date })}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold border bg-slate-900 text-white border-slate-900 hover:bg-slate-800 cursor-pointer shadow-xs"
+                >
+                  <Eye className="w-3.5 h-3.5" /> Full 360° Record
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowEmpShiftEdit(!showEmpShiftEdit)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold border bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700 cursor-pointer shadow-xs"
                 >
@@ -724,7 +791,7 @@ export default function AdminWorkAttendancePage() {
 
           {/* Monthly Summary KPIs */}
           {data?.summary && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
               <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4">
                 <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Present</p>
                 <p className="text-2xl font-black text-emerald-900 mt-1">{data.summary.present}</p>
@@ -740,6 +807,10 @@ export default function AdminWorkAttendancePage() {
               <div className="rounded-2xl bg-red-50 border border-red-200 p-4">
                 <p className="text-[10px] font-bold uppercase text-red-700 font-mono">Absent</p>
                 <p className="text-2xl font-black text-red-800 mt-1">{data.summary.absent}</p>
+              </div>
+              <div className="rounded-2xl bg-teal-50 border border-teal-200 p-4">
+                <p className="text-[10px] font-bold uppercase text-teal-700 font-mono">On Leave</p>
+                <p className="text-2xl font-black text-teal-900 mt-1">{data.summary.onLeave ?? 0}</p>
               </div>
               <div className="rounded-2xl bg-blue-50 border border-blue-200 p-4">
                 <p className="text-[10px] font-bold uppercase text-blue-700 font-mono">Off / Holidays</p>
@@ -889,6 +960,56 @@ export default function AdminWorkAttendancePage() {
                       </p>
                     )}
                   </div>
+
+                  {/* Quick 1-Tap Admin Attendance Controls for Selected Date */}
+                  <div className="pt-2 border-t border-slate-100 space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">
+                      Quick Admin Override ({selectedDay.date})
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(quickMarkingMode)}
+                        onClick={() => handleQuickDayMark(selectedDay.date, "PRESENT")}
+                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {quickMarkingMode === "PRESENT" ? "Saving..." : "Mark Present"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(quickMarkingMode)}
+                        onClick={() => handleQuickDayMark(selectedDay.date, "ABSENT")}
+                        className="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {quickMarkingMode === "ABSENT" ? "Saving..." : "Mark Absent"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(quickMarkingMode)}
+                        onClick={() => handleQuickDayMark(selectedDay.date, "HALF_DAY")}
+                        className="px-3 py-2 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {quickMarkingMode === "HALF_DAY" ? "Saving..." : "Half-Day"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(quickMarkingMode)}
+                        onClick={() => handleQuickDayMark(selectedDay.date, "CLEAR")}
+                        className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        {quickMarkingMode === "CLEAR" ? "Resetting..." : "Reset Auto"}
+                      </button>
+                    </div>
+                    {employeeId && (
+                      <button
+                        type="button"
+                        onClick={() => setThreeSixtyTarget({ employeeId, date: selectedDay.date })}
+                        className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Inspect Photos, Visits, SOP &amp; Tasks ({selectedDay.date})
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <p className="text-xs text-slate-400">Select any date on the calendar to inspect records.</p>
@@ -970,7 +1091,7 @@ export default function AdminWorkAttendancePage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-black text-slate-900">Admin Manual Attendance</h3>
-                <p className="text-[11px] text-slate-500">Mark Present/Half-Day if staff forgot or for Dec 1–8 onboarding.</p>
+                <p className="text-[11px] text-slate-500">Mark Present, Half-Day, Absent, or Reset for any date or range (past, today, or upcoming).</p>
               </div>
               <button type="button" onClick={() => setShowManualMark(false)} className="px-2 py-1 rounded-lg hover:bg-slate-100 font-bold cursor-pointer">✕</button>
             </div>
@@ -1019,7 +1140,7 @@ export default function AdminWorkAttendancePage() {
                 <select
                   value={manualMarkForm.mode}
                   onChange={(e) => {
-                    const nextMode = e.target.value as "PRESENT" | "HALF_DAY" | "CLEAR";
+                    const nextMode = e.target.value as "PRESENT" | "HALF_DAY" | "ABSENT" | "CLEAR";
                     setManualMarkForm((prev) => ({
                       ...prev,
                       mode: nextMode,
@@ -1035,11 +1156,12 @@ export default function AdminWorkAttendancePage() {
                 >
                   <option value="PRESENT">PRESENT (Full Shift)</option>
                   <option value="HALF_DAY">HALF_DAY (Half Shift)</option>
-                  <option value="CLEAR">CLEAR / REMOVE Attendance</option>
+                  <option value="ABSENT">ABSENT (Force Absent / Unpaid)</option>
+                  <option value="CLEAR">CLEAR / RESET to Auto Rule</option>
                 </select>
               </div>
 
-              {manualMarkForm.mode !== "CLEAR" && (
+              {(manualMarkForm.mode === "PRESENT" || manualMarkForm.mode === "HALF_DAY") && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Check-In Time (Start) *</label>
@@ -1080,7 +1202,7 @@ export default function AdminWorkAttendancePage() {
                   type="text"
                   value={manualMarkForm.note}
                   onChange={(e) => setManualMarkForm({ ...manualMarkForm, note: e.target.value })}
-                  placeholder="e.g. Forgot check-in / Dec 1-8 onboarding"
+                  placeholder="e.g. Forgot check-in / Approved correction"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                 />
               </div>
@@ -1096,6 +1218,15 @@ export default function AdminWorkAttendancePage() {
             </div>
           </form>
         </div>
+      )}
+
+      {threeSixtyTarget && (
+        <Employee360Modal
+          employeeId={threeSixtyTarget.employeeId}
+          initialDate={threeSixtyTarget.date}
+          onClose={() => setThreeSixtyTarget(null)}
+          onDataUpdated={() => void loadCalendar({ silent: true })}
+        />
       )}
     </div>
   );

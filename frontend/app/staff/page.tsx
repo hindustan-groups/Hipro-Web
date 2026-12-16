@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import {
@@ -22,13 +22,14 @@ const STAFF_HEADERS = { "x-work-portal": "staff" };
 
 export default function StaffDashboardPage() {
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
   const [stats, setStats] = useState<any>(null);
   const [myTasks, setMyTasks] = useState<any[]>([]);
   const [notices, setNotices] = useState<any[]>([]);
   const [orgInfo, setOrgInfo] = useState<any>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const [dRes, tRes, nRes, oRes] = await Promise.all([
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
@@ -44,16 +45,18 @@ export default function StaffDashboardPage() {
       if (tJson?.success) setMyTasks((tJson.tasks || []).slice(0, 6));
       if (nJson?.success) setNotices(nJson.notices || []);
       if (oJson?.success) setOrgInfo(oJson);
+      hasLoadedRef.current = true;
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000);
+  const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+  useAutoRefresh(silentRefresh, 30000);
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -70,7 +73,7 @@ export default function StaffDashboardPage() {
         <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => void loadData()}
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />

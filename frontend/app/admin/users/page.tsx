@@ -35,6 +35,8 @@ import {
   ListTodo,
   Clock,
 } from "lucide-react";
+import Employee360Modal from "@/components/work/Employee360Modal";
+import { invalidateFastCache } from "@/lib/fastCache";
 
 interface StaffTracking {
   tasksOpen: number;
@@ -310,6 +312,7 @@ export default function UsersPage() {
   const [invitingId, setInvitingId] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [idCardUser, setIdCardUser] = useState<StaffUser | null>(null);
+  const [threeSixtyUserId, setThreeSixtyUserId] = useState<string | null>(null);
   const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [permSearch, setPermSearch] = useState("");
@@ -644,6 +647,7 @@ export default function UsersPage() {
           message: isEdit ? "Staff profile & RBAC permissions updated successfully!" : createMsg,
           type: "success",
         });
+        invalidateFastCache("/api/work/");
         fetchUsers();
       } else {
         setToast({ message: json.error || "Failed to save user account", type: "error" });
@@ -1811,6 +1815,14 @@ export default function UsersPage() {
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
+                            onClick={() => setThreeSixtyUserId(user.id)}
+                            title="Open Unified 360° Employee Record"
+                            className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setIdCardUser(user)}
                             title="View Official Employee ID Card"
                             className="p-1.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer"
@@ -2272,6 +2284,14 @@ export default function UsersPage() {
             </div>
           </form>
         </div>
+      )}
+
+      {threeSixtyUserId && (
+        <Employee360Modal
+          employeeId={threeSixtyUserId}
+          onClose={() => setThreeSixtyUserId(null)}
+          onDataUpdated={fetchUsers}
+        />
       )}
     </div>
   );

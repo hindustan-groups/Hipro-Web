@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
@@ -102,8 +102,9 @@ export default function WorkTasksPage() {
     deadline: new Date(Date.now() + 7 * 86400000).toISOString().split("T")[0],
   });
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true);
+  const hasLoadedRef = useRef(false);
+  const loadTasks = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
@@ -149,19 +150,23 @@ export default function WorkTasksPage() {
             }))
         );
       }
+      hasLoadedRef.current = true;
     } catch {
       setToast({ message: "Failed to load tasks", type: "error" });
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, priorityFilter, projectFilter, assigneeFilter, ventureFilter, dueWindowFilter, scopeFilter]);
+  }, [search, statusFilter, priorityFilter, projectFilter, assigneeFilter, ventureFilter, delegationFilter, dueWindowFilter, scopeFilter]);
 
   useEffect(() => {
-    const t = setTimeout(loadTasks, 180);
+    const t = setTimeout(() => {
+      void loadTasks();
+    }, 180);
     return () => clearTimeout(t);
   }, [loadTasks]);
 
-  useAutoRefresh(loadTasks, 30000, !showForm && !selectedTask && selectedIds.length === 0);
+  const silentRefresh = useCallback(() => loadTasks({ silent: true }), [loadTasks]);
+  useAutoRefresh(silentRefresh, 30000, !showForm && !selectedTask && selectedIds.length === 0);
 
   const openTaskDetail = useCallback(async (taskId: string) => {
     try {
@@ -356,7 +361,7 @@ export default function WorkTasksPage() {
     const rows = tasks.map((t) => [
       esc(t.title),
       esc(t.project?.title || ""),
-      esc(t.project?.portal || "HOLDING"),
+      esc((t.ventureKey && t.ventureKey !== "general" ? t.ventureKey : t.project?.portal || "HOLDING").toUpperCase()),
       esc(t.assignedTo?.name || "Unassigned"),
       esc(t.assignedTo?.department || "General"),
       esc(t.priority),
@@ -369,7 +374,7 @@ export default function WorkTasksPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `worksphere-tasks-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `worksphere-tasks-${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

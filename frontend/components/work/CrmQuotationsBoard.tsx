@@ -40,11 +40,13 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [ventureFilter, setVentureFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   // Quotation form
   const [showQuoteForm, setShowQuoteForm] = useState(Boolean(prefillLeadId));
   const [quoteForm, setQuoteForm] = useState({
+    clientId: "",
     ventureKey: "HIPRO",
     clientName: "",
     companyName: "",
@@ -78,6 +80,7 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
       const p = new URLSearchParams();
       if (search.trim()) p.set("search", search.trim());
       if (ventureFilter !== "ALL") p.set("ventureKey", ventureFilter);
+      if (statusFilter !== "ALL") p.set("status", statusFilter);
 
       const [qRes, cRes, oRes] = await Promise.all([
         fetch(`/api/crm/quotations?${p.toString()}`, { credentials: "include", cache: "no-store", headers }),
@@ -106,7 +109,7 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
     } finally {
       setLoading(false);
     }
-  }, [search, ventureFilter, portalMode]);
+  }, [search, ventureFilter, statusFilter, portalMode]);
 
   useEffect(() => {
     const t = setTimeout(loadData, 160);
@@ -156,6 +159,18 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
     if (json?.success) {
       setToast({ message: json.message, type: "success" });
       setShowQuoteForm(false);
+      setQuoteForm({
+        clientId: "",
+        ventureKey: "HIPRO",
+        clientName: "",
+        companyName: "",
+        phone: "",
+        email: "",
+        subject: "",
+        validUntil: "",
+        terms: "50% advance with work order, 50% upon completion. GST extra as applicable.",
+      });
+      setItems([{ title: "Waterproofing / Execution Service", qty: 1, unit: "Job", rate: 25000, gstPercent: 18 }]);
       loadData();
     } else {
       setToast({ message: json?.message || "Failed to create quotation", type: "error" });
@@ -295,13 +310,33 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
               <button type="button" onClick={() => setShowQuoteForm(false)} className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select
+              value={quoteForm.clientId}
+              onChange={(e) => {
+                const c = clients.find((x) => x.id === e.target.value);
+                setQuoteForm((prev) => ({
+                  ...prev,
+                  clientId: e.target.value,
+                  ventureKey: c?.ventureKey || prev.ventureKey,
+                  clientName: c?.name || prev.clientName,
+                  companyName: c?.companyName || prev.companyName,
+                  phone: c?.phone || prev.phone,
+                  email: c?.email || prev.email,
+                }));
+              }}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+            >
+              <option value="">-- Select Saved Client (Optional) --</option>
+              {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.companyName ? ` (${c.companyName})` : ""}</option>)}
+            </select>
             <select value={quoteForm.ventureKey} onChange={(e) => setQuoteForm({ ...quoteForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
               {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
             <input required value={quoteForm.clientName} onChange={(e) => setQuoteForm({ ...quoteForm, clientName: e.target.value })} placeholder="Client Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={quoteForm.companyName} onChange={(e) => setQuoteForm({ ...quoteForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={quoteForm.phone} onChange={(e) => setQuoteForm({ ...quoteForm, phone: e.target.value })} placeholder="Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input required value={quoteForm.subject} onChange={(e) => setQuoteForm({ ...quoteForm, subject: e.target.value })} placeholder="Subject / Work Scope *" className="sm:col-span-2 lg:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input type="email" value={quoteForm.email} onChange={(e) => setQuoteForm({ ...quoteForm, email: e.target.value })} placeholder="Client Email" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input required value={quoteForm.subject} onChange={(e) => setQuoteForm({ ...quoteForm, subject: e.target.value })} placeholder="Subject / Work Scope *" className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input type="date" value={quoteForm.validUntil} onChange={(e) => setQuoteForm({ ...quoteForm, validUntil: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" title="Valid Until" />
           </div>
 
@@ -372,7 +407,7 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
       )}
 
       {/* Filter */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs print:hidden">
+      <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs print:hidden">
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search quote #, client, company..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
@@ -381,6 +416,15 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
           <option value="ALL">All Ventures</option>
           {ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
         </select>
+        {tab === "quotations" && (
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <option value="ALL">All Quote Statuses</option>
+            <option value="DRAFT">DRAFT</option>
+            <option value="SENT">SENT</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="REJECTED">REJECTED</option>
+          </select>
+        )}
       </div>
 
       {/* Table */}

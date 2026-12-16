@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   DoorOpen,
@@ -100,8 +100,10 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
     status: "IN_OFFICE",
   });
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const hasLoadedRef = useRef(false);
+
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
@@ -156,6 +158,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
       }
       if (sJson?.success) setStaff(sJson.staff || []);
       if (dJson?.success) setIsManager(Boolean(dJson.isManager) && portalMode === "admin");
+      hasLoadedRef.current = true;
     } catch {
       setToast({ message: "Failed to load In-Office entries", type: "error" });
     } finally {
@@ -164,11 +167,14 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
   }, [search, officeFilter, ventureFilter, typeFilter, statusFilter, dateFilter, portalMode]);
 
   useEffect(() => {
-    const t = setTimeout(loadData, 160);
+    const t = setTimeout(() => {
+      void loadData();
+    }, 160);
     return () => clearTimeout(t);
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000, !showForm);
+  const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+  useAutoRefresh(silentRefresh, 30000, !showForm && !selectedEntry);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,7 +294,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => void loadData({ silent: true })}
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
@@ -372,6 +378,16 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
               />
             </div>
             <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Email (Optional)</label>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="visitor@company.com"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
+              />
+            </div>
+            <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Visitor Company / Firm</label>
               <input
                 value={form.companyName}
@@ -449,11 +465,20 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
               </select>
             </div>
             <div>
-              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Vehicle / ID Note</label>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Vehicle No.</label>
               <input
                 value={form.vehicleNo}
                 onChange={(e) => setForm({ ...form, vehicleNo: e.target.value })}
                 placeholder="e.g. RJ14-XX-1234"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">ID Proof / Gate Pass Note</label>
+              <input
+                value={form.idProofNote}
+                onChange={(e) => setForm({ ...form, idProofNote: e.target.value })}
+                placeholder="e.g. Aadhaar last 4 digits / DL"
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
               />
             </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   TrendingUp,
@@ -63,7 +63,7 @@ const STAGES = [
   { key: "LOST", label: "Lost", accent: "border-t-red-500", pill: "bg-red-50 text-red-700" },
 ];
 
-const SOURCES = ["MANUAL", "IN_OFFICE", "QUOTE_REQUEST", "CONTACT_FORM", "HBS_LEAD", "MARKETING", "REFERRAL"];
+const SOURCES = ["MANUAL", "IN_OFFICE", "QUOTE_REQUEST", "CONTACT_FORM", "HBS_LEAD", "MARKETING", "REFERRAL", "CSV_IMPORT"];
 
 export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
   const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
@@ -119,9 +119,10 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
   const [csvRows, setCsvRows] = useState<any[]>([]);
   const [csvBusy, setCsvBusy] = useState(false);
   const [converting, setConverting] = useState(false);
+  const hasLoadedRef = useRef(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
@@ -163,15 +164,12 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
         setOffices(activeOffices);
         setForm((prev) => ({
           ...prev,
-          officeKey: activeOffices.some((o: { key: string }) => o.key === prev.officeKey)
-            ? prev.officeKey
-            : activeOffices[0]?.key || "bhilwara-hq",
-          ventureKey: activeVentures.some((v: { key: string }) => v.key === prev.ventureKey)
-            ? prev.ventureKey
-            : activeVentures[0]?.key || "HOLDING",
+          officeKey: prev.officeKey || activeOffices[0]?.key || "bhilwara-hq",
+          ventureKey: prev.ventureKey || activeVentures[0]?.key || "HOLDING",
         }));
       }
       if (sJson?.success) setStaff(sJson.staff || []);
+      hasLoadedRef.current = true;
     } catch {
       setToast({ message: "Failed to load CRM leads", type: "error" });
     } finally {
@@ -186,11 +184,14 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(loadData, 160);
+    const t = setTimeout(() => {
+      void loadData();
+    }, 160);
     return () => clearTimeout(t);
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000, !showForm && !selectedLead && !showCsvModal && selectedIds.length === 0);
+  const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+  useAutoRefresh(silentRefresh, 30000, !showForm && !selectedLead && !showCsvModal && selectedIds.length === 0);
 
   const openLeadDetail = async (lead: CrmLeadItem) => {
     setSelectedLead(lead);
@@ -497,7 +498,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => void loadData({ silent: true })}
             className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
@@ -619,7 +620,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             </div>
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Est. Value (₹)</label>
-              <input type="number" value={form.estimatedValue} onChange={(e) => setForm({ ...form, estimatedValue: e.target.value })} placeholder="50000" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+              <input type="number" min="0" step="any" value={form.estimatedValue} onChange={(e) => setForm({ ...form, estimatedValue: e.target.value })} placeholder="50000" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
             </div>
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Next Follow-Up</label>

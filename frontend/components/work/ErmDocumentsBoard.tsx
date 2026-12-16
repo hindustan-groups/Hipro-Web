@@ -16,6 +16,7 @@ import {
   Eye,
 } from "lucide-react";
 import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
+import Employee360Modal from "@/components/work/Employee360Modal";
 
 const DOC_TYPES = [
   { key: "AADHAAR_FRONT", label: "Aadhaar Card (Front)" },
@@ -40,6 +41,7 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [previewDoc, setPreviewDoc] = useState<any | null>(null);
+  const [threeSixtyEmpId, setThreeSixtyEmpId] = useState<string | null>(null);
 
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -81,6 +83,11 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
   const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setToast({ message: "File exceeds 10 MB limit. Please upload a smaller image or compressed PDF.", type: "error" });
+      e.target.value = "";
+      return;
+    }
     if (file.type.startsWith("image/")) {
       const url = await compressImageToDataUrl(file, 1080);
       setForm((p) => ({ ...p, fileUrl: url, fileName: file.name }));
@@ -114,23 +121,36 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
       } else {
         setToast({ message: json?.message || "Upload failed", type: "error" });
       }
+    } catch {
+      setToast({ message: "Network error while uploading document", type: "error" });
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleVerify = async (id: string, status: "VERIFIED" | "REJECTED") => {
-    const remarks = status === "REJECTED" ? prompt("Enter rejection reason for employee:") || "" : "";
-    const res = await fetch(`/api/erm/documents/${id}/verify`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...headers },
-      credentials: "include",
-      body: JSON.stringify({ status, remarks }),
-    });
-    const json = await res.json();
-    if (json?.success) {
-      setToast({ message: json.message, type: "success" });
-      loadData();
+    let remarks = "";
+    if (status === "REJECTED") {
+      const input = prompt("Enter rejection reason for employee:");
+      if (input === null) return;
+      remarks = input.trim();
+    }
+    try {
+      const res = await fetch(`/api/erm/documents/${id}/verify`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify({ status, remarks }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message, type: "success" });
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to update verification status", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error updating document status", type: "error" });
     }
   };
 
@@ -287,7 +307,13 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
                   <div>
                     <p className="font-black text-slate-900">{DOC_TYPES.find((t) => t.key === doc.docType)?.label || doc.docType}</p>
                     {portalMode === "admin" && (
-                      <p className="text-[11px] font-semibold text-slate-600">{doc.employee?.name} · {doc.employee?.employeeCode || "Staff"}</p>
+                      <button
+                        type="button"
+                        onClick={() => doc.employee?.id && setThreeSixtyEmpId(doc.employee.id)}
+                        className="text-[11px] font-semibold text-indigo-700 hover:underline text-left cursor-pointer"
+                      >
+                        {doc.employee?.name} · {doc.employee?.employeeCode || "Staff"} →
+                      </button>
                     )}
                     {doc.docNumber && <p className="text-[11px] font-mono text-indigo-600">{doc.docNumber}</p>}
                   </div>
@@ -417,6 +443,14 @@ export default function ErmDocumentsBoard({ portalMode, currentUser }: { portalM
             )}
           </div>
         </div>
+      )}
+
+      {threeSixtyEmpId && portalMode === "admin" && (
+        <Employee360Modal
+          employeeId={threeSixtyEmpId}
+          onClose={() => setThreeSixtyEmpId(null)}
+          onDataUpdated={loadData}
+        />
       )}
     </div>
   );

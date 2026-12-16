@@ -62,7 +62,13 @@ export default function StaffRequestsPage() {
       fetchCachedJson("/api/work/org-config", { headers: STAFF_HEADERS, ttlMs: 60000 }),
     ]).then(([colJson, orgJson]) => {
       if (colJson?.success) setColleagues(colJson.colleagues || []);
-      if (orgJson?.success && Array.isArray(orgJson.ventures)) setVentures(orgJson.ventures);
+      if (orgJson?.success && Array.isArray(orgJson.ventures)) {
+        setVentures(
+          orgJson.ventures
+            .filter((v: any) => v.enabled !== false)
+            .map((v: any) => ({ key: v.code || v.id, name: v.name }))
+        );
+      }
     });
   }, []);
 

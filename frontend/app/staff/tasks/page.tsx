@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { fetchCachedJson } from "@/lib/fastCache";
@@ -33,6 +33,8 @@ export default function StaffTasksPage() {
 
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
+  const [taskToast, setTaskToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
@@ -63,12 +65,18 @@ export default function StaffTasksPage() {
       fetchCachedJson("/api/work/org-config", { headers: STAFF_HEADERS, ttlMs: 60000 }),
     ]).then(([colJson, orgJson]) => {
       if (colJson?.success) setColleagues(colJson.colleagues || []);
-      if (orgJson?.success && Array.isArray(orgJson.ventures)) setVentures(orgJson.ventures);
+      if (orgJson?.success && Array.isArray(orgJson.ventures)) {
+        setVentures(
+          orgJson.ventures
+            .filter((v: any) => v.enabled !== false)
+            .map((v: any) => ({ key: v.code || v.id, name: v.name }))
+        );
+      }
     });
   }, []);
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true);
+  const loadTasks = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const params = new URLSearchParams({ scope: taskScope });
       if (search.trim()) params.set("search", search.trim());
@@ -82,18 +90,22 @@ export default function StaffTasksPage() {
         headers: STAFF_HEADERS,
       });
       const json = await res.json();
-      if (json?.success) setTasks(json.tasks || []);
+      if (json?.success) {
+        setTasks(json.tasks || []);
+        hasLoadedRef.current = true;
+      }
     } finally {
       setLoading(false);
     }
   }, [taskScope, search, statusFilter, priorityFilter, dueTodayOnly]);
 
   useEffect(() => {
-    const t = setTimeout(loadTasks, 180);
+    const t = setTimeout(() => void loadTasks(), 180);
     return () => clearTimeout(t);
   }, [loadTasks]);
 
-  useAutoRefresh(loadTasks, 30000, !selectedTask);
+  const silentRefresh = useCallback(() => loadTasks({ silent: true }), [loadTasks]);
+  useAutoRefresh(silentRefresh, 30000, !selectedTask && !showDelegateModal);
 
   const openTaskDetail = useCallback(async (taskId: string) => {
     const res = await fetch(`/api/work/tasks/${taskId}`, {
@@ -110,15 +122,23 @@ export default function StaffTasksPage() {
   }, [initialTaskId, openTaskDetail]);
 
   const handleStatusChange = async (taskId: string, status: string) => {
-    const res = await fetch(`/api/work/tasks/${taskId}/status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
-      credentials: "include",
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok) {
-      loadTasks();
-      if (selectedTask?.id === taskId) openTaskDetail(taskId);
+    try {
+      const res = await fetch(`/api/work/tasks/${taskId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success !== false) {
+        setTaskToast({ message: `Task marked ${status}`, type: "success" });
+        void loadTasks({ silent: true });
+        if (selectedTask?.id === taskId) openTaskDetail(taskId);
+      } else {
+        setTaskToast({ message: json?.error || "Cannot update this task status", type: "error" });
+      }
+    } catch {
+      setTaskToast({ message: "Network error updating task status", type: "error" });
     }
   };
 
@@ -274,6 +294,18 @@ export default function StaffTasksPage() {
       </div>
 
       {/* Clickable KPI Strip */}
+      {taskToast && (
+        <div
+          className={`p-3 rounded-2xl text-xs font-bold flex items-center justify-between ${
+            taskToast.type === "success"
+              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+              : "bg-red-50 text-red-800 border border-red-200"
+          }`}
+        >
+          <span>{taskToast.message}</span>
+          <button type="button" onClick={() => setTaskToast(null)} className="cursor-pointer font-black">✕</button>
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: "Pending", count: tasks.filter((t) => t.status === "PENDING").length, target: "PENDING", tone: "bg-amber-50/70 border-amber-200 text-amber-900" },
@@ -487,15 +519,21 @@ export default function StaffTasksPage() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <select
-                      value={t.status}
-                      onChange={(e) => handleStatusChange(t.id, e.target.value)}
-                      className="px-2.5 py-2 rounded-xl text-[11px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
-                    >
-                      <option value="PENDING">PENDING</option>
-                      <option value="IN_PROGRESS">IN_PROGRESS</option>
-                      <option value="COMPLETED">COMPLETED</option>
-                    </select>
+                    {taskScope === "delegated" ? (
+                      <span className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold font-mono border bg-slate-100 border-slate-200 text-slate-700">
+                        {t.status}
+                      </span>
+                    ) : (
+                      <select
+                        value={t.status}
+                        onChange={(e) => handleStatusChange(t.id, e.target.value)}
+                        className="px-2.5 py-2 rounded-xl text-[11px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
+                      >
+                        <option value="PENDING">PENDING</option>
+                        <option value="IN_PROGRESS">IN_PROGRESS</option>
+                        <option value="COMPLETED">COMPLETED</option>
+                      </select>
+                    )}
                     <div className="flex items-center gap-2">
                       {t.isOverdue && (
                         <span className="text-[10px] text-red-600 font-bold inline-flex items-center gap-0.5">
@@ -583,15 +621,21 @@ export default function StaffTasksPage() {
                     </td>
                     <td className="px-5 py-4 font-mono text-[10px] font-bold">{t.priority}</td>
                     <td className="px-5 py-4">
-                      <select
-                        value={t.status}
-                        onChange={(e) => handleStatusChange(t.id, e.target.value)}
-                        className="px-2.5 py-1 rounded-lg text-[10px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
-                      >
-                        <option value="PENDING">PENDING</option>
-                        <option value="IN_PROGRESS">IN_PROGRESS</option>
-                        <option value="COMPLETED">COMPLETED</option>
-                      </select>
+                      {taskScope === "delegated" ? (
+                        <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold font-mono border bg-slate-100 border-slate-200 text-slate-700">
+                          {t.status}
+                        </span>
+                      ) : (
+                        <select
+                          value={t.status}
+                          onChange={(e) => handleStatusChange(t.id, e.target.value)}
+                          className="px-2.5 py-1 rounded-lg text-[10px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
+                        >
+                          <option value="PENDING">PENDING</option>
+                          <option value="IN_PROGRESS">IN_PROGRESS</option>
+                          <option value="COMPLETED">COMPLETED</option>
+                        </select>
+                      )}
                     </td>
                     <td className="px-5 py-4 font-mono text-[11px]">
                       <span className="inline-flex items-center gap-1 text-slate-600">

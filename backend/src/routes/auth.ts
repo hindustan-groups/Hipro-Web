@@ -181,10 +181,13 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
       return res.status(401).json({ success: false, error: "Invalid credentials" });
     }
 
-    if (user.status === "INACTIVE") {
+    if (user.status !== "ACTIVE") {
       return res.status(403).json({
         success: false,
-        error: "Your account has been deactivated by Master Admin. Please contact HQ.",
+        error:
+          user.status === "LEFT"
+            ? "Your account has been offboarded. Please contact Master Admin / HR."
+            : "Your account has been deactivated by Master Admin. Please contact HQ.",
       });
     }
 
@@ -207,7 +210,7 @@ router.post("/login", authLoginLimiter, async (req: Request, res: Response) => {
     }
 
     // If 2FA not enabled, create session cookie directly
-    await createStaffSession(user.id, res);
+    await createSession(user.id, res);
     await prisma.adminUser.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
@@ -248,8 +251,14 @@ router.post("/staff-login", authLoginLimiter, async (req: Request, res: Response
     if (!user || !verifyPassword(password, user.password)) {
       return res.status(401).json({ success: false, error: "Invalid credentials" });
     }
-    if (user.status === "INACTIVE") {
-      return res.status(403).json({ success: false, error: "Your staff account is inactive. Contact Master HQ." });
+    if (user.status !== "ACTIVE") {
+      return res.status(403).json({
+        success: false,
+        error:
+          user.status === "LEFT"
+            ? "Your staff account has been offboarded. Contact Master HQ."
+            : "Your staff account is inactive. Contact Master HQ.",
+      });
     }
     if (user.role === "admin") {
       return res.status(403).json({

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { MapPin, Camera, LogIn, LogOut, Loader2, Map, X } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
@@ -13,30 +13,33 @@ export default function StaffFieldPage() {
   const [checkIns, setCheckIns] = useState<any[]>([]);
   const [siteVisits, setSiteVisits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const hasLoadedRef = useRef(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"ATTENDANCE" | "DESTINATION">("ATTENDANCE");
   const [modalInitialType, setModalInitialType] = useState<"CHECK_IN" | "CHECK_OUT">("CHECK_IN");
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
+      const qs = selectedDate ? `?date=${encodeURIComponent(selectedDate)}` : "";
       const [ciRes, svRes] = await Promise.all([
-        fetch("/api/work/field-checkins", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
-        fetch("/api/work/site-visits", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+        fetch(`/api/work/field-checkins${qs}`, { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+        fetch(`/api/work/site-visits${qs}`, { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
       ]);
       const ciJson = await ciRes.json();
       const svJson = await svRes.json();
       if (ciJson?.success) setCheckIns(ciJson.checkIns || []);
       if (svJson?.success) setSiteVisits(svJson.siteVisits || []);
+      hasLoadedRef.current = true;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedDate]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   const toIstDateStr = (ts: string) =>
@@ -223,10 +226,16 @@ export default function StaffFieldPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {(tab === "checkins" ? visibleCheckIns : visibleSiteVisits).map((item) => (
             <div key={item.id} className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xs">
-              <button type="button" onClick={() => setZoomedPhoto(item.photo)} className="aspect-video w-full bg-slate-900 cursor-pointer block">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.photo} alt="GPS Proof" className="w-full h-full object-cover" />
-              </button>
+              {item.photo ? (
+                <button type="button" onClick={() => setZoomedPhoto(item.photo)} className="aspect-video w-full bg-slate-900 cursor-pointer block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.photo} alt="GPS Proof" className="w-full h-full object-cover" />
+                </button>
+              ) : (
+                <div className="aspect-video w-full bg-slate-100 flex items-center justify-center text-[11px] font-bold text-slate-400">
+                  Manual Entry (No Photo)
+                </div>
+              )}
               <div className="p-4 text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
                   <span className="font-bold text-blue-700 truncate min-w-0">{tab === "checkins" ? item.type : `STOP #${item.stopNumber} · ${item.destinationName}`}</span>
@@ -252,10 +261,10 @@ export default function StaffFieldPage() {
       <GPSMapCameraModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSuccess={loadData}
+        onSuccess={() => void loadData({ silent: true })}
         mode={modalMode}
         initialType={modalInitialType}
-        nextStopNumber={siteVisits.length + 1}
+        nextStopNumber={siteVisits.filter((sv) => toIstDateStr(sv.timestamp) === todayIst).length + 1}
         portal="staff"
       />
 

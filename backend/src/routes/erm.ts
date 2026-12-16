@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { prisma } from "../lib/db";
 import { hasPermission } from "../middleware/authGuard";
 import { getSessionUser, getStaffSessionUser } from "../lib/auth";
+import { getHqSettingsAsync } from "../services/hqSettingsService";
 
 const router = Router();
 
@@ -130,7 +131,10 @@ router.get("/payslips", async (req: Request, res: Response) => {
 
     let summary = { pendingTotal: 0, pendingCount: 0, paidTotal: 0, paidCount: 0 };
     if (manager) {
+      const summaryWhere: any = {};
+      if (month && month.toUpperCase() !== "ALL") summaryWhere.month = month;
       const allForSummary = await prisma.ermPayrollSlip.findMany({
+        where: summaryWhere,
         select: { netPay: true, status: true },
       });
       for (const s of allForSummary) {
@@ -160,19 +164,22 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
     }
 
     const [year, mon] = month.split("-").map(Number);
-    const monthStart = new Date(Date.UTC(year, mon - 1, 1, 0, 0, 0));
-    const monthEnd = new Date(Date.UTC(year, mon, 0, 23, 59, 59, 999));
+    const daysInMon = new Date(year, mon, 0).getDate();
     const monthStartStr = `${month}-01`;
-    const monthEndStr = monthEnd.toISOString().slice(0, 10);
+    const monthEndStr = `${month}-${String(daysInMon).padStart(2, "0")}`;
+    const monthStart = new Date(`${monthStartStr}T00:00:00.000+05:30`);
+    const monthEnd = new Date(`${monthEndStr}T23:59:59.999+05:30`);
+    const todayIstKey = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-    const [staff, checkIns, leaves, expenses] = await Promise.all([
+    const [staff, checkIns, leaves, expenses, hqSettings] = await Promise.all([
       prisma.adminUser.findMany({
         where: { status: "ACTIVE", role: "employee" },
         include: { salaryProfile: true },
       }),
       prisma.fieldCheckIn.findMany({
         where: { timestamp: { gte: monthStart, lte: monthEnd } },
-        select: { employeeId: true, timestamp: true },
+        select: { employeeId: true, type: true, timestamp: true },
+        orderBy: { timestamp: "asc" },
       }),
       prisma.leaveRequest.findMany({
         where: { status: "APPROVED", fromDate: { lte: monthEndStr }, toDate: { gte: monthStartStr } },
@@ -182,7 +189,17 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
         where: { status: "APPROVED", expenseDate: { gte: monthStart, lte: monthEnd } },
         select: { employeeId: true, amount: true },
       }),
+      getHqSettingsAsync(),
     ]);
+
+    const attendanceCfg: any = (hqSettings as any)?.workAttendanceConfig || {};
+    const halfDayHours = Number(attendanceCfg.halfDayHours ?? 4.5) || 4.5;
+    const defaultWeeklyOffDays: number[] = Array.isArray(attendanceCfg.weeklyOffDays)
+      ? attendanceCfg.weeklyOffDays
+      : [0];
+    const holidaySet = new Set<string>(
+      Array.isArray(attendanceCfg.holidays) ? attendanceCfg.holidays.map((h: any) => String(h.date || "")) : []
+    );
 
     let generatedCount = 0;
     for (const emp of staff) {
@@ -190,38 +207,96 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
       const grossSalary = prof ? prof.baseSalary + prof.hra + prof.allowances : 0;
       const deductions = prof ? prof.pfDeduction + prof.tdsDeduction : 0;
 
-      const presentSet = new Set(
-        checkIns
-          .filter((c) => c.employeeId === emp.id)
-          .map((c) => new Date(c.timestamp.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10))
-      );
+      const empLogsByDay = new Map<string, Array<{ type: string; timestamp: Date }>>();
+      for (const ci of checkIns) {
+        if (ci.employeeId !== emp.id) continue;
+        const istKey = new Date(ci.timestamp.getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const list = empLogsByDay.get(istKey) || [];
+        list.push(ci);
+        empLogsByDay.set(istKey, list);
+      }
+
+      const isFlexible = attendanceCfg.employeeFlexibleMode?.[emp.id] === true;
+      const empWeeklyOffs: number[] = Array.isArray(attendanceCfg.employeeWeeklyOffOverrides?.[emp.id])
+        ? attendanceCfg.employeeWeeklyOffOverrides[emp.id]
+        : defaultWeeklyOffDays;
+      const empManualAbsents: Record<string, any> = attendanceCfg.manualAbsentOverrides?.[emp.id] || {};
+      const joiningKey = emp.joiningDate
+        ? new Date(new Date(emp.joiningDate).getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10)
+        : null;
 
       let paidLeaveDays = 0;
       let unpaidLeaveDays = 0;
       for (const lv of leaves.filter((l) => l.employeeId === emp.id)) {
-        const s = Math.max(new Date(`${lv.fromDate}T00:00:00Z`).getTime(), monthStart.getTime());
-        const e = Math.min(new Date(`${lv.toDate}T23:59:59Z`).getTime(), monthEnd.getTime());
-        const days = Math.max(1, Math.round((e - s) / (24 * 60 * 60 * 1000)));
+        const s = lv.fromDate > monthStartStr ? lv.fromDate : monthStartStr;
+        const e = lv.toDate < monthEndStr ? lv.toDate : monthEndStr;
+        const days = Math.max(1, Math.round((new Date(`${e}T00:00:00Z`).getTime() - new Date(`${s}T00:00:00Z`).getTime()) / 86400000) + 1);
         if (lv.leaveType === "UNPAID") unpaidLeaveDays += days;
         else paidLeaveDays += days;
       }
+
+      const empLeaves = leaves.filter((l) => l.employeeId === emp.id);
+      let fullDays = 0;
+      let halfDays = 0;
+      let unexcusedAbsentDays = 0;
+
+      const evalEndStr = monthEndStr < todayIstKey ? monthEndStr : todayIstKey;
+      for (let d = 1; d <= daysInMon; d++) {
+        const dateStr = `${month}-${String(d).padStart(2, "0")}`;
+        if (empManualAbsents[dateStr]) {
+          unexcusedAbsentDays += 1;
+          continue;
+        }
+        const dayLogs = empLogsByDay.get(dateStr) || [];
+        if (dayLogs.length > 0) {
+          const ins = dayLogs.filter((x) => x.type === "CHECK_IN");
+          const outs = dayLogs.filter((x) => x.type === "CHECK_OUT");
+          const firstIn = ins[0] || dayLogs[0];
+          const lastOut = outs[outs.length - 1] || null;
+          let hrs = 0;
+          if (firstIn && lastOut && lastOut.timestamp > firstIn.timestamp) {
+            hrs = (lastOut.timestamp.getTime() - firstIn.timestamp.getTime()) / 3600000;
+          }
+          const isUnclosedPast = !lastOut && dateStr < todayIstKey;
+          if (!isFlexible && (isUnclosedPast || (lastOut && hrs > 0 && hrs < halfDayHours))) {
+            halfDays += 1;
+          } else {
+            fullDays += 1;
+          }
+          continue;
+        }
+        if (dateStr <= evalEndStr && !isFlexible) {
+          if (joiningKey && dateStr < joiningKey) continue;
+          const dow = new Date(`${dateStr}T12:00:00Z`).getUTCDay();
+          if (holidaySet.has(dateStr) || empWeeklyOffs.includes(dow)) continue;
+          const onApprovedLeave = empLeaves.some((lv) => dateStr >= lv.fromDate && dateStr <= lv.toDate);
+          if (!onApprovedLeave) {
+            unexcusedAbsentDays += 1;
+          }
+        }
+      }
+
+      const effectiveUnpaidUnits = unpaidLeaveDays + unexcusedAbsentDays + halfDays * 0.5;
+      const presentDaysInt = fullDays + halfDays;
+      const unpaidDaysInt = unpaidLeaveDays + unexcusedAbsentDays;
 
       const reimbursements = expenses
         .filter((ex) => ex.employeeId === emp.id)
         .reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
 
-      const perDay = grossSalary / 30;
-      const unpaidCut = unpaidLeaveDays * perDay;
+      const perDay = grossSalary / daysInMon;
+      const unpaidCut = effectiveUnpaidUnits * perDay;
       const netPay = Math.max(0, Math.round(grossSalary + reimbursements - deductions - unpaidCut));
 
-      const slipNumber = `PAY-${month.replace("-", "")}-${emp.id.slice(-4).toUpperCase()}`;
+      const empKey = (emp.employeeCode || emp.id.slice(-8)).replace(/[^A-Z0-9]/gi, "").toUpperCase();
+      const slipNumber = `PAY-${month.replace("-", "")}-${empKey}`;
 
       await prisma.ermPayrollSlip.upsert({
         where: { month_employeeId: { month, employeeId: emp.id } },
         update: {
-          presentDays: presentSet.size,
+          presentDays: presentDaysInt,
           paidLeaveDays,
-          unpaidLeaveDays,
+          unpaidLeaveDays: unpaidDaysInt,
           grossSalary: Math.round(grossSalary),
           reimbursements: Math.round(reimbursements),
           deductions: Math.round(deductions + unpaidCut),
@@ -231,9 +306,9 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
           slipNumber,
           month,
           employeeId: emp.id,
-          presentDays: presentSet.size,
+          presentDays: presentDaysInt,
           paidLeaveDays,
-          unpaidLeaveDays,
+          unpaidLeaveDays: unpaidDaysInt,
           grossSalary: Math.round(grossSalary),
           reimbursements: Math.round(reimbursements),
           deductions: Math.round(deductions + unpaidCut),
@@ -305,7 +380,8 @@ router.post("/payroll/manual", async (req: Request, res: Response) => {
     const finalNet = netPay !== undefined && netPay !== "" ? Math.max(0, Math.round(Number(netPay))) : computedNet;
     const finalStatus = ["DRAFT", "APPROVED", "PAID"].includes(String(status)) ? String(status) : "DRAFT";
     const resolvedPaidAt = finalStatus === "PAID" ? (paidAt ? new Date(paidAt) : new Date()) : null;
-    const slipNumber = `PAY-${cleanMonth.replace("-", "")}-${emp.id.slice(-4).toUpperCase()}`;
+    const empKey = (emp.employeeCode || emp.id.slice(-8)).replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    const slipNumber = `PAY-${cleanMonth.replace("-", "")}-${empKey}`;
 
     const slip = await prisma.ermPayrollSlip.upsert({
       where: { month_employeeId: { month: cleanMonth, employeeId: emp.id } },

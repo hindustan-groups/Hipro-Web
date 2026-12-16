@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
   Wallet,
@@ -61,8 +61,10 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
   const [printInv, setPrintInv] = useState<any | null>(null);
   const [previewReceiptUrl, setPreviewReceiptUrl] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const hasLoadedRef = useRef(false);
+
+  const loadData = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const p = new URLSearchParams();
       if (search.trim()) p.set("search", search.trim());
@@ -93,17 +95,21 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
             .map((v: { code?: string; id: string; name: string }) => ({ key: (v.code || v.id).toUpperCase(), name: v.name }))
         );
       }
+      hasLoadedRef.current = true;
     } finally {
       setLoading(false);
     }
   }, [search, ventureFilter, statusFilter, portalMode]);
 
   useEffect(() => {
-    const t = setTimeout(loadData, 160);
+    const t = setTimeout(() => {
+      void loadData();
+    }, 160);
     return () => clearTimeout(t);
   }, [loadData]);
 
-  useAutoRefresh(loadData, 30000, !showForm && !printInv);
+  const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+  useAutoRefresh(silentRefresh, 30000, !showForm && !printInv && !previewReceiptUrl);
 
   const handleSubmitExpense = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +156,8 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
     if (json?.success) {
       setToast({ message: json.message, type: "success" });
       setShowForm(false);
+      setInvForm({ ventureKey: "HIPRO", clientName: "", companyName: "", phone: "", gstin: "", subject: "", dueDate: "" });
+      setInvItems([{ title: "Execution / Service Billing", qty: 1, unit: "Job", rate: 10000, gstPercent: 18 }]);
       loadData();
     } else {
       setToast({ message: json?.message || "Failed to create invoice", type: "error" });
@@ -159,14 +167,25 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
   const handleRecordPayment = async (inv: any) => {
     const due = Math.max(0, (inv.grandTotal || 0) - (inv.paidAmount || 0));
     const val = prompt(`Enter payment received for ${inv.invoiceNumber} (Due ₹${due}):`, String(due));
-    if (!val || Number(val) <= 0) return;
+    if (val === null) return;
+    const amount = Number(val);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setToast({ message: "Please enter a valid positive payment amount", type: "error" });
+      return;
+    }
     const res = await fetch(`/api/erp/invoices/${inv.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...headers },
       credentials: "include",
-      body: JSON.stringify({ addPayment: Number(val) }),
+      body: JSON.stringify({ addPayment: amount }),
     });
-    if (res.ok) loadData();
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success !== false) {
+      setToast({ message: json?.message || "Payment recorded!", type: "success" });
+      loadData();
+    } else {
+      setToast({ message: json?.message || "Failed to record payment", type: "error" });
+    }
   };
 
   const handleDelete = async (kind: "expenses" | "invoices", id: string) => {
@@ -218,7 +237,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button type="button" onClick={loadData} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
+          <button type="button" onClick={() => void loadData({ silent: true })} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} /> <span>Refresh</span>
           </button>
           <button type="button" onClick={handleExportCsv} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
@@ -262,10 +281,10 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
 
       {portalMode === "admin" && (
         <div className="flex flex-wrap gap-2 text-xs print:hidden">
-          <button type="button" onClick={() => { setTab("expenses"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "expenses" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+          <button type="button" onClick={() => { setTab("expenses"); setStatusFilter("ALL"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "expenses" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
             Staff Expenses ({expenses.length})
           </button>
-          <button type="button" onClick={() => { setTab("invoices"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "invoices" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+          <button type="button" onClick={() => { setTab("invoices"); setStatusFilter("ALL"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "invoices" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
             Client Invoices ({invoices.length})
           </button>
         </div>

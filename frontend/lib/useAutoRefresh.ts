@@ -10,9 +10,11 @@ export function useAutoRefresh(
   callback: () => void | Promise<void>,
   intervalMs = 30000,
   enabled = true,
+  options?: { refreshOnFocus?: boolean },
 ) {
   const cbRef = useRef(callback);
   const lastRunRef = useRef<number>(0);
+  const refreshOnFocus = options?.refreshOnFocus !== false;
 
   useEffect(() => {
     cbRef.current = callback;
@@ -38,13 +40,17 @@ export function useAutoRefresh(
       }
     };
 
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", trigger);
+    if (refreshOnFocus) {
+      document.addEventListener("visibilitychange", onVisibility);
+      window.addEventListener("focus", trigger);
+    }
 
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", trigger);
+      if (refreshOnFocus) {
+        document.removeEventListener("visibilitychange", onVisibility);
+        window.removeEventListener("focus", trigger);
+      }
     };
-  }, [intervalMs, enabled]);
+  }, [intervalMs, enabled, refreshOnFocus]);
 }

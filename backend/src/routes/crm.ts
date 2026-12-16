@@ -79,12 +79,13 @@ router.get("/leads", async (req: Request, res: Response) => {
       req.query as Record<string, string>;
 
     const where: any = {};
+    const andClauses: any[] = [];
     if (!manager) {
-      where.AND = [{ OR: [{ assignedToId: user.id }, { createdById: user.id }] }];
+      andClauses.push({ OR: [{ assignedToId: user.id }, { createdById: user.id }] });
     }
     if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
     if (officeKey && officeKey !== "ALL") where.officeKey = officeKey;
-    if (stage && stage !== "ALL") where.stage = stage;
+    if (stage && stage !== "ALL") andClauses.push({ stage });
     if (source && source !== "ALL") where.source = source;
     if (manager && assignedToId && assignedToId !== "ALL") where.assignedToId = assignedToId;
 
@@ -97,18 +98,23 @@ router.get("/leads", async (req: Request, res: Response) => {
       };
     } else if (followUpWindow === "OVERDUE") {
       where.nextFollowUpAt = { lt: new Date() };
-      where.stage = { notIn: ["WON", "LOST"] };
+      andClauses.push({ stage: { notIn: ["WON", "LOST"] } });
     }
 
     if (search && search.trim()) {
       const q = search.trim();
-      where.OR = [
-        { name: { contains: q, mode: "insensitive" } },
-        { phone: { contains: q, mode: "insensitive" } },
-        { email: { contains: q, mode: "insensitive" } },
-        { companyName: { contains: q, mode: "insensitive" } },
-        { leadCode: { contains: q, mode: "insensitive" } },
-      ];
+      andClauses.push({
+        OR: [
+          { name: { contains: q, mode: "insensitive" } },
+          { phone: { contains: q, mode: "insensitive" } },
+          { email: { contains: q, mode: "insensitive" } },
+          { companyName: { contains: q, mode: "insensitive" } },
+          { leadCode: { contains: q, mode: "insensitive" } },
+        ],
+      });
+    }
+    if (andClauses.length > 0) {
+      where.AND = andClauses;
     }
 
     const leads = await prisma.crmLead.findMany({
@@ -131,7 +137,11 @@ router.get("/leads", async (req: Request, res: Response) => {
         .filter((l) => l.stage !== "LOST")
         .reduce((sum, l) => sum + (Number(l.estimatedValue) || 0), 0),
       todayFollowUps: leads.filter(
-        (l) => l.nextFollowUpAt && new Date(l.nextFollowUpAt).toISOString().slice(0, 10) <= todayEnd && l.stage !== "WON" && l.stage !== "LOST"
+        (l) =>
+          l.nextFollowUpAt &&
+          new Date(new Date(l.nextFollowUpAt).getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10) <= todayEnd &&
+          l.stage !== "WON" &&
+          l.stage !== "LOST"
       ).length,
     };
 
@@ -290,7 +300,17 @@ router.delete("/leads/:id", async (req: Request, res: Response) => {
 router.get("/leads/:id/followups", async (req: Request, res: Response) => {
   try {
     if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const user = (req as any).user;
     const id = String(req.params.id);
+    if (!isCrmManager(req)) {
+      const lead = await prisma.crmLead.findUnique({
+        where: { id },
+        select: { assignedToId: true, createdById: true },
+      });
+      if (!lead || (lead.assignedToId !== user.id && lead.createdById !== user.id)) {
+        return res.status(403).json({ success: false, message: "Forbidden: Lead not assigned to you" });
+      }
+    }
     const followUps = await prisma.crmFollowUp.findMany({
       where: { leadId: id },
       orderBy: { createdAt: "desc" },
@@ -312,6 +332,15 @@ router.post("/leads/:id/followups", async (req: Request, res: Response) => {
 
     if (!summary || !String(summary).trim()) {
       return res.status(400).json({ success: false, message: "Follow-up summary is required" });
+    }
+    if (!isCrmManager(req)) {
+      const lead = await prisma.crmLead.findUnique({
+        where: { id },
+        select: { assignedToId: true, createdById: true },
+      });
+      if (!lead || (lead.assignedToId !== user.id && lead.createdById !== user.id)) {
+        return res.status(403).json({ success: false, message: "Forbidden: Lead not assigned to you" });
+      }
     }
 
     const followUp = await prisma.crmFollowUp.create({
@@ -576,66 +605,87 @@ router.post("/leads/:id/convert", async (req: Request, res: Response) => {
     const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
     const clientCode = `CLT-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-    const client = await prisma.crmClient.create({
-      data: {
-        clientCode,
-        ventureKey: lead.ventureKey || "HOLDING",
-        officeKey: lead.officeKey || "bhilwara-hq",
-        name: lead.name,
-        companyName: lead.companyName,
-        phone: lead.phone,
-        email: lead.email,
-        city: lead.city,
-        notes: lead.requirements,
-      },
-    });
-
+    let assigneeId = user.id;
+    if (lead.assignedToId) {
+      const assignedUser = await prisma.adminUser.findUnique({
+        where: { id: lead.assignedToId },
+        select: { id: true, status: true },
+      });
+      if (assignedUser && assignedUser.status === "ACTIVE") {
+        assigneeId = assignedUser.id;
+      }
+    }
+    const rawVenture = String(lead.ventureKey || "HOLDING").trim().toUpperCase();
+    const portalSlug = rawVenture === "HOLDING" ? "general" : rawVenture.toLowerCase();
     const projectDeadline = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    const assigneeId = lead.assignedToId || user.id;
-
-    const project = await prisma.workProject.create({
-      data: {
-        title: `${lead.companyName || lead.name} (${lead.ventureKey})`,
-        description: `Converted from CRM Lead ${lead.leadCode}.\nClient: ${lead.name} (${lead.phone || lead.email || "-"})\nScope: ${lead.requirements || "Standard execution"}`,
-        portal: (lead.ventureKey || "general").toLowerCase(),
-        status: "ACTIVE",
-        deadline: projectDeadline,
-        managerId: assigneeId,
-        createdById: user.id,
-      },
-    });
-
     const taskDeadline1 = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     const taskDeadline2 = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-    await prisma.workTask.createMany({
-      data: [
-        {
-          title: `Kickoff & Client Onboarding: ${lead.name}`,
-          description: `Contact ${lead.name} (${lead.phone || lead.email || ""}) and confirm project kickoff requirements.`,
-          projectId: project.id,
-          assignedToId: assigneeId,
-          createdById: user.id,
-          priority: "HIGH",
-          status: "PENDING",
-          deadline: taskDeadline1,
+    const { client, project } = await prisma.$transaction(async (tx) => {
+      const createdClient = await tx.crmClient.create({
+        data: {
+          clientCode,
+          ventureKey: lead.ventureKey || "HOLDING",
+          officeKey: lead.officeKey || "bhilwara-hq",
+          name: lead.name,
+          companyName: lead.companyName,
+          phone: lead.phone,
+          email: lead.email,
+          city: lead.city,
+          notes: lead.requirements,
         },
-        {
-          title: `Execution Plan & Site/Resource Setup`,
-          description: `Prepare execution schedule and assign team resources for ${project.title}.`,
-          projectId: project.id,
-          assignedToId: assigneeId,
-          createdById: user.id,
-          priority: "MEDIUM",
-          status: "PENDING",
-          deadline: taskDeadline2,
-        },
-      ],
-    });
+      });
 
-    await prisma.crmLead.update({
-      where: { id: lead.id },
-      data: { stage: "WON", convertedProjectId: project.id },
+      const createdProject = await tx.workProject.create({
+        data: {
+          title: `${lead.companyName || lead.name} (${lead.ventureKey || "HOLDING"})`,
+          description: `Converted from CRM Lead ${lead.leadCode}.\nClient: ${lead.name} (${lead.phone || lead.email || "-"})\nScope: ${lead.requirements || "Standard execution"}`,
+          portal: portalSlug,
+          status: "ACTIVE",
+          deadline: projectDeadline,
+          managerId: assigneeId,
+          createdById: user.id,
+        },
+      });
+
+      await tx.workTask.createMany({
+        data: [
+          {
+            title: `Kickoff & Client Onboarding: ${lead.name}`,
+            description: `Contact ${lead.name} (${lead.phone || lead.email || ""}) and confirm project kickoff requirements.`,
+            projectId: createdProject.id,
+            assignedToId: assigneeId,
+            createdById: user.id,
+            ventureKey: portalSlug,
+            priority: "HIGH",
+            status: "PENDING",
+            deadline: taskDeadline1,
+          },
+          {
+            title: `Execution Plan & Site/Resource Setup`,
+            description: `Prepare execution schedule and assign team resources for ${createdProject.title}.`,
+            projectId: createdProject.id,
+            assignedToId: assigneeId,
+            createdById: user.id,
+            ventureKey: portalSlug,
+            priority: "MEDIUM",
+            status: "PENDING",
+            deadline: taskDeadline2,
+          },
+        ],
+      });
+
+      await tx.crmQuotation.updateMany({
+        where: { leadId: lead.id, clientId: null },
+        data: { clientId: createdClient.id },
+      });
+
+      await tx.crmLead.update({
+        where: { id: lead.id },
+        data: { stage: "WON", convertedProjectId: createdProject.id },
+      });
+
+      return { client: createdClient, project: createdProject };
     });
 
     return res.status(201).json({
@@ -847,10 +897,18 @@ router.post("/quotations", async (req: Request, res: Response) => {
 router.patch("/quotations/:id", async (req: Request, res: Response) => {
   try {
     if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const user = (req as any).user;
     const id = String(req.params.id);
     const { status } = req.body || {};
     if (!["DRAFT", "SENT", "APPROVED", "REJECTED"].includes(status)) {
       return res.status(400).json({ success: false, message: "Invalid status" });
+    }
+    const existing = await prisma.crmQuotation.findUnique({ where: { id } });
+    if (!existing) {
+      return res.status(404).json({ success: false, message: "Quotation not found" });
+    }
+    if (!isCrmManager(req) && existing.createdById !== user.id) {
+      return res.status(403).json({ success: false, message: "Forbidden: You can only update your own quotations" });
     }
     const updated = await prisma.crmQuotation.update({ where: { id }, data: { status } });
     return res.json({ success: true, quotation: updated });
