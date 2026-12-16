@@ -19,7 +19,9 @@ import {
   X,
   Navigation,
   ShieldCheck,
+  Map as MapIcon,
 } from "lucide-react";
+import LeafletPinPickerModal from "@/components/work/LeafletPinPickerModal";
 
 interface VentureItem {
   id: string;
@@ -108,6 +110,7 @@ export default function AdminWorkOrganizationPage() {
     radiusMeters: "150",
   });
   const [pinningSiteGps, setPinningSiteGps] = useState(false);
+  const [mapPickerTarget, setMapPickerTarget] = useState<null | "new-branch" | "edit-branch" | "new-site">(null);
   const [controls, setControls] = useState<FeatureControls>({
     dailySopEnabled: true,
     noticeBoardEnabled: true,
@@ -830,15 +833,25 @@ export default function AdminWorkOrganizationPage() {
                             <span className="text-[10px] font-bold uppercase text-slate-500">
                               GPS Geofence Pin
                             </span>
-                            <button
-                              type="button"
-                              disabled={pinningTarget === "edit"}
-                              onClick={() => handleUseCurrentGpsForBranch("edit")}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
-                            >
-                              <Navigation className="w-3 h-3" />
-                              <span>{pinningTarget === "edit" ? "Pinning..." : "Use My Current GPS"}</span>
-                            </button>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={pinningTarget === "edit"}
+                                onClick={() => handleUseCurrentGpsForBranch("edit")}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                <Navigation className="w-3 h-3" />
+                                <span>{pinningTarget === "edit" ? "Pinning..." : "Use My Current GPS"}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setMapPickerTarget("edit-branch")}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold cursor-pointer"
+                              >
+                                <MapIcon className="w-3 h-3" />
+                                <span>Pick on Map</span>
+                              </button>
+                            </div>
                           </div>
                           <input
                             type="text"
@@ -1011,15 +1024,26 @@ export default function AdminWorkOrganizationPage() {
                 </select>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-center">
-                <button
-                  type="button"
-                  disabled={pinningTarget === "new"}
-                  onClick={() => handleUseCurrentGpsForBranch("new")}
-                  className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>{pinningTarget === "new" ? "Fetching..." : "Pin My GPS"}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={pinningTarget === "new"}
+                    onClick={() => handleUseCurrentGpsForBranch("new")}
+                    className="flex-1 min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <Navigation className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{pinningTarget === "new" ? "Fetching..." : "Pin GPS"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMapPickerTarget("new-branch")}
+                    title="Open interactive Leaflet map to drop pin"
+                    className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shrink-0"
+                  >
+                    <MapIcon className="w-3.5 h-3.5" />
+                    <span>Map</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   placeholder="Paste Google Maps URL..."
@@ -1163,15 +1187,26 @@ export default function AdminWorkOrganizationPage() {
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-center">
-                <button
-                  type="button"
-                  disabled={pinningSiteGps}
-                  onClick={handleUseCurrentGpsForSite}
-                  className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>{pinningSiteGps ? "Fetching..." : "Pin My GPS"}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={pinningSiteGps}
+                    onClick={handleUseCurrentGpsForSite}
+                    className="flex-1 min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <Navigation className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{pinningSiteGps ? "Fetching..." : "Pin GPS"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMapPickerTarget("new-site")}
+                    title="Open interactive Leaflet map to pick site pin"
+                    className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer shrink-0"
+                  >
+                    <MapIcon className="w-3.5 h-3.5" />
+                    <span>Map</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   placeholder="Paste Google Maps link..."
@@ -1213,6 +1248,73 @@ export default function AdminWorkOrganizationPage() {
               </div>
             </form>
           </div>
+
+          <LeafletPinPickerModal
+            isOpen={mapPickerTarget !== null}
+            title={
+              mapPickerTarget === "edit-branch"
+                ? `Pick Office Pin (${editBranchForm.name || "Branch"})`
+                : mapPickerTarget === "new-branch"
+                  ? "Pick New Office Branch Pin"
+                  : "Pick Project / Client Site Pin"
+            }
+            initialLat={
+              mapPickerTarget === "edit-branch"
+                ? editBranchForm.latitude
+                : mapPickerTarget === "new-branch"
+                  ? newBranch.latitude
+                  : newSite.latitude
+            }
+            initialLng={
+              mapPickerTarget === "edit-branch"
+                ? editBranchForm.longitude
+                : mapPickerTarget === "new-branch"
+                  ? newBranch.longitude
+                  : newSite.longitude
+            }
+            initialRadius={
+              mapPickerTarget === "edit-branch"
+                ? editBranchForm.radiusMeters
+                : mapPickerTarget === "new-branch"
+                  ? newBranch.radiusMeters
+                  : newSite.radiusMeters
+            }
+            onClose={() => setMapPickerTarget(null)}
+            onConfirm={(res) => {
+              if (mapPickerTarget === "edit-branch") {
+                setEditBranchForm((prev) => ({
+                  ...prev,
+                  latitude: res.latitude,
+                  longitude: res.longitude,
+                  radiusMeters: res.radiusMeters,
+                  city: !prev.city || prev.city === "Bhilwara" ? res.city || prev.city || "Bhilwara" : prev.city,
+                  fullAddress: prev.fullAddress || res.address || "",
+                }));
+                setToast(`Updated map pin (${res.latitude}, ${res.longitude} · ${res.radiusMeters}m) — click Save Branch!`);
+              } else if (mapPickerTarget === "new-branch") {
+                setNewBranch((prev) => ({
+                  ...prev,
+                  latitude: res.latitude,
+                  longitude: res.longitude,
+                  radiusMeters: res.radiusMeters,
+                  city: !prev.city || prev.city === "Bhilwara" ? res.city || prev.city || "Bhilwara" : prev.city,
+                  fullAddress: prev.fullAddress || res.address || "",
+                }));
+                setToast(`Office map pin set (${res.latitude}, ${res.longitude} · ${res.radiusMeters}m)`);
+              } else if (mapPickerTarget === "new-site") {
+                setNewSite((prev) => ({
+                  ...prev,
+                  latitude: res.latitude,
+                  longitude: res.longitude,
+                  radiusMeters: res.radiusMeters,
+                  city: !prev.city || prev.city === "Bhilwara" ? res.city || prev.city || "Bhilwara" : prev.city,
+                  fullAddress: prev.fullAddress || res.address || "",
+                }));
+                setToast(`Site map pin set (${res.latitude}, ${res.longitude} · ${res.radiusMeters}m)`);
+              }
+              setMapPickerTarget(null);
+            }}
+          />
 
           {/* Employee Office, Venture & Marketing Assignment */}
           <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-5 text-xs">

@@ -118,7 +118,7 @@ const cspDirectives = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://www.googletagmanager.com https://verify.msg91.com https://verify.phone91.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://i.pravatar.cc https://api.qrserver.com https://www.google-analytics.com https://*.google-analytics.com",
+  "img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com https://i.pravatar.cc https://api.qrserver.com https://www.google-analytics.com https://*.google-analytics.com https://*.tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self' https://hipro-backend-749v.onrender.com https://*.onrender.com https://res.cloudinary.com https://cdn.jsdelivr.net https://storage.googleapis.com https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://control.msg91.com https://verify.msg91.com https://verify.phone91.com https://www.google-analytics.com https://analytics.google.com https://*.google-analytics.com ws: wss: http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
