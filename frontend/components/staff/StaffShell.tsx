@@ -27,6 +27,10 @@ import {
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 import PwaInstallButton from "@/components/pwa/PwaInstallButton";
+import {
+  getGrantedModulesForStaff,
+  parseUserPermissions,
+} from "@/lib/grantedModules";
 
 const STAFF_NAV: Array<{
   href: string;
@@ -61,15 +65,45 @@ export default function StaffShell({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [liveUser, setLiveUser] = useState<any>(user);
   const [livePhotoUrl, setLivePhotoUrl] = useState<string>(user?.photoUrl || "");
+  const [openingConsoleHref, setOpeningConsoleHref] = useState<string | null>(null);
   const [featureControls, setFeatureControls] = useState<{
     dailySopEnabled?: boolean;
     fieldGpsEnabled?: boolean;
   }>({ dailySopEnabled: true, fieldGpsEnabled: true });
 
   useEffect(() => {
+    setLiveUser(user);
     setLivePhotoUrl(user?.photoUrl || "");
-  }, [user?.photoUrl]);
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    const syncLiveStaffProfile = () => {
+      fetch("/api/auth/staff-me", { credentials: "include", cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((json) => {
+          if (!active || !json?.success || !json?.data) return;
+          setLiveUser(json.data);
+          setLivePhotoUrl(json.data.photoUrl || "");
+        })
+        .catch(() => {});
+    };
+
+    syncLiveStaffProfile();
+    const onFocus = () => syncLiveStaffProfile();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncLiveStaffProfile();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const onProfileUpdated = (e: Event) => {
@@ -115,18 +149,7 @@ export default function StaffShell({
       .catch(() => {});
   }, []);
 
-  const staffPerms: string[] = Array.isArray(user?.permissions)
-    ? user.permissions
-    : typeof user?.permissions === "string"
-    ? (() => {
-        try {
-          const parsed = JSON.parse(user.permissions);
-          return Array.isArray(parsed) ? parsed : [];
-        } catch {
-          return [];
-        }
-      })()
-    : [];
+  const staffPerms = parseUserPermissions(liveUser?.permissions ?? user?.permissions);
 
   const hasExplicitStaffConfig =
     staffPerms.includes("staff-tabs-configured") ||
@@ -135,9 +158,30 @@ export default function StaffShell({
 
   const canUseOfficeEntry = staffPerms.includes("office-entry") || isWorkManager;
   const canUseCrm =
-    staffPerms.some((p) => ["crm", "leads", "marketing-ops"].includes(p)) || isWorkManager;
+    staffPerms.some((p) => ["crm", "leads", "quotes", "contacts", "marketing-ops"].includes(p)) ||
+    isWorkManager;
   const canUseErp =
     staffPerms.some((p) => ["erp", "freshinbasket", "snaptech"].includes(p)) || isWorkManager;
+
+  const consoleModules = getGrantedModulesForStaff(staffPerms).filter(
+    (m) => m.portalTarget === "admin"
+  );
+
+  const openAdminModule = async (href: string) => {
+    setOpeningConsoleHref(href);
+    try {
+      await fetch("/api/auth/staff-console-session", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Fallback: attempt direct navigation (if admin_session was already set at login)
+    } finally {
+      setOpeningConsoleHref(null);
+      setMobileOpen(false);
+      window.location.href = href;
+    }
+  };
 
   const visibleNav = STAFF_NAV.filter((item) => {
     if (item.href === "/staff/sop" && featureControls.dailySopEnabled === false) return false;
@@ -237,6 +281,30 @@ export default function StaffShell({
               </div>
             );
           })}
+
+          {consoleModules.length > 0 && (
+            <div className="space-y-1 pt-2 border-t border-slate-100">
+              <p className="px-3 text-[10px] font-black uppercase tracking-wider text-indigo-600">
+                Assigned Portals ({consoleModules.length})
+              </p>
+              {consoleModules.map((mod) => (
+                <button
+                  key={mod.id}
+                  type="button"
+                  disabled={openingConsoleHref === mod.href}
+                  onClick={() => void openAdminModule(mod.href)}
+                  className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition-all cursor-pointer disabled:opacity-60 text-left"
+                >
+                  <span className="truncate">
+                    {openingConsoleHref === mod.href ? "Opening..." : mod.title}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[9px] font-mono font-black text-indigo-700 shrink-0">
+                    {mod.badge}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </nav>
 
         <div className="p-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-slate-100 space-y-2.5 shrink-0 bg-white">
@@ -254,16 +322,16 @@ export default function StaffShell({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <p className="text-xs font-black text-slate-900 truncate">{user?.name}</p>
-                {user?.employeeCode && (
+                <p className="text-xs font-black text-slate-900 truncate">{liveUser?.name || user?.name}</p>
+                {(liveUser?.employeeCode || user?.employeeCode) && (
                   <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold font-mono shrink-0">
-                    {user.employeeCode}
+                    {liveUser?.employeeCode || user.employeeCode}
                   </span>
                 )}
               </div>
-              <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+              <p className="text-[10px] text-slate-500 truncate">{liveUser?.email || user?.email}</p>
               <p className="text-[10px] font-mono text-indigo-700 font-bold mt-0.5 truncate">
-                {user?.designation || "Staff Officer"} · Open Profile →
+                {liveUser?.designation || user?.designation || "Staff Officer"} · Open Profile →
               </p>
             </div>
           </Link>
@@ -298,7 +366,7 @@ export default function StaffShell({
                     "Staff Workspace"}
               </span>
               <span className="hidden md:block text-xs font-bold text-slate-700 truncate">
-                Welcome, <strong className="text-slate-900">{user?.name}</strong>
+                Welcome, <strong className="text-slate-900">{liveUser?.name || user?.name}</strong>
               </span>
             </div>
           </div>

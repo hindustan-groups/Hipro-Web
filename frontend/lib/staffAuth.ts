@@ -8,7 +8,7 @@ const staffSessionCache = globalForStaffSession.__hpStaffSessionCache || new Map
 if (!globalForStaffSession.__hpStaffSessionCache) {
   globalForStaffSession.__hpStaffSessionCache = staffSessionCache;
 }
-const STAFF_SESSION_TTL_MS = 10 * 1000;
+const STAFF_SESSION_TTL_MS = 2 * 1000; // Short 2s TTL so RBAC updates sync immediately
 
 export async function getStaffSessionUser() {
   const cookieStore = await cookies();

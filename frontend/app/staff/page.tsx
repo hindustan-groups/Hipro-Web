@@ -16,7 +16,14 @@ import {
   Megaphone,
   Building2,
   ClipboardCheck,
+  ShieldCheck,
+  ExternalLink,
 } from "lucide-react";
+import {
+  getGrantedModulesForStaff,
+  parseUserPermissions,
+  type GrantedModuleItem,
+} from "@/lib/grantedModules";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -27,29 +34,56 @@ export default function StaffDashboardPage() {
   const [myTasks, setMyTasks] = useState<any[]>([]);
   const [notices, setNotices] = useState<any[]>([]);
   const [orgInfo, setOrgInfo] = useState<any>(null);
+  const [grantedModules, setGrantedModules] = useState<GrantedModuleItem[]>([]);
+  const [openingHref, setOpeningHref] = useState<string | null>(null);
 
   const loadData = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
-      const [dRes, tRes, nRes, oRes] = await Promise.all([
+      const [dRes, tRes, nRes, oRes, meRes] = await Promise.all([
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/work/tasks?scope=mine", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/work/notices", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/work/org-config", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+        fetch("/api/auth/staff-me", { credentials: "include", cache: "no-store" }),
       ]);
       const dJson = await dRes.json();
       const tJson = await tRes.json();
       const nJson = await nRes.json();
       const oJson = await oRes.json();
+      const meJson = await meRes.json().catch(() => null);
       if (dJson?.success) setStats(dJson.stats);
       if (tJson?.success) setMyTasks((tJson.tasks || []).slice(0, 6));
       if (nJson?.success) setNotices(nJson.notices || []);
       if (oJson?.success) setOrgInfo(oJson);
+      if (meJson?.success && meJson?.data) {
+        const perms = parseUserPermissions(meJson.data.permissions);
+        setGrantedModules(getGrantedModulesForStaff(perms));
+      }
       hasLoadedRef.current = true;
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const handleOpenGrantedModule = async (mod: GrantedModuleItem) => {
+    if (mod.portalTarget === "staff") {
+      window.location.href = mod.href;
+      return;
+    }
+    setOpeningHref(mod.href);
+    try {
+      await fetch("/api/auth/staff-console-session", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // Fallback: continue to destination route
+    } finally {
+      setOpeningHref(null);
+      window.location.href = mod.href;
+    }
+  };
 
   useEffect(() => {
     void loadData();
@@ -113,6 +147,75 @@ export default function StaffDashboardPage() {
               Marketing: {(orgInfo.ventures || []).find((v: any) => v.id === mid)?.name || mid}
             </span>
           ))}
+        </div>
+      )}
+
+      {/* My Granted Portals & Role Access (Live from RBAC Permissions) */}
+      {grantedModules.length > 0 && (
+        <div className="rounded-3xl bg-white border border-indigo-200/80 p-4 sm:p-5 space-y-3 shadow-2xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-xs sm:text-sm font-black text-slate-900 truncate">
+                  My Assigned Portals &amp; Access ({grantedModules.length})
+                </h2>
+                <p className="text-[11px] text-slate-500 truncate">
+                  Modules &amp; consoles granted by Master HQ for your role
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {grantedModules.map((mod) => {
+              const badgeColor =
+                mod.tone === "emerald"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : mod.tone === "blue"
+                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                  : mod.tone === "orange"
+                  ? "bg-orange-50 text-orange-700 border-orange-200"
+                  : mod.tone === "amber"
+                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                  : mod.tone === "violet"
+                  ? "bg-violet-50 text-violet-700 border-violet-200"
+                  : mod.tone === "indigo"
+                  ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                  : "bg-slate-100 text-slate-700 border-slate-200";
+              return (
+                <button
+                  key={mod.id}
+                  type="button"
+                  disabled={openingHref === mod.href}
+                  onClick={() => void handleOpenGrantedModule(mod)}
+                  className="text-left p-3.5 rounded-2xl border border-slate-200 hover:border-indigo-300 bg-slate-50/70 hover:bg-white transition-all active:scale-[0.98] flex items-center justify-between gap-3 cursor-pointer disabled:opacity-60"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] font-black font-mono border shrink-0 ${badgeColor}`}>
+                        {mod.badge}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400 truncate">
+                        {mod.category}
+                      </span>
+                    </div>
+                    <p className="text-xs font-black text-slate-900 truncate">
+                      {openingHref === mod.href ? "Opening..." : mod.title}
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate mt-0.5">{mod.subtitle}</p>
+                  </div>
+                  {mod.portalTarget === "admin" ? (
+                    <ExternalLink className="w-4 h-4 text-indigo-500 shrink-0" />
+                  ) : (
+                    <ArrowRight className="w-4 h-4 text-indigo-500 shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

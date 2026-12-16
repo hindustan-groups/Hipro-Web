@@ -370,10 +370,22 @@ export default function AdminHeader({ user }: { user: any }) {
           </div>
         )}
 
+        {/* Staff Back Shortcut when an employee opens granted Console modules */}
+        {user?.role === "employee" && (
+          <Link
+            href="/staff"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>← Staff App</span>
+          </Link>
+        )}
+
         {/* Install HQ App (Desktop Header; Mobile has Install HQ App in Sidebar) */}
-        <div className="hidden sm:block">
-          <PwaInstallButton label="Install HQ App" compact />
-        </div>
+        {user?.role === "admin" && (
+          <div className="hidden sm:block">
+            <PwaInstallButton label="Install HQ App" compact />
+          </div>
+        )}
 
         {/* ── Single Unified Notification Center Popover (WorkSphere + HQ) ── */}
         <div className="relative" ref={notifRef}>
@@ -673,8 +685,12 @@ export default function AdminHeader({ user }: { user: any }) {
                   )}
                 </div>
                 <div className="hidden md:block text-left">
-                  <p className="text-xs font-bold text-slate-900 leading-tight">Master Admin</p>
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest font-mono">HOLDING HQ</p>
+                  <p className="text-xs font-bold text-slate-900 leading-tight">
+                    {user?.role === "admin" ? "Master Admin" : user?.name || "Staff Console"}
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest font-mono">
+                    {user?.role === "admin" ? "HOLDING HQ" : user?.designation || "STAFF ACCESS"}
+                  </p>
                 </div>
               </>
             )}
@@ -713,51 +729,79 @@ export default function AdminHeader({ user }: { user: any }) {
 
               {/* Quick Navigation Actions */}
               <div className="space-y-0.5 text-xs">
-                <Link
-                  href="/admin"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <LayoutDashboard className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span className="truncate">Master Admin Cockpit</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </Link>
-
-                <Link
-                  href="/admin/security"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="truncate">Security &amp; 2FA Vault</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </Link>
-
-                <Link
-                  href="/admin/hq-settings"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Settings className="w-4 h-4 text-slate-600 shrink-0" />
-                    <span className="truncate">HQ Settings</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </Link>
-
-                {user?.role === "admin" && (
+                {user?.role === "employee" && (
                   <Link
-                    href="/admin/users"
+                    href="/staff"
+                    onClick={() => setIsProfileOpen(false)}
+                    className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold transition-colors mb-1"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Briefcase className="w-4 h-4 text-indigo-600 shrink-0" />
+                      <span className="truncate">Back to My Staff App</span>
+                    </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                  </Link>
+                )}
+
+                {user?.role === "admin" ? (
+                  <>
+                    <Link
+                      href="/admin"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <LayoutDashboard className="w-4 h-4 text-blue-600 shrink-0" />
+                        <span className="truncate">Master Admin Cockpit</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href="/admin/security"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="truncate">Security &amp; 2FA Vault</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href="/admin/hq-settings"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Settings className="w-4 h-4 text-slate-600 shrink-0" />
+                        <span className="truncate">HQ Settings</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href="/admin/users"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Users className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <span className="truncate">Staff &amp; Roles (RBAC)</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+                  </>
+                ) : (
+                  <Link
+                    href="/staff/profile"
                     onClick={() => setIsProfileOpen(false)}
                     className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Users className="w-4 h-4 text-indigo-600 shrink-0" />
-                      <span className="truncate">Staff &amp; Roles (RBAC)</span>
+                      <Users className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span className="truncate">My Staff Profile</span>
                     </div>
                     <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   </Link>
@@ -766,7 +810,11 @@ export default function AdminHeader({ user }: { user: any }) {
 
               {/* Install App & Sign Out */}
               <div className="mt-1.5 pt-1.5 border-t border-slate-100 space-y-1.5">
-                <PwaInstallButton label="Install HQ App" />
+                {user?.role === "admin" ? (
+                  <PwaInstallButton label="Install HQ App" />
+                ) : (
+                  <PwaInstallButton label="Install Staff App" />
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}
