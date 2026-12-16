@@ -242,7 +242,7 @@ export default function VendorSupportPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base sm:text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               >
                 <option value="Document Query">{t("Document / KYC Query", "दस्तावेज़ / KYC सहायता")}</option>
                 <option value="Approval Status">{t("Approval Status", "अप्रूवल स्टेटस")}</option>
@@ -259,7 +259,7 @@ export default function VendorSupportPage() {
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base sm:text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
               >
                 <option value="LOW">{t("Low", "कम")}</option>
                 <option value="NORMAL">{t("Normal", "सामान्य")}</option>
@@ -277,7 +277,7 @@ export default function VendorSupportPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={t("e.g., Need help with PAN / Aadhaar verification", "जैसे: PAN / आधार वेरिफिकेशन में मदद चाहिए")}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base sm:text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
                 required
               />
             </div>
@@ -291,7 +291,7 @@ export default function VendorSupportPage() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={t("Describe your question or issue in detail...", "अपनी समस्या या सवाल विस्तार से लिखें...")}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-base sm:text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626]"
                 required
               />
             </div>

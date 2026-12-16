@@ -344,7 +344,7 @@ function TendersPortalContent() {
                   "Search tenders by title, ref no (e.g. HP-TND), location...",
                   "टेंडर नंबर, काम या स्थान से खोजें..."
                 )}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-xs focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
               />
             </div>
 
@@ -352,7 +352,7 @@ function TendersPortalContent() {
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20"
+                className="w-full sm:w-auto px-3 py-2.5 rounded-xl border border-slate-200 text-base sm:text-xs font-medium text-slate-700 bg-slate-50/50 focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20"
               >
                 <option value="ALL">{t("All Categories", "सभी श्रेणियां")}</option>
                 {vendorCategory && (
@@ -570,7 +570,82 @@ function TendersPortalContent() {
               <p>Explore active tenders and submit your first competitive commercial bid.</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 overflow-x-auto">
+            <>
+              {/* Mobile Apple Card List (< 768px) */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {myBids.map((bid) => {
+                  const status = bid.status || "UNDER_REVIEW";
+                  let badgeClass = "bg-amber-100 text-amber-800 border-amber-200";
+                  let statusLabel = "Under Review";
+                  if (status === "ACCEPTED" || status === "AWARDED") {
+                    badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-200";
+                    statusLabel = "Accepted / L1";
+                  } else if (status === "SHORTLISTED") {
+                    badgeClass = "bg-blue-100 text-blue-800 border-blue-200";
+                    statusLabel = "Shortlisted";
+                  } else if (status === "REJECTED") {
+                    badgeClass = "bg-rose-100 text-rose-800 border-rose-200";
+                    statusLabel = "Not Awarded";
+                  }
+                  return (
+                    <div key={bid.id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-mono text-[10px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200 inline-block">
+                            {bid.tender?.tenderNo || bid.tenderId}
+                          </span>
+                          <p className="font-bold text-slate-950 text-sm mt-1 leading-snug">
+                            {bid.tender?.title || "Tender Package"}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border shrink-0 ${badgeClass}`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-2xl p-2.5 border border-slate-100">
+                        <div>
+                          <span className="text-[10px] text-slate-400 font-bold uppercase block">Quoted Bid</span>
+                          <span className="font-mono font-black text-slate-950">
+                            ₹{(bid.bidAmount ?? bid.amount)?.toLocaleString("en-IN")}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 font-bold uppercase block">Timeline</span>
+                          <span className="font-semibold text-slate-700">
+                            {(bid.proposedDays ?? bid.completionDays)
+                              ? `${bid.proposedDays ?? bid.completionDays} Days`
+                              : "As per schedule"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="font-mono text-[10px] text-slate-400">
+                          {bid.submittedAt || bid.createdAt
+                            ? new Date(bid.submittedAt || bid.createdAt).toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })
+                            : "Today"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setViewingBid(bid)}
+                          className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-slate-500" />
+                          <span>View Proposal</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table (768px+) */}
+              <div className="hidden md:block divide-y divide-slate-100 overflow-x-auto">
               <table className="w-full text-left text-xs min-w-[700px]">
                 <thead className="bg-slate-50/70 text-slate-400 font-bold uppercase text-[10px] tracking-wider">
                   <tr>
@@ -654,21 +729,22 @@ function TendersPortalContent() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}
 
       {/* ============================================================== */}
-      {/* TENDER DETAILS DRAWER / MODAL */}
+      {/* TENDER DETAILS DRAWER / MODAL (iOS Bottom Sheet on Mobile) */}
       {/* ============================================================== */}
       {viewingTender && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
             onClick={() => setViewingTender(null)}
           />
 
-          <div className="relative z-10 w-full max-w-2xl bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 max-h-[92vh] overflow-y-auto">
+          <div className="relative z-10 w-full max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-8 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-8 shadow-2xl border border-slate-200 space-y-5 max-h-[92dvh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div className="space-y-1">
@@ -847,13 +923,13 @@ function TendersPortalContent() {
       {/* BID SUBMISSION MODAL WITH DIRECT QUOTATION FILE UPLOAD */}
       {/* ============================================================== */}
       {selectedTender && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
             onClick={handleCloseBidModal}
           />
 
-          <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
+          <div className="relative z-10 w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-7 shadow-2xl border border-slate-200 space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="font-mono text-[10px] font-bold text-[#dc2626]">
@@ -909,7 +985,7 @@ function TendersPortalContent() {
                     value={bidAmount}
                     onChange={(e) => setBidAmount(e.target.value)}
                     placeholder="e.g. 18500000"
-                    className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
+                    className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 text-base sm:text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
                   />
                 </div>
               </div>
@@ -926,7 +1002,7 @@ function TendersPortalContent() {
                     value={completionDays}
                     onChange={(e) => setCompletionDays(e.target.value)}
                     placeholder="e.g. 60 (Days required to complete work)"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-xs focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
                   />
                 </div>
               </div>
@@ -940,7 +1016,7 @@ function TendersPortalContent() {
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
                   placeholder="Provide scope assumptions, machinery deployment, tax inclusions, or payment milestones..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-base sm:text-xs focus:outline-hidden focus:ring-2 focus:ring-[#dc2626]/20 focus:border-[#dc2626] text-slate-900 bg-slate-50/50"
                 />
               </div>
 
@@ -993,7 +1069,7 @@ function TendersPortalContent() {
                       setDocumentName("External Cloud Link");
                     }}
                     placeholder="https://drive.google.com/... or public document link"
-                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] text-slate-800 bg-slate-50/50"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-base sm:text-[11px] text-slate-800 bg-slate-50/50"
                   />
                 </div>
               </div>
@@ -1020,16 +1096,16 @@ function TendersPortalContent() {
       )}
 
       {/* ============================================================== */}
-      {/* SUBMITTED BID PROPOSAL VIEWER MODAL */}
+      {/* SUBMITTED BID PROPOSAL VIEWER MODAL (iOS Bottom Sheet) */}
       {/* ============================================================== */}
       {viewingBid && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-150"
             onClick={() => setViewingBid(null)}
           />
 
-          <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5 max-h-[92vh] overflow-y-auto">
+          <div className="relative z-10 w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-7 shadow-2xl border border-slate-200 space-y-5 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="font-mono text-[10px] font-bold text-[#dc2626]">

@@ -48,6 +48,7 @@ import {
   mergeEmpanelmentContent,
   parseJsonField,
 } from "@/lib/empanelmentContent";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 // Safe outline icon renderer matching mockup exactly
 function renderIcon(iconName: string, className = "w-6 h-6") {
@@ -157,6 +158,7 @@ function getCategoryBadge(title: string): string {
 }
 
 export default function EmpanelmentPortalHomePage() {
+  const { toHref } = useVendorHrefResolver();
   const [content, setContent] = useState<EmpanelmentContent>(DEFAULT_EMPANELMENT_CONTENT);
   const [openFaqId, setOpenFaqId] = useState<string | null>("f1");
 
@@ -410,7 +412,7 @@ export default function EmpanelmentPortalHomePage() {
       {/* ================================================================ */}
       {/* 1. HERO SECTION (Unboxed, full-bleed graphic with seamless fade) */}
       {/* ================================================================ */}
-      <section className="relative bg-white overflow-hidden min-h-[580px] lg:min-h-[640px] xl:min-h-[680px] flex flex-col justify-between">
+      <section className="relative bg-white overflow-hidden min-h-[380px] sm:min-h-[540px] lg:min-h-[640px] xl:min-h-[680px] flex flex-col justify-between">
         {/* Right Side Background Graphic - Full Bleed to Edge without any card box */}
         <div className="absolute right-0 top-0 bottom-0 w-full lg:w-[56%] xl:w-[54%] 2xl:w-[52%] h-full z-0 pointer-events-none overflow-hidden">
           <Image
@@ -432,16 +434,16 @@ export default function EmpanelmentPortalHomePage() {
 
 
         {/* Hero Content on Left (Over clean white canvas) */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-20 sm:pb-28 w-full">
-          <div className="max-w-xl lg:max-w-[46%] space-y-6">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-16 lg:pt-20 pb-12 sm:pb-24 w-full">
+          <div className="max-w-xl lg:max-w-[46%] space-y-4 sm:space-y-6">
             {/* Badge */}
-            <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#dc2626] uppercase">
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold tracking-wider text-[#dc2626] uppercase">
               <span className="w-5 h-0.5 bg-[#dc2626]"></span>
               <span>{content.heroBadge || "VENDOR PORTAL"}</span>
             </div>
 
             {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-[52px] font-black text-slate-950 tracking-tight leading-[1.08]">
+            <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-black text-slate-950 tracking-tight leading-[1.08]">
               <span>{content.heroTitlePrefix || "Partner with"}</span>
               <br />
               {hasHindustanPrefix ? (
@@ -457,16 +459,16 @@ export default function EmpanelmentPortalHomePage() {
             </h1>
 
             {/* Subtitle */}
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-lg font-normal">
+            <p className="text-slate-600 text-[13px] sm:text-base leading-relaxed max-w-lg font-normal">
               {content.heroSubtitle ||
                 "Join our local vendor network for construction materials, services and project opportunities across Rajasthan and beyond."}
             </p>
 
             {/* Dual Action Buttons (Mobile-first stacked on small screens, row on desktop) */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1 w-full sm:w-auto">
               <Link
-                href="/empanelment/apply"
-                className="inline-flex items-center justify-center gap-2.5 bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl transition-all shadow-md shadow-red-600/20 group w-full sm:w-auto text-center"
+                href={toHref("/empanelment/apply")}
+                className="min-h-[46px] inline-flex items-center justify-center gap-2.5 bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-2xl sm:rounded-xl transition-all shadow-md shadow-red-600/20 group w-full sm:w-auto text-center active:scale-[0.98]"
               >
                 <User className="w-4 h-4 text-white shrink-0" />
                 <span>{content.heroRegisterBtnText || "Register as a Vendor"}</span>
@@ -474,8 +476,8 @@ export default function EmpanelmentPortalHomePage() {
               </Link>
 
               <Link
-                href="/empanelment/login"
-                className="inline-flex items-center justify-center gap-2.5 bg-white hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-bold px-6 py-3.5 rounded-xl border border-slate-300 transition-all shadow-2xs group w-full sm:w-auto text-center"
+                href={toHref("/empanelment/login")}
+                className="min-h-[46px] inline-flex items-center justify-center gap-2.5 bg-white hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-bold px-6 py-3.5 rounded-2xl sm:rounded-xl border border-slate-300 transition-all shadow-2xs group w-full sm:w-auto text-center active:scale-[0.98]"
               >
                 <ShieldCheck className="w-4 h-4 text-[#dc2626] shrink-0" />
                 <span>{content.heroLoginBtnText || "Vendor Portal Login"}</span>
@@ -483,10 +485,10 @@ export default function EmpanelmentPortalHomePage() {
               </Link>
             </div>
 
-            <div className="text-xs text-slate-500 flex items-center gap-2 pt-0.5">
+            <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 pt-0.5">
               <span>Applied recently?</span>
-              <Link href="/empanelment/track" className="font-bold text-slate-800 hover:text-[#dc2626] underline">
-                Track Application & Smart ID Status &rarr;
+              <Link href={toHref("/empanelment/track")} className="font-bold text-slate-800 hover:text-[#dc2626] underline">
+                Track Application &amp; Smart ID Status &rarr;
               </Link>
             </div>
 
@@ -513,8 +515,8 @@ export default function EmpanelmentPortalHomePage() {
       {/* 2. STATS COUNTER BAR (Floats over hero bottom edge, responsive grid) */}
       {/* ================================================================ */}
       {visibility.showStats !== false && (
-        <section className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 lg:-mt-14 w-full">
-          <div className="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200/90 shadow-xl shadow-slate-200/50 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <section className="relative z-30 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 sm:-mt-12 lg:-mt-14 w-full">
+          <div className="bg-white rounded-2xl p-4 sm:p-7 border border-slate-200/90 shadow-lg shadow-slate-200/50 grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
             {stats.map((stat, idx) => (
               <div
                 key={stat.id}
@@ -542,10 +544,10 @@ export default function EmpanelmentPortalHomePage() {
       {/* 3. CATEGORIES SECTION */}
       {/* ================================================================ */}
       {visibility.showCategories !== false && (
-        <section className="bg-slate-50/70 pt-20 pb-20 sm:pb-24">
+        <section className="bg-slate-50/70 pt-12 pb-12 sm:pt-20 sm:pb-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12 gap-4 sm:gap-6">
             <div className="max-w-2xl space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-[#dc2626] uppercase">
                 <span className="w-5 h-0.5 bg-[#dc2626]"></span>
@@ -560,7 +562,7 @@ export default function EmpanelmentPortalHomePage() {
               </p>
             </div>
             <Link
-              href="/empanelment/apply"
+              href={toHref("/empanelment/apply")}
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#dc2626] hover:text-[#b91c1c] transition-colors whitespace-nowrap self-start md:self-end group"
             >
               <span>View All Categories</span>
@@ -569,7 +571,7 @@ export default function EmpanelmentPortalHomePage() {
           </div>
 
           {/* 6 Category Cards (3 Columns x 2 Rows Grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
             {categories.map((cat) => {
               const tags = getCategoryTags(cat.title);
               const demandBadge = getCategoryBadge(cat.title);
@@ -577,7 +579,7 @@ export default function EmpanelmentPortalHomePage() {
               return (
                 <Link
                   key={cat.id}
-                  href={cat.linkUrl || "/empanelment/apply"}
+                  href={toHref(cat.linkUrl || "/empanelment/apply")}
                   className="group bg-white rounded-2xl overflow-hidden border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-red-300 hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer"
                 >
                   {/* Photo with Overlay Badge */}
@@ -670,7 +672,7 @@ export default function EmpanelmentPortalHomePage() {
               </p>
             </div>
             <Link
-              href="/empanelment/login?redirect=/empanelment/portal/tenders"
+              href={toHref("/empanelment/login?redirect=/empanelment/portal/tenders")}
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#dc2626] hover:text-[#b91c1c] transition-colors whitespace-nowrap self-start md:self-end group"
             >
               <span>Partner Login for Tenders</span>
@@ -679,7 +681,7 @@ export default function EmpanelmentPortalHomePage() {
           </div>
 
           {/* Registered Vendors Only Gate */}
-          <div className="bg-slate-50 rounded-2xl border border-slate-200 p-8 sm:p-10 text-center max-w-2xl mx-auto space-y-4">
+          <div className="bg-slate-50 rounded-2xl border border-slate-200 p-6 sm:p-10 text-center max-w-2xl mx-auto space-y-4">
             <div className="w-11 h-11 rounded-2xl bg-red-50 text-[#dc2626] border border-red-200 flex items-center justify-center mx-auto">
               <Lock className="w-5 h-5" />
             </div>
@@ -691,17 +693,17 @@ export default function EmpanelmentPortalHomePage() {
                 Active construction tenders, BOQ specifications, and commercial bidding are visible exclusively to registered &amp; approved Hindustan Projects partners inside the Vendor Portal.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 pt-2">
               <Link
-                href="/empanelment/apply"
-                className="px-5 py-2.5 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-bold text-xs flex items-center gap-1.5 shadow-xs"
+                href={toHref("/empanelment/apply")}
+                className="px-5 py-3 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Register as Vendor</span>
               </Link>
               <Link
-                href="/empanelment/login?redirect=/empanelment/portal/tenders"
-                className="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-white text-slate-800 font-bold text-xs flex items-center gap-1.5"
+                href={toHref("/empanelment/login?redirect=/empanelment/portal/tenders")}
+                className="px-5 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-[#dc2626]" />
                 <span>Partner Portal Login</span>
@@ -858,7 +860,7 @@ export default function EmpanelmentPortalHomePage() {
 
               <div className="pt-2">
                 <Link
-                  href="/empanelment/apply"
+                  href={toHref("/empanelment/apply")}
                   className="inline-flex items-center gap-2.5 bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs sm:text-sm font-bold px-6 py-3.5 rounded-lg transition-all shadow-lg shadow-red-900/40 group"
                 >
                   <User className="w-4 h-4 text-white" />
@@ -982,7 +984,7 @@ export default function EmpanelmentPortalHomePage() {
 
               <div className="pt-1 text-right">
                 <Link
-                  href="/empanelment/guidelines#faqs"
+                  href={toHref("/empanelment/guidelines#faqs")}
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#dc2626] hover:text-[#b91c1c] transition-colors group"
                 >
                   <span>View All FAQs</span>
@@ -1021,7 +1023,7 @@ export default function EmpanelmentPortalHomePage() {
             {/* Right White Pill Button */}
             <div className="shrink-0 w-full md:w-auto">
               <Link
-                href="/empanelment/apply"
+                href={toHref("/empanelment/apply")}
                 className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-950 text-xs sm:text-sm font-bold px-6 py-3.5 rounded-full transition-all shadow-lg group w-full md:w-auto text-center"
               >
                 <User className="w-4 h-4 text-slate-900 shrink-0" />

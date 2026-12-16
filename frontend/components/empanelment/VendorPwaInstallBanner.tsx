@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Download, Smartphone, X, Share } from "lucide-react";
 import { useVendorPortal } from "@/app/empanelment/portal/context";
+import { isVendorSubdomainHost } from "@/lib/vendorRoutes";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -21,9 +22,10 @@ export default function VendorPwaInstallBanner() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // Register Vendor PWA service worker
+    // Register Vendor PWA service worker with host-aware scope
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/vendor-sw.js", { scope: "/empanelment" }).catch(() => {
+      const scope = isVendorSubdomainHost() ? "/" : "/empanelment";
+      navigator.serviceWorker.register("/vendor-sw.js", { scope }).catch(() => {
         navigator.serviceWorker.register("/vendor-sw.js").catch(() => {});
       });
     }
@@ -101,33 +103,33 @@ export default function VendorPwaInstallBanner() {
   };
 
   return (
-    <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 border border-slate-700/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+    <div className="bg-gradient-to-r from-red-50/90 via-white to-amber-50/70 text-slate-900 rounded-2xl p-4 sm:p-5 border border-red-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
       <div className="flex items-start sm:items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/40 text-red-400 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-red-100 border border-red-200 text-[#dc2626] flex items-center justify-center shrink-0">
           <Smartphone className="w-5 h-5" />
         </div>
         <div className="space-y-0.5">
-          <h3 className="text-xs sm:text-sm font-bold text-white">
+          <h3 className="text-xs sm:text-sm font-black text-slate-950">
             {t("Install HiPRO Vendor App on Your Phone", "अपने फोन में HiPRO वेंडर ऐप इंस्टॉल करें")}
           </h3>
           {deferredPrompt ? (
-            <p className="text-[11px] sm:text-xs text-slate-300">
+            <p className="text-[11px] sm:text-xs text-slate-600">
               {t(
                 "Use the vendor portal like a native mobile app with 1-tap access to tenders & updates.",
                 "टेंडर और अपडेट्स के 1-टैप एक्सेस के लिए पोर्टल को मोबाइल ऐप की तरह इस्तेमाल करें।"
               )}
             </p>
           ) : isIos ? (
-            <p className="text-[11px] sm:text-xs text-slate-300 flex flex-wrap items-center gap-1">
+            <p className="text-[11px] sm:text-xs text-slate-600 flex flex-wrap items-center gap-1">
               <span>{t("Tap", "टैप करें")}</span>
-              <Share className="w-3.5 h-3.5 inline text-sky-400" />
+              <Share className="w-3.5 h-3.5 inline text-sky-600" />
               <strong>{t("Share", "शेयर")}</strong>
               <span>{t("then", "फिर")}</span>
               <strong>&ldquo;Add to Home Screen&rdquo;</strong>
               <span>{t("to install as an app.", "चुनें।")}</span>
             </p>
           ) : (
-            <p className="text-[11px] sm:text-xs text-slate-300">
+            <p className="text-[11px] sm:text-xs text-slate-600">
               {t(
                 "Open your browser menu (⋮) and tap “Install App” or “Add to Home Screen”.",
                 "ब्राउज़र मेनू (⋮) खोलें और “Install App” या “Add to Home Screen” चुनें।"
@@ -151,13 +153,13 @@ export default function VendorPwaInstallBanner() {
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss install prompt"
-          className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
+          className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-900 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
       {showManualHint && !deferredPrompt && (
-        <div className="w-full sm:hidden mt-1 p-2.5 rounded-xl bg-white/10 border border-white/15 text-[11px] text-slate-200">
+        <div className="w-full sm:hidden mt-1 p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-700">
           {isIos
             ? 'Tap Share ↑ at the bottom, then select "Add to Home Screen".'
             : 'Tap the ⋮ menu at top-right of Chrome and select "Add to Home screen" / "Install app".'}

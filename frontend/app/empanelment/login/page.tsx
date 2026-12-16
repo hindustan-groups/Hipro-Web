@@ -17,6 +17,7 @@ import {
   sendWidgetOtp,
   verifyWidgetOtp,
 } from "@/lib/msg91Widget";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 
@@ -57,6 +58,7 @@ const LOGIN_COPY = {
 
 function LoginForm() {
   const router = useRouter();
+  const { toHref } = useVendorHrefResolver();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams.get("redirect") || "/empanelment/portal";
 
@@ -203,7 +205,7 @@ function LoginForm() {
 
       setSuccess(true);
       setTimeout(() => {
-        router.push(redirectUrl);
+        router.push(toHref(redirectUrl));
       }, 400);
     } catch (err: any) {
       setError(err.message || "Login failed. Please try again.");
@@ -278,7 +280,7 @@ function LoginForm() {
               value={phone}
               onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
               placeholder="e.g. 9829012345"
-              className="w-full px-3.5 py-3 bg-transparent text-sm font-semibold text-slate-900 focus:outline-none disabled:opacity-60"
+              className="w-full px-3.5 py-3 bg-transparent text-base sm:text-sm font-semibold text-slate-900 focus:outline-none disabled:opacity-60"
             />
             {otpSent && (
               <button
@@ -354,7 +356,7 @@ function LoginForm() {
       <div className="mt-6 pt-5 border-t border-slate-100 text-center space-y-2.5">
         <p className="text-xs text-slate-500">{t.newVendor}</p>
         <Link
-          href="/empanelment/apply"
+          href={toHref("/empanelment/apply")}
           className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs transition-colors"
         >
           <UserCheck className="w-3.5 h-3.5 text-[#dc2626]" />
@@ -367,7 +369,7 @@ function LoginForm() {
 
 export default function VendorLoginPage() {
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-slate-50/70 flex flex-col items-center justify-center px-4 py-10">
+    <div className="min-h-[calc(100dvh-140px)] bg-slate-50/70 flex flex-col items-center justify-center px-4 py-8 sm:py-10">
       <Suspense
         fallback={
           <div className="w-full max-w-md h-80 bg-white rounded-3xl border border-slate-200 animate-pulse" />

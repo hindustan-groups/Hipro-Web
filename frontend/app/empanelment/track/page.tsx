@@ -22,8 +22,10 @@ import {
   EmpanelmentContent,
   DEFAULT_EMPANELMENT_CONTENT,
 } from "@/lib/empanelmentContent";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 function TrackingContent() {
+  const { toHref } = useVendorHrefResolver();
   const searchParams = useSearchParams();
   const initialId = searchParams?.get("id") || searchParams?.get("trackingId") || "";
 
@@ -135,7 +137,7 @@ function TrackingContent() {
               value={trackingQuery}
               onChange={(e) => setTrackingQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleTrack()}
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-sm sm:text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-base sm:text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500/20"
             />
           </div>
           <button
@@ -246,7 +248,7 @@ function TrackingContent() {
                 The verification committee has requested updated documents or clarifications for your empanelment. Please sign in to the Vendor Portal to review remarks and submit revised files.
               </p>
               <Link
-                href="/empanelment/login?redirect=/empanelment/portal/documents"
+                href={toHref("/empanelment/login?redirect=/empanelment/portal/documents")}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-700 text-white font-bold text-xs hover:bg-purple-800 transition-colors"
               >
                 <span>Log In to Document Vault</span>
@@ -270,7 +272,7 @@ function TrackingContent() {
 
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-1 w-full">
                 <Link
-                  href="/empanelment/login"
+                  href={toHref("/empanelment/login")}
                   className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold flex items-center justify-center gap-1.5 transition-colors shadow-xs"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
@@ -286,7 +288,7 @@ function TrackingContent() {
                 </button>
 
                 <Link
-                  href={`/empanelment/verify-partner?id=${encodeURIComponent(result.trackingId)}`}
+                  href={toHref(`/empanelment/verify-partner?id=${encodeURIComponent(result.trackingId)}`)}
                   className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -294,7 +296,7 @@ function TrackingContent() {
                 </Link>
 
                 <Link
-                  href="/empanelment/portal/gate-pass"
+                  href={toHref("/empanelment/portal/gate-pass")}
                   className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <QrCode className="w-3.5 h-3.5 text-amber-300" />
