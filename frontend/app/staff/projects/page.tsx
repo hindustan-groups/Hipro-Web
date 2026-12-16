@@ -20,14 +20,14 @@ export default function StaffProjectsPage() {
   }, []);
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-3 shadow-2xs">
-        <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex items-center gap-3 shadow-2xs">
+        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
           <FolderKanban className="w-5 h-5" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">My Projects</h1>
-          <p className="text-xs text-slate-500 mt-0.5">Projects where you are assigned tasks or serving as coordinator.</p>
+          <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">My Projects</h1>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Projects where you are assigned or coordinating.</p>
         </div>
       </div>
 

@@ -566,62 +566,62 @@ export default function MasterCompanyDashboard() {
       )}
 
       {/* ── 2. EXECUTIVE AGGREGATED BENTO GRID (Apple Cupertino Style) ─ */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5">
         {/* Total Inquiries */}
-        <div className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">Total Business Inquiries</span>
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center ring-1 ring-blue-100 group-hover:scale-105 transition-transform shrink-0">
-              <Inbox className="w-5 h-5" />
+        <div className="rounded-2xl sm:rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-3.5 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0 leading-tight">Inquiries</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center ring-1 ring-blue-100 group-hover:scale-105 transition-transform shrink-0">
+              <Inbox className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <p className="text-3xl font-black text-slate-900 font-display">
+          <div className="mt-3 sm:mt-4">
+            <p className="text-2xl sm:text-3xl font-black text-slate-900 font-display">
               {loading && !data ? "..." : data?.executive.totalInquiries ?? 0}
             </p>
-            <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-1">
               <span className="font-bold text-amber-600">{data?.executive.pendingActions ?? 0}</span>
-              <span>pending review across portals</span>
+              <span>pending</span>
             </p>
           </div>
         </div>
 
         {/* Procurement & Supply Chain */}
-        <div className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">Vendor Network & KYC</span>
-            <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-100 group-hover:scale-105 transition-transform shrink-0">
-              <ShieldCheck className="w-5 h-5" />
+        <div className="rounded-2xl sm:rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-3.5 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0 leading-tight">Vendor KYC</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center ring-1 ring-amber-100 group-hover:scale-105 transition-transform shrink-0">
+              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <p className="text-3xl font-black text-slate-900 font-display">
+          <div className="mt-3 sm:mt-4">
+            <p className="text-2xl sm:text-3xl font-black text-slate-900 font-display">
               {loading && !data ? "..." : data?.vendorHub.applications.total ?? 0}
             </p>
-            <p className="text-xs text-slate-500 mt-1.5 flex flex-wrap items-center gap-1.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-1">
               <span className="font-bold text-emerald-600">{data?.vendorHub.applications.approved ?? 0} verified</span>
               <span className="text-slate-300">·</span>
-              <span className="font-bold text-blue-600">{data?.vendorHub.tenders.active ?? 0} live tenders</span>
+              <span className="font-bold text-blue-600">{data?.vendorHub.tenders.active ?? 0} live</span>
             </p>
           </div>
         </div>
 
         {/* Civil & Infrastructure Assets */}
-        <div className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">Portfolio & Catalog</span>
-            <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center ring-1 ring-rose-100 group-hover:scale-105 transition-transform shrink-0">
-              <Building2 className="w-5 h-5" />
+        <div className="rounded-2xl sm:rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-3.5 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group">
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0 leading-tight">Portfolio</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center ring-1 ring-rose-100 group-hover:scale-105 transition-transform shrink-0">
+              <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <p className="text-3xl font-black text-slate-900 font-display">
+          <div className="mt-3 sm:mt-4">
+            <p className="text-2xl sm:text-3xl font-black text-slate-900 font-display">
               {loading && !data ? "..." : (data?.hipro.projects.total ?? 0) + (data?.hbs.projects.total ?? 0)}
             </p>
-            <p className="text-xs text-slate-500 mt-1.5 flex flex-wrap items-center gap-1.5">
-              <span>{data?.hipro.services.active ?? 0} HiPRO services</span>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-1">
+              <span>{data?.hipro.services.active ?? 0} HiPRO</span>
               <span className="text-slate-300">·</span>
-              <span>{data?.hbs.services.total ?? 0} HBS specs</span>
+              <span>{data?.hbs.services.total ?? 0} HBS</span>
             </p>
           </div>
         </div>
@@ -629,25 +629,25 @@ export default function MasterCompanyDashboard() {
         {/* Security & System Operations */}
         <div
           onClick={() => setIsTelemetryOpen(true)}
-          className="rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-4 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group cursor-pointer"
+          className="rounded-2xl sm:rounded-3xl bg-white/85 backdrop-blur-md border border-slate-200/70 p-3.5 sm:p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between group cursor-pointer"
           title="Click to view live server health & telemetry"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0">Master Governance</span>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-100 group-hover:scale-105 transition-transform shrink-0">
-              <Activity className="w-5 h-5" />
+          <div className="flex items-start justify-between gap-2">
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 font-mono min-w-0 leading-tight">Governance</span>
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center ring-1 ring-emerald-100 group-hover:scale-105 transition-transform shrink-0">
+              <Activity className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
           </div>
-          <div className="mt-4">
-            <div className="flex items-center gap-2">
-              <p className="text-xl font-black text-emerald-700 font-display">Operational</p>
-              <span className="text-[10px] font-bold uppercase bg-emerald-100/80 text-emerald-800 px-2.5 py-0.5 rounded-full font-mono border border-emerald-200/60">
-                2FA Active
+          <div className="mt-3 sm:mt-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-base sm:text-xl font-black text-emerald-700 font-display">Active</p>
+              <span className="text-[9px] sm:text-[10px] font-bold uppercase bg-emerald-100/80 text-emerald-800 px-2 py-0.5 rounded-full font-mono border border-emerald-200/60">
+                2FA
               </span>
             </div>
-            <div className="flex items-center justify-between mt-1.5 text-xs text-slate-500">
-              <span>{data?.automail.dispatchesToday ?? 0} emails dispatched</span>
-              <span className="text-[10px] font-mono text-blue-600 font-bold group-hover:underline">Health →</span>
+            <div className="flex items-center justify-between mt-1.5 text-[11px] sm:text-xs text-slate-500">
+              <span className="truncate">{data?.automail.dispatchesToday ?? 0} emails</span>
+              <span className="text-[10px] font-mono text-blue-600 font-bold group-hover:underline shrink-0">Health →</span>
             </div>
           </div>
         </div>
@@ -1074,38 +1074,38 @@ export default function MasterCompanyDashboard() {
           </div>
 
           {/* Time Range Pills */}
-          <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70 self-start sm:self-auto max-w-full overflow-x-auto no-scrollbar [&_button]:whitespace-nowrap [&_button]:shrink-0">
+          <div className="grid grid-cols-4 sm:flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70 w-full sm:w-auto [&_button]:whitespace-nowrap">
             <button
               onClick={() => setChartTimeRange("30d")}
-              className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`h-8 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
                 chartTimeRange === "30d" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              30 Days
+              30d
             </button>
             <button
               onClick={() => setChartTimeRange("90d")}
-              className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`h-8 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
                 chartTimeRange === "90d" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              90 Days
+              90d
             </button>
             <button
               onClick={() => setChartTimeRange("6m")}
-              className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`h-8 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
                 chartTimeRange === "6m" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              6 Months
+              6 Mo
             </button>
             <button
               onClick={() => setChartTimeRange("ytd")}
-              className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`h-8 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
                 chartTimeRange === "ytd" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              YTD 2026
+              YTD 26
             </button>
           </div>
         </div>
@@ -1113,7 +1113,7 @@ export default function MasterCompanyDashboard() {
         {/* ── Main Analytics Grid ── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* ── CHART 1: Cross-Brand Inquiries Velocity (Area Chart) ── */}
-          <div className="lg:col-span-2 rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-6 md:p-7 shadow-sm flex flex-col justify-between">
+          <div className="lg:col-span-2 rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 p-4 sm:p-6 md:p-7 shadow-sm flex flex-col justify-between">
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div>
@@ -1143,7 +1143,7 @@ export default function MasterCompanyDashboard() {
               </div>
 
               {/* ── Smooth Interactive SVG Area Chart ── */}
-              <div className="relative mt-6 h-64 w-full">
+              <div className="relative mt-4 sm:mt-6 h-48 sm:h-64 w-full">
                 <svg viewBox="0 0 600 220" className="w-full h-full overflow-visible">
                   <defs>
                     <linearGradient id="hiproGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1234,7 +1234,11 @@ export default function MasterCompanyDashboard() {
                 {activeHoverMonth !== null && (
                   <div
                     className="absolute top-2 bg-slate-900/95 text-white p-3 rounded-2xl shadow-xl text-xs font-mono pointer-events-none border border-slate-700 transition-all z-20"
-                    style={{ left: `${10 + activeHoverMonth * 16}%` }}
+                    style={
+                      activeHoverMonth >= 3
+                        ? { right: "8px" }
+                        : { left: `${10 + activeHoverMonth * 14}%` }
+                    }
                   >
                     <p className="font-bold text-slate-300 pb-1 border-b border-slate-700">
                       Month of {monthlyMetrics[activeHoverMonth].month}

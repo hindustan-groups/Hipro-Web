@@ -246,15 +246,15 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
   const totals = calcTotals();
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>Back to CRM Pipeline</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <FileText className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -448,24 +448,24 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                     </div>
                     <span className="font-black text-emerald-700 text-sm shrink-0">₹{(q.grandTotal || 0).toLocaleString("en-IN")}</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <select value={q.status} onChange={(e) => handleQuoteStatus(q.id, e.target.value)} className="h-8 bg-slate-50 border border-slate-200 rounded-xl px-2 text-[10px] font-bold font-mono">
+                  <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                    <select value={q.status} onChange={(e) => handleQuoteStatus(q.id, e.target.value)} className="h-10 bg-slate-50 border border-slate-200 rounded-xl px-2.5 text-base sm:text-xs font-bold font-mono">
                       <option value="DRAFT">DRAFT</option>
                       <option value="SENT">SENT</option>
                       <option value="APPROVED">APPROVED</option>
                       <option value="REJECTED">REJECTED</option>
                     </select>
-                    <button type="button" onClick={() => setPrintQuote(q)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
-                      <Printer className="w-3.5 h-3.5" /> PDF
+                    <button type="button" onClick={() => setPrintQuote(q)} className="h-10 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                      <Printer className="w-3.5 h-3.5 shrink-0" /> PDF
                     </button>
                     {isManager && (
-                      <button type="button" onClick={() => handleConvertToInvoice(q.id)} className="h-8 px-2.5 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
-                        <Receipt className="w-3.5 h-3.5" /> Invoice
+                      <button type="button" onClick={() => handleConvertToInvoice(q.id)} className="h-10 px-3 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <Receipt className="w-3.5 h-3.5 shrink-0" /> Invoice
                       </button>
                     )}
                     {isManager && (
-                      <button type="button" onClick={() => handleDelete("quotations", q.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer ml-auto">
-                        <Trash2 className="w-3.5 h-3.5" />
+                      <button type="button" onClick={() => handleDelete("quotations", q.id)} aria-label="Delete quotation" className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer ml-auto">
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>

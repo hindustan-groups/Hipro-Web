@@ -125,25 +125,25 @@ export default function ErpVendorsPoBoard() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to Overview</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Truck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Suppliers &amp; Purchase Orders (Auto Stock-In)</h1>
-              <p className="text-xs text-slate-500 mt-0.5">Create POs, print PDF, and auto-increment Inventory when marked Received.</p>
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Suppliers &amp; Purchase Orders</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Create POs, print PDF &amp; auto-stock inventory on receive.</p>
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button type="button" onClick={loadData} className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold cursor-pointer shrink-0"><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></button>
-          <button type="button" onClick={() => setShowForm(!showForm)} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs">
+          <button type="button" onClick={loadData} aria-label="Refresh suppliers and POs" className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-xs font-bold cursor-pointer shrink-0"><RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /></button>
+          <button type="button" onClick={() => setShowForm(!showForm)} className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap">
             <Plus className="w-4 h-4 shrink-0" /> <span>{tab === "pos" ? "Create PO" : "Add Supplier"}</span>
           </button>
         </div>
@@ -151,42 +151,42 @@ export default function ErpVendorsPoBoard() {
 
       {toast && <div className={`p-3.5 rounded-2xl text-xs font-bold ${toast.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>{toast.message}</div>}
 
-      <div className="flex flex-wrap gap-2 text-xs">
-        <button type="button" onClick={() => { setTab("pos"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "pos" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>Purchase Orders ({pos.length})</button>
-        <button type="button" onClick={() => { setTab("vendors"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "vendors" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>Suppliers / Vendors ({vendors.length})</button>
+      <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-200/80 p-1 rounded-2xl text-xs">
+        <button type="button" onClick={() => { setTab("pos"); setShowForm(false); }} className={`h-10 sm:h-9 px-3 sm:px-4 rounded-xl font-bold transition cursor-pointer whitespace-nowrap truncate ${tab === "pos" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>Purchase Orders ({pos.length})</button>
+        <button type="button" onClick={() => { setTab("vendors"); setShowForm(false); }} className={`h-10 sm:h-9 px-3 sm:px-4 rounded-xl font-bold transition cursor-pointer whitespace-nowrap truncate ${tab === "vendors" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>Suppliers ({vendors.length})</button>
       </div>
 
       {showForm && tab === "vendors" && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleAddVendor} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleAddVendor} className="rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h3 className="text-base font-black text-slate-900 min-w-0">Add Supplier / Vendor</h3>
-              <button type="button" onClick={() => setShowForm(false)} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
+              <button type="button" onClick={() => setShowForm(false)} aria-label="Close modal" className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input required value={vendorForm.name} onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })} placeholder="Vendor / Shop Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input value={vendorForm.contactPerson} onChange={(e) => setVendorForm({ ...vendorForm, contactPerson: e.target.value })} placeholder="Contact Person" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-            <input value={vendorForm.phone} onChange={(e) => setVendorForm({ ...vendorForm, phone: e.target.value })} placeholder="Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-            <input value={vendorForm.gstin} onChange={(e) => setVendorForm({ ...vendorForm, gstin: e.target.value })} placeholder="GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-            <input value={vendorForm.city} onChange={(e) => setVendorForm({ ...vendorForm, city: e.target.value })} placeholder="City" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-            <select value={vendorForm.ventureKey} onChange={(e) => setVendorForm({ ...vendorForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <input required value={vendorForm.name} onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })} placeholder="Vendor / Shop Name *" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input value={vendorForm.contactPerson} onChange={(e) => setVendorForm({ ...vendorForm, contactPerson: e.target.value })} placeholder="Contact Person" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
+            <input value={vendorForm.phone} onChange={(e) => setVendorForm({ ...vendorForm, phone: e.target.value })} placeholder="Phone" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
+            <input value={vendorForm.gstin} onChange={(e) => setVendorForm({ ...vendorForm, gstin: e.target.value })} placeholder="GSTIN" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
+            <input value={vendorForm.city} onChange={(e) => setVendorForm({ ...vendorForm, city: e.target.value })} placeholder="City" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
+            <select value={vendorForm.ventureKey} onChange={(e) => setVendorForm({ ...vendorForm, ventureKey: e.target.value })} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
               {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
           </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Vendor</button>
+              <button type="button" onClick={() => setShowForm(false)} className="h-10 px-4 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer whitespace-nowrap">Cancel</button>
+              <button type="submit" className="h-10 px-5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer whitespace-nowrap">Save Vendor</button>
             </div>
           </form>
         </div>
       )}
 
       {showForm && tab === "pos" && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleAddPo} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleAddPo} className="rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90dvh] overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h3 className="text-base font-black text-slate-900 min-w-0">Create Purchase Order</h3>
-              <button type="button" onClick={() => setShowForm(false)} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
+              <button type="button" onClick={() => setShowForm(false)} aria-label="Close modal" className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <select
@@ -195,17 +195,17 @@ export default function ErpVendorsPoBoard() {
                 const v = vendors.find((x) => x.id === e.target.value);
                 setPoForm({ ...poForm, vendorId: e.target.value, vendorName: v?.name || poForm.vendorName });
               }}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+              className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs"
             >
               <option value="">-- Select Saved Vendor --</option>
               {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <input required value={poForm.vendorName} onChange={(e) => setPoForm({ ...poForm, vendorName: e.target.value })} placeholder="Or Type Vendor Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <select value={poForm.ventureKey} onChange={(e) => setPoForm({ ...poForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <input required value={poForm.vendorName} onChange={(e) => setPoForm({ ...poForm, vendorName: e.target.value })} placeholder="Or Type Vendor Name *" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <select value={poForm.ventureKey} onChange={(e) => setPoForm({ ...poForm, ventureKey: e.target.value })} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
               {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
-            <input type="date" value={poForm.expectedDate} onChange={(e) => setPoForm({ ...poForm, expectedDate: e.target.value })} title="Expected Delivery Date" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input value={poForm.notes} onChange={(e) => setPoForm({ ...poForm, notes: e.target.value })} placeholder="PO Delivery Terms / Notes" className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input type="date" value={poForm.expectedDate} onChange={(e) => setPoForm({ ...poForm, expectedDate: e.target.value })} title="Expected Delivery Date" className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input value={poForm.notes} onChange={(e) => setPoForm({ ...poForm, notes: e.target.value })} placeholder="PO Delivery Terms / Notes" className="sm:col-span-2 min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
           </div>
           <div className="space-y-2">
             <p className="text-[10px] font-bold uppercase text-slate-500">PO Items (Link Inventory item for auto stock-in on Receive)</p>
@@ -224,21 +224,27 @@ export default function ErpVendorsPoBoard() {
                     }
                     setPoItems(n);
                   }}
-                  className="col-span-2 sm:col-span-4 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs"
+                  className="col-span-2 sm:col-span-4 min-h-[44px] sm:min-h-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs"
                 >
                   <option value="">Link Inventory SKU (Optional)</option>
                   {inventory.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.sku})</option>)}
                 </select>
-                <input required value={it.title} onChange={(e) => { const n = [...poItems]; n[idx].title = e.target.value; setPoItems(n); }} placeholder="Item description" className="col-span-2 sm:col-span-3 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
-                <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value); setPoItems(n); }} placeholder="Qty" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
-                <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...poItems]; n[idx].rate = Number(e.target.value); setPoItems(n); }} placeholder="Rate" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
-                <button type="button" onClick={() => setPoItems([...poItems, { inventoryItemId: "", title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="col-span-2 sm:col-span-1 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">+ <span className="sm:hidden">Add Row</span></button>
+                <input required value={it.title} onChange={(e) => { const n = [...poItems]; n[idx].title = e.target.value; setPoItems(n); }} placeholder="Item description" className="col-span-2 sm:col-span-3 min-h-[44px] sm:min-h-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+                <div className="col-span-1 sm:col-span-2">
+                  <span className="block sm:hidden text-[10px] font-bold uppercase text-slate-400 mb-0.5">Qty</span>
+                  <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...poItems]; n[idx].qty = Number(e.target.value); setPoItems(n); }} placeholder="Qty" className="w-full min-h-[44px] sm:min-h-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+                </div>
+                <div className="col-span-1 sm:col-span-2">
+                  <span className="block sm:hidden text-[10px] font-bold uppercase text-slate-400 mb-0.5">Rate ₹</span>
+                  <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...poItems]; n[idx].rate = Number(e.target.value); setPoItems(n); }} placeholder="Rate" className="w-full min-h-[44px] sm:min-h-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+                </div>
+                <button type="button" onClick={() => setPoItems([...poItems, { inventoryItemId: "", title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="col-span-2 sm:col-span-1 h-10 sm:h-auto rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">+ <span className="sm:hidden">Add Row</span></button>
               </div>
             ))}
           </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create PO</button>
+              <button type="button" onClick={() => setShowForm(false)} className="h-10 px-4 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer whitespace-nowrap">Cancel</button>
+              <button type="submit" className="h-10 px-5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer whitespace-nowrap">Create PO</button>
             </div>
           </form>
         </div>
@@ -246,15 +252,15 @@ export default function ErpVendorsPoBoard() {
 
       <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "pos" ? "Search PO #, vendor, notes..." : "Search vendor..."} className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
+          <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3 top-3.5 sm:top-3" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "pos" ? "Search PO #, vendor, notes..." : "Search vendor..."} className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-base sm:text-xs" />
         </div>
-        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
           <option value="ALL">All Ventures</option>
           {ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
         </select>
         {tab === "pos" && (
-          <select value={poStatusFilter} onChange={(e) => setPoStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <select value={poStatusFilter} onChange={(e) => setPoStatusFilter(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
             <option value="ALL">All PO Statuses</option>
             <option value="ORDERED">ORDERED</option>
             <option value="RECEIVED">RECEIVED</option>
@@ -284,15 +290,15 @@ export default function ErpVendorsPoBoard() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {po.status !== "RECEIVED" && po.status !== "CANCELLED" && (
-                    <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="h-8 px-3 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="h-10 px-3 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Receive
                     </button>
                   )}
-                  <button type="button" onClick={() => setPrintPo(po)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                  <button type="button" onClick={() => setPrintPo(po)} className="h-10 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                     <Printer className="w-3.5 h-3.5" /> PDF
                   </button>
-                  <button type="button" onClick={() => handleDelete("purchase-orders", po.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
-                    <Trash2 className="w-3.5 h-3.5" />
+                  <button type="button" onClick={() => handleDelete("purchase-orders", po.id)} aria-label="Delete purchase order" className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>

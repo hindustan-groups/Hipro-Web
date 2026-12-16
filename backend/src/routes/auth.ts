@@ -19,6 +19,7 @@ import {
   sign2FaTempToken,
   verify2FaTempToken,
 } from "../lib/totp";
+import { getUserPermissions } from "../middleware/authGuard";
 import {
   sendOneEmail,
   resolveEffectiveMailboxConfig,
@@ -268,6 +269,11 @@ router.post("/staff-login", authLoginLimiter, async (req: Request, res: Response
     }
 
     await createStaffSession(user.id, res);
+    // Also establish scoped admin_session when staff holds console permissions so granted modules open directly
+    const staffConsolePerms = getUserPermissions(user).filter((p) => !p.startsWith("staff-"));
+    if (staffConsolePerms.length > 0) {
+      await createSession(user.id, res);
+    }
     await prisma.adminUser.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
@@ -281,6 +287,28 @@ router.post("/staff-login", authLoginLimiter, async (req: Request, res: Response
   } catch (err) {
     console.error("Staff login error:", err);
     return res.status(500).json({ success: false, error: "Failed to sign in" });
+  }
+});
+
+// POST /api/auth/staff-console-session — Bridge an already-authenticated active staff user into their granted /admin modules
+router.post("/staff-console-session", async (req: Request, res: Response) => {
+  try {
+    const user = await getStaffSessionUser(req, res);
+    if (!user || user.role !== "employee" || user.status !== "ACTIVE") {
+      return res.status(401).json({ success: false, error: "Unauthorized" });
+    }
+    const consolePerms = getUserPermissions(user).filter((p) => !p.startsWith("staff-"));
+    if (consolePerms.length === 0) {
+      return res.status(403).json({
+        success: false,
+        error: "No Admin or Console module permissions assigned to your account.",
+      });
+    }
+    await createSession(user.id, res);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error("Staff console session bridge error:", err);
+    return res.status(500).json({ success: false, error: "Failed to open console session" });
   }
 });
 
@@ -312,9 +340,10 @@ router.get("/staff-me", async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/auth/staff-logout — Logout staff_session only
+// POST /api/auth/staff-logout — Logout staff_session and any bridged admin_session
 router.post("/staff-logout", async (req: Request, res: Response) => {
   await logoutStaff(req, res);
+  await logout(req, res);
   return res.json({ success: true });
 });
 

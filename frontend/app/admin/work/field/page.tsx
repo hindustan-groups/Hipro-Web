@@ -230,21 +230,21 @@ export default function WorkFieldOpsPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-6 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span>Back to WorkSphere Overview</span>
+            <span>Back to WorkSphere</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <MapPin className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Field GPS Check-In &amp; Site Visits</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {isManager ? "Monitor team field attendance, GPS photos & site stops." : "Log your live GPS Check-In, Check-Out & daily site visits."}
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Field GPS &amp; Site Visits</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+                {isManager ? "Monitor team field attendance, GPS photos & site stops." : "Log live GPS Check-In, Check-Out & daily site visits."}
               </p>
             </div>
           </div>
@@ -256,26 +256,26 @@ export default function WorkFieldOpsPage() {
               <button
                 type="button"
                 onClick={() => openAttendanceModal("CHECK_IN")}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
-                <span>Field Check-In</span>
+                <span>Check-In</span>
               </button>
               <button
                 type="button"
                 onClick={() => openAttendanceModal("CHECK_OUT")}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer"
+                className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <LogOut className="w-3.5 h-3.5 shrink-0" />
-                <span>Field Check-Out</span>
+                <span>Check-Out</span>
               </button>
               <button
                 type="button"
                 onClick={openSiteVisitModal}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
               >
                 <Camera className="w-3.5 h-3.5 shrink-0" />
-                <span>Log Site Visit</span>
+                <span>Site Visit</span>
               </button>
             </>
           )}
@@ -283,19 +283,20 @@ export default function WorkFieldOpsPage() {
             type="button"
             onClick={() => void loadData({ silent: true })}
             disabled={refreshing}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-60"
+            aria-label="Refresh field records"
+            className="w-10 h-10 sm:w-auto sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0 whitespace-nowrap"
             title="Refresh check-ins & visits"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${refreshing ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
+            <span className="hidden sm:inline">Refresh</span>
           </button>
           <button
             type="button"
             onClick={handleExportFieldCsv}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+            className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Export GPS CSV</span>
+            <span>Export CSV</span>
           </button>
         </div>
       </div>
@@ -611,14 +612,14 @@ export default function WorkFieldOpsPage() {
                   type="button"
                   disabled={deleting}
                   onClick={() => setDeleteTarget(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                  className="h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer whitespace-nowrap"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={deleting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="h-10 inline-flex items-center gap-1.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
                 >
                   {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                   <span>{deleting ? "Deleting..." : "Verify & Delete"}</span>
@@ -640,7 +641,7 @@ export default function WorkFieldOpsPage() {
 
       {zoomedPhoto && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4" onClick={() => setZoomedPhoto(null)}>
-          <button type="button" className="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white cursor-pointer">
+          <button type="button" onClick={() => setZoomedPhoto(null)} aria-label="Close photo preview" className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer">
             <X className="w-5 h-5" />
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -144,20 +144,20 @@ export default function AdminWorkSopPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-6 px-0 sm:px-2">
       <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere Overview</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <ClipboardCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Daily SOP System &amp; Fixed Submission Time</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Create daily checklists per company, office, department, or employee with strict daily cut-off timing.
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Daily SOP &amp; Work Cut-Offs</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+                Daily checklists per company, office, dept or employee.
               </p>
             </div>
           </div>
@@ -168,12 +168,12 @@ export default function AdminWorkSopPage() {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="flex-1 sm:flex-initial bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold"
+            className="flex-1 sm:flex-initial h-11 sm:h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 text-base sm:text-xs font-mono font-bold"
           />
           <button
             type="button"
             onClick={() => setShowForm(!showForm)}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs"
+            className="flex-1 sm:flex-initial h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>{showForm ? "Close Builder" : "New Daily SOP"}</span>
@@ -182,24 +182,24 @@ export default function AdminWorkSopPage() {
       </div>
 
       {toast && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between gap-2">
           <span>{toast}</span>
-          <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
+          <button type="button" onClick={() => setToast(null)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-emerald-100 cursor-pointer shrink-0">✕</button>
         </div>
       )}
 
       {/* Clear 2-Tab Navigation: Daily Work Reports vs Checklist Templates */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-200/80 p-1 rounded-2xl text-xs">
         <button
           type="button"
           onClick={() => setSopTab("reports")}
-          className={`px-4 py-2 rounded-xl font-bold border transition cursor-pointer ${
+          className={`h-10 sm:h-9 px-3 sm:px-4 rounded-xl font-bold transition cursor-pointer whitespace-nowrap truncate ${
             sopTab === "reports"
-              ? "bg-slate-900 text-white border-slate-900"
-              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+              ? "bg-white text-slate-900 shadow-xs"
+              : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          Daily Work Reports ({workReports.length} Submitted)
+          Work Reports ({workReports.length})
         </button>
         <button
           type="button"
@@ -285,52 +285,52 @@ export default function AdminWorkSopPage() {
       )}
 
       {showForm && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleCreateTemplate} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleCreateTemplate} className="w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">Create Daily SOP Template</h2>
-              <button type="button" onClick={() => setShowForm(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => setShowForm(false)} aria-label="Close SOP builder" className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">SOP Title *</label>
-              <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Fresh In Basket Store Closing SOP / Civil Site Daily Report" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Fresh In Basket Store Closing SOP / Civil Site Daily Report" className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Fixed Last Submission Time *</label>
-              <input required type="time" value={form.cutoffTime} onChange={(e) => setForm({ ...form, cutoffTime: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold" />
+              <input required type="time" value={form.cutoffTime} onChange={(e) => setForm({ ...form, cutoffTime: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Company / Venture</label>
-              <select value={form.ventureCode} onChange={(e) => setForm({ ...form, ventureCode: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={form.ventureCode} onChange={(e) => setForm({ ...form, ventureCode: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 <option value="ALL">All Companies</option>
                 {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Office Branch</label>
-              <select value={form.officeId} onChange={(e) => setForm({ ...form, officeId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={form.officeId} onChange={(e) => setForm({ ...form, officeId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 <option value="ALL">All Offices</option>
                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Department</label>
-              <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 <option value="ALL">All Departments</option>
                 {departments.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Specific Employee (Optional)</label>
-              <select value={form.assignedToId} onChange={(e) => setForm({ ...form, assignedToId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={form.assignedToId} onChange={(e) => setForm({ ...form, assignedToId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 <option value="">-- Match Company/Dept/Office --</option>
                 {staff.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.department || "Staff"})</option>)}
               </select>
             </div>
             <div className="sm:col-span-2">
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Instructions / Notes</label>
-              <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Brief SOP guidelines..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium" />
+              <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Brief SOP guidelines..." className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium text-base sm:text-xs" />
             </div>
           </div>
 
@@ -472,7 +472,8 @@ export default function AdminWorkSopPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteTemplate(t.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 cursor-pointer"
+                        aria-label="Delete SOP template"
+                        className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

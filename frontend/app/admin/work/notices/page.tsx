@@ -83,19 +83,19 @@ export default function AdminWorkNoticesPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-5xl mx-auto space-y-5 sm:space-y-6 pb-6 px-0 sm:px-2">
       <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere Overview</span>
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to WorkSphere</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Megaphone className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">Company-Wide Notice Board</h1>
-              <p className="text-xs text-slate-500 mt-0.5">Post announcements for all staff, specific companies, or specific office branches.</p>
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Company Notice Board</h1>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Post announcements across staff, companies &amp; branches.</p>
             </div>
           </div>
         </div>
@@ -108,16 +108,16 @@ export default function AdminWorkNoticesPage() {
         </div>
       )}
 
-      <form onSubmit={handleCreate} className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4 text-xs shadow-sm">
+      <form onSubmit={handleCreate} className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4 text-xs shadow-sm">
         <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">Publish New Notice</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="sm:col-span-2">
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Notice Title *</label>
-            <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Monthly Townhall / Site Safety Rule" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Monthly Townhall / Site Safety Rule" className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Priority</label>
-            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold">
+            <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs">
               <option value="NORMAL">NORMAL</option>
               <option value="IMPORTANT">IMPORTANT</option>
               <option value="URGENT">URGENT</option>
@@ -125,35 +125,35 @@ export default function AdminWorkNoticesPage() {
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Expires On (Optional)</label>
-            <input type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Target Company / Venture</label>
-            <select value={form.ventureCode} onChange={(e) => setForm({ ...form, ventureCode: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <select value={form.ventureCode} onChange={(e) => setForm({ ...form, ventureCode: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
               <option value="ALL">All Companies</option>
               {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Target Office Branch</label>
-            <select value={form.officeId} onChange={(e) => setForm({ ...form, officeId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <select value={form.officeId} onChange={(e) => setForm({ ...form, officeId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
               <option value="ALL">All Offices</option>
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </div>
           <div className="sm:col-span-2">
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Notice Message *</label>
-            <textarea required rows={2} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Write clear instructions or announcement..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium" />
+            <textarea required rows={2} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Write clear instructions or announcement..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-medium text-base sm:text-xs" />
           </div>
         </div>
         <div className="flex justify-end">
-          <button type="submit" disabled={submitting} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer">
+          <button type="submit" disabled={submitting} className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-1.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer whitespace-nowrap">
             <Plus className="w-3.5 h-3.5" /> {submitting ? "Publishing..." : "Publish Notice"}
           </button>
         </div>
       </form>
 
-      <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4">
         <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
           Published Notices ({notices.length})
         </h2>
@@ -190,7 +190,7 @@ export default function AdminWorkNoticesPage() {
                   <button
                     type="button"
                     onClick={() => handleToggle(n.id, n.isActive)}
-                    className={`px-3 py-1.5 rounded-xl font-bold font-mono text-[10px] cursor-pointer ${
+                    className={`h-9 px-3 rounded-xl font-bold font-mono text-[10px] cursor-pointer whitespace-nowrap ${
                       n.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
                     }`}
                   >
@@ -199,7 +199,8 @@ export default function AdminWorkNoticesPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(n.id)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                    aria-label="Delete notice"
+                    className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

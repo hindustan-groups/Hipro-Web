@@ -282,7 +282,7 @@ export default function AdminWorkRequestsPage() {
                     type="button"
                     onClick={() => deleteRequirement(r.id, r.reqNumber)}
                     title="Delete Requirement"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 hover:border-red-200 text-[11px] font-bold cursor-pointer"
+                    className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-700 border border-slate-200 hover:border-red-200 text-xs font-bold cursor-pointer whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Delete
                   </button>

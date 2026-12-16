@@ -86,14 +86,14 @@ export default function DeleteConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[140] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-200"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isDeleting) {
           handleDismiss();
         }
       }}
     >
-      <div className="bg-white/95 backdrop-blur-2xl rounded-3xl p-6 sm:p-7 max-w-md w-full border border-slate-200/80 shadow-[0_25px_60px_-15px_rgba(15,23,42,0.2)] relative animate-in zoom-in-95 duration-200 space-y-5">
+      <div className="bg-white/95 backdrop-blur-2xl rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-7 max-w-md w-full border border-slate-200/80 shadow-[0_25px_60px_-15px_rgba(15,23,42,0.2)] relative animate-in zoom-in-95 duration-200 space-y-5">
         {/* Close Button */}
         <button
           type="button"

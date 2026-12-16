@@ -47,7 +47,7 @@ export default async function AdminLayout({
         <AdminHeader user={user} />
         <main
           id="admin-main-viewport"
-          className="flex-1 min-h-0 overflow-y-auto p-4 pb-28 md:p-8 md:pb-8 w-full max-w-full overscroll-contain"
+          className="flex-1 min-h-0 overflow-y-auto px-3.5 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:p-8 md:pb-8 w-full max-w-full overscroll-contain"
         >
           <AdminAccessWrapper user={user}>
             {children}

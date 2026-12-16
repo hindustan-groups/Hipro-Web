@@ -494,7 +494,6 @@ export default function UsersPage() {
     });
     setShowPassword(false);
     setShowForm(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleCloneStaff = (user: StaffUser) => {
@@ -519,7 +518,6 @@ export default function UsersPage() {
     });
     setShowForm(true);
     setToast({ message: `Cloned role & permissions from "${user.name}". Enter new name, email & password.`, type: "success" });
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleAddDepartment = async () => {
@@ -603,13 +601,17 @@ export default function UsersPage() {
   };
 
   const applyPreset = (preset: (typeof ROLE_PRESETS)[number]) => {
-    setFormData((prev) => ({
-      ...prev,
-      role: "employee",
-      department: preset.department,
-      designation: preset.designation,
-      permissions: preset.permissions,
-    }));
+    setFormData((prev) => {
+      const existingStaffTabs = prev.permissions.filter((p) => p.startsWith("staff-"));
+      const keptStaffTabs = existingStaffTabs.length > 0 ? existingStaffTabs : STAFF_WORKSPACE_TAB_KEYS;
+      return {
+        ...prev,
+        role: "employee",
+        department: preset.department,
+        designation: preset.designation,
+        permissions: Array.from(new Set([...preset.permissions, ...keptStaffTabs])),
+      };
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -829,29 +831,29 @@ export default function UsersPage() {
         <div className="min-w-0">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-3 group"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors mb-2.5 group"
           >
             <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span>Back to Master Cockpit</span>
+            <span>Back to Cockpit</span>
           </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm ring-1 ring-black/5">
               <UsersIcon className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
-                  Super RBAC Matrix
+                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200 font-mono">
+                  RBAC Matrix
                 </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 font-mono">
-                  {summary.active} Active · {summary.total} Total
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-mono">
+                  {summary.active} Active · {summary.total}
                 </span>
               </div>
-              <h1 className="text-lg sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-1 leading-snug">
-                Staff Directory, Roles &amp; Access Control
+              <h1 className="text-base sm:text-xl md:text-2xl font-black text-slate-900 font-display tracking-tight mt-0.5 leading-snug">
+                Staff Directory &amp; Access Control
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Granular module-by-module RBAC across HiPRO, Hind Building (HBS), Vendor Hub &amp; Global Operations.
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+                Module-by-module RBAC across HiPRO, HBS, Vendor Hub &amp; Global Ops.
               </p>
             </div>
           </div>
@@ -862,7 +864,7 @@ export default function UsersPage() {
             type="button"
             onClick={handleExportCsv}
             disabled={users.length === 0}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer"
+            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
@@ -870,7 +872,7 @@ export default function UsersPage() {
           <button
             type="button"
             onClick={() => (showForm ? (setShowForm(false), resetForm()) : openCreateForm())}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer whitespace-nowrap"
           >
             {showForm ? "Close Form" : <><Plus className="w-4 h-4 shrink-0" /> <span>Add Staff</span></>}
           </button>
@@ -878,59 +880,89 @@ export default function UsersPage() {
       </div>
 
       {/* ── KPI Summary Strip ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-2xs">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 font-mono">Total Accounts</p>
           <p className="text-2xl font-black text-slate-900 mt-1">{summary.total}</p>
         </div>
-        <div className="rounded-2xl bg-emerald-50/60 border border-emerald-200/80 p-4 shadow-2xs">
+        <div className="rounded-2xl bg-emerald-50/60 border border-emerald-200/80 p-3.5 sm:p-4 shadow-2xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 font-mono">Active Staff</p>
           <p className="text-2xl font-black text-emerald-800 mt-1">{summary.active}</p>
         </div>
-        <div className="rounded-2xl bg-red-50/60 border border-red-200/80 p-4 shadow-2xs">
+        <div className="rounded-2xl bg-red-50/60 border border-red-200/80 p-3.5 sm:p-4 shadow-2xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-red-700 font-mono">Inactive / Paused</p>
           <p className="text-2xl font-black text-red-800 mt-1">{summary.inactive}</p>
         </div>
-        <div className="rounded-2xl bg-amber-50/60 border border-amber-200/80 p-4 shadow-2xs">
+        <div className="rounded-2xl bg-amber-50/60 border border-amber-200/80 p-3.5 sm:p-4 shadow-2xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 font-mono">Master Admins</p>
           <p className="text-2xl font-black text-amber-800 mt-1">{summary.admins}</p>
         </div>
-        <div className="rounded-2xl bg-blue-50/60 border border-blue-200/80 p-4 shadow-2xs col-span-2 sm:col-span-1">
+        <div className="rounded-2xl bg-blue-50/60 border border-blue-200/80 px-4 py-3 sm:p-4 shadow-2xs col-span-2 sm:col-span-1 flex sm:block items-center justify-between">
           <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700 font-mono">Departments</p>
-          <p className="text-2xl font-black text-blue-800 mt-1">{departmentOptions.length}</p>
+          <p className="text-xl sm:text-2xl font-black text-blue-800 sm:mt-1">{departmentOptions.length}</p>
         </div>
       </div>
 
       {/* Toast Alert */}
       {toast && (
         <div
-          className={`p-3.5 rounded-2xl text-xs font-bold flex items-center justify-between shadow-xs ${
+          className={`p-3.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-xs ${
             toast.type === "success"
               ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
               : "bg-red-50 text-red-800 border border-red-200"
           }`}
         >
           <span>{toast.message}</span>
-          <button onClick={() => setToast(null)} className="text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+          <button onClick={() => setToast(null)} aria-label="Dismiss alert" className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-black/5 text-slate-500 cursor-pointer shrink-0">✕</button>
         </div>
       )}
 
-      {/* ── Create / Edit Staff Form ── */}
+      {/* ── Create / Edit Staff Modal Sheet ── */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="rounded-3xl bg-white border border-slate-200/90 shadow-lg p-6 md:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
-                {editingUserId ? "Edit Staff & Permissions" : "New Staff Account"}
-              </span>
-              <h3 className="text-base font-bold text-slate-900 mt-1">
-                {editingUserId ? "Update Profile, Department & Scoped RBAC" : "Configure Staff Profile, Role & Permissions"}
-              </h3>
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200/90 shadow-2xl w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden"
+          >
+            {/* Sticky Modal Header */}
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-white flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200 font-mono">
+                    {editingUserId ? "Edit Staff & RBAC" : "New Staff Account"}
+                  </span>
+                  {formData.role === "employee" && (
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById("rbac-permissions-matrix")?.scrollIntoView({ behavior: "smooth" })}
+                      className="text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-0.5 rounded-full border border-indigo-200 cursor-pointer whitespace-nowrap"
+                    >
+                      Jump to Permissions ({formData.permissions.length}) ↓
+                    </button>
+                  )}
+                </div>
+                <h3 className="text-sm sm:text-base font-black text-slate-900 mt-1 truncate">
+                  {editingUserId ? "Update Profile, Department & Access" : "Configure Staff Profile & Permissions"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  resetForm();
+                }}
+                aria-label="Close staff modal"
+                className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
+            {/* Scrollable Modal Body */}
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5">
             {formData.role === "employee" && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold uppercase text-slate-400 mr-1 inline-flex items-center gap-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1">
+                <span className="text-[10px] font-bold uppercase text-slate-400 mr-1 inline-flex items-center gap-1 shrink-0">
                   <Sparkles className="w-3 h-3 text-blue-500" /> Presets:
                 </span>
                 {ROLE_PRESETS.map((preset) => (
@@ -938,16 +970,15 @@ export default function UsersPage() {
                     key={preset.label}
                     type="button"
                     onClick={() => applyPreset(preset)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[10px] font-bold text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+                    className="h-9 sm:h-8 px-3 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] sm:text-[10px] font-bold text-slate-700 border border-slate-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                   >
                     {preset.label}
                   </button>
                 ))}
               </div>
             )}
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 text-xs">
             <div>
               <label className="block text-slate-600 font-bold uppercase tracking-wider mb-1 text-[11px]">
                 Employee No. / Code *
@@ -957,7 +988,7 @@ export default function UsersPage() {
                 type="text"
                 value={formData.employeeCode}
                 onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value.toUpperCase() })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                className="w-full min-h-[44px] sm:min-h-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-mono font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 placeholder="e.g. HP-EMP-001"
               />
             </div>
@@ -970,7 +1001,7 @@ export default function UsersPage() {
                 required
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 placeholder="e.g. Ramesh Sharma"
               />
             </div>
@@ -980,14 +1011,14 @@ export default function UsersPage() {
                 Official Email Address *
               </label>
               <div className="relative">
-                <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <Mail className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   required
                   type="email"
                   disabled={isEditingRoot}
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
                   placeholder="ramesh@hindustanprojects.in"
                 />
               </div>
@@ -998,12 +1029,12 @@ export default function UsersPage() {
                 Phone Number
               </label>
               <div className="relative">
-                <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   type="text"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   placeholder="+91 98765 43210"
                 />
               </div>
@@ -1014,12 +1045,12 @@ export default function UsersPage() {
                 Emergency Contact Number
               </label>
               <div className="relative">
-                <Phone className="w-3.5 h-3.5 text-rose-400 absolute left-3.5 top-3" />
+                <Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-rose-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   type="text"
                   value={formData.emergencyContact}
                   onChange={(e) => setFormData({ ...formData, emergencyContact: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   placeholder="Family / Guardian +91..."
                 />
               </div>
@@ -1030,12 +1061,12 @@ export default function UsersPage() {
                 Date of Birth (DOB)
               </label>
               <div className="relative">
-                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <Calendar className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   type="date"
                   value={formData.dateOfBirth}
                   onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 />
               </div>
             </div>
@@ -1045,12 +1076,12 @@ export default function UsersPage() {
                 Home / Permanent Address
               </label>
               <div className="relative">
-                <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <MapPin className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   type="text"
                   value={formData.homeAddress}
                   onChange={(e) => setFormData({ ...formData, homeAddress: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   placeholder="House No., Street, City, PIN Code"
                 />
               </div>
@@ -1077,24 +1108,24 @@ export default function UsersPage() {
                     value={newDeptName}
                     onChange={(e) => setNewDeptName(e.target.value)}
                     placeholder="New department name..."
-                    className="flex-1 min-w-0 w-full sm:w-auto bg-white border border-blue-300 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500/20 outline-none"
+                    className="flex-1 min-w-0 w-full sm:w-auto min-h-[44px] sm:min-h-0 bg-white border border-blue-300 rounded-xl px-3 py-2 text-base sm:text-xs text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500/20 outline-none"
                   />
                   <button
                     type="button"
                     disabled={addingDept}
                     onClick={handleAddDepartment}
-                    className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] disabled:opacity-50 cursor-pointer shrink-0 w-full sm:w-auto"
+                    className="h-10 sm:h-auto px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs disabled:opacity-50 cursor-pointer shrink-0 w-full sm:w-auto"
                   >
                     {addingDept ? "..." : "Save"}
                   </button>
                 </div>
               ) : (
                 <div className="relative">
-                  <Building2 className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                  <Building2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                   <select
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   >
                     {departmentOptions.map((dept) => (
                       <option key={dept} value={dept}>
@@ -1111,12 +1142,12 @@ export default function UsersPage() {
                 Designation
               </label>
               <div className="relative">
-                <Briefcase className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <Briefcase className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   type="text"
                   value={formData.designation}
                   onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   placeholder="e.g. Site Engineer / Manager"
                 />
               </div>
@@ -1127,12 +1158,12 @@ export default function UsersPage() {
                 Joining Date
               </label>
               <div className="relative">
-                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <Calendar className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   type="date"
                   value={formData.joiningDate}
                   onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })}
-                  className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 />
               </div>
             </div>
@@ -1142,21 +1173,22 @@ export default function UsersPage() {
                 {editingUserId ? "Reset Password (Optional)" : "Initial Password *"}
               </label>
               <div className="relative">
-                <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-3" />
+                <Lock className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3.5 top-3.5 sm:top-3" />
                 <input
                   required={!editingUserId}
                   type={showPassword ? "text" : "password"}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full pl-9 pr-9 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   placeholder={editingUserId ? "Leave blank to keep existing" : "Min 6 characters"}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Toggle password visibility"
+                  className="absolute right-2.5 top-2.5 sm:top-2 w-7 h-7 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
@@ -1169,10 +1201,10 @@ export default function UsersPage() {
                 disabled={isEditingRoot}
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <option value="employee">Staff / Officer (Scoped Permission Access)</option>
-                <option value="admin">Super Admin (Unrestricted Full Holding Access)</option>
+                <option value="employee">Staff / Officer (Scoped Access)</option>
+                <option value="admin">Super Admin (Full HQ Access)</option>
               </select>
             </div>
 
@@ -1184,15 +1216,15 @@ export default function UsersPage() {
                 disabled={isEditingRoot}
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="ACTIVE">ACTIVE (Login Allowed)</option>
                 <option value="INACTIVE">INACTIVE (Suspended)</option>
               </select>
             </div>
 
-            <div className="md:col-span-3 flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-              <div className="w-20 h-24 rounded-xl bg-white border-2 border-dashed border-slate-300 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="md:col-span-2 lg:col-span-3 flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-xl bg-white border-2 border-dashed border-slate-300 overflow-hidden flex items-center justify-center shrink-0">
                 {formData.photoUrl ? (
                   <img
                     src={formData.photoUrl}
@@ -1201,15 +1233,15 @@ export default function UsersPage() {
                   />
                 ) : (
                   <span className="text-[10px] font-bold text-slate-400 text-center px-1">
-                    Passport Photo
+                    Photo
                   </span>
                 )}
               </div>
               <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">
+                  <label className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap">
                     {uploadingPhoto ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                    <span>{uploadingPhoto ? "Uploading..." : "Upload Passport Photo (DP)"}</span>
+                    <span>{uploadingPhoto ? "Uploading..." : "Upload Photo (DP)"}</span>
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
@@ -1221,9 +1253,9 @@ export default function UsersPage() {
                     <button
                       type="button"
                       onClick={() => setFormData((prev) => ({ ...prev, photoUrl: "" }))}
-                      className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-red-600 text-[11px] font-bold cursor-pointer"
+                      className="h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-red-600 text-xs font-bold cursor-pointer"
                     >
-                      Remove Photo
+                      Remove
                     </button>
                   )}
                 </div>
@@ -1231,8 +1263,8 @@ export default function UsersPage() {
                   type="url"
                   value={formData.photoUrl}
                   onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
-                  placeholder="Or paste photo URL (used on Official Employee ID Card & Staff Portal)"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-[11px] text-slate-800 outline-none focus:border-blue-500"
+                  placeholder="Or paste photo URL..."
+                  className="w-full min-h-[40px] sm:min-h-0 px-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-[11px] text-slate-800 outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -1240,21 +1272,21 @@ export default function UsersPage() {
 
           {/* Granular Grouped Permissions with Search */}
           {formData.role === "employee" && (
-            <div className="space-y-4 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div id="rbac-permissions-matrix" className="space-y-4 pt-2 border-t border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
                 <div>
                   <label className="text-slate-800 text-xs font-bold uppercase tracking-wider block">
                     Assigned Portal Permissions ({formData.permissions.length} selected)
                   </label>
                   <p className="text-[11px] text-slate-500">
-                    Granular module permissions across HiPRO Civil, Hind Building (HBS), Vendor Hub &amp; Global Operations.
+                    All checked Portal &amp; Staff modules show automatically inside the employee&apos;s Staff App &amp; Sidebar.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
                   <select
                     value={permDeptFilter}
                     onChange={(e) => setPermDeptFilter(e.target.value)}
-                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 outline-none"
+                    className="min-h-[40px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-base sm:text-xs font-semibold text-slate-800 outline-none"
                   >
                     <option value="ALL">All Departments (Show All)</option>
                     <option value="SELECTED">Selected Only ({formData.permissions.length})</option>
@@ -1278,50 +1310,50 @@ export default function UsersPage() {
                           permissions: Array.from(new Set([...prev.permissions, ...keys])),
                         }));
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer max-w-full truncate"
+                      className="h-10 sm:h-auto px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs sm:text-[11px] font-bold cursor-pointer max-w-full truncate"
                     >
                       + Auto-Select {permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED" ? permDeptFilter : formData.department}
                     </button>
                   )}
                   <div className="relative w-full sm:w-52">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                    <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
                     <input
                       type="text"
                       value={permSearch}
                       onChange={(e) => setPermSearch(e.target.value)}
                       placeholder="Filter permissions..."
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:bg-white outline-none"
+                      className="w-full min-h-[40px] sm:min-h-0 pl-9 sm:pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 focus:bg-white outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 {Object.entries(groupedSections).map(([groupName, items]) => {
                   const fullGroupItems = AVAILABLE_SECTIONS.filter((s) => s.group === groupName);
                   const allGroupChecked = fullGroupItems.every((i) => formData.permissions.includes(i.key));
                   return (
-                    <div key={groupName} className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
+                    <div key={groupName} className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-3.5 sm:p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
                           {groupName} ({items.filter((i) => formData.permissions.includes(i.key)).length}/{items.length})
                         </span>
                         <button
                           type="button"
                           onClick={() => handleSelectAllGroup(groupName)}
-                          className="text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer"
+                          className="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer shrink-0 whitespace-nowrap"
                         >
-                          {allGroupChecked ? "Clear Group" : "Select All in Group"}
+                          {allGroupChecked ? "Clear Group" : "Select All"}
                         </button>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                         {items.map((section) => {
                           const isChecked = formData.permissions.includes(section.key);
                           return (
                             <label
                               key={section.key}
-                              className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all ${
+                              className={`min-h-[42px] px-3 py-2 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all ${
                                 isChecked
                                   ? "bg-blue-50 border-blue-300 ring-1 ring-blue-500/20 text-blue-950 font-bold"
                                   : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100/70"
@@ -1331,7 +1363,7 @@ export default function UsersPage() {
                                 type="checkbox"
                                 checked={isChecked}
                                 onChange={() => handleTogglePermission(section.key)}
-                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer shrink-0"
                               />
                               <span className="text-xs truncate">{section.label}</span>
                             </label>
@@ -1344,43 +1376,48 @@ export default function UsersPage() {
               </div>
             </div>
           )}
+            </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-slate-100">
-            {!editingUserId ? (
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={sendWelcomeEmail}
-                  onChange={(e) => setSendWelcomeEmail(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer"
-                />
-                <span>Send Welcome Login Email (from <span className="font-mono text-blue-700">admin@hindustanprojects.in</span>)</span>
-              </label>
-            ) : (
-              <div />
-            )}
-            <div className="flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm(false);
-                resetForm();
-              }}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              disabled={submitting}
-              type="submit"
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-xs disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer"
-            >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-              <span>{submitting ? "Saving..." : editingUserId ? "Save Changes" : "Create Staff Account"}</span>
-            </button>
-          </div>
-          </div>
-        </form>
+            {/* Sticky Modal Footer */}
+            <div className="px-4 sm:px-6 py-3 pb-[calc(0.85rem+env(safe-area-inset-bottom))] sm:py-4 border-t border-slate-100 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0">
+              {!editingUserId ? (
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={sendWelcomeEmail}
+                    onChange={(e) => setSendWelcomeEmail(e.target.checked)}
+                    className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer shrink-0"
+                  />
+                  <span>Send Welcome Email</span>
+                </label>
+              ) : (
+                <span className="text-[11px] font-mono text-slate-400 hidden sm:inline">
+                  Changes sync live to Staff App
+                </span>
+              )}
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    resetForm();
+                  }}
+                  className="h-11 sm:h-10 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={submitting}
+                  type="submit"
+                  className="h-11 sm:h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-xs disabled:opacity-50 inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4 shrink-0" />}
+                  <span>{submitting ? "Saving..." : editingUserId ? "Save Changes" : "Create Staff"}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* ── Super Filter Bar ── */}
@@ -1411,20 +1448,20 @@ export default function UsersPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <div className="relative lg:col-span-1">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+            <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-3 top-3.5 sm:top-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name, email, phone..."
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
+              className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500/20 outline-none"
             />
           </div>
 
           <select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="all">All Role Tiers</option>
             <option value="admin">Master Admin</option>
@@ -1434,7 +1471,7 @@ export default function UsersPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="ALL">All Status</option>
             <option value="ACTIVE">Active Only</option>
@@ -1445,7 +1482,7 @@ export default function UsersPage() {
           <select
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="ALL">All Departments</option>
             {departmentOptions.map((dept) => (
@@ -1458,7 +1495,7 @@ export default function UsersPage() {
           <select
             value={permissionFilter}
             onChange={(e) => setPermissionFilter(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 font-semibold focus:bg-white outline-none"
+            className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-xs text-slate-800 font-semibold focus:bg-white outline-none"
           >
             <option value="ALL">All Portal Permissions</option>
             {AVAILABLE_SECTIONS.map((sec) => (
@@ -1534,17 +1571,31 @@ export default function UsersPage() {
                           </p>
                         </div>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[9px] font-bold font-mono border shrink-0 ${
-                          user.status === "LEFT"
-                            ? "bg-slate-800 text-white border-slate-900"
-                            : isActive
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-red-50 text-red-700 border-red-200"
-                        }`}
-                      >
-                        {user.status === "LEFT" ? `EX · ${user.exitType || "LEFT"}` : isActive ? "ACTIVE" : "INACTIVE"}
-                      </span>
+                      {!isRoot && user.role !== "admin" && user.status !== "LEFT" ? (
+                        <button
+                          type="button"
+                          disabled={togglingId === user.id}
+                          onClick={() => handleToggleStatus(user)}
+                          title="Tap to toggle Active / Inactive status"
+                          className={`px-2.5 py-1 rounded-full text-[9px] font-bold font-mono border shrink-0 cursor-pointer disabled:opacity-50 ${
+                            isActive
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-red-50 text-red-700 border-red-200"
+                          }`}
+                        >
+                          {togglingId === user.id ? "..." : isActive ? "ACTIVE" : "INACTIVE"}
+                        </button>
+                      ) : (
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[9px] font-bold font-mono border shrink-0 ${
+                            user.status === "LEFT"
+                              ? "bg-slate-800 text-white border-slate-900"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          }`}
+                        >
+                          {user.status === "LEFT" ? `EX · ${user.exitType || "LEFT"}` : "ACTIVE"}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
@@ -1552,60 +1603,84 @@ export default function UsersPage() {
                         Tasks: {user.tracking?.tasksOpen ?? 0} Open · {user.tracking?.tasksDone ?? 0} Done
                       </span>
                       <span className="font-mono text-slate-500">
-                        {user.role === "admin" ? "Full Access" : `${perms.length} perms`}
+                        {user.role === "admin" ? "Full Access" : `${perms.filter((p) => p !== "staff-tabs-configured").length} perms`}
                         {user.lastLoginAt ? " · ✓ Activated" : " · ⏳ Pending"}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setIdCardUser(user)}
-                        title="View Official Employee ID Card"
-                        className="h-9 px-3 sm:flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer shrink-0"
-                      >
-                        <CreditCard className="w-4 h-4 shrink-0" />
-                        <span className="hidden sm:inline">ID Card</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openEditForm(user)}
-                        title={isRoot ? "Edit Admin" : "Edit Staff"}
-                        className="h-9 flex-1 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer"
-                      >
-                        <Pencil className="w-3.5 h-3.5 shrink-0" />
-                        <span>{isRoot ? "Edit" : "Edit"}</span>
-                      </button>
-                      {!isRoot && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={invitingId === user.id}
-                            onClick={() => handleSendInvite(user)}
-                            className="h-9 px-3 inline-flex items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer shrink-0"
-                            title="Send login credentials email"
-                          >
-                            <Mail className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openOffboardModal(user)}
-                            className="h-9 px-3 inline-flex items-center justify-center rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer shrink-0"
-                            title="Offboard (Mark Left) or Delete"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </>
-                      )}
-                      {user.phone && (
-                        <a
-                          href={`tel:${user.phone}`}
-                          className="h-9 px-3 inline-flex items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0"
-                          title="Call Staff"
+                    <div className="space-y-2 pt-1">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setThreeSixtyUserId(user.id)}
+                          title="Open Employee 360° Complete Record"
+                          className="h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-2xs"
                         >
-                          <Phone className="w-4 h-4" />
-                        </a>
-                      )}
+                          <span className="font-mono font-black text-[10px]">360°</span>
+                          <span>Record</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(user)}
+                          title={isRoot ? "Edit Admin" : "Edit Staff & Permissions"}
+                          className="h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-2xs"
+                        >
+                          <Pencil className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isRoot ? "Edit Admin" : "Edit & Access"}</span>
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIdCardUser(user)}
+                          title="View Official Employee ID Card"
+                          className="h-9 flex-1 px-2.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                        >
+                          <CreditCard className="w-3.5 h-3.5 shrink-0" />
+                          <span>ID Card</span>
+                        </button>
+                        {!isRoot && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleCloneStaff(user)}
+                              title="Clone role & permissions to new staff"
+                              className="h-9 px-2.5 inline-flex items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap"
+                            >
+                              Clone
+                            </button>
+                            <button
+                              type="button"
+                              disabled={invitingId === user.id}
+                              onClick={() => handleSendInvite(user)}
+                              className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer shrink-0"
+                              title="Send login credentials email"
+                              aria-label="Send login credentials email"
+                            >
+                              <Mail className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openOffboardModal(user)}
+                              className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-red-50 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer shrink-0"
+                              title="Offboard (Mark Left) or Delete"
+                              aria-label="Offboard or delete staff"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                        {user.phone && (
+                          <a
+                            href={`tel:${user.phone}`}
+                            className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold shrink-0"
+                            title="Call Staff"
+                            aria-label="Call staff"
+                          >
+                            <Phone className="w-4 h-4" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -1897,11 +1972,11 @@ export default function UsersPage() {
       {/* Official Employee ID Card Modal */}
       {idCardUser && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setIdCardUser(null)}
         >
           <div
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-md max-h-[90dvh] overflow-y-auto pb-[env(safe-area-inset-bottom)] sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-2">
@@ -1916,7 +1991,8 @@ export default function UsersPage() {
               <button
                 type="button"
                 onClick={() => setIdCardUser(null)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                aria-label="Close ID card"
+                className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1966,7 +2042,7 @@ export default function UsersPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs">
                 <div>
                   <p className="text-[10px] font-bold uppercase text-slate-400">Official Email</p>
                   <p className="font-mono font-semibold text-slate-800 truncate">{idCardUser.email}</p>
@@ -2127,48 +2203,49 @@ export default function UsersPage() {
       {/* Modern Staff Offboarding & Password-Protected Delete Modal */}
       {offboardTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setOffboardTarget(null)}
         >
           <form
             onSubmit={handleOffboardOrDeleteSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto"
+            className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90dvh] overflow-y-auto"
           >
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-              <div>
+            <div className="bg-slate-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
                   Staff Separation &amp; Account Control
                 </p>
-                <h3 className="text-base font-black">
+                <h3 className="text-base font-black truncate">
                   {offboardTarget.name} ({offboardTarget.employeeCode || "Staff"})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setOffboardTarget(null)}
-                className="p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
+                aria-label="Close offboarding modal"
+                className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4">
               {/* Mode Switcher */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 text-xs">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     setOffboardMode("offboard");
                     setOffboardErr("");
                   }}
-                  className={`py-2 px-3 rounded-xl font-bold transition cursor-pointer ${
+                  className={`h-10 px-3 rounded-xl font-bold transition cursor-pointer whitespace-nowrap ${
                     offboardMode === "offboard"
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  Mark as Ex-Employee
+                  Mark Ex-Employee
                 </button>
                 <button
                   type="button"
@@ -2176,7 +2253,7 @@ export default function UsersPage() {
                     setOffboardMode("delete");
                     setOffboardErr("");
                   }}
-                  className={`py-2 px-3 rounded-xl font-bold transition cursor-pointer ${
+                  className={`h-10 px-3 rounded-xl font-bold transition cursor-pointer whitespace-nowrap ${
                     offboardMode === "delete"
                       ? "bg-red-600 text-white shadow-xs"
                       : "text-slate-600 hover:text-red-700"
@@ -2197,13 +2274,13 @@ export default function UsersPage() {
                   <div className="rounded-2xl bg-blue-50 border border-blue-200 p-3 text-[11px] text-blue-900">
                     <strong>Recommended:</strong> Marks employee as <strong>EX-EMPLOYEE (LEFT)</strong>, blocks login immediately, and keeps all their tasks, Daily SOP reports, attendance, payslips &amp; KYC documents safely in company records.
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">Separation Type *</label>
                       <select
                         value={exitType}
                         onChange={(e) => setExitType(e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold"
+                        className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-semibold text-base sm:text-xs"
                       >
                         <option value="RESIGNED">Resigned (Self Exit)</option>
                         <option value="TERMINATED">Terminated</option>

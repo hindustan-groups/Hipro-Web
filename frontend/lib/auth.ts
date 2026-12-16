@@ -13,7 +13,7 @@ const sessionCache = globalForSession.__hpSessionCache || new Map<string, Cached
 if (!globalForSession.__hpSessionCache) {
   globalForSession.__hpSessionCache = sessionCache;
 }
-const SESSION_TTL_MS = 120 * 1000; // 120 seconds
+const SESSION_TTL_MS = 2 * 1000; // Short 2s TTL so RBAC updates sync immediately
 
 export async function createSession(userId: string) {
   // Unused in frontend after Express migration, stub for compiling

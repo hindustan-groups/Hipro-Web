@@ -253,7 +253,7 @@ export default function Employee360Modal({
               onClick={() => void load360()}
               disabled={loading}
               aria-label="Refresh 360 record"
-              className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             </button>
@@ -261,7 +261,7 @@ export default function Employee360Modal({
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+              className="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -270,8 +270,8 @@ export default function Employee360Modal({
 
         {/* Month & Single Date Picker + Month Summary Bar */}
         <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3 shrink-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-0.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => {
@@ -279,7 +279,8 @@ export default function Employee360Modal({
                   setMonth(prev);
                   setFocusDate(`${prev}-01`);
                 }}
-                className="p-1.5 rounded-lg hover:bg-white text-slate-600"
+                aria-label="Previous month"
+                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 cursor-pointer shrink-0"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -293,7 +294,7 @@ export default function Employee360Modal({
                     if (!focusDate.startsWith(m)) setFocusDate(`${m}-01`);
                   }
                 }}
-                className="bg-transparent text-xs font-black text-slate-800 px-2 py-1 outline-none"
+                className="flex-1 sm:flex-none bg-transparent text-base sm:text-xs font-black text-slate-800 px-2 py-1 outline-none text-center"
               />
               <button
                 type="button"
@@ -302,15 +303,18 @@ export default function Employee360Modal({
                   setMonth(next);
                   setFocusDate(`${next}-01`);
                 }}
-                className="p-1.5 rounded-lg hover:bg-white text-slate-600"
+                aria-label="Next month"
+                className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white text-slate-600 cursor-pointer shrink-0"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <label className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 py-1.5 text-xs font-bold text-indigo-800">
-              <Calendar className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="hidden sm:inline">Single Date:</span>
+            <label className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 min-h-[40px] sm:min-h-0 py-1.5 text-xs font-bold text-indigo-800">
+              <span className="inline-flex items-center gap-1.5 shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <span>Single Date:</span>
+              </span>
               <input
                 type="date"
                 value={focusDate}
@@ -322,7 +326,7 @@ export default function Employee360Modal({
                     setTab("day");
                   }
                 }}
-                className="bg-transparent font-mono font-bold outline-none"
+                className="bg-transparent font-mono font-bold text-base sm:text-xs outline-none"
               />
             </label>
           </div>
@@ -434,12 +438,12 @@ export default function Employee360Modal({
                     </div>
 
                     {portal !== "staff" && (
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           disabled={Boolean(markingMode)}
                           onClick={() => void handleQuickAttendanceMark("PRESENT")}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold disabled:opacity-50"
+                          className="h-9 sm:h-8 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold disabled:opacity-50 whitespace-nowrap cursor-pointer"
                         >
                           {markingMode === "PRESENT" ? "Saving..." : "Mark Present"}
                         </button>
@@ -447,7 +451,7 @@ export default function Employee360Modal({
                           type="button"
                           disabled={Boolean(markingMode)}
                           onClick={() => void handleQuickAttendanceMark("HALF_DAY")}
-                          className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold disabled:opacity-50"
+                          className="h-9 sm:h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold disabled:opacity-50 whitespace-nowrap cursor-pointer"
                         >
                           {markingMode === "HALF_DAY" ? "Saving..." : "Half-Day"}
                         </button>
@@ -455,7 +459,7 @@ export default function Employee360Modal({
                           type="button"
                           disabled={Boolean(markingMode)}
                           onClick={() => void handleQuickAttendanceMark("ABSENT")}
-                          className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold disabled:opacity-50"
+                          className="h-9 sm:h-8 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold disabled:opacity-50 whitespace-nowrap cursor-pointer"
                         >
                           {markingMode === "ABSENT" ? "Saving..." : "Mark Absent"}
                         </button>
@@ -463,7 +467,7 @@ export default function Employee360Modal({
                           type="button"
                           disabled={Boolean(markingMode)}
                           onClick={() => void handleQuickAttendanceMark("CLEAR")}
-                          className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold disabled:opacity-50"
+                          className="h-9 sm:h-8 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold disabled:opacity-50 whitespace-nowrap cursor-pointer"
                         >
                           Reset Auto
                         </button>

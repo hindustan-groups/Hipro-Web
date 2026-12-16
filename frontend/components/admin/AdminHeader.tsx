@@ -26,7 +26,6 @@ import {
 import AdminSpotlightModal from "@/components/admin/AdminSpotlightModal";
 import PortalSwitcherDropdown from "@/components/admin/PortalSwitcherDropdown";
 import PwaInstallButton from "@/components/pwa/PwaInstallButton";
-import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 
 const titles: Record<string, string> = {
   "/admin":             "Company Headquarters",
@@ -61,6 +60,25 @@ const titles: Record<string, string> = {
   "/admin/users":       "Users & Roles",
   "/admin/settings":    "Site Settings",
   "/admin/snaptech":    "SnapTech Digital Portal",
+  "/admin/work":              "WorkSphere Command",
+  "/admin/work/attendance":   "Attendance & Leaves",
+  "/admin/work/field":        "Field GPS & Route Map",
+  "/admin/work/tasks":        "Tasks & Execution",
+  "/admin/work/projects":     "Internal Projects",
+  "/admin/work/sop":          "Daily SOP & Reports",
+  "/admin/work/reports":      "Performance Reports",
+  "/admin/work/requests":     "Staff Requests",
+  "/admin/work/notices":      "Notice Board",
+  "/admin/work/payroll":      "Payroll & Payslips",
+  "/admin/work/documents":    "KYC Documents Vault",
+  "/admin/work/finance":      "Expenses & Invoices",
+  "/admin/work/vendors":      "Vendors & Purchase Orders",
+  "/admin/work/inventory":    "Inventory & Assets",
+  "/admin/work/erp":          "Inventory & Assets",
+  "/admin/work/crm":          "CRM Pipeline",
+  "/admin/work/quotations":   "Quotations & Clients",
+  "/admin/work/office-entry": "In-Office Visitor Entry",
+  "/admin/work/organization": "Org, Ventures & Shifts",
   "/admin/hbs":             "Hind Build Dashboard",
   "/admin/hbs/home":        "Hind Build · Homepage CMS",
   "/admin/hbs/about":       "Hind Build · About Page CMS",
@@ -105,9 +123,11 @@ function formatRelativeTime(dateString: string): string {
 export default function AdminHeader({ user }: { user: any }) {
   const pathname = usePathname();
   const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState<"work" | "hq">("work");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [workNotifications, setWorkNotifications] = useState<any[]>([]);
   const [serverUnreadCount, setServerUnreadCount] = useState(0);
   const [lastReadTimestamp, setLastReadTimestamp] = useState<number>(0);
   const [isLoadingNotifs, setIsLoadingNotifs] = useState(false);
@@ -124,17 +144,21 @@ export default function AdminHeader({ user }: { user: any }) {
     } catch {}
   }, []);
 
-  // Fetch real-time notifications from PostgreSQL backend
+  // Fetch real-time HQ + WorkSphere notifications
   const fetchNotifications = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/dashboard/notifications", {
-        credentials: "include",
-        cache: "no-store",
-      });
-      const json = await res.json();
+      const [hqRes, workRes] = await Promise.all([
+        fetch("/api/dashboard/notifications", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/notifications", { credentials: "include", cache: "no-store" }).catch(() => null),
+      ]);
+      const json = await hqRes.json();
       if (json.success && json.data) {
         setNotifications(json.data.notifications || []);
         setServerUnreadCount(json.data.unreadCount || 0);
+      }
+      if (workRes && workRes.ok) {
+        const wJson = await workRes.json();
+        if (wJson?.success) setWorkNotifications(wJson.notifications || []);
       }
     } catch {
       // Quiet failover
@@ -143,7 +167,7 @@ export default function AdminHeader({ user }: { user: any }) {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000); // 30s real-time poll
+    const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
@@ -153,12 +177,35 @@ export default function AdminHeader({ user }: { user: any }) {
     try {
       localStorage.setItem("hipro_admin_notif_read_until", now.toString());
     } catch {}
+    setWorkNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    void fetch("/api/work/notifications/read-all", { method: "PATCH", credentials: "include" }).catch(() => {});
   };
 
-  // Compute effective unread count based on server unread + client-acknowledged timestamp
-  const effectiveUnreadCount = notifications.filter(
+  const resolveWorkHref = (n: any) => {
+    const text = `${n.title || ""} ${n.message || ""}`.toLowerCase();
+    if (text.includes("office entry") || text.includes("visitor")) return "/admin/work/office-entry";
+    if (text.includes("quotation") || text.includes("quote ")) return "/admin/work/quotations";
+    if (text.includes("crm") || text.includes("lead") || text.includes("follow-up")) return "/admin/work/crm";
+    if (text.includes("document") || text.includes("kyc") || text.includes("aadhaar") || text.includes("pan")) return "/admin/work/documents";
+    if (text.includes("task") || text.includes("subtask") || text.includes("handoff")) return "/admin/work/tasks";
+    if (text.includes("request") || text.includes("requirement")) return "/admin/work/requests";
+    if (text.includes("leave") || text.includes("attendance") || text.includes("shift")) return "/admin/work/attendance";
+    if (text.includes("sop") || text.includes("work report")) return "/admin/work/sop";
+    if (text.includes("payslip") || text.includes("payroll")) return "/admin/work/payroll";
+    if (text.includes("expense") || text.includes("invoice")) return "/admin/work/finance";
+    if (text.includes("purchase order") || text.includes("vendor")) return "/admin/work/vendors";
+    if (text.includes("inventory") || text.includes("asset")) return "/admin/work/inventory";
+    if (text.includes("project")) return "/admin/work/projects";
+    if (text.includes("notice")) return "/admin/work/notices";
+    return "/admin/work";
+  };
+
+  // Compute effective unread counts across both feeds
+  const hqUnreadCount = notifications.filter(
     (n) => n.isUnread && (lastReadTimestamp === 0 || new Date(n.createdAt).getTime() > lastReadTimestamp)
   ).length;
+  const workUnreadCount = workNotifications.filter((n) => !n.isRead).length;
+  const effectiveUnreadCount = hqUnreadCount + workUnreadCount;
 
   // Global Ctrl + K / Cmd + K spotlight shortcut
   useEffect(() => {
@@ -220,9 +267,11 @@ export default function AdminHeader({ user }: { user: any }) {
 
   const isEmpanelment = pathname?.startsWith("/admin/empanelment");
   const isHbs = pathname?.startsWith("/admin/hbs");
+  const isWork = pathname?.startsWith("/admin/work");
   const isHipro =
     !isEmpanelment &&
     !isHbs &&
+    !isWork &&
     (pathname?.startsWith("/admin/hipro") ||
       pathname === "/admin/projects" ||
       pathname?.startsWith("/admin/projects/") ||
@@ -254,44 +303,34 @@ export default function AdminHeader({ user }: { user: any }) {
       pathname === "/admin/settings");
 
   return (
-    <header className="h-16 shrink-0 flex items-center justify-between px-3 sm:px-4 md:px-6 z-30 sticky top-0 relative">
+    <header className="h-14 sm:h-16 shrink-0 flex items-center justify-between px-3 sm:px-4 md:px-6 z-30 sticky top-0 relative">
       {/* Frosted background on child layer so header itself creates no CSS containing block for fixed descendants */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-white/85 backdrop-blur-2xl border-b border-slate-200/60 shadow-[0_2px_16px_rgba(15,23,42,0.02)]"
       />
       {/* ── Left: Sidebar Collapse Toggle & Page Title ── */}
-      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 pr-1.5 sm:pr-2">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 pr-1.5 sm:pr-2">
         <button
           onClick={() => window.dispatchEvent(new Event("toggle-admin-sidebar"))}
           aria-label="Toggle Sidebar Navigation"
           title="Toggle Sidebar (Ctrl + B)"
-          className="p-2 -ml-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-xl transition-all focus:outline-none shrink-0 cursor-pointer shadow-2xs"
+          className="w-9 h-9 -ml-1 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-xl transition-all focus:outline-none shrink-0 cursor-pointer shadow-2xs"
         >
           <PanelLeft className="w-4.5 h-4.5" />
         </button>
 
         <div className="flex items-center gap-2 min-w-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={pathname?.startsWith("/admin/hbs") ? "/hibuild-brand-logo.png" : "/logo.jpg"}
-            alt="Brand Logo"
-            className="h-7 w-auto object-contain md:hidden mix-blend-multiply shrink-0"
-          />
+          {pathname === "/admin" && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src="/logo.jpg"
+              alt="Brand Logo"
+              className="h-6 w-auto object-contain md:hidden mix-blend-multiply shrink-0"
+            />
+          )}
           <h1 className="text-slate-900 font-bold text-sm md:text-lg tracking-tight truncate">
-            {pathname?.startsWith("/admin/hbs") ? (
-              <>
-                <span className="md:hidden">Hind Build Admin</span>
-                <span className="hidden md:inline">{title}</span>
-              </>
-            ) : pathname?.startsWith("/admin/empanelment") ? (
-              <>
-                <span className="md:hidden">Vendor Portal</span>
-                <span className="hidden md:inline">{title}</span>
-              </>
-            ) : (
-              title
-            )}
+            {title}
           </h1>
         </div>
 
@@ -319,6 +358,11 @@ export default function AdminHeader({ user }: { user: any }) {
             <span className="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse" />
             <span>Procurement Hub</span>
           </div>
+        ) : isWork ? (
+          <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-semibold border border-indigo-200/80 shadow-2xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse" />
+            <span>WorkSphere Live</span>
+          </div>
         ) : (
           <div className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-700 text-[11px] font-semibold border border-emerald-500/20 shadow-2xs">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -326,45 +370,60 @@ export default function AdminHeader({ user }: { user: any }) {
           </div>
         )}
 
+        {/* Staff Back Shortcut when an employee opens granted Console modules */}
+        {user?.role === "employee" && (
+          <Link
+            href="/staff"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>← Staff App</span>
+          </Link>
+        )}
+
         {/* Install HQ App (Desktop Header; Mobile has Install HQ App in Sidebar) */}
-        <div className="hidden sm:block">
-          <PwaInstallButton label="Install HQ App" compact />
-        </div>
+        {user?.role === "admin" && (
+          <div className="hidden sm:block">
+            <PwaInstallButton label="Install HQ App" compact />
+          </div>
+        )}
 
-        {/* WorkSphere Notifications (Tasks, Requests, Docs, CRM) */}
-        <WorkNotificationBell portal="admin" />
-
-        {/* ── Interactive Notification Center Popover ── */}
+        {/* ── Single Unified Notification Center Popover (WorkSphere + HQ) ── */}
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => {
               setIsProfileOpen(false);
+              if (!isNotifOpen) {
+                setNotifTab(isWork || workUnreadCount > 0 ? "work" : "hq");
+                void fetchNotifications();
+              }
               setIsNotifOpen((prev) => !prev);
             }}
             aria-label="View notifications"
-            className="relative w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-slate-200/70 flex items-center justify-center hover:text-slate-900 transition-all text-slate-500 shadow-2xs cursor-pointer"
+            className="relative w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-slate-200/70 flex items-center justify-center hover:text-slate-900 transition-all text-slate-600 shadow-2xs cursor-pointer"
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
             {effectiveUnreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-600 rounded-full ring-2 ring-white animate-pulse" />
+              <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 bg-red-600 text-white text-[9px] font-black rounded-full ring-2 ring-white flex items-center justify-center">
+                {effectiveUnreadCount > 9 ? "9+" : effectiveUnreadCount}
+              </span>
             )}
           </button>
 
-          {/* Apple Frosted Notification Center Dropdown */}
+          {/* Apple Frosted Unified Notification Center Dropdown */}
           {isNotifOpen && (
-            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-11 sm:w-96 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <p className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
-                    HQ Notifications
+            <div className="fixed inset-x-3 top-14 sm:inset-auto sm:absolute sm:right-0 sm:top-11 sm:w-96 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-3.5 sm:p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div className="flex items-center gap-2 min-w-0">
+                  <p className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono whitespace-nowrap">
+                    Notifications
                   </p>
                   {effectiveUnreadCount > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
                       {effectiveUnreadCount} new
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                       All caught up
                     </span>
                   )}
@@ -372,15 +431,73 @@ export default function AdminHeader({ user }: { user: any }) {
                 {effectiveUnreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
-                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
+                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Mark all read
                   </button>
                 )}
               </div>
 
-              <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto mt-2">
-                {notifications.length === 0 ? (
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setNotifTab("work")}
+                  className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    notifTab === "work" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                  }`}
+                >
+                  WorkSphere {workUnreadCount > 0 ? `(${workUnreadCount})` : ""}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotifTab("hq")}
+                  className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    notifTab === "hq" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                  }`}
+                >
+                  HQ Leads {hqUnreadCount > 0 ? `(${hqUnreadCount})` : ""}
+                </button>
+              </div>
+
+              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                {notifTab === "work" ? (
+                  workNotifications.length === 0 ? (
+                    <p className="py-8 text-center text-xs text-slate-500">No WorkSphere alerts yet.</p>
+                  ) : (
+                    workNotifications.map((wn: any) => (
+                      <Link
+                        key={wn.id}
+                        href={resolveWorkHref(wn)}
+                        onClick={() => {
+                          setIsNotifOpen(false);
+                          if (!wn.isRead) {
+                            setWorkNotifications((p) => p.map((x) => (x.id === wn.id ? { ...x, isRead: true } : x)));
+                            void fetch(`/api/work/notifications/${wn.id}/read`, { method: "PATCH", credentials: "include" }).catch(() => {});
+                          }
+                        }}
+                        className={`p-2.5 rounded-xl hover:bg-slate-50 flex items-start gap-2.5 transition-colors block ${
+                          !wn.isRead ? "bg-indigo-50/40" : ""
+                        }`}
+                      >
+                        <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                          <Briefcase className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <p className={`text-xs truncate ${!wn.isRead ? "font-bold text-slate-900" : "font-medium text-slate-700"}`}>
+                              {wn.title}
+                            </p>
+                            {!wn.isRead && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" />}
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{wn.message}</p>
+                          <span className="text-[10px] text-slate-400 font-mono">
+                            {formatRelativeTime(wn.createdAt)}
+                          </span>
+                        </div>
+                      </Link>
+                    ))
+                  )
+                ) : notifications.length === 0 ? (
                   <div className="py-8 px-4 text-center space-y-2">
                     <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
                       <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -542,14 +659,38 @@ export default function AdminHeader({ user }: { user: any }) {
                   <p className="text-[10px] font-semibold text-amber-700 uppercase tracking-widest font-mono">PROCUREMENT</p>
                 </div>
               </>
-            ) : (
+            ) : isWork ? (
               <>
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-black/5 shrink-0">
-                  M
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-700 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-indigo-700/20 shrink-0 overflow-hidden">
+                  {user?.photoUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={user.photoUrl} alt={user?.name || "Admin"} className="w-full h-full object-cover" />
+                  ) : (
+                    user?.name?.charAt(0) || "W"
+                  )}
                 </div>
                 <div className="hidden md:block text-left">
-                  <p className="text-xs font-bold text-slate-900 leading-tight">Master Admin</p>
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest font-mono">HOLDING HQ</p>
+                  <p className="text-xs font-bold text-slate-900 leading-tight">{user?.name || "WorkSphere Admin"}</p>
+                  <p className="text-[10px] font-semibold text-indigo-700 uppercase tracking-widest font-mono">WORKSPHERE</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white flex items-center justify-center font-bold text-xs uppercase tracking-wider shadow-xs ring-1 ring-black/5 shrink-0 overflow-hidden">
+                  {user?.photoUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={user.photoUrl} alt={user?.name || "Admin"} className="w-full h-full object-cover" />
+                  ) : (
+                    user?.name?.charAt(0) || "M"
+                  )}
+                </div>
+                <div className="hidden md:block text-left">
+                  <p className="text-xs font-bold text-slate-900 leading-tight">
+                    {user?.role === "admin" ? "Master Admin" : user?.name || "Staff Console"}
+                  </p>
+                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest font-mono">
+                    {user?.role === "admin" ? "HOLDING HQ" : user?.designation || "STAFF ACCESS"}
+                  </p>
                 </div>
               </>
             )}
@@ -588,51 +729,79 @@ export default function AdminHeader({ user }: { user: any }) {
 
               {/* Quick Navigation Actions */}
               <div className="space-y-0.5 text-xs">
-                <Link
-                  href="/admin"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <LayoutDashboard className="w-4 h-4 text-blue-600 shrink-0" />
-                    <span className="truncate">Master Admin Cockpit</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </Link>
-
-                <Link
-                  href="/admin/security"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="truncate">Security &amp; 2FA Vault</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </Link>
-
-                <Link
-                  href="/admin/hq-settings"
-                  onClick={() => setIsProfileOpen(false)}
-                  className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Settings className="w-4 h-4 text-slate-600 shrink-0" />
-                    <span className="truncate">HQ Settings</span>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                </Link>
-
-                {user?.role === "admin" && (
+                {user?.role === "employee" && (
                   <Link
-                    href="/admin/users"
+                    href="/staff"
+                    onClick={() => setIsProfileOpen(false)}
+                    className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-bold transition-colors mb-1"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Briefcase className="w-4 h-4 text-indigo-600 shrink-0" />
+                      <span className="truncate">Back to My Staff App</span>
+                    </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                  </Link>
+                )}
+
+                {user?.role === "admin" ? (
+                  <>
+                    <Link
+                      href="/admin"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <LayoutDashboard className="w-4 h-4 text-blue-600 shrink-0" />
+                        <span className="truncate">Master Admin Cockpit</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href="/admin/security"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="truncate">Security &amp; 2FA Vault</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href="/admin/hq-settings"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Settings className="w-4 h-4 text-slate-600 shrink-0" />
+                        <span className="truncate">HQ Settings</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+
+                    <Link
+                      href="/admin/users"
+                      onClick={() => setIsProfileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Users className="w-4 h-4 text-indigo-600 shrink-0" />
+                        <span className="truncate">Staff &amp; Roles (RBAC)</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    </Link>
+                  </>
+                ) : (
+                  <Link
+                    href="/staff/profile"
                     onClick={() => setIsProfileOpen(false)}
                     className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100/80 font-semibold transition-colors"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Users className="w-4 h-4 text-indigo-600 shrink-0" />
-                      <span className="truncate">Staff &amp; Roles (RBAC)</span>
+                      <Users className="w-4 h-4 text-blue-600 shrink-0" />
+                      <span className="truncate">My Staff Profile</span>
                     </div>
                     <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   </Link>
@@ -641,7 +810,11 @@ export default function AdminHeader({ user }: { user: any }) {
 
               {/* Install App & Sign Out */}
               <div className="mt-1.5 pt-1.5 border-t border-slate-100 space-y-1.5">
-                <PwaInstallButton label="Install HQ App" />
+                {user?.role === "admin" ? (
+                  <PwaInstallButton label="Install HQ App" />
+                ) : (
+                  <PwaInstallButton label="Install Staff App" />
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}

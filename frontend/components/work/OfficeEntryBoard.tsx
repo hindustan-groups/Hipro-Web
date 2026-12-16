@@ -274,49 +274,58 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       {/* Header */}
-      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span>{backLabel}</span>
-          </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <DoorOpen className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">In-Office Entry &amp; Reception Register</h1>
-              <p className="text-xs text-slate-500 mt-0.5">Track visitors, clients, deliveries &amp; walk-in leads across all offices.</p>
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-3.5">
+        <div className="flex items-start sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 mb-2">
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>{backLabel}</span>
+            </Link>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <DoorOpen className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-black text-slate-900 leading-tight truncate">In-Office Visitor Entry</h1>
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Visitors, clients, deliveries &amp; walk-in leads.</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => void loadData({ silent: true })}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={entries.length === 0}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Export CSV</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowForm(!showForm)}
-            className="col-span-2 sm:col-span-1 h-10 sm:h-9 inline-flex items-center justify-center gap-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
-          >
-            {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>New Visitor Entry</span></>}
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void loadData({ silent: true })}
+              aria-label="Refresh entries"
+              className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={entries.length === 0}
+              className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForm(!showForm)}
+              className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
+            >
+              {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>New Visitor</span></>}
+            </button>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowForm(!showForm)}
+          className="sm:hidden w-full h-11 inline-flex items-center justify-center gap-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
+        >
+          {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>New Visitor Entry</span></>}
+        </button>
       </div>
 
       {toast && (
@@ -507,33 +516,33 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
       {/* Filter Bar */}
       <div className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-4 grid grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3 text-xs">
         <div className="relative col-span-2 lg:col-span-1">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3.5" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search visitor, phone, pass..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-base sm:text-xs"
+            className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-base sm:text-xs"
           />
         </div>
-        <select value={officeFilter} onChange={(e) => setOfficeFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 sm:px-3 py-2 font-semibold text-xs min-w-0">
+        <select value={officeFilter} onChange={(e) => setOfficeFilter(e.target.value)} className="min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 sm:px-3 py-2 font-semibold text-base sm:text-xs min-w-0">
           <option value="ALL">All Offices</option>
           {offices.map((o) => (
             <option key={o.key} value={o.key}>{o.name}</option>
           ))}
         </select>
-        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 sm:px-3 py-2 font-semibold text-base sm:text-xs min-w-0">
           <option value="ALL">All Ventures</option>
           {ventures.map((v) => (
             <option key={v.key} value={v.key}>{v.name}</option>
           ))}
         </select>
-        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 sm:px-3 py-2 font-semibold text-base sm:text-xs min-w-0">
           <option value="ALL">All Types</option>
           {ENTRY_TYPES.map((t) => (
             <option key={t.key} value={t.key}>{t.label}</option>
           ))}
         </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-2.5 sm:px-3 py-2 font-semibold text-base sm:text-xs min-w-0">
           <option value="ALL">All Statuses</option>
           <option value="IN_OFFICE">IN_OFFICE</option>
           <option value="WAITING">WAITING</option>
@@ -543,7 +552,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
           type="date"
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value)}
-          className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
+          className="col-span-2 lg:col-span-1 w-full min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs min-w-0"
         />
       </div>
 
@@ -727,24 +736,24 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
 
       {/* Visitor Detail Popup */}
       {selectedEntry && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-mono font-bold text-indigo-600">{selectedEntry.passCode} · {selectedEntry.ventureKey}</p>
                 <h2 className="text-lg font-black text-slate-900 break-words">{selectedEntry.visitorName}</h2>
                 <p className="text-slate-500 break-words">{[selectedEntry.companyName, selectedEntry.phone, selectedEntry.email].filter(Boolean).join(" · ") || "No contact details"}</p>
               </div>
-              <button type="button" onClick={() => setSelectedEntry(null)} aria-label="Close modal" className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0">
+              <button type="button" onClick={() => setSelectedEntry(null)} aria-label="Close modal" className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
             {selectedEntry.phone && (
               <div className="flex flex-wrap items-center gap-2">
-                <a href={`tel:${selectedEntry.phone}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 text-white font-bold">
+                <a href={`tel:${selectedEntry.phone}`} className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-blue-600 text-white font-bold whitespace-nowrap">
                   <Phone className="w-3.5 h-3.5 shrink-0" /> Call Visitor
                 </a>
-                <a href={`https://wa.me/${selectedEntry.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold">
+                <a href={`https://wa.me/${selectedEntry.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-emerald-600 text-white font-bold whitespace-nowrap">
                   <MessageCircle className="w-3.5 h-3.5 shrink-0" /> WhatsApp
                 </a>
               </div>
@@ -768,7 +777,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                 <button
                   type="button"
                   onClick={() => { handleStatusUpdate(selectedEntry.id, "CHECK_OUT"); setSelectedEntry(null); }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer"
+                  className="h-10 inline-flex items-center gap-1.5 px-4 rounded-xl bg-slate-900 text-white font-bold cursor-pointer whitespace-nowrap"
                 >
                   <LogOut className="w-3.5 h-3.5" /> Check Out
                 </button>
@@ -777,7 +786,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                 <button
                   type="button"
                   onClick={() => { handleDelete(selectedEntry.id); setSelectedEntry(null); }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 font-bold cursor-pointer"
+                  className="h-10 inline-flex items-center gap-1.5 px-4 rounded-xl bg-red-50 text-red-700 border border-red-200 font-bold cursor-pointer whitespace-nowrap"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Delete
                 </button>

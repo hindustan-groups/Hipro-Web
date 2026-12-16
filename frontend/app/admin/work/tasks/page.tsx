@@ -603,21 +603,21 @@ export default function WorkTasksPage() {
           <option value="COMPLETED">COMPLETED</option>
           <option value="OVERDUE">OVERDUE ONLY</option>
         </select>
-        <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
           <option value="ALL">All Priorities</option>
           <option value="URGENT">URGENT</option>
           <option value="HIGH">HIGH</option>
           <option value="MEDIUM">MEDIUM</option>
           <option value="LOW">LOW</option>
         </select>
-        <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+        <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
           <option value="ALL">All Projects</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>{p.title}</option>
           ))}
         </select>
         {isManager && (
-          <select value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <select value={assigneeFilter} onChange={(e) => setAssigneeFilter(e.target.value)} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
             <option value="ALL">All Staff</option>
             {staff.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
@@ -627,12 +627,12 @@ export default function WorkTasksPage() {
       </div>
 
       {/* View Mode & Quick Chips */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs overflow-x-auto no-scrollbar max-w-full pb-1 [&_button]:shrink-0 [&_button]:whitespace-nowrap">
           <button
             type="button"
             onClick={() => setStatusFilter("ALL")}
-            className={`px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+            className={`h-9 px-3 rounded-xl font-bold border cursor-pointer ${
               statusFilter === "ALL" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"
             }`}
           >
@@ -641,7 +641,7 @@ export default function WorkTasksPage() {
           <button
             type="button"
             onClick={() => setStatusFilter(statusFilter === "OVERDUE" ? "ALL" : "OVERDUE")}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+            className={`h-9 inline-flex items-center gap-1 px-3 rounded-xl font-bold border cursor-pointer ${
               statusFilter === "OVERDUE" ? "bg-red-600 text-white border-red-600" : "bg-red-50 text-red-700 border-red-200"
             }`}
           >
@@ -651,7 +651,7 @@ export default function WorkTasksPage() {
           <button
             type="button"
             onClick={() => setDueWindowFilter(dueWindowFilter === "TODAY" ? "ALL" : "TODAY")}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+            className={`h-9 inline-flex items-center gap-1 px-3 rounded-xl font-bold border cursor-pointer ${
               dueWindowFilter === "TODAY" ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"
             }`}
           >
@@ -661,7 +661,7 @@ export default function WorkTasksPage() {
           <button
             type="button"
             onClick={() => setDueWindowFilter(dueWindowFilter === "WEEK" ? "ALL" : "WEEK")}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-bold border cursor-pointer ${
+            className={`h-9 inline-flex items-center gap-1 px-3 rounded-xl font-bold border cursor-pointer ${
               dueWindowFilter === "WEEK" ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"
             }`}
           >
@@ -670,11 +670,11 @@ export default function WorkTasksPage() {
           </button>
         </div>
 
-        <div className="inline-flex items-center rounded-xl bg-white border border-slate-200 p-1 text-xs">
+        <div className="grid grid-cols-2 sm:inline-flex items-center rounded-2xl bg-white border border-slate-200 p-1 text-xs">
           <button
             type="button"
             onClick={() => setViewMode("list")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+            className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold cursor-pointer whitespace-nowrap ${
               viewMode === "list" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
             }`}
           >
@@ -684,7 +684,7 @@ export default function WorkTasksPage() {
           <button
             type="button"
             onClick={() => setViewMode("board")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+            className={`h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl font-bold cursor-pointer whitespace-nowrap ${
               viewMode === "board" ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-50"
             }`}
           >
@@ -701,11 +701,11 @@ export default function WorkTasksPage() {
             <span className="px-2.5 py-1 rounded-lg bg-indigo-600">{selectedIds.length} Selected</span>
             <span className="text-indigo-200 hidden sm:inline">Bulk update selected tasks:</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <select
               value={bulkStatus}
               onChange={(e) => setBulkStatus(e.target.value)}
-              className="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-white font-semibold [&>option]:text-slate-900"
+              className="h-9 bg-white/10 border border-white/20 rounded-xl px-2.5 text-base sm:text-xs text-white font-semibold [&>option]:text-slate-900"
             >
               <option value="">Set Status...</option>
               <option value="PENDING">PENDING</option>
@@ -715,7 +715,7 @@ export default function WorkTasksPage() {
             <select
               value={bulkPriority}
               onChange={(e) => setBulkPriority(e.target.value)}
-              className="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-white font-semibold [&>option]:text-slate-900"
+              className="h-9 bg-white/10 border border-white/20 rounded-xl px-2.5 text-base sm:text-xs text-white font-semibold [&>option]:text-slate-900"
             >
               <option value="">Set Priority...</option>
               <option value="LOW">LOW</option>
@@ -726,7 +726,7 @@ export default function WorkTasksPage() {
             <select
               value={bulkAssignee}
               onChange={(e) => setBulkAssignee(e.target.value)}
-              className="bg-white/10 border border-white/20 rounded-xl px-2.5 py-1.5 text-white font-semibold [&>option]:text-slate-900"
+              className="h-9 bg-white/10 border border-white/20 rounded-xl px-2.5 text-base sm:text-xs text-white font-semibold [&>option]:text-slate-900"
             >
               <option value="">Reassign Staff...</option>
               {staff.map((s) => (
@@ -737,14 +737,14 @@ export default function WorkTasksPage() {
               type="button"
               disabled={bulkLoading}
               onClick={handleBulkUpdate}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-50"
+              className="h-9 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               {bulkLoading ? "Applying..." : "Apply"}
             </button>
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer"
+              className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer whitespace-nowrap"
             >
               Clear
             </button>
@@ -839,33 +839,39 @@ export default function WorkTasksPage() {
               {tasks.map((t) => (
                 <div key={t.id} className="p-4 space-y-2.5 text-xs">
                   <div className="flex items-start justify-between gap-2">
-                    <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-black text-slate-900 text-sm leading-snug cursor-pointer">
+                    <button type="button" onClick={() => openTaskDetail(t.id)} className="text-left font-black text-slate-900 text-sm leading-snug cursor-pointer min-w-0 flex-1">
                       {t.title}
                     </button>
-                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono shrink-0 ${PRIORITY_STYLE[t.priority]}`}>
-                      {t.priority}
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {t.isOverdue && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 text-[9px] font-bold font-mono">OVERDUE</span>
+                      )}
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono ${PRIORITY_STYLE[t.priority]}`}>
+                        {t.priority}
+                      </span>
+                    </div>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     {t.project?.title} · <strong>{t.assignedTo?.name}</strong>
+                    {t.deadline ? ` · Due ${new Date(t.deadline).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}
                   </p>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <select
                       value={t.status}
                       onChange={(e) => handleStatusChange(t.id, e.target.value)}
-                      className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
+                      className="h-10 px-3 rounded-xl text-base sm:text-xs font-bold font-mono border bg-slate-50 border-slate-200 cursor-pointer"
                     >
                       <option value="PENDING">PENDING</option>
                       <option value="IN_PROGRESS">IN_PROGRESS</option>
                       <option value="COMPLETED">COMPLETED</option>
                     </select>
                     <div className="flex items-center gap-1.5">
-                      <button type="button" onClick={() => openTaskDetail(t.id)} className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-[11px] cursor-pointer">
+                      <button type="button" onClick={() => openTaskDetail(t.id)} className="h-10 px-4 rounded-xl bg-indigo-600 text-white font-bold text-xs cursor-pointer whitespace-nowrap">
                         Open
                       </button>
                       {isManager && (
-                        <button type="button" onClick={() => openEditTask(t)} className="p-1.5 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
-                          <Pencil className="w-3.5 h-3.5" />
+                        <button type="button" onClick={() => openEditTask(t)} aria-label="Edit task" className="h-10 w-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+                          <Pencil className="w-4 h-4" />
                         </button>
                       )}
                     </div>

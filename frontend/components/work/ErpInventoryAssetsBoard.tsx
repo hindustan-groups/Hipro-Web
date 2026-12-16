@@ -292,72 +292,87 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
-      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="min-w-0">
-          <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back to Overview</span>
-          </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Package className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">ERP Products, Stock &amp; Assets Register</h1>
-              <p className="text-xs text-slate-500 mt-0.5">Product photos, HSN/barcode, stock IN/OUT, low-stock alerts &amp; company assets.</p>
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-3.5">
+        <div className="flex items-start sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 mb-2">
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back</span>
+            </Link>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Package className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-black text-slate-900 leading-tight truncate">Inventory, Stock &amp; Assets</h1>
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Products, IN/OUT log, alerts &amp; company assets.</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button type="button" onClick={() => void loadData({ silent: true })} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} /> <span>Refresh</span>
-          </button>
-          <button type="button" onClick={handleExportCsv} className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
-            <Download className="w-3.5 h-3.5 shrink-0" /> <span>Export CSV</span>
-          </button>
-          {(tab === "inventory" || (tab === "assets" && isManager)) && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingItemId(null);
-                setEditingAssetId(null);
-                setItemForm({
-                  ventureKey: ventures[0]?.key || "HOLDING",
-                  officeKey: offices[0]?.key || "bhilwara-hq",
-                  name: "",
-                  category: "MATERIAL",
-                  unit: "Nos",
-                  currentStock: "0",
-                  lowStockThreshold: "5",
-                  unitCost: "0",
-                  sellingPrice: "0",
-                  hsnCode: "",
-                  barcode: "",
-                  imageUrl: "",
-                  supplierName: "",
-                  notes: "",
-                });
-                setAssetForm({
-                  ventureKey: ventures[0]?.key || "HOLDING",
-                  officeKey: offices[0]?.key || "bhilwara-hq",
-                  name: "",
-                  category: "IT_EQUIPMENT",
-                  serialNo: "",
-                  purchaseValue: "0",
-                  condition: "GOOD",
-                  warrantyUntil: "",
-                  imageUrl: "",
-                  assignedToId: "",
-                  notes: "",
-                });
-                setShowForm(!showForm);
-              }}
-              className="col-span-2 sm:col-span-1 h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4 shrink-0" /> <span>{tab === "assets" ? "Register Asset" : "Add Product / Stock"}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button type="button" onClick={() => void loadData({ silent: true })} aria-label="Refresh inventory" className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer shrink-0">
+              <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
             </button>
-          )}
+            <button type="button" onClick={handleExportCsv} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer whitespace-nowrap">
+              <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
+            </button>
+            {(tab === "inventory" || (tab === "assets" && isManager)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingItemId(null);
+                  setEditingAssetId(null);
+                  setItemForm({
+                    ventureKey: ventures[0]?.key || "HOLDING",
+                    officeKey: offices[0]?.key || "bhilwara-hq",
+                    name: "",
+                    category: "MATERIAL",
+                    unit: "Nos",
+                    currentStock: "0",
+                    lowStockThreshold: "5",
+                    unitCost: "0",
+                    sellingPrice: "0",
+                    hsnCode: "",
+                    barcode: "",
+                    imageUrl: "",
+                    supplierName: "",
+                    notes: "",
+                  });
+                  setAssetForm({
+                    ventureKey: ventures[0]?.key || "HOLDING",
+                    officeKey: offices[0]?.key || "bhilwara-hq",
+                    name: "",
+                    category: "IT_EQUIPMENT",
+                    serialNo: "",
+                    purchaseValue: "0",
+                    condition: "GOOD",
+                    warrantyUntil: "",
+                    imageUrl: "",
+                    assignedToId: "",
+                    notes: "",
+                  });
+                  setShowForm(!showForm);
+                }}
+                className="hidden sm:inline-flex h-10 items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" /> <span>{tab === "assets" ? "Register Asset" : "Add Product"}</span>
+              </button>
+            )}
+          </div>
         </div>
+        {(tab === "inventory" || (tab === "assets" && isManager)) && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingItemId(null);
+              setEditingAssetId(null);
+              setShowForm(!showForm);
+            }}
+            className="sm:hidden w-full h-11 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" /> <span>{tab === "assets" ? "Register Asset" : "Add Product / Stock"}</span>
+          </button>
+        )}
       </div>
 
       {toast && (
@@ -387,17 +402,17 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="grid grid-cols-3 lg:inline-grid lg:grid-cols-3 p-1 rounded-2xl bg-slate-200/75 border border-slate-200/80 gap-1 text-[11px] sm:text-xs font-bold">
         {[
-          { id: "inventory", label: "Products & Stock" },
-          { id: "movements", label: "Stock Movements Log" },
-          { id: "assets", label: "Company & Staff Assets" },
+          { id: "inventory", label: "Stock" },
+          { id: "movements", label: "Movements" },
+          { id: "assets", label: "Assets" },
         ].map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => { setTab(t.id as any); setShowForm(false); }}
-            className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === t.id ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}
+            className={`py-2 px-3 sm:px-5 rounded-xl transition-all cursor-pointer whitespace-nowrap truncate ${tab === t.id ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}
           >
             {t.label}
           </button>
@@ -406,11 +421,11 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
       {/* Add/Edit Inventory Modal */}
       {showForm && tab === "inventory" && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveItem} className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleSaveItem} className="w-full max-w-4xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-black text-slate-900">{editingItemId ? "Edit Product / Stock Item" : "Add New Product / Inventory Item"}</h3>
-              <button type="button" onClick={() => { setShowForm(false); setEditingItemId(null); }} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => { setShowForm(false); setEditingItemId(null); }} aria-label="Close modal" className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
@@ -496,40 +511,40 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
       {/* Add/Edit Asset Modal */}
       {showForm && tab === "assets" && isManager && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSaveAsset} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleSaveAsset} className="w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-black text-slate-900">{editingAssetId ? "Edit Company Asset" : "Register Company Asset"}</h3>
-              <button type="button" onClick={() => { setShowForm(false); setEditingAssetId(null); }} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer">✕</button>
+              <button type="button" onClick={() => { setShowForm(false); setEditingAssetId(null); }} aria-label="Close modal" className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Asset Name *</label>
-              <input required value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} placeholder="e.g. Dell Latitude / Drill Machine" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <input required value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} placeholder="e.g. Dell Latitude / Drill Machine" className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category</label>
-              <select value={assetForm.category} onChange={(e) => setAssetForm({ ...assetForm, category: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={assetForm.category} onChange={(e) => setAssetForm({ ...assetForm, category: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 {ASSET_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Venture</label>
-              <select value={assetForm.ventureKey} onChange={(e) => setAssetForm({ ...assetForm, ventureKey: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={assetForm.ventureKey} onChange={(e) => setAssetForm({ ...assetForm, ventureKey: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Serial / Reg No.</label>
-              <input value={assetForm.serialNo} onChange={(e) => setAssetForm({ ...assetForm, serialNo: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <input value={assetForm.serialNo} onChange={(e) => setAssetForm({ ...assetForm, serialNo: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Purchase Value (₹)</label>
-              <input type="number" value={assetForm.purchaseValue} onChange={(e) => setAssetForm({ ...assetForm, purchaseValue: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <input type="number" value={assetForm.purchaseValue} onChange={(e) => setAssetForm({ ...assetForm, purchaseValue: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Condition</label>
-              <select value={assetForm.condition} onChange={(e) => setAssetForm({ ...assetForm, condition: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={assetForm.condition} onChange={(e) => setAssetForm({ ...assetForm, condition: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 <option value="GOOD">Good</option>
                 <option value="FAIR">Fair</option>
                 <option value="NEEDS_REPAIR">Needs Repair</option>
@@ -537,11 +552,11 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Warranty Until</label>
-              <input type="date" value={assetForm.warrantyUntil} onChange={(e) => setAssetForm({ ...assetForm, warrantyUntil: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+              <input type="date" value={assetForm.warrantyUntil} onChange={(e) => setAssetForm({ ...assetForm, warrantyUntil: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Assign to Staff</label>
-              <select value={assetForm.assignedToId} onChange={(e) => setAssetForm({ ...assetForm, assignedToId: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <select value={assetForm.assignedToId} onChange={(e) => setAssetForm({ ...assetForm, assignedToId: e.target.value })} className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
                 <option value="">Keep in Store (Available)</option>
                 {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -567,17 +582,17 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
       {/* Search & Filters */}
       {tab !== "movements" && (
-        <div className="rounded-2xl bg-white border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search SKU, name, supplier, serial..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3.5" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search SKU, name, supplier..." className="w-full min-h-[42px] pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none text-base sm:text-xs" />
           </div>
-          <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+          <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
             <option value="ALL">All Ventures</option>
             {ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
           </select>
           {tab === "inventory" && (
-            <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="min-h-[42px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
               <option value="ALL">All Categories</option>
               {INVENTORY_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
             </select>
@@ -646,13 +661,13 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                         });
                         setShowForm(true);
                       }}
-                      className="h-9 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="h-10 px-3.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
                     </button>
                     {isManager && (
-                      <button type="button" onClick={() => handleDelete("inventory", it.id)} aria-label="Delete item" className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
-                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      <button type="button" onClick={() => handleDelete("inventory", it.id)} aria-label="Delete item" className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                        <Trash2 className="w-4 h-4 shrink-0" />
                       </button>
                     )}
                   </div>
@@ -852,12 +867,12 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                         });
                         setShowForm(true);
                       }}
-                      className="h-9 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="h-10 px-3.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
                     </button>
-                    <button type="button" onClick={() => handleDelete("assets", a.id)} aria-label="Delete asset" className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
-                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <button type="button" onClick={() => handleDelete("assets", a.id)} aria-label="Delete asset" className="h-10 w-10 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                      <Trash2 className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
                 )}
@@ -953,22 +968,22 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
       {/* Stock IN / OUT Modal */}
       {moveTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleStockMove} className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleStockMove} className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs shadow-2xl">
             <h3 className="text-sm font-black text-slate-900">
               Stock {moveType}: {moveTarget.name} ({moveTarget.currentStock} {moveTarget.unit})
             </h3>
             <div>
               <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Quantity ({moveTarget.unit}) *</label>
-              <input required type="number" min="0.01" step="0.01" value={moveQty} onChange={(e) => setMoveQty(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
+              <input required type="number" min="0.01" step="0.01" value={moveQty} onChange={(e) => setMoveQty(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs min-h-[44px] sm:min-h-0" />
             </div>
             <div>
               <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Site / Project / Reference</label>
-              <input value={moveRef} onChange={(e) => setMoveRef(e.target.value)} placeholder="e.g. Bhilwara Site #2 or Purchase Bill #104" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
+              <input value={moveRef} onChange={(e) => setMoveRef(e.target.value)} placeholder="e.g. Bhilwara Site #2 or Purchase Bill #104" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs min-h-[44px] sm:min-h-0" />
             </div>
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
-              <button type="button" onClick={() => setMoveTarget(null)} className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Confirm Stock {moveType}</button>
+              <button type="button" onClick={() => setMoveTarget(null)} className="h-10 px-4 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer whitespace-nowrap">Cancel</button>
+              <button type="submit" className="h-10 px-5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer whitespace-nowrap">Confirm Stock {moveType}</button>
             </div>
           </form>
         </div>
@@ -976,12 +991,12 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
       {/* Image Preview Modal */}
       {previewImg && (
-        <div className="fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4" onClick={() => setPreviewImg(null)}>
-          <div className="relative max-w-lg w-full bg-white rounded-3xl p-3">
-            <button type="button" onClick={() => setPreviewImg(null)} className="absolute top-4 right-4 p-2 rounded-full bg-slate-900 text-white cursor-pointer">
+        <div className="fixed inset-0 z-50 bg-slate-900/80 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setPreviewImg(null)}>
+          <div className="relative max-w-lg w-full bg-white rounded-t-3xl sm:rounded-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:p-3" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={() => setPreviewImg(null)} aria-label="Close image preview" className="absolute top-3 right-3 w-10 h-10 flex items-center justify-center rounded-full bg-slate-900 text-white cursor-pointer">
               <X className="w-4 h-4" />
             </button>
-            <img src={previewImg} alt="Preview" className="w-full rounded-2xl max-h-[75vh] object-contain" />
+            <img src={previewImg} alt="Preview" className="w-full rounded-2xl max-h-[75dvh] object-contain" />
           </div>
         </div>
       )}

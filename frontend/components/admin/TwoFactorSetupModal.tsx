@@ -225,7 +225,7 @@ export default function TwoFactorSetupModal({
                       value={confirmCode}
                       onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="123456"
-                      className="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-none px-4 py-2.5 text-center font-mono text-lg font-bold tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy"
+                      className="w-full bg-slate-50 border border-slate-300 text-slate-900 rounded-xl px-4 py-2.5 text-center font-mono text-lg font-bold tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-construction-navy/20 focus:border-construction-navy"
                     />
                   </div>
                 </div>
@@ -234,14 +234,14 @@ export default function TwoFactorSetupModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800"
+                    className="h-10 px-4 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-800 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={loading || confirmCode.trim().length !== 6}
-                    className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 shadow-xs cursor-pointer"
+                    className="h-10 flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 shadow-xs cursor-pointer whitespace-nowrap"
                   >
                     {loading ? "Activating..." : "Verify & Enable 2FA"}
                     <ArrowRight className="w-3.5 h-3.5" />

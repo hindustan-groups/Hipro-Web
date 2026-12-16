@@ -258,45 +258,55 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
-      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-        <div className="min-w-0">
-          <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back</span>
-          </Link>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <IndianRupee className="w-5 h-5" />
+      <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-4 print:hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 mb-2">
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" /> <span>Back</span>
+            </Link>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <IndianRupee className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-black text-slate-900 leading-tight truncate">
+                  {portalMode === "staff" ? "My Monthly Payslips" : "Payroll & Salary"}
+                </h1>
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
+                  {portalMode === "staff" ? "View and download your approved monthly payslips." : "Attendance, Leaves & Expense Payouts"}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
-                {portalMode === "staff" ? "My Monthly Payslips" : "ERM Payroll, Salary Structures & Payslips"}
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {portalMode === "staff" ? "View and download your approved monthly payslips." : "Auto-calculate payroll from Attendance, Leaves & Approved Expenses."}
-              </p>
-            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+            {portalMode === "admin" && (
+              <button type="button" onClick={handleExportCsv} disabled={slips.length === 0} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50 whitespace-nowrap">
+                <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
+              </button>
+            )}
+            <button type="button" onClick={() => void loadData()} aria-label="Refresh payroll" className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer shrink-0">
+              <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {portalMode === "admin" && (
-            <>
-              <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="flex-1 sm:flex-initial min-w-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs font-bold" />
-              <button type="button" disabled={generating} onClick={handleGenerate} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50">
-                <Sparkles className="w-3.5 h-3.5 shrink-0" /> <span>{generating ? "Generating..." : "Generate Payroll"}</span>
-              </button>
-              <button type="button" onClick={() => openManualModal()} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold cursor-pointer">
-                <CalendarPlus className="w-3.5 h-3.5 shrink-0" /> <span>+ Past / Manual Entry</span>
-              </button>
-              <button type="button" onClick={handleExportCsv} disabled={slips.length === 0} className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50">
-                <Download className="w-3.5 h-3.5 shrink-0" /> <span>Export CSV</span>
-              </button>
-            </>
-          )}
-          <button type="button" onClick={() => void loadData()} className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer">
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
-          </button>
-        </div>
+        {portalMode === "admin" && (
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <input
+              type="month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              className="col-span-2 sm:col-span-1 w-full sm:w-44 h-11 sm:h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 text-base sm:text-xs font-bold min-w-0"
+            />
+            <button type="button" disabled={generating} onClick={handleGenerate} className="h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap">
+              <Sparkles className="w-3.5 h-3.5 shrink-0" /> <span>{generating ? "Running..." : "Generate Payroll"}</span>
+            </button>
+            <button type="button" onClick={() => openManualModal()} className="h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap">
+              <CalendarPlus className="w-3.5 h-3.5 shrink-0" /> <span>+ Manual Entry</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {toast && (
@@ -306,24 +316,26 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
       )}
 
       {portalMode === "admin" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div className="flex flex-wrap gap-2 text-xs">
-            <button type="button" onClick={() => setTab("payroll")} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "payroll" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
-              Monthly Payroll ({tab === "payroll" ? slips.length : month})
+        <div className="space-y-3 print:hidden">
+          <div className="grid grid-cols-3 lg:inline-grid lg:grid-cols-3 p-1 rounded-2xl bg-slate-200/75 border border-slate-200/80 gap-1 text-[11px] sm:text-xs font-bold">
+            <button type="button" onClick={() => setTab("payroll")} className={`py-2 px-2.5 sm:px-4 rounded-xl transition-all cursor-pointer whitespace-nowrap truncate ${tab === "payroll" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>
+              Payroll ({tab === "payroll" ? slips.length : month.slice(5)})
             </button>
-            <button type="button" onClick={() => setTab("pending")} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "pending" ? "bg-amber-600 text-white" : "bg-amber-50 border border-amber-200 text-amber-900"}`}>
-              Pending Salaries ({summary.pendingCount})
+            <button type="button" onClick={() => setTab("pending")} className={`py-2 px-2.5 sm:px-4 rounded-xl transition-all cursor-pointer whitespace-nowrap truncate ${tab === "pending" ? "bg-amber-600 text-white shadow-xs" : "text-amber-900/80 hover:text-amber-950"}`}>
+              Pending ({summary.pendingCount})
             </button>
-            <button type="button" onClick={() => setTab("profiles")} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "profiles" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
-              Salary Structures ({profiles.length})
+            <button type="button" onClick={() => setTab("profiles")} className={`py-2 px-2.5 sm:px-4 rounded-xl transition-all cursor-pointer whitespace-nowrap truncate ${tab === "profiles" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"}`}>
+              Structures ({profiles.length})
             </button>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-black">
-            <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-              All Pending: ₹{summary.pendingTotal.toLocaleString("en-IN")}
+          <div className="grid grid-cols-2 lg:w-auto lg:inline-grid lg:grid-cols-2 gap-2.5 text-xs font-black">
+            <div className="px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 min-w-0">
+              <p className="text-[10px] font-bold uppercase opacity-75">All Pending</p>
+              <p className="text-sm sm:text-base font-black truncate mt-0.5">₹{summary.pendingTotal.toLocaleString("en-IN")}</p>
             </div>
-            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
-              {tab === "pending" ? `Total Paid: ₹${summary.paidTotal.toLocaleString("en-IN")}` : `Net (${month}): ₹${totalNetPay.toLocaleString("en-IN")}`}
+            <div className="px-3.5 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 min-w-0">
+              <p className="text-[10px] font-bold uppercase opacity-75">{tab === "pending" ? "Total Paid" : `Net (${month})`}</p>
+              <p className="text-sm sm:text-base font-black truncate mt-0.5">₹{(tab === "pending" ? summary.paidTotal : totalNetPay).toLocaleString("en-IN")}</p>
             </div>
           </div>
         </div>
@@ -367,21 +379,21 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {portalMode === "admin" && s.status === "DRAFT" && (
-                      <button type="button" onClick={() => handleSlipStatus(s.id, "APPROVED")} className="h-9 px-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <button type="button" onClick={() => handleSlipStatus(s.id, "APPROVED")} className="h-10 px-3.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Approve
                       </button>
                     )}
                     {portalMode === "admin" && s.status === "APPROVED" && (
-                      <button type="button" onClick={() => handleSlipStatus(s.id, "PAID")} className="h-9 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                      <button type="button" onClick={() => handleSlipStatus(s.id, "PAID")} className="h-10 px-3.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer whitespace-nowrap">
                         Mark Paid
                       </button>
                     )}
                     {portalMode === "admin" && (
-                      <button type="button" onClick={() => openManualModal(s)} className="h-9 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <button type="button" onClick={() => openManualModal(s)} className="h-10 px-3.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap">
                         <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
                       </button>
                     )}
-                    <button type="button" onClick={() => setPrintSlip(s)} className="h-9 px-3.5 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer ml-auto">
+                    <button type="button" onClick={() => setPrintSlip(s)} className="h-10 px-3.5 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer ml-auto whitespace-nowrap">
                       <Printer className="w-3.5 h-3.5 shrink-0" /> Payslip
                     </button>
                   </div>
@@ -486,7 +498,7 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
                         upiId: p?.upiId || "",
                       });
                     }}
-                    className="h-8 px-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold shrink-0 cursor-pointer"
+                    className="h-10 px-3.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold shrink-0 cursor-pointer whitespace-nowrap"
                   >
                     Configure
                   </button>
@@ -552,11 +564,11 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
 
       {/* Edit Salary Structure Modal */}
       {editEmp && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleSaveProfile} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleSaveProfile} className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 text-xs shadow-2xl">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h3 className="text-sm font-black text-slate-900 min-w-0 truncate">Salary Structure: {editEmp.name}</h3>
-              <button type="button" onClick={() => setEditEmp(null)} aria-label="Close modal" className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer shrink-0">
+              <button type="button" onClick={() => setEditEmp(null)} aria-label="Close modal" className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -605,14 +617,14 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
 
       {/* Past / Manual Month Attendance & Salary Modal */}
       {showManualModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-          <form onSubmit={handleSaveManualPayroll} className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs shadow-2xl border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <form onSubmit={handleSaveManualPayroll} className="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 text-xs shadow-2xl border border-slate-200">
             <div className="flex items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <div className="min-w-0">
                 <h3 className="text-sm font-black text-slate-900">Past / Manual Month Attendance &amp; Salary</h3>
                 <p className="text-[11px] text-slate-500">Enter 4–7 months old attendance, paid/pending salary or adjust deductions.</p>
               </div>
-              <button type="button" onClick={() => setShowManualModal(false)} aria-label="Close modal" className="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center cursor-pointer shrink-0">
+              <button type="button" onClick={() => setShowManualModal(false)} aria-label="Close modal" className="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
