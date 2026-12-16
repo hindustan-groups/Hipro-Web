@@ -1067,19 +1067,19 @@ export default function UsersPage() {
                 </button>
               </div>
               {showAddDept ? (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
                   <input
                     type="text"
                     value={newDeptName}
                     onChange={(e) => setNewDeptName(e.target.value)}
                     placeholder="New department name..."
-                    className="flex-1 bg-white border border-blue-300 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500/20 outline-none"
+                    className="flex-1 min-w-0 w-full sm:w-auto bg-white border border-blue-300 rounded-xl px-3 py-2 text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500/20 outline-none"
                   />
                   <button
                     type="button"
                     disabled={addingDept}
                     onClick={handleAddDepartment}
-                    className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] disabled:opacity-50 cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] disabled:opacity-50 cursor-pointer shrink-0 w-full sm:w-auto"
                   >
                     {addingDept ? "..." : "Save"}
                   </button>
@@ -1201,7 +1201,7 @@ export default function UsersPage() {
                   </span>
                 )}
               </div>
-              <div className="flex-1 space-y-2">
+              <div className="flex-1 min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">
                     {uploadingPhoto ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
@@ -1274,7 +1274,7 @@ export default function UsersPage() {
                           permissions: Array.from(new Set([...prev.permissions, ...keys])),
                         }));
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer whitespace-nowrap"
+                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-bold cursor-pointer max-w-full truncate"
                     >
                       + Auto-Select {permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED" ? permDeptFilter : formData.department}
                     </button>
@@ -1553,7 +1553,7 @@ export default function UsersPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-1">
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => setIdCardUser(user)}

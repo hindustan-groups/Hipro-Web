@@ -209,13 +209,13 @@ function StudioImagePicker({
         )}
 
         {/* Input & Upload Button */}
-        <div className="flex-1 w-full space-y-2">
-          <div className="flex gap-2">
+        <div className="flex-1 min-w-0 w-full space-y-2">
+          <div className="flex flex-wrap sm:flex-nowrap gap-2">
             <input
               type="text"
               value={value || ""}
               onChange={(e) => onChange(e.target.value)}
-              className="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20"
+              className="flex-1 min-w-0 w-full sm:w-auto px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20"
               placeholder="/images/... or https://..."
             />
             {/* Hidden native file input */}
@@ -668,7 +668,7 @@ export default function EmpanelmentContentCmsPage() {
       {/* ── 3. SECONDARY SUB-SECTION PILLS (When Landing CMS is active) ── */}
       {selectedGroup === "landing" && (
         <div className="p-3.5 bg-white/80 backdrop-blur-2xl border border-white/90 rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.02)] space-y-2.5">
-          <div className="flex items-center justify-between px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <span className="text-[11px] font-bold uppercase tracking-wider font-mono text-slate-500">
               Landing Page Sections (10 Modules):
             </span>
@@ -2490,22 +2490,22 @@ export default function EmpanelmentContentCmsPage() {
 
       {/* ── 5. FLOATING SAVE BAR (Shows when changes are unsaved) ── */}
       {hasUnsavedChanges && (
-        <div className="fixed bottom-6 inset-x-4 sm:inset-x-auto sm:right-8 z-40 max-w-lg bg-slate-900/95 backdrop-blur-2xl text-white p-3.5 sm:px-5 rounded-2xl shadow-2xl border border-white/10 flex items-center justify-between gap-4 animate-in slide-in-from-bottom-5 duration-200">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
-            <div>
-              <p className="text-xs font-bold text-white leading-tight">Unsaved Content Changes</p>
-              <p className="text-[10px] text-slate-300">Publish to push updates to live portal</p>
+        <div className="fixed bottom-20 md:bottom-6 inset-x-3 sm:inset-x-auto sm:right-8 z-30 max-w-lg bg-white/95 backdrop-blur-2xl text-slate-900 p-3 sm:px-5 rounded-2xl shadow-2xl border border-amber-300/90 flex flex-wrap items-center justify-between gap-3 animate-in slide-in-from-bottom-5 duration-200">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-900 leading-tight truncate">Unsaved Content Changes</p>
+              <p className="text-[10px] text-slate-500 truncate">Publish to push updates to live portal</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleSave}
               disabled={saving}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/25 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
             >
-              {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-950" /> : <Sparkles className="w-3.5 h-3.5 text-slate-950" />}
+              {saving ? <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-950 shrink-0" /> : <Sparkles className="w-3.5 h-3.5 text-slate-950 shrink-0" />}
               <span>{saving ? "Publishing..." : "Publish Live"}</span>
             </button>
           </div>

@@ -49,7 +49,7 @@ export default function ProjectSuccessPanel({
 
   return (
     <div className="fixed inset-0 z-[10000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white border border-slate-300 w-full max-w-lg shadow-2xl overflow-hidden rounded-none animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white border border-slate-300 w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl rounded-2xl animate-in fade-in zoom-in-95 duration-150">
         {/* Engineering Header Strip */}
         <div className="bg-slate-100 border-b border-slate-200 px-5 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-2">

@@ -171,7 +171,7 @@ export default function PopupForm() {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
       {/* Modal Container */}
       <div 
-        className="relative flex w-full max-w-4xl bg-white rounded-none overflow-hidden shadow-2xl animate-scale-up"
+        className="relative flex w-full max-w-4xl max-h-[90dvh] overflow-y-auto bg-white rounded-none shadow-2xl animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -197,7 +197,7 @@ export default function PopupForm() {
         </div>
 
         {/* Right Side - Form */}
-        <div className="w-full md:w-7/12 p-8 md:p-10 lg:p-12 flex flex-col justify-center">
+        <div className="w-full md:w-7/12 p-5 sm:p-8 md:p-10 lg:p-12 flex flex-col justify-start md:justify-center">
           <h2 className="text-2xl md:text-[28px] font-bold text-gray-900 leading-tight mb-6 font-display">
             Your Dream Home <br className="hidden sm:block" /> Awaits!
           </h2>

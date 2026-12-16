@@ -208,10 +208,10 @@ export default function GatePassesSecurityLogPage() {
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Status Segmented Tabs */}
-        <div className="inline-flex items-center p-1 bg-slate-200/50 rounded-2xl border border-slate-200/60 max-w-fit">
+        <div className="flex items-center p-1 bg-slate-200/50 rounded-2xl border border-slate-200/60 w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar">
           <button
             onClick={() => setStatusFilter("ALL")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               statusFilter === "ALL"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -221,7 +221,7 @@ export default function GatePassesSecurityLogPage() {
           </button>
           <button
             onClick={() => setStatusFilter("ACTIVE")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               statusFilter === "ACTIVE"
                 ? "bg-white text-emerald-800 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -231,7 +231,7 @@ export default function GatePassesSecurityLogPage() {
           </button>
           <button
             onClick={() => setStatusFilter("VERIFIED_ENTERED")}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 ${
               statusFilter === "VERIFIED_ENTERED"
                 ? "bg-white text-slate-900 shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -401,14 +401,15 @@ export default function GatePassesSecurityLogPage() {
       {selectedPass && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md transition-opacity" onClick={() => setSelectedPass(null)} />
-          <div className="relative z-10 w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-200/80 text-center space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="relative z-10 w-full max-w-sm bg-white rounded-3xl p-4 sm:p-6 max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200/80 text-center space-y-4">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <span className="font-mono font-bold text-xs text-amber-800 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
                 {selectedPass.passCode}
               </span>
               <button
                 onClick={() => setSelectedPass(null)}
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors"
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

@@ -160,12 +160,12 @@ function TrackingContent() {
         <div className="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-7 md:p-8 shadow-sm space-y-6 animate-in fade-in duration-300">
           {/* Top Bar: Company Name & Status */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-md border border-red-200">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-md border border-red-200 shrink-0">
                   {result.trackingId}
                 </span>
-                <span className="text-[10px] font-mono text-slate-400">
+                <span className="text-[10px] font-mono text-slate-400 truncate">
                   {result.category}
                 </span>
               </div>

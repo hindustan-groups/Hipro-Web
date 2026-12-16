@@ -134,7 +134,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="font-sans" suppressHydrationWarning>
+      <body className="font-sans overflow-x-clip" suppressHydrationWarning>
         {gaId ? (
           <>
             <Script

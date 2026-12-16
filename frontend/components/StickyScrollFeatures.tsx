@@ -62,11 +62,11 @@ export default function StickyScrollFeatures() {
   return (
     <section ref={containerRef} className="relative bg-black" style={{ height: `${features.length * 100}vh` }}>
       {/* Sticky Container */}
-      <div className="sticky top-0 h-screen w-full flex items-center overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid lg:grid-cols-2 gap-12 lg:gap-24 items-center">
+      <div className="sticky top-0 h-[100dvh] w-full flex items-center overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-24 items-center">
           
           {/* Left Side: Text List */}
-          <div className="flex flex-col justify-center space-y-12 py-12 lg:py-0 w-full z-30">
+          <div className="flex flex-col justify-center space-y-6 sm:space-y-12 py-8 lg:py-0 w-full z-30">
             {features.map((feature, idx) => {
               const isActive = idx === activeIndex;
               return (
@@ -76,7 +76,7 @@ export default function StickyScrollFeatures() {
                     isActive ? "opacity-100 translate-x-0" : "opacity-30 -translate-x-4"
                   }`}
                 >
-                  <h3 className={`text-3xl md:text-4xl lg:text-5xl font-bold font-display tracking-tight mb-4 transition-colors duration-500 ${
+                  <h3 className={`text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold font-display tracking-tight mb-3 sm:mb-4 transition-colors duration-500 ${
                     isActive ? "text-white" : "text-slate-500"
                   }`}>
                     {feature.title}

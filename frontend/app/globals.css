@@ -19,6 +19,7 @@ html:has(.admin-root-viewport) {
   overflow: hidden !important;
   height: 100% !important;
   max-height: 100vh !important;
+  max-height: 100dvh !important;
   scroll-behavior: auto !important;
 }
 
@@ -27,6 +28,7 @@ html:has(.admin-root-viewport) {
   overscroll-behavior: none !important;
   contain: strict;
   max-height: 100vh !important;
+  max-height: 100dvh !important;
   max-width: 100vw !important;
 }
 
@@ -722,7 +724,7 @@ h1, h2, h3, h4, h5 {
 .hbs-mnav-fullscreen-glass {
   position: fixed;
   inset: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   z-index: 100;

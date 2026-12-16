@@ -1294,22 +1294,22 @@ export default function HbsAdminServices() {
       </div>
 
       {/* Sticky save bar */}
-      <div className="fixed bottom-0 inset-x-0 lg:left-auto lg:w-[calc(100%-var(--admin-sidebar-w,0px))] z-40 border-t border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 px-4 sm:px-6 py-3">
-          <span className="text-[13px]" aria-live="polite">
+      <div className="fixed bottom-[4.25rem] md:bottom-0 inset-x-0 lg:left-auto lg:w-[calc(100%-var(--admin-sidebar-w,0px))] z-30 border-t border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-6 py-2.5 sm:py-3">
+          <span className="text-xs sm:text-[13px] min-w-0" aria-live="polite">
             {isDirty ? (
               <span className="inline-flex items-center gap-2 text-amber-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                Unsaved changes
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span>Unsaved changes</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-slate-500">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                {isNew ? "New service" : "All changes saved"}
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{isNew ? "New service" : "All changes saved"}</span>
               </span>
             )}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
             <button
               type="button"
               onClick={closeEditor}

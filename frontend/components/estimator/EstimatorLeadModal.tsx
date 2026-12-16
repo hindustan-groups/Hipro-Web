@@ -138,12 +138,12 @@ Materials BOM: Cement ${result.materials.cementBags} bags, Steel ${result.materi
   return (
     <div className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="bg-white w-full max-w-lg rounded-none shadow-2xl overflow-hidden border border-slate-200 relative"
+        className="bg-white w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-none shadow-2xl border border-slate-200 relative"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-black transition-colors cursor-pointer"
+          className="w-9 h-9 flex items-center justify-center absolute top-3.5 right-3.5 text-slate-400 hover:text-black transition-colors cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
@@ -170,7 +170,7 @@ Materials BOM: Cement ${result.materials.cementBags} bags, Steel ${result.materi
         ) : (
           <div>
             {/* Header */}
-            <div className="p-6 bg-slate-50 border-b border-slate-200 text-center">
+            <div className="p-4 sm:p-6 bg-slate-50 border-b border-slate-200 text-center">
               <div className="w-12 h-12 bg-red-50 text-[#D9232A] rounded-full flex items-center justify-center mx-auto mb-3 border border-red-100 shadow-xs">
                 {actionType === "pdf" ? (
                   <FileText className="w-6 h-6" />
@@ -202,16 +202,16 @@ Materials BOM: Cement ${result.materials.cementBags} bags, Steel ${result.materi
               </p>
 
               {/* Estimate preview chip */}
-              <div className="mt-4 inline-flex items-center gap-3 px-3 py-1.5 bg-white border border-slate-200 shadow-2xs text-xs">
+              <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-3 py-1.5 bg-white border border-slate-200 shadow-2xs text-xs max-w-full">
                 <span className="text-slate-500">Current Estimate:</span>
                 <strong className="text-[#D9232A] font-black">{formatIndianCurrency(result.totalCost)}</strong>
-                <span className="text-slate-400">|</span>
+                <span className="text-slate-400 hidden sm:inline">|</span>
                 <span className="text-slate-700 font-semibold">{state.tier} ({result.builtUpArea} sqft)</span>
               </div>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">
                   Your Full Name

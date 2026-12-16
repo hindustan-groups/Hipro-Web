@@ -427,8 +427,8 @@ export default function HbsNavbar({ content, previewConfig, previewViewport }: H
         </button>
       </div>
 
-      {/* ── Center Section: Everything Centered in the Middle of the Screen ("mid me aaye") ── */}
-      <div className="flex-1 flex flex-col items-center justify-center my-auto py-6 max-w-sm mx-auto w-full text-center">
+      {/* ── Center Section: Safe-centered in viewport, scrolls cleanly without clipping top links ── */}
+      <div className="flex flex-col items-center my-auto py-4 max-w-sm mx-auto w-full text-center">
         {/* Centered Navigation Links */}
         <nav aria-label={navLandmarkLabel} className="w-full">
           <ul className="flex flex-col items-center gap-2 w-full">
@@ -611,7 +611,7 @@ export default function HbsNavbar({ content, previewConfig, previewViewport }: H
       </div>
 
       <div
-        className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-4 transition-all duration-300 ease-out ${
+        className={`max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 transition-all duration-300 ease-out ${
           scrolled && compactOnScroll ? "h-14 sm:h-[58px]" : "h-16 sm:h-[68px]"
         }`}
       >
@@ -625,7 +625,7 @@ export default function HbsNavbar({ content, previewConfig, previewViewport }: H
           <img
             src={brandLogo}
             alt="HiBUILD - Hind Building Solutions"
-            className="h-10 sm:h-12 w-auto object-contain transition-transform group-hover:scale-105 duration-200"
+            className="h-9 sm:h-12 w-auto object-contain transition-transform group-hover:scale-105 duration-200"
           />
         </Link>
 

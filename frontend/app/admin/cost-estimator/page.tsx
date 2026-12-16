@@ -364,7 +364,7 @@ export default function AdminCostEstimatorCMS() {
       )}
 
       {/* Main Tabs Navigation */}
-      <div className="flex border-b border-slate-200 bg-white">
+      <div className="flex border-b border-slate-200 bg-white overflow-x-auto no-scrollbar">
         {[
           { id: "general" as const, label: "1. General & Lead Capture", icon: ShieldCheck },
           { id: "packages" as const, label: "2. Package Rates & Specs", icon: Layers },
@@ -377,13 +377,13 @@ export default function AdminCostEstimatorCMS() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 py-3.5 px-4 text-center font-bold text-xs sm:text-sm uppercase tracking-wider border-b-2 flex items-center justify-center gap-2 cursor-pointer transition-all ${
+              className={`flex-none sm:flex-1 py-3.5 px-4 text-center font-bold text-xs sm:text-sm uppercase tracking-wider border-b-2 flex items-center justify-center gap-2 cursor-pointer transition-all whitespace-nowrap shrink-0 ${
                 isActive
                   ? "border-[#D9232A] text-[#D9232A] bg-red-50/20"
                   : "border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50"
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-4 h-4 shrink-0" />
               <span>{tab.label}</span>
             </button>
           );
@@ -743,8 +743,69 @@ export default function AdminCostEstimatorCMS() {
               </p>
             </div>
 
-            {/* City Table */}
-            <div className="overflow-x-auto border border-slate-200">
+            {/* Mobile App Cards — Cities */}
+            <div className="md:hidden divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white">
+              {config.cities!.map((c) => {
+                const variancePct = Math.round((c.multiplier - 1.0) * 100);
+                return (
+                  <div key={`m-${c.name}`} className="p-4 space-y-3 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900 text-sm truncate min-w-0">{c.name}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                            variancePct === 0
+                              ? "bg-slate-100 text-slate-700"
+                              : variancePct > 0
+                              ? "bg-red-50 text-red-700"
+                              : "bg-emerald-50 text-emerald-700"
+                          }`}
+                        >
+                          {variancePct === 0 ? "Baseline (0%)" : variancePct > 0 ? `+${variancePct}%` : `${variancePct}%`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCity(c.name)}
+                          className="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center cursor-pointer"
+                          title="Delete City"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Multiplier</label>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.80"
+                            max="1.50"
+                            value={c.multiplier}
+                            onChange={(e) => handleCityMultiplierChange(c.name, parseFloat(e.target.value) || 1.0)}
+                            className="w-full min-w-0 px-2.5 py-2 border border-slate-300 rounded-lg text-base sm:text-xs font-bold text-slate-900 text-right focus:outline-none focus:border-[#D9232A]"
+                          />
+                          <span className="text-slate-400 font-bold shrink-0">×</span>
+                        </div>
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Logistics / Hub Tag</label>
+                        <input
+                          type="text"
+                          value={c.tag}
+                          onChange={(e) => handleCityTagChange(c.name, e.target.value)}
+                          className="w-full min-w-0 px-2.5 py-2 border border-slate-300 rounded-lg text-base sm:text-xs text-slate-700 focus:outline-none focus:border-[#D9232A]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop City Table */}
+            <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-2xl">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#0F2C59] text-white uppercase text-[10px] tracking-wider">
                   <tr>

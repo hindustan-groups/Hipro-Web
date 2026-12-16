@@ -432,7 +432,7 @@ export default function AdminLeadsPage() {
         </div>
 
         {/* Status Dropdown */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden sm:inline">Status:</span>
@@ -691,7 +691,7 @@ export default function AdminLeadsPage() {
                     </div>
 
                     {/* Bottom Row: Quick Status & Direct Contact Actions */}
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                       <select
                         value={lead.status}
                         disabled={updatingId === lead.id}

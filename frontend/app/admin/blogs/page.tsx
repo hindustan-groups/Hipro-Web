@@ -1963,11 +1963,11 @@ export default function AdminBlogs() {
       {/* Blogs Table with Filters */}
       <div className="rounded-3xl bg-white/85 backdrop-blur-xl border border-slate-200/70 shadow-[0_4px_30px_rgba(15,23,42,0.03)] overflow-hidden">
         {/* Table Filters & Search */}
-        <div className="p-4 sm:p-5 border-b border-slate-200/70 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100/80 border border-slate-200/60 overflow-x-auto">
+        <div className="p-4 sm:p-5 border-b border-slate-200/70 bg-slate-50/50 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100/80 border border-slate-200/60 overflow-x-auto no-scrollbar max-w-full w-full md:w-auto">
             <button
               onClick={() => setStatusFilter("all")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 statusFilter === "all"
                   ? "bg-white text-slate-900 shadow-xs font-bold"
                   : "text-slate-600 hover:text-slate-900"
@@ -1977,7 +1977,7 @@ export default function AdminBlogs() {
             </button>
             <button
               onClick={() => setStatusFilter("published")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 statusFilter === "published"
                   ? "bg-white text-emerald-700 shadow-xs font-bold"
                   : "text-slate-600 hover:text-slate-900"
@@ -1987,7 +1987,7 @@ export default function AdminBlogs() {
             </button>
             <button
               onClick={() => setStatusFilter("draft")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 statusFilter === "draft"
                   ? "bg-white text-amber-700 shadow-xs font-bold"
                   : "text-slate-600 hover:text-slate-900"
@@ -1997,7 +1997,7 @@ export default function AdminBlogs() {
             </button>
             <button
               onClick={() => setStatusFilter("unpublished")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 statusFilter === "unpublished"
                   ? "bg-white text-slate-900 shadow-xs font-bold"
                   : "text-slate-600 hover:text-slate-900"
@@ -2018,7 +2018,80 @@ export default function AdminBlogs() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile App Cards — Blogs */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="p-4 space-y-3 animate-pulse">
+              {[...Array(3)].map((_, i) => <div key={i} className="h-20 bg-slate-100 rounded-2xl" />)}
+            </div>
+          ) : filteredBlogs.length === 0 ? (
+            <div className="text-center text-slate-500 py-14 px-4 text-xs">
+              {searchQuery || statusFilter !== "all"
+                ? "No articles matching the selected filters."
+                : "No blog posts found. Click \"Create Article\" to write your first post."}
+            </div>
+          ) : (
+            filteredBlogs.map((b) => {
+              const postStatus = (b.status || (b.active !== false ? "published" : "draft")).toLowerCase();
+              return (
+                <div key={`m-blog-${b.id}`} className={`p-4 space-y-3 text-xs ${postStatus !== "published" ? "bg-slate-50/40" : "bg-white"}`}>
+                  <div className="flex items-start gap-3">
+                    {b.image ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={b.image} alt={b.imageAlt || b.title} className="w-12 h-12 object-cover rounded-xl border border-slate-200 shrink-0" />
+                    ) : (
+                      <div className="w-12 h-12 bg-slate-100 rounded-xl border border-slate-200/60 shrink-0" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">{b.title}</p>
+                      <p className="font-mono text-[11px] text-slate-400 truncate mt-0.5">/{b.slug}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        <span className="px-2 py-0.5 bg-slate-100 rounded-full text-[10px] font-semibold text-slate-700">{b.category}</span>
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                            postStatus === "published"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : postStatus === "draft"
+                              ? "bg-amber-50 text-amber-700 border-amber-200"
+                              : "bg-slate-100 text-slate-600 border-slate-300"
+                          }`}
+                        >
+                          {postStatus}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-400">{b.date}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/blogs/${b.slug}`}
+                      target="_blank"
+                      className="h-8 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 inline-flex items-center gap-1 font-semibold"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" /> Preview
+                    </Link>
+                    <button
+                      onClick={() => startEdit(b)}
+                      disabled={loadingEditId === (b.id || b.slug)}
+                      className="h-8 px-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 inline-flex items-center gap-1 font-bold disabled:opacity-50 cursor-pointer"
+                    >
+                      {loadingEditId === (b.id || b.slug) ? <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Pencil className="w-3.5 h-3.5 shrink-0" />} Edit
+                    </button>
+                    <button
+                      onClick={() => deleteBlog(b.id, b.title)}
+                      aria-label="Delete article"
+                      className="h-8 w-8 rounded-xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center ml-auto cursor-pointer shrink-0"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
               <tr className="border-b border-slate-200/70 bg-slate-50/70 text-slate-500 text-[11px] font-mono uppercase tracking-wider">
@@ -2146,7 +2219,7 @@ export default function AdminBlogs() {
             </tbody>
           </table>
         </div>
-        <div className="px-5 py-3.5 border-t border-slate-200/70 bg-slate-50/50 text-slate-500 text-xs font-medium flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200/70 bg-slate-50/50 text-slate-500 text-xs font-medium flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px]">{filteredBlogs.length} articles shown</span>
           <span className="text-[11px] text-slate-400 font-mono">
             {blogs.filter((b) => (b.status || (b.active !== false ? "published" : "draft")) === "published").length} published •{" "}

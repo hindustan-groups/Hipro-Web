@@ -60,29 +60,29 @@ export default function HbsQuoteModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-white shadow-2xl border-t-4 border-amber-600 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-white shadow-2xl border-t-4 border-amber-600">
         {/* Header */}
-        <div className="bg-slate-900 p-5 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
+        <div className="bg-slate-900 p-4 sm:p-5 text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/hbs-icon.jpg"
               alt="Hind Build"
-              className="w-8 h-8 rounded-sm object-contain bg-white p-0.5 shadow-xs"
+              className="w-8 h-8 rounded-sm object-contain bg-white p-0.5 shadow-xs shrink-0"
             />
-            <div>
-              <h3 className="font-bold text-sm sm:text-base uppercase tracking-wider font-display">
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm sm:text-base uppercase tracking-wider font-display truncate">
                 Request Free Inspection & Quote
               </h3>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-400 truncate">
                 Hind Build · Engineering Site Care
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -90,7 +90,7 @@ export default function HbsQuoteModal({
         </div>
 
         {/* Content */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {success ? (
             <div className="py-8 text-center space-y-4">
               <CheckCircle className="w-14 h-14 text-emerald-600 mx-auto animate-in zoom-in-75 duration-300" />

@@ -68,7 +68,7 @@ export default function FileUpload({ value, onChange, label = "Resume / CV Docum
             </span>
           </div>
 
-          <form onSubmit={handleApply} className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="url"
               placeholder="Paste link to your CV (Google Drive, Dropbox, OneDrive, etc.)"
@@ -78,16 +78,23 @@ export default function FileUpload({ value, onChange, label = "Resume / CV Docum
                 setUrlInput(e.target.value);
                 if (error) setError("");
               }}
-              className="flex-1 bg-white border border-slate-200 text-slate-900 rounded-none px-3 py-2 text-xs focus:outline-none focus:border-construction-navy"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleApply();
+                }
+              }}
+              className="flex-1 min-w-0 bg-white border border-slate-200 text-slate-900 rounded-none px-3 py-2 text-xs focus:outline-none focus:border-construction-navy"
             />
             <button
-              type="submit"
+              type="button"
+              onClick={() => handleApply()}
               disabled={!urlInput.trim()}
-              className="px-4 py-2 bg-construction-navy hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 transition-colors flex items-center gap-1 shrink-0"
+              className="px-4 py-2 bg-construction-navy hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 transition-colors flex items-center justify-center gap-1 shrink-0"
             >
               <Check className="w-3.5 h-3.5" /> Attach
             </button>
-          </form>
+          </div>
           <p className="text-[11px] text-slate-500">
             Please make sure sharing permissions are set to &quot;Anyone with the link can view&quot;.
           </p>

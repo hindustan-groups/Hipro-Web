@@ -412,8 +412,8 @@ export default function AdminProjectsHeroCMS() {
       {/* ─────────────────────────────────────────────────────────────
           VIEW MODE CONTROLS (SPLIT / EDITOR ONLY / PREVIEW ONLY)
           ───────────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between bg-slate-100 p-1.5 border border-slate-200">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-100 p-1.5 border border-slate-200">
+        <div className="flex items-center gap-1 max-w-full overflow-x-auto no-scrollbar [&_button]:whitespace-nowrap [&_button]:shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab("split")}

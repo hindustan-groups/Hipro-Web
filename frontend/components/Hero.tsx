@@ -239,7 +239,7 @@ export default function Hero({ initialSlides = [], initialStats = [], settings }
   const activeSlide = activeSlideList[currentSlide] || activeSlideList[0] || defaultSlides[0];
 
   return (
-    <section id="section-hero" className="relative min-h-screen bg-black flex items-center justify-center overflow-hidden">
+    <section id="section-hero" className="relative min-h-[100dvh] bg-black flex items-center justify-center overflow-hidden">
       
       {/* Background Images Slider */}
       <div className="absolute inset-0 z-0 bg-slate-950">
@@ -284,36 +284,36 @@ export default function Hero({ initialSlides = [], initialStats = [], settings }
         />
       </div>
 
-      <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center h-full pt-32 pb-24">
-        <div className="w-full grid lg:grid-cols-12 gap-12 items-center">
+      <div className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center h-full pt-24 sm:pt-32 pb-20 sm:pb-24">
+        <div className="w-full grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           
-          <div className={`lg:col-span-7 xl:col-span-8 ${currentSlide > 0 ? "animate-fade-in" : ""} relative`}>
+          <div className={`lg:col-span-7 xl:col-span-8 ${currentSlide > 0 ? "animate-fade-in" : ""} relative min-w-0`}>
             {/* Decorative line */}
             <div className="absolute -left-8 top-12 bottom-12 w-[1px] bg-gradient-to-b from-transparent via-white/20 to-transparent hidden lg:block" />
             
             {/* Badge */}
-            <div className="inline-flex items-center gap-3 bg-white/5 border border-white/10 rounded-full px-5 py-2 mb-8 backdrop-blur-md shadow-lg shadow-black/20">
-              <span className="relative flex h-3 w-3">
+            <div className="inline-flex items-center gap-2.5 sm:gap-3 bg-white/5 border border-white/10 rounded-full px-3.5 sm:px-5 py-1.5 sm:py-2 mb-5 sm:mb-8 max-w-full backdrop-blur-md shadow-lg shadow-black/20">
+              <span className="relative flex h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-construction-red opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-construction-red"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 sm:h-3 sm:w-3 bg-construction-red"></span>
               </span>
-              <span className="text-[13px] text-white font-bold uppercase tracking-[0.2em]">
+              <span className="text-[11px] sm:text-[13px] text-white font-bold uppercase tracking-[0.12em] sm:tracking-[0.2em] truncate">
                 {cleanHeroText(activeSlide.tagline)}
               </span>
             </div>
 
             {/* Headline */}
-            <div className="min-h-[160px] md:min-h-[200px]">
+            <div className="min-h-[110px] sm:min-h-[160px] md:min-h-[200px]">
               <h1 
                 key={`title-${currentSlide}`} 
-                className={`text-5xl md:text-6xl lg:text-7xl xl:text-[80px] font-bold text-white leading-[1.05] mb-6 font-display tracking-tighter ${currentSlide > 0 ? "animate-fade-up" : ""} drop-shadow-2xl`}
+                className={`text-3xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[80px] font-bold text-white leading-[1.08] sm:leading-[1.05] mb-4 sm:mb-6 font-display tracking-tighter ${currentSlide > 0 ? "animate-fade-up" : ""} drop-shadow-2xl`}
               >
                 {formatHeroTitle(cleanHeroText(activeSlide.title))}
               </h1>
               
               <p 
                 key={`desc-${currentSlide}`}
-                className={`text-lg md:text-xl text-slate-200 max-w-2xl font-light leading-relaxed ${currentSlide > 0 ? "animate-fade-up" : ""} border-l-2 border-construction-red pl-6`}
+                className={`text-base sm:text-lg md:text-xl text-slate-200 max-w-2xl font-light leading-relaxed ${currentSlide > 0 ? "animate-fade-up" : ""} border-l-2 border-construction-red pl-4 sm:pl-6`}
                 style={currentSlide > 0 ? { animationDelay: "0.2s" } : undefined}
               >
                 {cleanHeroText(activeSlide.subtitle)}
@@ -321,7 +321,7 @@ export default function Hero({ initialSlides = [], initialStats = [], settings }
             </div>
 
             {/* CTA buttons */}
-            <div className={`flex flex-col sm:flex-row gap-5 mt-10 ${currentSlide > 0 ? "animate-fade-up" : ""}`} style={currentSlide > 0 ? { animationDelay: "0.4s" } : undefined}>
+            <div className={`flex flex-col sm:flex-row gap-3.5 sm:gap-5 mt-7 sm:mt-10 ${currentSlide > 0 ? "animate-fade-up" : ""}`} style={currentSlide > 0 ? { animationDelay: "0.4s" } : undefined}>
               {ctaPrimary?.enabled !== false && (
                 <Link
                   href={ctaPrimary ? resolveCTAHref(ctaPrimary) : "/contact"}
@@ -507,7 +507,7 @@ export default function Hero({ initialSlides = [], initialStats = [], settings }
       </div>
 
       {/* Slide Indicators */}
-      <div className="absolute bottom-32 lg:bottom-40 left-0 right-0 z-30 flex justify-center gap-4">
+      <div className="absolute bottom-8 sm:bottom-16 lg:bottom-40 left-0 right-0 z-30 flex justify-center gap-4">
         {slides.map((_, idx) => (
           <button
             key={idx}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShieldCheck, ChevronDown, Check, ExternalLink, Building2, Flame, LayoutDashboard } from "lucide-react";
@@ -133,17 +133,27 @@ export default function PortalSwitcherDropdown({
 }: PortalSwitcherDropdownProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const activePortal = getActivePortal(pathname);
 
-  // Close when pressing ESC
+  // Close when pressing ESC or clicking outside
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setIsOpen(false);
     };
+    const handlePointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
   }, [isOpen]);
 
   // Close on route change
@@ -152,21 +162,13 @@ export default function PortalSwitcherDropdown({
   }, [pathname]);
 
   return (
-    <div className={`relative ${className}`}>
-      {/* Transparent backdrop to cleanly dismiss on outside clicks without DOM node race conditions */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-transparent"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
-
+    <div ref={containerRef} className={`relative ${className}`}>
       {/* ─── VARIANT 1: HEADER TRIGGER ───────────────────────────── */}
       {variant === "header" && (
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`relative z-50 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shadow-2xs focus:outline-none cursor-pointer ${
+          className={`relative z-50 w-full sm:w-auto justify-between sm:justify-start inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all shadow-2xs focus:outline-none cursor-pointer min-w-0 ${
             isOpen
               ? "bg-slate-100 text-slate-900 border-slate-300"
               : "bg-white hover:bg-slate-50 text-slate-800 border-slate-200/90"
@@ -279,9 +281,9 @@ export default function PortalSwitcherDropdown({
       {/* ─── FLOATING DROPDOWN MENU ───────────────────────────────── */}
       {isOpen && (
         <div
-          className={`absolute top-full mt-2 rounded-xl bg-white border border-slate-200/90 shadow-2xl p-2.5 z-50 animate-in fade-in duration-100 ${
+          className={`absolute top-full mt-2 rounded-xl bg-white border border-slate-200/90 shadow-2xl p-2 sm:p-2.5 z-50 max-h-[70dvh] overflow-y-auto animate-in fade-in duration-100 ${
             variant === "header"
-              ? "left-0 right-0 sm:left-auto sm:right-0 sm:w-96"
+              ? "left-0 right-0 sm:left-auto sm:right-0 sm:w-96 max-w-[calc(100vw-1.5rem)]"
               : "left-0 w-72 sm:w-80 max-w-[calc(100vw-2rem)]"
           }`}
         >
@@ -344,18 +346,19 @@ export default function PortalSwitcherDropdown({
                     </div>
                   </div>
 
-                  <div className="shrink-0 ml-2">
+                  <div className="shrink-0 ml-1.5 sm:ml-2">
                     {isActive ? (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
-                        <Check className="w-3 h-3 stroke-[2.5]" /> Active
+                      <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
+                        <Check className="w-3 h-3 stroke-[2.5] shrink-0" /> Active
                       </span>
                     ) : isExternal ? (
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold flex items-center gap-1 border border-blue-200/60 group-hover:bg-blue-100 transition-colors">
-                        Launch <ExternalLink className="w-2.5 h-2.5" />
+                      <span className="text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold flex items-center gap-1 border border-blue-200/60 group-hover:bg-blue-100 transition-colors whitespace-nowrap">
+                        <span className="hidden sm:inline">Launch</span>
+                        <ExternalLink className="w-2.5 h-2.5 shrink-0" />
                       </span>
                     ) : (
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold group-hover:bg-slate-200 transition-colors">
-                        Switch ➔
+                      <span className="text-[10px] px-1.5 sm:px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold group-hover:bg-slate-200 transition-colors whitespace-nowrap">
+                        <span className="hidden sm:inline">Switch </span>➔
                       </span>
                     )}
                   </div>

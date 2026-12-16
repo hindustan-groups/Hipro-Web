@@ -310,12 +310,12 @@ export default function ProjectGeneralTab({
                   onKeyDown={handleTagKeyDown}
                   onBlur={handleAddTag}
                   placeholder="Add tag and press Enter"
-                  className="flex-1 bg-slate-50 border border-slate-300 text-slate-900 px-3 py-2 text-xs rounded-none focus:outline-none focus:ring-1 focus:ring-construction-navy"
+                  className="flex-1 min-w-0 bg-slate-50 border border-slate-300 text-slate-900 px-3 py-2 text-xs rounded-none focus:outline-none focus:ring-1 focus:ring-construction-navy"
                 />
                 <button
                   type="button"
                   onClick={handleAddTag}
-                  className="bg-slate-900 hover:bg-construction-navy text-white px-3 py-2 text-xs font-bold uppercase tracking-wider rounded-none transition-colors"
+                  className="bg-slate-900 hover:bg-construction-navy text-white px-3 py-2 text-xs font-bold uppercase tracking-wider rounded-none transition-colors shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>

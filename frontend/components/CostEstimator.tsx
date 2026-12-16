@@ -120,7 +120,7 @@ export default function CostEstimator() {
           </div>
           
           {/* Right Image/Interactive Preview Calculator */}
-          <div className="relative z-10 w-full lg:w-[42%] flex items-center justify-center p-6 sm:p-8 lg:p-12">
+          <div className="relative z-10 w-full lg:w-[42%] flex items-center justify-center p-4 sm:p-8 lg:p-12 overflow-hidden">
             
             {/* Custom 3D-styled CSS Calculator showing REAL live teaser result */}
             <Link

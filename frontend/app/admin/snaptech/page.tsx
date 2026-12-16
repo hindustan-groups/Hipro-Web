@@ -148,13 +148,13 @@ export default function SnapTechAdminBridgePage() {
               href={SNAPTECH_ADMIN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all group active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all group active:scale-[0.98] text-center max-w-full"
             >
-              <span>Open SnapTech Admin (admin-hp9z7k5w8v3q2m4x)</span>
-              <ExternalLink className="w-4 h-4 text-blue-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+              <span className="break-all sm:break-normal">Open SnapTech Admin (admin-hp9z7k5w8v3q2m4x)</span>
+              <ExternalLink className="w-4 h-4 shrink-0 text-blue-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </a>
 
-            <div className="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md text-[11px] text-slate-300 font-mono truncate">
+            <div className="px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md text-[11px] text-slate-300 font-mono truncate min-w-0 max-w-full">
               {SNAPTECH_ADMIN_URL}
             </div>
           </div>

@@ -258,7 +258,7 @@ export default function EmpanelmentFooter() {
               </a>
             </span>
           </div>
-          <div className="flex items-center gap-5 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-2 text-[11px]">
             <a
               href="https://www.hindustanprojects.in"
               target="_blank"

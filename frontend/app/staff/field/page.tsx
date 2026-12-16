@@ -167,10 +167,10 @@ export default function StaffFieldPage() {
             Site Visits ({visibleSiteVisits.length})
           </button>
           <button type="button" onClick={() => setTab("map")} className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${tab === "map" ? "bg-blue-600 text-white" : "bg-white border border-slate-200 text-blue-700"}`}>
-            <Map className="w-3.5 h-3.5" /> My Daily Route Map ({combinedRouteStops.length})
+            <Map className="w-3.5 h-3.5 shrink-0" /> <span>My Daily Route Map ({combinedRouteStops.length})</span>
           </button>
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 text-xs w-full sm:w-auto">
           <input
             type="date"
             value={selectedDate}
@@ -178,7 +178,7 @@ export default function StaffFieldPage() {
               setSelectedDate(e.target.value);
               setSelectedStopId(null);
             }}
-            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 font-mono font-bold text-slate-800"
+            className="flex-1 sm:flex-initial min-w-0 bg-white border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs font-mono font-bold text-slate-800"
           />
           {selectedDate ? (
             <button
@@ -215,18 +215,22 @@ export default function StaffFieldPage() {
           onSelectStop={setSelectedStopId}
           onZoomPhoto={setZoomedPhoto}
         />
+      ) : (tab === "checkins" ? visibleCheckIns : visibleSiteVisits).length === 0 ? (
+        <div className="rounded-3xl bg-white border border-slate-200 p-10 text-center text-xs text-slate-500">
+          No {tab === "checkins" ? "check-in records" : "site visits"} found {selectedDate ? `for ${selectedDate}` : ""}.
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {(tab === "checkins" ? visibleCheckIns : visibleSiteVisits).map((item) => (
             <div key={item.id} className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xs">
-              <button type="button" onClick={() => setZoomedPhoto(item.photo)} className="aspect-video w-full bg-slate-900 cursor-pointer">
+              <button type="button" onClick={() => setZoomedPhoto(item.photo)} className="aspect-video w-full bg-slate-900 cursor-pointer block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={item.photo} alt="GPS Proof" className="w-full h-full object-cover" />
               </button>
               <div className="p-4 text-xs space-y-1.5">
-                <div className="flex justify-between font-mono text-[10px]">
-                  <span className="font-bold text-blue-700">{tab === "checkins" ? item.type : `STOP #${item.stopNumber} · ${item.destinationName}`}</span>
-                  <span className="text-slate-400">{new Date(item.timestamp).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</span>
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                  <span className="font-bold text-blue-700 truncate min-w-0">{tab === "checkins" ? item.type : `STOP #${item.stopNumber} · ${item.destinationName}`}</span>
+                  <span className="text-slate-400 shrink-0 whitespace-nowrap">{new Date(item.timestamp).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</span>
                 </div>
                 <p className="text-slate-700 line-clamp-2">{item.address || item.workDone}</p>
                 <button
@@ -235,9 +239,9 @@ export default function StaffFieldPage() {
                     setSelectedStopId(item.id);
                     setTab("map");
                   }}
-                  className="text-blue-600 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                  className="text-blue-600 font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer py-1"
                 >
-                  <Map className="w-3 h-3" /> View on Map
+                  <Map className="w-3 h-3 shrink-0" /> <span>View on Map</span>
                 </button>
               </div>
             </div>
@@ -256,12 +260,22 @@ export default function StaffFieldPage() {
       />
 
       {zoomedPhoto && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4" onClick={() => setZoomedPhoto(null)}>
-          <button type="button" className="absolute top-4 right-4 p-2 rounded-full bg-white/10 text-white cursor-pointer">
+        <div className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-3 sm:p-4" onClick={() => setZoomedPhoto(null)}>
+          <button
+            type="button"
+            onClick={() => setZoomedPhoto(null)}
+            aria-label="Close zoomed photo"
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 w-10 h-10 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+          >
             <X className="w-5 h-5" />
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={zoomedPhoto} alt="Zoomed Proof" className="max-w-4xl w-full rounded-2xl" />
+          <img
+            src={zoomedPhoto}
+            alt="Zoomed Proof"
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-4xl max-h-[85dvh] w-full object-contain rounded-2xl"
+          />
         </div>
       )}
     </div>

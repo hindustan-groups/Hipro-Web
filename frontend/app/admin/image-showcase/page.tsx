@@ -452,10 +452,10 @@ export default function AdminImageShowcasePage() {
         <button
           type="button"
           onClick={() => setIsConfigExpanded(!isConfigExpanded)}
-          className="w-full flex items-center justify-between p-4 text-left font-bold text-slate-800 hover:bg-slate-50 transition-colors"
+          className="w-full flex flex-wrap items-center justify-between gap-2 p-4 text-left font-bold text-slate-800 hover:bg-slate-50 transition-colors"
         >
-          <div className="flex items-center gap-2 text-sm">
-            <SettingsIcon className="w-4 h-4 text-slate-500" />
+          <div className="flex flex-wrap items-center gap-2 text-sm min-w-0">
+            <SettingsIcon className="w-4 h-4 text-slate-500 shrink-0" />
             <span>Section Headings & Display Controls</span>
             <span className="text-xs font-normal text-slate-400">
               (Optional badge, headline, and enabled switch)
@@ -580,8 +580,83 @@ export default function AdminImageShowcasePage() {
           </div>
         </div>
 
+        {/* Mobile App Cards — Showcase Images */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {items.length === 0 ? (
+            <div className="py-10 px-4 text-center text-xs text-slate-400">
+              No images in showcase. Click &quot;Add Image&quot; to begin.
+            </div>
+          ) : (
+            items.map((item, index) => (
+              <div key={`m-img-${item.id || index}`} className={`p-4 space-y-3 text-xs ${item.active === false ? "opacity-70 bg-slate-50/50" : "bg-white"}`}>
+                <div className="flex items-start gap-3">
+                  <div className="relative w-20 h-14 rounded-lg border border-slate-200 bg-slate-900 overflow-hidden shrink-0">
+                    {item.image ? (
+                      <Image src={item.image} alt={item.alt || item.title || "Showcase"} fill className="object-cover" sizes="80px" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-slate-400 text-[10px]">No image</div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-slate-900 text-sm truncate">{item.title || "(Untitled Image)"}</div>
+                    <div className="text-[11px] text-slate-500 truncate">Alt: {item.alt || "(No alt text)"}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      <span className="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-700 rounded-full">{item.category || "General"}</span>
+                      <span className="text-[10px] font-mono text-slate-500 font-bold">#{index + 1}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => moveItem(index, "up")}
+                    disabled={index === 0}
+                    aria-label="Move up"
+                    className="h-8 w-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveItem(index, "down")}
+                    disabled={index === items.length - 1}
+                    aria-label="Move down"
+                    className="h-8 w-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-30"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleActive(item.id)}
+                    className={`h-8 inline-flex items-center gap-1 px-2.5 text-[11px] font-bold rounded-full ${
+                      item.active !== false ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
+                    }`}
+                  >
+                    {item.active !== false ? <><Eye className="w-3 h-3 shrink-0" /> Active</> : <><EyeOff className="w-3 h-3 shrink-0" /> Hidden</>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(item)}
+                    className="h-8 px-3 rounded-lg bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 ml-auto"
+                  >
+                    <Edit2 className="w-3.5 h-3.5 shrink-0" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id, item.title)}
+                    aria-label="Delete image"
+                    className="h-8 w-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
         {/* Images List Table */}
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
@@ -727,9 +802,9 @@ export default function AdminImageShowcasePage() {
       {/* Live Continuous Marquee Preview */}
       {showLivePreview && (
         <div className="bg-slate-900 border border-slate-800 shadow-md">
-          <div className="p-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse" />
+          <div className="p-3 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shrink-0" />
               <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                 Live Marquee Interactive Preview (Desktop & Mobile Simulation)
               </span>

@@ -93,13 +93,13 @@ export default function EmpanelmentSupportWidget() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 font-sans print:hidden">
+    <div className="fixed bottom-4 right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 font-sans print:hidden flex flex-col items-end">
       {/* Expanded Modal Box */}
       {isOpen && (
-        <div className="mb-4 w-90 sm:w-96 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200">
+        <div className="mb-4 w-full sm:w-96 max-h-[calc(100dvh-6rem)] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-200 animate-in fade-in slide-in-from-bottom-5 duration-200">
           {/* Header */}
-          <div className="bg-gradient-to-r from-amber-600 to-amber-700 p-4 text-white flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+          <div className="bg-gradient-to-r from-amber-600 to-amber-700 p-4 text-white flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold">
                 <HelpCircle className="w-5 h-5" />
               </div>
@@ -141,11 +141,11 @@ export default function EmpanelmentSupportWidget() {
                       placeholder="Enter HP-EMP-XXXXXX"
                       value={quickTrackId}
                       onChange={(e) => setQuickTrackId(e.target.value.toUpperCase())}
-                      className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono uppercase bg-slate-50"
+                      className="flex-1 min-w-0 px-3 py-1.5 text-base sm:text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono uppercase bg-slate-50"
                     />
                     <Link
                       href={quickTrackId ? `/empanelment/track?trackingId=${quickTrackId}` : "/empanelment/track"}
-                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition-colors flex items-center"
+                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition-colors flex items-center shrink-0"
                     >
                       Track
                     </Link>
@@ -277,7 +277,7 @@ export default function EmpanelmentSupportWidget() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
                         <label className="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">
                           Category

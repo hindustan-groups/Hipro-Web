@@ -40,10 +40,10 @@ export default function StaffProjectsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {projects.map((p) => (
-            <div key={p.id} className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4 shadow-2xs">
-              <div className="flex items-center justify-between text-[10px] font-mono font-bold">
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">{p.status}</span>
-                <span className="uppercase text-slate-500">{p.portal}</span>
+            <div key={p.id} className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4 shadow-2xs">
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">{p.status}</span>
+                <span className="uppercase text-slate-500 truncate min-w-0">{p.portal}</span>
               </div>
               <div>
                 <h3 className="text-sm font-black text-slate-900">{p.title}</h3>
@@ -58,12 +58,12 @@ export default function StaffProjectsPage() {
                   <div className="h-full bg-indigo-600" style={{ width: `${p.progressPercentage}%` }} />
                 </div>
               </div>
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <span className="inline-flex items-center gap-1 font-mono text-slate-500">
-                  <Calendar className="w-3.5 h-3.5" /> {new Date(p.deadline).toLocaleDateString("en-IN")}
+              <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                <span className="inline-flex items-center gap-1 font-mono text-slate-500 shrink-0">
+                  <Calendar className="w-3.5 h-3.5 shrink-0" /> {new Date(p.deadline).toLocaleDateString("en-IN")}
                 </span>
-                <Link href="/staff/tasks" className="font-bold text-indigo-600 hover:underline inline-flex items-center gap-1">
-                  <span>Tasks</span> <ArrowRight className="w-3.5 h-3.5" />
+                <Link href="/staff/tasks" className="font-bold text-indigo-600 hover:underline inline-flex items-center gap-1 px-2.5 py-1.5 -mr-2.5 rounded-lg hover:bg-indigo-50 shrink-0">
+                  <span>Tasks</span> <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Link>
               </div>
             </div>

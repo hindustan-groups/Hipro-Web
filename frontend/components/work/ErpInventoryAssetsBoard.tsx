@@ -268,7 +268,7 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
@@ -533,27 +533,36 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
           <>
           {/* Mobile App Cards — Inventory */}
           <div className="md:hidden divide-y divide-slate-100">
-            {items.map((it) => {
+            {items.length === 0 ? (
+              <p className="p-10 text-center text-xs text-slate-500">No inventory items found.</p>
+            ) : items.map((it) => {
               const isLow = it.currentStock <= it.lowStockThreshold;
               return (
                 <div key={it.id} className="p-4 space-y-2.5 text-xs bg-white">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{it.sku} · {it.category}</p>
-                      <p className="font-black text-slate-900 text-sm truncate">{it.name}</p>
-                      <p className="text-[11px] text-slate-500">{it.ventureKey} · {it.officeKey}</p>
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      {it.imageUrl && (
+                        <button type="button" onClick={() => setPreviewImg(it.imageUrl)} className="w-11 h-11 rounded-xl overflow-hidden border border-slate-200 shrink-0 cursor-pointer">
+                          <img src={it.imageUrl} alt={it.name} className="w-full h-full object-cover" />
+                        </button>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono font-bold text-indigo-600 text-[10px]">{it.sku} · {it.category}</p>
+                        <p className="font-black text-slate-900 text-sm truncate">{it.name}</p>
+                        <p className="text-[11px] text-slate-500">{it.ventureKey} · {it.officeKey}</p>
+                      </div>
                     </div>
                     <div className="text-right shrink-0">
                       <p className={`font-black text-sm ${isLow ? "text-red-600" : "text-emerald-700"}`}>{it.currentStock} {it.unit}</p>
                       <p className="font-mono text-[10px] text-slate-500">₹{Number(it.unitCost).toLocaleString("en-IN")}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 pt-1">
-                    <button type="button" onClick={() => { setMoveTarget(it); setMoveType("IN"); setMoveQty("1"); }} className="h-8 px-3 rounded-xl bg-emerald-50 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer">
-                      <ArrowDownCircle className="w-3.5 h-3.5" /> IN
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button type="button" onClick={() => { setMoveTarget(it); setMoveType("IN"); setMoveQty("1"); }} className="h-9 px-3 rounded-xl bg-emerald-50 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <ArrowDownCircle className="w-3.5 h-3.5 shrink-0" /> IN
                     </button>
-                    <button type="button" onClick={() => { setMoveTarget(it); setMoveType("OUT"); setMoveQty("1"); }} className="h-8 px-3 rounded-xl bg-amber-50 text-amber-800 font-bold inline-flex items-center gap-1 cursor-pointer">
-                      <ArrowUpCircle className="w-3.5 h-3.5" /> OUT
+                    <button type="button" onClick={() => { setMoveTarget(it); setMoveType("OUT"); setMoveQty("1"); }} className="h-9 px-3 rounded-xl bg-amber-50 text-amber-800 font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <ArrowUpCircle className="w-3.5 h-3.5 shrink-0" /> OUT
                     </button>
                     <button
                       type="button"
@@ -577,13 +586,13 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                         });
                         setShowForm(true);
                       }}
-                      className="h-8 px-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="h-9 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Pencil className="w-3.5 h-3.5" /> Edit
+                      <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
                     </button>
                     {isManager && (
-                      <button type="button" onClick={() => handleDelete("inventory", it.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
-                        <Trash2 className="w-3.5 h-3.5" />
+                      <button type="button" onClick={() => handleDelete("inventory", it.id)} aria-label="Delete item" className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                        <Trash2 className="w-3.5 h-3.5 shrink-0" />
                       </button>
                     )}
                   </div>
@@ -695,7 +704,9 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
           <>
           {/* Mobile App Cards — Movements */}
           <div className="md:hidden divide-y divide-slate-100">
-            {movements.map((m) => (
+            {movements.length === 0 ? (
+              <p className="p-10 text-center text-xs text-slate-500">No stock movements logged yet.</p>
+            ) : movements.map((m) => (
               <div key={m.id} className="p-4 flex items-center justify-between gap-2 text-xs bg-white">
                 <div className="min-w-0">
                   <p className="font-black text-slate-900 truncate">{m.item?.name}</p>
@@ -741,18 +752,27 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
           <>
           {/* Mobile App Cards — Assets */}
           <div className="md:hidden divide-y divide-slate-100">
-            {assets.map((a) => (
+            {assets.length === 0 ? (
+              <p className="p-10 text-center text-xs text-slate-500">No company assets found.</p>
+            ) : assets.map((a) => (
               <div key={a.id} className="p-4 space-y-2 text-xs bg-white">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-mono font-bold text-indigo-600 text-[10px]">{a.assetCode} · {a.ventureKey}</p>
-                    <p className="font-black text-slate-900 text-sm truncate">{a.name}</p>
-                    <p className="text-[11px] text-slate-500">{a.assignedTo?.name ? `Assigned: ${a.assignedTo.name}` : "In Store"} · {a.condition}</p>
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    {a.imageUrl && (
+                      <button type="button" onClick={() => setPreviewImg(a.imageUrl)} className="w-11 h-11 rounded-xl overflow-hidden border border-slate-200 shrink-0 cursor-pointer">
+                        <img src={a.imageUrl} alt={a.name} className="w-full h-full object-cover" />
+                      </button>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono font-bold text-indigo-600 text-[10px]">{a.assetCode} · {a.ventureKey}</p>
+                      <p className="font-black text-slate-900 text-sm truncate">{a.name}</p>
+                      <p className="text-[11px] text-slate-500">{a.assignedTo?.name ? `Assigned: ${a.assignedTo.name}` : "In Store"} · {a.condition}</p>
+                    </div>
                   </div>
                   <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-[10px] shrink-0">{a.status}</span>
                 </div>
                 {isManager && (
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -772,12 +792,12 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                         });
                         setShowForm(true);
                       }}
-                      className="h-8 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="h-9 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Pencil className="w-3.5 h-3.5" /> Edit
+                      <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
                     </button>
-                    <button type="button" onClick={() => handleDelete("assets", a.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
-                      <Trash2 className="w-3.5 h-3.5" />
+                    <button type="button" onClick={() => handleDelete("assets", a.id)} aria-label="Delete asset" className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     </button>
                   </div>
                 )}
@@ -873,22 +893,22 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
       {/* Stock IN / OUT Modal */}
       {moveTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleStockMove} className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <form onSubmit={handleStockMove} className="bg-white rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs shadow-2xl">
             <h3 className="text-sm font-black text-slate-900">
               Stock {moveType}: {moveTarget.name} ({moveTarget.currentStock} {moveTarget.unit})
             </h3>
             <div>
               <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Quantity ({moveTarget.unit}) *</label>
-              <input required type="number" min="0.01" step="0.01" value={moveQty} onChange={(e) => setMoveQty(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold" />
+              <input required type="number" min="0.01" step="0.01" value={moveQty} onChange={(e) => setMoveQty(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs" />
             </div>
             <div>
               <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Site / Project / Reference</label>
-              <input value={moveRef} onChange={(e) => setMoveRef(e.target.value)} placeholder="e.g. Bhilwara Site #2 or Purchase Bill #104" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+              <input value={moveRef} onChange={(e) => setMoveRef(e.target.value)} placeholder="e.g. Bhilwara Site #2 or Purchase Bill #104" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setMoveTarget(null)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Confirm Stock {moveType}</button>
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
+              <button type="button" onClick={() => setMoveTarget(null)} className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Confirm Stock {moveType}</button>
             </div>
           </form>
         </div>

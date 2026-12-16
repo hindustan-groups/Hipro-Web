@@ -467,8 +467,8 @@ export default function AdminSidebar({ user }: { user: any }) {
       )}
 
       <aside
-        className={`fixed md:static inset-y-0 left-0 z-40 md:z-20 bg-white/80 backdrop-blur-2xl border-r border-slate-200/70 flex flex-col h-full shadow-[4px_0_24px_rgba(15,23,42,0.03)] transform transition-all duration-300 ease-in-out ${
-          isOpen ? "translate-x-0 w-72" : "-translate-x-full md:translate-x-0 "
+        className={`fixed md:static inset-y-0 left-0 z-40 md:z-20 w-72 bg-white/80 backdrop-blur-2xl border-r border-slate-200/70 flex flex-col h-full shadow-[4px_0_24px_rgba(15,23,42,0.03)] transform transition-all duration-300 ease-in-out ${
+          isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         } ${
           isDesktopCollapsed
             ? "md:w-0 md:opacity-0 md:pointer-events-none md:border-r-0 overflow-hidden"

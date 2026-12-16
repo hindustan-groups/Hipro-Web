@@ -59,6 +59,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
   });
   const [invItems, setInvItems] = useState([{ title: "Execution / Service Billing", qty: 1, unit: "Job", rate: 10000, gstPercent: 18 }]);
   const [printInv, setPrintInv] = useState<any | null>(null);
+  const [previewReceiptUrl, setPreviewReceiptUrl] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -195,7 +196,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
   const unpaidInvTotal = invoices.reduce((s, i) => s + Math.max(0, (i.grandTotal || 0) - (i.paidAmount || 0)), 0);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+    <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
       <div className="rounded-3xl bg-white/95 border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div className="min-w-0">
           <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
@@ -236,7 +237,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
       )}
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 print:hidden">
+      <div className={`grid ${portalMode === "staff" ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} gap-3 print:hidden`}>
         <div className="rounded-2xl border bg-white border-slate-200 p-3.5">
           <p className="text-[10px] font-bold uppercase text-slate-500">Total Expenses</p>
           <p className="text-xl font-black text-slate-900 mt-0.5">{expenses.length}</p>
@@ -260,11 +261,11 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
       </div>
 
       {portalMode === "admin" && (
-        <div className="flex gap-2 text-xs print:hidden">
-          <button type="button" onClick={() => { setTab("expenses"); setShowForm(false); }} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "expenses" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+        <div className="flex flex-wrap gap-2 text-xs print:hidden">
+          <button type="button" onClick={() => { setTab("expenses"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "expenses" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
             Staff Expenses ({expenses.length})
           </button>
-          <button type="button" onClick={() => { setTab("invoices"); setShowForm(false); }} className={`px-4 py-2 rounded-xl font-bold cursor-pointer ${tab === "invoices" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
+          <button type="button" onClick={() => { setTab("invoices"); setShowForm(false); }} className={`px-4 py-2.5 rounded-xl font-bold cursor-pointer ${tab === "invoices" ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}`}>
             Client Invoices ({invoices.length})
           </button>
         </div>
@@ -272,11 +273,11 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
 
       {/* Expense Modal Popup */}
       {showForm && tab === "expenses" && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
-          <form onSubmit={handleSubmitExpense} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-slate-900">Submit Expense Claim</h3>
-              <button type="button" onClick={() => setShowForm(false)} className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 print:hidden">
+          <form onSubmit={handleSubmitExpense} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-slate-900 min-w-0">Submit Expense Claim</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <input required value={expForm.title} onChange={(e) => setExpForm({ ...expForm, title: e.target.value })} placeholder="Expense Description (e.g. Bhilwara-Udaipur Fuel) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
@@ -320,34 +321,34 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
 
       {/* Invoice Modal Popup */}
       {showForm && tab === "invoices" && portalMode === "admin" && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 print:hidden">
-          <form onSubmit={handleCreateInvoice} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-slate-900">Create GST Client Invoice</h3>
-              <button type="button" onClick={() => setShowForm(false)} className="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer">✕</button>
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 print:hidden">
+          <form onSubmit={handleCreateInvoice} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 text-xs">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-slate-900 min-w-0">Create GST Client Invoice</h3>
+              <button type="button" onClick={() => setShowForm(false)} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <select value={invForm.ventureKey} onChange={(e) => setInvForm({ ...invForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <select value={invForm.ventureKey} onChange={(e) => setInvForm({ ...invForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
               {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
-            <input required value={invForm.clientName} onChange={(e) => setInvForm({ ...invForm, clientName: e.target.value })} placeholder="Client Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input value={invForm.companyName} onChange={(e) => setInvForm({ ...invForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input value={invForm.gstin} onChange={(e) => setInvForm({ ...invForm, gstin: e.target.value })} placeholder="Client GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input required value={invForm.subject} onChange={(e) => setInvForm({ ...invForm, subject: e.target.value })} placeholder="Billing Subject *" className="sm:col-span-2 lg:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input type="date" value={invForm.dueDate} onChange={(e) => setInvForm({ ...invForm, dueDate: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input required value={invForm.clientName} onChange={(e) => setInvForm({ ...invForm, clientName: e.target.value })} placeholder="Client Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input value={invForm.companyName} onChange={(e) => setInvForm({ ...invForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input value={invForm.gstin} onChange={(e) => setInvForm({ ...invForm, gstin: e.target.value })} placeholder="Client GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input required value={invForm.subject} onChange={(e) => setInvForm({ ...invForm, subject: e.target.value })} placeholder="Billing Subject *" className="sm:col-span-2 lg:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input type="date" value={invForm.dueDate} onChange={(e) => setInvForm({ ...invForm, dueDate: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
           </div>
           {invItems.map((it, idx) => (
-            <div key={idx} className="grid grid-cols-12 gap-2">
-              <input required value={it.title} onChange={(e) => { const n = [...invItems]; n[idx].title = e.target.value; setInvItems(n); }} placeholder="Item description" className="col-span-5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-              <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...invItems]; n[idx].qty = Number(e.target.value); setInvItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
-              <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...invItems]; n[idx].rate = Number(e.target.value); setInvItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
-              <input type="number" min="0" value={it.gstPercent} onChange={(e) => { const n = [...invItems]; n[idx].gstPercent = Number(e.target.value); setInvItems(n); }} className="col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2" />
-              <button type="button" onClick={() => setInvItems([...invItems, { title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="col-span-1 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">+</button>
+            <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 p-3 sm:p-0 rounded-2xl sm:rounded-none bg-slate-50/70 sm:bg-transparent border sm:border-0 border-slate-200">
+              <input required value={it.title} onChange={(e) => { const n = [...invItems]; n[idx].title = e.target.value; setInvItems(n); }} placeholder="Item description" className="col-span-2 sm:col-span-5 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
+              <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...invItems]; n[idx].qty = Number(e.target.value); setInvItems(n); }} placeholder="Qty" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+              <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...invItems]; n[idx].rate = Number(e.target.value); setInvItems(n); }} placeholder="Rate" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+              <input type="number" min="0" value={it.gstPercent} onChange={(e) => { const n = [...invItems]; n[idx].gstPercent = Number(e.target.value); setInvItems(n); }} placeholder="GST%" className="col-span-2 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+              <button type="button" onClick={() => setInvItems([...invItems, { title: "", qty: 1, unit: "Nos", rate: 0, gstPercent: 18 }])} className="col-span-2 sm:col-span-1 py-2 rounded-xl bg-indigo-50 text-indigo-700 font-bold cursor-pointer">+ <span className="sm:hidden">Add Line</span></button>
             </div>
           ))}
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create Invoice</button>
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Create Invoice</button>
             </div>
           </form>
         </div>
@@ -390,7 +391,9 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
           <>
           {/* Mobile App Cards — Expenses */}
           <div className="md:hidden divide-y divide-slate-100">
-            {expenses.map((ex) => (
+            {expenses.length === 0 ? (
+              <p className="p-10 text-center text-xs text-slate-500">No expense claims found.</p>
+            ) : expenses.map((ex) => (
               <div key={ex.id} className="p-4 space-y-2.5 text-xs bg-white">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -403,30 +406,34 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
                     <span className="font-mono text-[10px] font-bold text-slate-600">{ex.status}</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   {ex.receiptUrl && (
-                    <a href={ex.receiptUrl} target="_blank" rel="noreferrer" className="h-8 px-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center">
-                      Receipt
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewReceiptUrl(ex.receiptUrl)}
+                      className="h-9 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold inline-flex items-center cursor-pointer"
+                    >
+                      View Receipt
+                    </button>
                   )}
                   {isManager && ex.status === "PENDING" && (
                     <>
-                      <button type="button" onClick={() => handleExpenseAction(ex.id, "APPROVED")} className="h-8 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                      <button type="button" onClick={() => handleExpenseAction(ex.id, "APPROVED")} className="h-9 px-3 rounded-xl bg-emerald-50 text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Approve
                       </button>
-                      <button type="button" onClick={() => handleExpenseAction(ex.id, "REJECTED")} className="h-8 px-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold inline-flex items-center gap-1 cursor-pointer">
-                        <XCircle className="w-3.5 h-3.5" /> Reject
+                      <button type="button" onClick={() => handleExpenseAction(ex.id, "REJECTED")} className="h-9 px-3 rounded-xl bg-rose-50 text-rose-600 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <XCircle className="w-3.5 h-3.5 shrink-0" /> Reject
                       </button>
                     </>
                   )}
                   {isManager && ex.status === "APPROVED" && (
-                    <button type="button" onClick={() => handleExpenseAction(ex.id, "PAID")} className="h-8 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                    <button type="button" onClick={() => handleExpenseAction(ex.id, "PAID")} className="h-9 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
                       Mark Paid
                     </button>
                   )}
                   {(isManager || ex.status === "PENDING") && (
-                    <button type="button" onClick={() => handleDelete("expenses", ex.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
-                      <Trash2 className="w-3.5 h-3.5" />
+                    <button type="button" onClick={() => handleDelete("expenses", ex.id)} aria-label="Delete expense" className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     </button>
                   )}
                 </div>
@@ -453,9 +460,14 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
                       <p className="font-bold text-slate-900">{ex.title}</p>
                       <p className="text-[11px] text-slate-500">{ex.employee?.name} {ex.receiptNote ? `· ${ex.receiptNote}` : ""}</p>
                       {ex.receiptUrl && (
-                        <a href={ex.receiptUrl} target="_blank" rel="noreferrer" className="inline-block mt-1">
-                          <img src={ex.receiptUrl} alt="Receipt" className="w-10 h-10 rounded-lg object-cover border border-slate-200" />
-                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewReceiptUrl(ex.receiptUrl)}
+                          className="inline-block mt-1 cursor-pointer"
+                          title="Preview receipt photo"
+                        >
+                          <img src={ex.receiptUrl} alt="Receipt" className="w-10 h-10 rounded-lg object-cover border border-slate-200 hover:ring-2 hover:ring-indigo-400" />
+                        </button>
                       )}
                     </td>
                     <td className="px-5 py-4">
@@ -496,7 +508,9 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
           <>
           {/* Mobile App Cards — Invoices */}
           <div className="md:hidden divide-y divide-slate-100">
-            {invoices.map((inv) => (
+            {invoices.length === 0 ? (
+              <p className="p-10 text-center text-xs text-slate-500">No invoices found.</p>
+            ) : invoices.map((inv) => (
               <div key={inv.id} className="p-4 space-y-2.5 text-xs bg-white">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -509,17 +523,17 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
                     <p className="text-[10px] text-emerald-700">{inv.status}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   {inv.status !== "PAID" && (
-                    <button type="button" onClick={() => handleRecordPayment(inv)} className="h-8 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                    <button type="button" onClick={() => handleRecordPayment(inv)} className="h-9 px-3 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
                       + Payment
                     </button>
                   )}
-                  <button type="button" onClick={() => setPrintInv(inv)} className="h-8 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
-                    <Printer className="w-3.5 h-3.5" /> PDF
+                  <button type="button" onClick={() => setPrintInv(inv)} className="h-9 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <Printer className="w-3.5 h-3.5 shrink-0" /> PDF
                   </button>
-                  <button type="button" onClick={() => handleDelete("invoices", inv.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
-                    <Trash2 className="w-3.5 h-3.5" />
+                  <button type="button" onClick={() => handleDelete("invoices", inv.id)} aria-label="Delete invoice" className="h-9 w-9 rounded-xl bg-rose-50 text-rose-600 inline-flex items-center justify-center cursor-pointer ml-auto">
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   </button>
                 </div>
               </div>
@@ -572,6 +586,32 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
           </>
         )}
       </div>
+
+      {/* Receipt Photo Lightbox Modal (safe for base64 data URLs on mobile Safari/PWA) */}
+      {previewReceiptUrl && (
+        <div
+          onClick={() => setPreviewReceiptUrl(null)}
+          className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4 print:hidden"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 space-y-3 shadow-2xl border border-slate-200"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-black uppercase tracking-wider text-slate-800">Expense Bill / Receipt</p>
+              <button
+                type="button"
+                onClick={() => setPreviewReceiptUrl(null)}
+                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={previewReceiptUrl} alt="Expense Receipt" className="w-full max-h-[70vh] object-contain rounded-2xl border border-slate-200 bg-slate-50" />
+          </div>
+        </div>
+      )}
 
       {/* Printable Invoice Modal */}
       {printInv && (

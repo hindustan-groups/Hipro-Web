@@ -98,7 +98,7 @@ export default function StaffProfilePage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5 pb-20">
+    <div className="max-w-3xl mx-auto space-y-5 pb-4 md:pb-8">
       {/* Clean Light Apple Profile Hero Card */}
       <div className="rounded-3xl bg-white border border-slate-200/90 shadow-xs p-5 sm:p-7 text-center relative overflow-hidden">
         <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-indigo-50/80 via-indigo-50/30 to-transparent pointer-events-none" />
@@ -135,9 +135,9 @@ export default function StaffProfilePage() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-slate-400 font-mono mt-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] text-slate-400 font-mono mt-2.5">
             {profile?.email && <span className="truncate max-w-full">{profile.email}</span>}
-            <span>·</span>
+            {profile?.email && <span className="hidden sm:inline">·</span>}
             <span>Joined: {profile?.joiningDate ? new Date(profile.joiningDate).toLocaleDateString("en-IN") : "-"}</span>
           </div>
 
@@ -264,17 +264,17 @@ export default function StaffProfilePage() {
                   <span>Configured Salary &amp; Bank Info</span>
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
-                  <div className="rounded-2xl bg-slate-50 border border-slate-100 p-2.5">
+                  <div className="rounded-2xl bg-slate-50 border border-slate-100 p-2.5 min-w-0">
                     <span className="text-slate-400 block text-[10px]">Gross Monthly</span>
-                    <strong className="text-slate-900">₹{(salaryProfile.baseSalary + salaryProfile.hra + salaryProfile.allowances).toLocaleString("en-IN")}</strong>
+                    <strong className="text-slate-900 block truncate">₹{(salaryProfile.baseSalary + salaryProfile.hra + salaryProfile.allowances).toLocaleString("en-IN")}</strong>
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-100 p-2.5 min-w-0">
                     <span className="text-slate-400 block text-[10px]">Bank Account</span>
                     <strong className="text-slate-900 block truncate">{salaryProfile.bankAccount || "-"}</strong>
                   </div>
-                  <div className="rounded-2xl bg-slate-50 border border-slate-100 p-2.5">
+                  <div className="rounded-2xl bg-slate-50 border border-slate-100 p-2.5 min-w-0">
                     <span className="text-slate-400 block text-[10px]">IFSC</span>
-                    <strong className="text-slate-900">{salaryProfile.ifscCode || "-"}</strong>
+                    <strong className="text-slate-900 block truncate">{salaryProfile.ifscCode || "-"}</strong>
                   </div>
                   <div className="rounded-2xl bg-slate-50 border border-slate-100 p-2.5 min-w-0">
                     <span className="text-slate-400 block text-[10px]">UPI ID</span>
@@ -313,33 +313,33 @@ export default function StaffProfilePage() {
 
       {/* Edit Phone & Photo Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <form onSubmit={handleSave} className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-5 sm:p-6 space-y-4 text-xs">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <form onSubmit={handleSave} className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-sm font-black text-slate-900 flex items-center gap-2 min-w-0">
                 <UserCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
                 <span className="truncate">Update My Contact &amp; Photo</span>
               </h2>
-              <button type="button" onClick={() => setShowEditModal(false)} className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">
+              <button type="button" onClick={() => setShowEditModal(false)} className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Phone Number</label>
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Emergency Contact Number</label>
-            <input value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="Family / Guardian +91..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            <input value={emergencyContact} onChange={(e) => setEmergencyContact(e.target.value)} placeholder="Family / Guardian +91..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Date of Birth (DOB)</label>
-            <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            <input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div className="sm:col-span-2">
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Home Address</label>
-            <input value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} placeholder="House No., Street, City, PIN Code" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            <input value={homeAddress} onChange={(e) => setHomeAddress(e.target.value)} placeholder="House No., Street, City, PIN Code" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold text-base sm:text-xs" />
           </div>
           <div>
             <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Profile Photo</label>
@@ -360,9 +360,9 @@ export default function StaffProfilePage() {
             </div>
           </div>
         </div>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
           <button type="button" onClick={() => setShowEditModal(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-          <button disabled={saving} type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+          <button disabled={saving} type="submit" className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
             <Save className="w-3.5 h-3.5 shrink-0" /> <span>{saving ? "Saving..." : "Save My Profile"}</span>
           </button>
         </div>

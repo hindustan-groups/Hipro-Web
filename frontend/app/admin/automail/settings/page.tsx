@@ -1036,22 +1036,22 @@ export default function AutoMailSettingsPage() {
                       </span>
                       <p className="font-bold text-slate-900">SMTP Details (Copy-Ready)</p>
                       <div className="space-y-1.5 text-[11px]">
-                        <div className="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
-                          <span className="font-mono text-slate-700">Host: smtp.hostinger.com</span>
+                        <div className="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                          <span className="font-mono text-slate-700 min-w-0 break-all">Host: smtp.hostinger.com</span>
                           <button
                             type="button"
                             onClick={() => copyValue("host", "smtp.hostinger.com")}
-                            className="text-blue-600 font-bold flex items-center gap-1"
+                            className="text-blue-600 font-bold flex items-center gap-1 shrink-0"
                           >
                             {copiedKey === "host" ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                           </button>
                         </div>
-                        <div className="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
-                          <span className="font-mono text-slate-700">Port: 465 (SSL) • User: Full Email</span>
+                        <div className="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                          <span className="font-mono text-slate-700 min-w-0 break-all">Port: 465 (SSL) • User: Full Email</span>
                           <button
                             type="button"
                             onClick={() => copyValue("port", "465")}
-                            className="text-blue-600 font-bold flex items-center gap-1"
+                            className="text-blue-600 font-bold flex items-center gap-1 shrink-0"
                           >
                             {copiedKey === "port" ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                           </button>
@@ -1293,7 +1293,7 @@ export default function AutoMailSettingsPage() {
 
                         {/* Card Action Buttons */}
                         <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleTestMailbox(mb.id)}
@@ -1439,12 +1439,12 @@ export default function AutoMailSettingsPage() {
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">Filter by Mail / Alias:</span>
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <span className="text-[11px] font-bold text-slate-500">Filter by Mail / Alias:</span>
                   <select
                     value={routingSenderFilter}
                     onChange={(e) => setRoutingSenderFilter(e.target.value)}
-                    className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-semibold text-slate-800 outline-none focus:border-blue-500"
+                    className="flex-1 sm:flex-initial min-w-0 max-w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono font-semibold text-slate-800 outline-none focus:border-blue-500"
                   >
                     <option value="all">All Mailboxes &amp; Aliases</option>
                     {allSenderAddresses.map((addr) => (
@@ -2072,7 +2072,7 @@ export default function AutoMailSettingsPage() {
                   <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
                     Hostinger Transport Mode
                   </span>
-                  <div className="inline-flex p-1 bg-white border border-slate-200 rounded-xl">
+                  <div className="flex flex-wrap sm:inline-flex p-1 bg-white border border-slate-200 rounded-xl gap-1 w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={() => setFormMbDelivery("hostinger_api")}
@@ -2273,7 +2273,7 @@ export default function AutoMailSettingsPage() {
                   <strong>SMTP Password</strong> save hona zaroori hai (kyunki Hostinger Mail API sirf primary mailbox address se bhejta hai).
                 </p>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2">
                   <input
                     type="email"
                     value={aliasInput}
@@ -2289,7 +2289,7 @@ export default function AutoMailSettingsPage() {
                       }
                     }}
                     placeholder="e.g. sales@hindustanprojects.in"
-                    className="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                    className="flex-1 min-w-0 w-full sm:w-auto px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
                   />
                   <button
                     type="button"
@@ -2430,8 +2430,8 @@ export default function AutoMailSettingsPage() {
       {/* MODAL 2: QUICK TEST DISPATCH MODAL */}
       {/* ========================================================================= */}
       {quickTestModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">

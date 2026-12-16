@@ -155,12 +155,12 @@ export default function ProjectPreviewModal({
       {/* ─────────────────────────────────────────────────────────────
           PREVIEW CONTROLS HEADER BAR (Workbench Light Chrome)
           ───────────────────────────────────────────────────────────── */}
-      <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between shrink-0 z-20 select-none shadow-sm">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="min-h-14 py-2 bg-white border-b border-slate-200 px-3 sm:px-6 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20 select-none shadow-sm">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <span className="w-2.5 h-2.5 bg-construction-red"></span>
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-900">
-              PUBLIC PROJECT PREVIEW
+            <span className="text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider sm:tracking-widest text-slate-900">
+              PROJECT PREVIEW
             </span>
           </div>
           <span className="text-slate-300 hidden sm:inline">|</span>

@@ -517,7 +517,7 @@ export default function AdminQrHubPage() {
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white flex items-center gap-2 ${
+          className={`fixed bottom-20 md:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-30 md:z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white flex items-center gap-2 ${
             toast.type === "err" ? "bg-red-600" : "bg-emerald-600"
           }`}
         >
@@ -600,20 +600,20 @@ export default function AdminQrHubPage() {
       </div>
 
       {/* Main Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200">
+      <div className="flex items-center gap-2 border-b border-slate-200 overflow-x-auto no-scrollbar max-w-full">
         <button
           onClick={() => setActiveTab("firms")}
-          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition ${
+          className={`px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap shrink-0 ${
             activeTab === "firms"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
-          Firms & Modular Builder
+          Firms &amp; Modular Builder
         </button>
         <button
           onClick={() => setActiveTab("group")}
-          className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition ${
+          className={`px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition whitespace-nowrap shrink-0 ${
             activeTab === "group"
               ? "border-blue-600 text-blue-600"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -1551,8 +1551,8 @@ export default function AdminQrHubPage() {
 
       {/* NEW FIRM MODAL */}
       {showNewFirmModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-slate-900">Add New Firm</h3>
               <button onClick={() => setShowNewFirmModal(false)} className="text-slate-400 hover:text-slate-600">
@@ -1609,11 +1609,11 @@ export default function AdminQrHubPage() {
 
       {/* QR CODE MODAL */}
       {qrModalTarget && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 text-center shadow-xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-slate-900">{qrModalTarget.title} QR</h3>
-              <button onClick={() => setQrModalTarget(null)} className="text-slate-400 hover:text-slate-600">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 space-y-4 text-center shadow-xl">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-bold text-slate-900 min-w-0 truncate">{qrModalTarget.title} QR</h3>
+              <button onClick={() => setQrModalTarget(null)} aria-label="Close QR modal" className="text-slate-400 hover:text-slate-600 shrink-0 p-1">
                 <X className="w-5 h-5" />
               </button>
             </div>

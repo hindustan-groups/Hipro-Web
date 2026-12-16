@@ -136,20 +136,21 @@ export default function TwoFactorSetupModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden rounded-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+      <div className="bg-white border border-slate-200 shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-y-auto rounded-3xl">
         {/* Header */}
-        <div className="bg-construction-navy text-white px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            <div>
+        <div className="bg-construction-navy text-white px-4 sm:px-6 py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+            <div className="min-w-0">
               <h2 className="text-sm font-bold uppercase tracking-wider">Setup Google Authenticator (2FA)</h2>
               <p className="text-[11px] text-blue-200">HiPRO Corporate Security Hardening</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors p-1"
+            aria-label="Close modal"
+            className="text-slate-300 hover:text-white transition-colors p-1.5 shrink-0 cursor-pointer"
             title="Close"
           >
             <X className="w-5 h-5" />
@@ -157,7 +158,7 @@ export default function TwoFactorSetupModal({
         </div>
 
         {/* Body */}
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           {error && (
             <div className="mb-4 p-3.5 bg-red-50 border border-red-200 text-red-600 text-xs font-semibold flex items-start gap-2.5">
               <ShieldAlert className="w-4 h-4 shrink-0 text-red-500 mt-0.5" />

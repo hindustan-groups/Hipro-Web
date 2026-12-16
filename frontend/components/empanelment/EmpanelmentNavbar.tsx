@@ -137,7 +137,7 @@ export default function EmpanelmentNavbar() {
           {/* Mobile Tap-to-Call Quick Button */}
           <a
             href={`tel:${phoneClean}`}
-            className="lg:hidden p-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shrink-0"
             title="Call Procurement Desk"
             aria-label="Call Helpline"
           >
@@ -147,7 +147,7 @@ export default function EmpanelmentNavbar() {
           {/* Mobile Hamburger Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-800 hover:bg-slate-50 transition-colors"
+            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-800 hover:bg-slate-50 transition-colors shrink-0"
             aria-label="Toggle Navigation Menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -157,24 +157,24 @@ export default function EmpanelmentNavbar() {
 
       {/* Mobile Drawer (Ultra-friendly mobile UI) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-5 space-y-5 shadow-2xl animate-in slide-in-from-top-2 duration-200 max-h-[85vh] overflow-y-auto">
+        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-5 space-y-5 shadow-2xl animate-in slide-in-from-top-2 duration-200 max-h-[85dvh] overflow-y-auto">
           {/* Quick Action Tiles (2x2 Grid + Portal Banner) */}
           <div className="space-y-1.5">
             <Link
               href="/empanelment/login"
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-950 text-white flex items-center justify-between shadow-xs mb-2.5"
+              className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-950 text-white flex items-center justify-between gap-3 shadow-xs mb-2.5"
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-xl bg-[#dc2626] text-white flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <div>
-                  <h4 className="font-bold text-xs text-white">Vendor Partner Portal</h4>
-                  <p className="text-[10px] text-slate-300">लॉगिन (टेंडर, गेट पास, स्थिति)</p>
+                <div className="min-w-0">
+                  <h4 className="font-bold text-xs text-white truncate">Vendor Partner Portal</h4>
+                  <p className="text-[10px] text-slate-300 truncate">लॉगिन (टेंडर, गेट पास, स्थिति)</p>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-amber-400" />
+              <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" />
             </Link>
 
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">

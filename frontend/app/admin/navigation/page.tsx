@@ -133,59 +133,59 @@ export default function AdminNavigation() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Navigation Menu Builder</h1>
-          <p className="text-slate-500 text-sm mt-1">Configure your header links and mega menus dynamically.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Navigation Menu Builder</h1>
+          <p className="text-slate-500 text-xs sm:text-sm mt-1">Configure your header links and mega menus dynamically.</p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
           {message && <span className="text-sm font-semibold text-green-600">{message}</span>}
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 bg-construction-navy hover:bg-blue-800 text-white px-6 py-2.5 rounded-none-none text-sm font-semibold transition-colors disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-construction-navy hover:bg-blue-800 text-white px-6 py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
-            <Save className="w-4 h-4" /> Save Navigation
+            <Save className="w-4 h-4 shrink-0" /> Save Navigation
           </button>
         </div>
       </div>
 
       {/* Live Preview */}
-      <div className="bg-slate-100 p-8 rounded-none-none border border-slate-200 shadow-inner">
+      <div className="bg-slate-100 p-4 sm:p-8 rounded-2xl border border-slate-200 shadow-inner overflow-x-auto">
         <h3 className="text-xs uppercase tracking-widest font-bold text-slate-400 mb-4">Live Preview</h3>
         <div className="pointer-events-auto z-50">
           <Navbar navConfigString={JSON.stringify(navConfig)} previewMode={true} services={services} />
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 p-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
         <div className="space-y-6">
           {navConfig.map((link, i) => (
-            <div key={i} className="border border-slate-200 bg-slate-50 p-4 relative">
-              <button onClick={() => removeTopLevelLink(i)} className="absolute top-4 right-4 text-slate-400 hover:text-red-500">
-                <Trash2 className="w-5 h-5" />
+            <div key={i} className="border border-slate-200 rounded-xl bg-slate-50 p-4 relative">
+              <button onClick={() => removeTopLevelLink(i)} aria-label="Remove link" className="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-500 hover:bg-red-50 cursor-pointer">
+                <Trash2 className="w-4 h-4" />
               </button>
               
-              <div className="flex gap-4 items-start w-full pr-12">
-                <div className="w-1/3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start w-full pr-10">
+                <div className="min-w-0">
                   <label className="text-xs uppercase tracking-wider font-bold text-slate-500 mb-1 block">Label</label>
                   <input
                     value={link.label}
                     onChange={(e) => updateTopLevelLink(i, "label", e.target.value)}
-                    className="w-full bg-white border border-slate-200 text-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-construction-navy"
+                    className="w-full bg-white border border-slate-200 rounded-lg text-slate-900 px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-construction-navy"
                   />
                 </div>
                 {!link.isMegaMenu && (
-                  <div className="w-1/3">
+                  <div className="min-w-0">
                     <label className="text-xs uppercase tracking-wider font-bold text-slate-500 mb-1 block">URL Route</label>
                     <input
                       value={link.href}
                       onChange={(e) => updateTopLevelLink(i, "href", e.target.value)}
-                      className="w-full bg-white border border-slate-200 text-slate-900 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-construction-navy"
+                      className="w-full bg-white border border-slate-200 rounded-lg text-slate-900 px-3 py-2 text-base sm:text-sm focus:outline-none focus:ring-1 focus:ring-construction-navy"
                     />
                   </div>
                 )}
-                <div className="w-1/3 flex items-center pt-6 gap-2">
+                <div className="flex items-center sm:pt-7 gap-2">
                   <input
                     type="checkbox"
                     checked={link.isMegaMenu}
@@ -253,21 +253,21 @@ export default function AdminNavigation() {
                           
                           <div className="space-y-2">
                             {cat.links?.map((subLink: any, sIdx: number) => (
-                              <div key={sIdx} className="flex items-center gap-2">
-                                <GripVertical className="w-4 h-4 text-slate-300 cursor-move" />
+                              <div key={sIdx} className="grid grid-cols-1 sm:grid-cols-[auto_1fr_1fr_auto] items-center gap-2 p-2 sm:p-0 rounded-lg sm:rounded-none bg-slate-50/70 sm:bg-transparent">
+                                <GripVertical className="hidden sm:block w-4 h-4 text-slate-300 cursor-move shrink-0" />
                                 <input
                                   value={subLink.label}
                                   onChange={(e) => updateSubLink(i, cIdx, sIdx, "label", e.target.value)}
                                   placeholder="Label"
-                                  className="w-1/2 bg-slate-50 border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-construction-navy"
+                                  className="w-full min-w-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-construction-navy"
                                 />
                                 <input
                                   value={subLink.href}
                                   onChange={(e) => updateSubLink(i, cIdx, sIdx, "href", e.target.value)}
                                   placeholder="URL"
-                                  className="w-1/2 bg-slate-50 border border-slate-200 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-construction-navy"
+                                  className="w-full min-w-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-md px-2.5 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-construction-navy"
                                 />
-                                <button onClick={() => removeSubLink(i, cIdx, sIdx)} className="text-slate-400 hover:text-red-500">
+                                <button onClick={() => removeSubLink(i, cIdx, sIdx)} className="text-slate-400 hover:text-red-500 p-1 justify-self-end cursor-pointer">
                                   <Trash2 className="w-4 h-4" />
                                 </button>
                               </div>

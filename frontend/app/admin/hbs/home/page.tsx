@@ -602,7 +602,7 @@ export default function HbsAdminHome() {
         title="Homepage Command Center (All 8 Sections)"
         description="Comprehensive management for every single section from Hero to Pre-Footer with instant live previews."
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <Link
             href="/hbs"
             target="_blank"
@@ -1627,9 +1627,9 @@ export default function HbsAdminHome() {
       {/* ─────────────────────────────────────────────────────────────────
           STICKY BOTTOM FLOATING ACTION BAR
       ───────────────────────────────────────────────────────────────── */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-xl w-[calc(100%-2rem)] bg-white/90 backdrop-blur-2xl border border-slate-200/90 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] p-3 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
-        <div className="flex items-center gap-2 pl-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+      <div className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="flex items-center gap-2 pl-1 sm:pl-2 min-w-0 flex-1">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
           <span className="text-xs font-semibold text-slate-700 truncate">
             {savedRecently ? "All 8 sections saved to live site!" : "Homepage CMS Editor"}
           </span>

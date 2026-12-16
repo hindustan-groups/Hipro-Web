@@ -700,23 +700,23 @@ export default function MasterCompanyDashboard() {
               </p>
 
               {/* Metrics Ribbon */}
-              <div className="grid grid-cols-3 gap-2 mt-5 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 text-center">
-                <div>
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 mt-5 p-2.5 sm:p-3 rounded-2xl bg-slate-50/80 border border-slate-100 text-center">
+                <div className="min-w-0">
                   <p className="text-base font-bold text-slate-900">{data?.hipro.projects.total ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Projects</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">Projects</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-base font-bold text-amber-600">{data?.hipro.quotes.pending ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">New Quotes</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">New Quotes</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-base font-bold text-slate-900">{data?.hipro.blogs.published ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Articles</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">Articles</p>
                 </div>
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Link
                   href="/admin/hipro"
@@ -774,23 +774,23 @@ export default function MasterCompanyDashboard() {
               </p>
 
               {/* Metrics Ribbon */}
-              <div className="grid grid-cols-3 gap-2 mt-5 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 text-center">
-                <div>
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 mt-5 p-2.5 sm:p-3 rounded-2xl bg-slate-50/80 border border-slate-100 text-center">
+                <div className="min-w-0">
                   <p className="text-base font-bold text-orange-600">{data?.hbs.leads.new ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">New Leads</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">New Leads</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-base font-bold text-slate-900">{data?.hbs.services.total ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Services</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">Services</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-base font-bold text-slate-900">{data?.hbs.leads.total ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Total Leads</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">Total Leads</p>
                 </div>
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Link
                   href="/admin/hbs"
@@ -847,18 +847,18 @@ export default function MasterCompanyDashboard() {
               </p>
 
               {/* Metrics Ribbon */}
-              <div className="grid grid-cols-3 gap-2 mt-5 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 text-center">
-                <div>
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2 mt-5 p-2.5 sm:p-3 rounded-2xl bg-slate-50/80 border border-slate-100 text-center">
+                <div className="min-w-0">
                   <p className="text-base font-bold text-amber-600">{data?.vendorHub.applications.submitted ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">KYC Queue</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">KYC Queue</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-base font-bold text-slate-900">{data?.vendorHub.tenders.active ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Live Tenders</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">Live Tenders</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-base font-bold text-emerald-600">{data?.vendorHub.applications.approved ?? 0}</p>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wider font-mono">Partners</p>
+                  <p className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-mono truncate">Partners</p>
                 </div>
               </div>
             </div>
@@ -1074,7 +1074,7 @@ export default function MasterCompanyDashboard() {
           </div>
 
           {/* Time Range Pills */}
-          <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70 self-start sm:self-auto">
+          <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70 self-start sm:self-auto max-w-full overflow-x-auto no-scrollbar [&_button]:whitespace-nowrap [&_button]:shrink-0">
             <button
               onClick={() => setChartTimeRange("30d")}
               className={`px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
@@ -1259,16 +1259,16 @@ export default function MasterCompanyDashboard() {
             </div>
 
             {/* Performance KPI ribbon */}
-            <div className="grid grid-cols-3 gap-2 mt-6 pt-4 border-t border-slate-100 text-center">
-              <div>
-                <p className="text-xs text-slate-400 font-mono uppercase tracking-wider">MoM Status</p>
-                <p className="text-base font-black text-emerald-600 font-display mt-0.5 flex items-center justify-center gap-1">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2 mt-6 pt-4 border-t border-slate-100 text-center">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs text-slate-400 font-mono uppercase tracking-wider truncate">MoM Status</p>
+                <p className="text-sm sm:text-base font-black text-emerald-600 font-display mt-0.5 flex items-center justify-center gap-1">
                   <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                  <span>Live Sync</span>
+                  <span className="truncate">Live Sync</span>
                 </p>
               </div>
-              <div>
-                <p className="text-xs text-slate-400 font-mono uppercase tracking-wider">Total Submissions</p>
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-xs text-slate-400 font-mono uppercase tracking-wider truncate">Total Submissions</p>
                 <p className="text-base font-black text-slate-900 font-display mt-0.5">
                   {data?.executive?.totalInquiries ?? 0}
                 </p>
@@ -1729,48 +1729,48 @@ export default function MasterCompanyDashboard() {
             </p>
 
             <div className="mt-5 space-y-3 font-mono text-xs">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div>
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="font-bold text-slate-900 font-sans">API Gateway Cluster</p>
-                  <p className="text-[11px] text-slate-400">Node.js Express (Port 5000)</p>
+                  <p className="text-[11px] text-slate-400 truncate">Node.js Express (Port 5000)</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] shrink-0 whitespace-nowrap">
                   200 OK · 14ms
                 </span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div>
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="font-bold text-slate-900 font-sans">Database Storage Engine</p>
-                  <p className="text-[11px] text-slate-400">PostgreSQL 16 / Prisma ORM</p>
+                  <p className="text-[11px] text-slate-400 truncate">PostgreSQL 16 / Prisma ORM</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] shrink-0 whitespace-nowrap">
                   Healthy · 14 Tables
                 </span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div>
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="font-bold text-slate-900 font-sans">In-Memory Session Cache</p>
-                  <p className="text-[11px] text-slate-400">Persistent globalThis cache (120s TTL)</p>
+                  <p className="text-[11px] text-slate-400 truncate">Persistent globalThis cache (120s TTL)</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] shrink-0 whitespace-nowrap">
                   Active · 0ms
                 </span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div>
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="font-bold text-slate-900 font-sans">Two-Factor Authentication</p>
-                  <p className="text-[11px] text-slate-400">RFC 6238 TOTP Google Authenticator</p>
+                  <p className="text-[11px] text-slate-400 truncate">RFC 6238 TOTP Google Authenticator</p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] shrink-0 whitespace-nowrap">
                   Enforced
                 </span>
               </div>
 
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                <div>
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/70 flex items-center justify-between gap-2">
+                <div className="min-w-0">
                   <p className="font-bold text-slate-900 font-sans">Corporate Mail Relays</p>
                   <p className="text-[11px] text-slate-400">
                     {data?.automail?.mailboxes && data.automail.mailboxes.length > 0

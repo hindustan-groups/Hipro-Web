@@ -721,21 +721,21 @@ export default function EstimatorEngine({
 
             {/* Quick Metrics Grid */}
             <div className="grid grid-cols-2 gap-3 p-4 bg-white/5 border border-white/10 text-xs mb-6">
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Total Built-Up Area</span>
-                <strong className="text-white text-sm">{formatIndianNumber(result.builtUpArea)} sq.ft</strong>
+                <strong className="text-white text-xs sm:text-sm break-words">{formatIndianNumber(result.builtUpArea)} sq.ft</strong>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Selected Package</span>
-                <strong className="text-white text-sm">{tier} (₹{result.baseRatePerSqft}/sqft)</strong>
+                <strong className="text-white text-xs sm:text-sm break-words">{tier} (₹{result.baseRatePerSqft}/sqft)</strong>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Effective Rate</span>
-                <strong className="text-white text-sm">₹{result.effectiveRatePerSqft} / sq.ft</strong>
+                <strong className="text-white text-xs sm:text-sm">₹{result.effectiveRatePerSqft} / sq.ft</strong>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">Est. Construction Timeline</span>
-                <strong className="text-white text-sm">{result.timelineMonths}</strong>
+                <strong className="text-white text-xs sm:text-sm">{result.timelineMonths}</strong>
               </div>
             </div>
 
@@ -951,7 +951,7 @@ export default function EstimatorEngine({
       </div>
 
       {/* Mobile Floating Sticky Bar (Only visible on screens < lg) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0F2C59] text-white px-4 py-3 border-t border-white/20 shadow-2xl flex items-center justify-between gap-3">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0F2C59] text-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/20 shadow-2xl flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[10px] uppercase font-bold text-slate-300 tracking-wider truncate">
             {tier} · {formatIndianNumber(result.builtUpArea)} sq.ft

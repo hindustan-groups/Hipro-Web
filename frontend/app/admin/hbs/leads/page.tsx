@@ -1678,7 +1678,7 @@ export default function HbsAdminLeads() {
       {/* ── 6. MODAL: + NEW INBOUND LEAD (macOS SHEET WINDOW) ─────────── */}
       {isCreateOpen && (
         <div className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto my-auto shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] overflow-hidden animate-in zoom-in-95 duration-150">
+          <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-3xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto my-auto shadow-[0_25px_60px_-15px_rgba(0,0,0,0.35)] animate-in zoom-in-95 duration-150">
             
             {/* macOS Modal Titlebar */}
             <div className="px-5 py-3.5 bg-gradient-to-b from-slate-100/90 to-slate-200/60 border-b border-slate-200/80 flex items-center justify-between select-none">
@@ -1928,27 +1928,27 @@ export default function HbsAdminLeads() {
       {/* ── 7. macOS LEAD INSPECTOR WINDOW (QUICK LOOK & WORKFLOW) ────── */}
       {viewingLead && (
         <div className="fixed inset-0 z-[100] bg-slate-950/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-y-auto my-auto shadow-[0_30px_90px_-20px_rgba(0,0,0,0.4)] overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
+          <div className="bg-white/95 backdrop-blur-2xl border border-slate-200/90 rounded-3xl w-full max-w-3xl max-h-[92dvh] my-auto shadow-[0_30px_90px_-20px_rgba(0,0,0,0.4)] overflow-hidden animate-in zoom-in-95 duration-150 flex flex-col">
             
             {/* macOS Inspector Window Titlebar */}
-            <div className="px-5 py-3.5 bg-gradient-to-b from-slate-100/95 to-slate-200/70 border-b border-slate-200/90 flex items-center justify-between select-none">
-              <div className="flex items-center gap-2">
+            <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-b from-slate-100/95 to-slate-200/70 border-b border-slate-200/90 flex items-center justify-between gap-2 select-none shrink-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => setViewingLead(null)}
-                  className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]/80 flex items-center justify-center group shadow-xs cursor-pointer"
+                  className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E]/80 flex items-center justify-center group shadow-xs cursor-pointer shrink-0"
                   title="Close Inspector"
                 >
                   <span className="text-[8px] text-[#4A0002] opacity-0 group-hover:opacity-100 font-bold leading-none select-none">✕</span>
                 </button>
-                <div className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]/80" />
-                <div className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]/80" />
+                <div className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123]/80 shrink-0" />
+                <div className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29]/80 shrink-0" />
                 
-                <span className="ml-2 text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Laptop className="w-3.5 h-3.5 text-[#0D2D5E]" />
-                  <span>Lead Inspector — {viewingLead.name}</span>
+                <span className="ml-1 sm:ml-2 text-xs font-bold text-slate-800 flex items-center gap-1.5 min-w-0">
+                  <Laptop className="w-3.5 h-3.5 text-[#0D2D5E] shrink-0" />
+                  <span className="truncate">Lead Inspector — {viewingLead.name}</span>
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-bold shrink-0">
                   #HB-{(viewingLead.id || "").slice(-6).toUpperCase()}
                 </span>
               </div>
@@ -1956,7 +1956,8 @@ export default function HbsAdminLeads() {
               <button
                 type="button"
                 onClick={() => setViewingLead(null)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+                aria-label="Close inspector"
+                className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2015,42 +2016,42 @@ export default function HbsAdminLeads() {
             </div>
 
             {/* macOS Segmented Tab Controller */}
-            <div className="px-6 pt-3 pb-2 border-b border-slate-200 flex items-center gap-2">
-              <div className="flex items-center p-1 bg-slate-200/70 rounded-xl border border-slate-300/60 text-xs font-bold">
+            <div className="px-4 sm:px-6 pt-3 pb-2 border-b border-slate-200 flex items-center gap-2 shrink-0">
+              <div className="flex items-center p-1 bg-slate-200/70 rounded-xl border border-slate-300/60 text-xs font-bold w-full overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setInspectorTab("dossier")}
-                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                     inspectorTab === "dossier"
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <FileText className="w-3.5 h-3.5 text-[#0D2D5E]" />
+                  <FileText className="w-3.5 h-3.5 text-[#0D2D5E] shrink-0" />
                   <span>Client Dossier &amp; Scope</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setInspectorTab("commercial")}
-                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                     inspectorTab === "commercial"
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <Sliders className="w-3.5 h-3.5 text-[#0D2D5E]" />
+                  <Sliders className="w-3.5 h-3.5 text-[#0D2D5E] shrink-0" />
                   <span>Commercial Deal Settings</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setInspectorTab("notes")}
-                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                     inspectorTab === "notes"
                       ? "bg-white text-slate-900 shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#0D2D5E]" />
+                  <MessageCircle className="w-3.5 h-3.5 text-[#0D2D5E] shrink-0" />
                   <span>Site Audit Trail ({parseNotes(viewingLead.internalNotes).length})</span>
                 </button>
               </div>

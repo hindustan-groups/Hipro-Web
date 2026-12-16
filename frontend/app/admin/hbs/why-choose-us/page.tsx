@@ -477,8 +477,8 @@ export default function HbsWhyChooseUsAdmin() {
       {/* ── TAB 1: COMPARISON MATRIX ─────────────────────────────────── */}
       {activeTab === "comparison" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 font-display">
                 Head-to-Head Comparison Matrix
               </h2>
@@ -489,7 +489,7 @@ export default function HbsWhyChooseUsAdmin() {
             <button
               type="button"
               onClick={addComparisonRow}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Parameter</span>
@@ -500,11 +500,11 @@ export default function HbsWhyChooseUsAdmin() {
             {comparisonRows.map((row, idx) => (
               <div
                 key={idx}
-                className="p-5 backdrop-blur-xl bg-white/75 border border-white/80 rounded-2xl shadow-lg shadow-slate-200/40 space-y-3.5 relative group"
+                className="p-4 sm:p-5 backdrop-blur-xl bg-white/75 border border-white/80 rounded-2xl shadow-lg shadow-slate-200/40 space-y-3.5 relative group"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded-md">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded-md shrink-0">
                       PARAMETER #{String(idx + 1).padStart(2, "0")}
                     </span>
                     <input
@@ -512,7 +512,7 @@ export default function HbsWhyChooseUsAdmin() {
                       value={row.feature}
                       onChange={(e) => updateComparisonRow(idx, "feature", e.target.value)}
                       placeholder="Parameter title (e.g. Diagnostic Methodology)"
-                      className="font-bold text-slate-900 text-sm bg-transparent border-b border-transparent hover:border-slate-300 focus:border-red-600 focus:outline-none px-1 py-0.5"
+                      className="min-w-0 flex-1 w-full sm:w-auto font-bold text-slate-900 text-sm bg-transparent border-b border-transparent hover:border-slate-300 focus:border-red-600 focus:outline-none px-1 py-0.5"
                     />
                   </div>
 
@@ -568,8 +568,8 @@ export default function HbsWhyChooseUsAdmin() {
       {/* ── TAB 2: SIX PILLARS ───────────────────────────────────────── */}
       {activeTab === "pillars" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 font-display">
                 Six Pillars of Hind Build Engineering
               </h2>
@@ -580,7 +580,7 @@ export default function HbsWhyChooseUsAdmin() {
             <button
               type="button"
               onClick={addPillar}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Pillar</span>
@@ -591,11 +591,11 @@ export default function HbsWhyChooseUsAdmin() {
             {pillars.map((pillar, idx) => (
               <div
                 key={idx}
-                className="p-5 backdrop-blur-xl bg-white/75 border border-white/80 rounded-2xl shadow-lg shadow-slate-200/40 space-y-3 relative group"
+                className="p-4 sm:p-5 backdrop-blur-xl bg-white/75 border border-white/80 rounded-2xl shadow-lg shadow-slate-200/40 space-y-3 relative group"
               >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider shrink-0">
                       PILLAR #{String(idx + 1).padStart(2, "0")}
                     </span>
                     <input
@@ -603,7 +603,7 @@ export default function HbsWhyChooseUsAdmin() {
                       value={pillar.tag}
                       onChange={(e) => updatePillar(idx, "tag", e.target.value)}
                       placeholder="Badge Tag"
-                      className="text-[10px] font-mono font-bold uppercase text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md focus:outline-none"
+                      className="min-w-0 max-w-full text-[10px] font-mono font-bold uppercase text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md focus:outline-none"
                     />
                   </div>
 
@@ -709,8 +709,8 @@ export default function HbsWhyChooseUsAdmin() {
       {/* ── TAB 4: CLIENT FAQS ──────────────────────────────────────── */}
       {activeTab === "faqs" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 font-display">
                 Client Frequently Asked Questions
               </h2>
@@ -721,7 +721,7 @@ export default function HbsWhyChooseUsAdmin() {
             <button
               type="button"
               onClick={addFaq}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition-all shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add FAQ</span>

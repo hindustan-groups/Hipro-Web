@@ -322,7 +322,7 @@ export default function AdminQuotes() {
                       <span className="font-mono font-bold text-slate-800">{q.budget || "Custom"}</span>
                       {q.location && <span className="text-slate-400 truncate">· {q.location}</span>}
                     </div>
-                    <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex flex-wrap items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
                       {q.phone && (
                         <a href={`tel:${q.phone}`} className="h-8 px-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold inline-flex items-center gap-1">
                           Call
@@ -459,14 +459,27 @@ export default function AdminQuotes() {
               </tbody>
             </table>
           </div>
-          <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+          <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-mono">
             <span>Showing {filteredQuotes.length} quotes</span>
             <span>hindustanprojects.in funnel</span>
           </div>
         </div>
 
-        {/* Selected Quote Detail Drawer */}
-        <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/70 p-6 shadow-sm sticky top-24 h-fit">
+        {/* Selected Quote Detail Drawer (Bottom Sheet/Modal on < lg, Sticky Side Panel on lg+) */}
+        <div
+          className={
+            selected
+              ? "fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 lg:static lg:inset-auto lg:z-auto lg:bg-transparent lg:backdrop-blur-none lg:p-0 lg:block"
+              : "hidden lg:block"
+          }
+          onClick={() => {
+            if (typeof window !== "undefined" && window.innerWidth < 1024) setSelected(null);
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="rounded-3xl bg-white/95 backdrop-blur-xl border border-slate-200/70 p-4 sm:p-6 shadow-2xl lg:shadow-sm w-full max-w-lg max-h-[90dvh] overflow-y-auto lg:max-w-none lg:max-h-none lg:overflow-visible lg:sticky lg:top-24 h-fit"
+          >
           {selected ? (
             <div className="space-y-5">
               <div className="flex items-center justify-between pb-3.5 border-b border-slate-100">
@@ -589,6 +602,7 @@ export default function AdminQuotes() {
               </p>
             </div>
           )}
+          </div>
         </div>
       </div>
 

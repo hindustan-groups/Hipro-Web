@@ -546,7 +546,7 @@ function VerifyPartnerContent() {
 
       {/* RESULT STATE 2: APPLICATION IN REVIEW (NOT APPROVED) */}
       {vendor && KNOWN_PENDING_STATUSES.includes(vendor.status) && (
-        <div className="bg-white rounded-3xl border-2 border-amber-400 p-6 sm:p-8 shadow-xl space-y-5 animate-in fade-in duration-300">
+        <div className="bg-white rounded-3xl border-2 border-amber-400 p-4 sm:p-6 md:p-8 shadow-xl space-y-5 animate-in fade-in duration-300">
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
             <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
               <AlertTriangle className="w-7 h-7" />
@@ -568,7 +568,7 @@ function VerifyPartnerContent() {
             </p>
           </div>
 
-          <div className="flex justify-between items-center pt-2 text-[11px]">
+          <div className="flex flex-wrap justify-between items-center gap-2 pt-2 text-[11px]">
             <span className="text-slate-500 font-medium">To check full application progress:</span>
             <Link
               href={`/empanelment/track?id=${encodeURIComponent(vendor.trackingId)}`}
@@ -582,7 +582,7 @@ function VerifyPartnerContent() {
 
       {/* RESULT STATE 3: REJECTED OR INACTIVE */}
       {vendor && KNOWN_VOID_STATUSES.includes(vendor.status) && (
-        <div className="bg-white rounded-3xl border-2 border-red-500 p-6 sm:p-8 shadow-xl space-y-5 animate-in fade-in duration-300">
+        <div className="bg-white rounded-3xl border-2 border-red-500 p-4 sm:p-6 md:p-8 shadow-xl space-y-5 animate-in fade-in duration-300">
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
             <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
               <XCircle className="w-7 h-7" />
@@ -611,7 +611,7 @@ function VerifyPartnerContent() {
         vendor.status !== "APPROVED" &&
         !KNOWN_PENDING_STATUSES.includes(vendor.status) &&
         !KNOWN_VOID_STATUSES.includes(vendor.status) && (
-          <div className="bg-white rounded-3xl border-2 border-slate-300 p-6 sm:p-8 shadow-xl space-y-5 animate-in fade-in duration-300">
+          <div className="bg-white rounded-3xl border-2 border-slate-300 p-4 sm:p-6 md:p-8 shadow-xl space-y-5 animate-in fade-in duration-300">
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                 <HelpCircle className="w-7 h-7 text-slate-600" />
@@ -633,11 +633,11 @@ function VerifyPartnerContent() {
               </p>
             </div>
 
-            <div className="flex justify-between items-center pt-2 text-[11px]">
+            <div className="flex flex-wrap justify-between items-center gap-2 pt-2 text-[11px]">
               <span className="text-slate-500 font-medium">For verification assistance, contact:</span>
               <a
                 href="mailto:empanelment@hindustanprojects.in"
-                className="font-bold text-slate-800 hover:text-black underline"
+                className="font-bold text-slate-800 hover:text-black underline break-all"
               >
                 empanelment@hindustanprojects.in
               </a>

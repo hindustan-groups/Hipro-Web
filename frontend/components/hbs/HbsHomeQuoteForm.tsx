@@ -253,7 +253,7 @@ export default function HbsHomeQuoteForm({
                   type="button"
                   key={s.id}
                   onClick={() => setSelectedService(s.label)}
-                  className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 cursor-pointer ${
+                  className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 min-w-0 cursor-pointer ${
                     isSelected
                       ? "bg-[#0D2D5E] border-[#0D2D5E] text-white shadow-sm ring-2 ring-[#0D2D5E]/20"
                       : "bg-slate-50/80 hover:bg-slate-100 border-slate-200 text-slate-800"
@@ -278,7 +278,7 @@ export default function HbsHomeQuoteForm({
           {/* ── EXPANDABLE SUB-PICKER FOR 'OTHER SERVICES' ── */}
           {selectedService === "Other Services" && (
             <div className="mt-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-300/80 space-y-2.5 transition-all animate-in fade-in duration-200">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                   <Wrench className="w-3.5 h-3.5 text-[#0D2D5E]" />
                   <span>Choose Specific Work:</span>
@@ -438,7 +438,7 @@ export default function HbsHomeQuoteForm({
         </button>
 
         {/* Trust Badges Footer */}
-        <div className="flex items-center justify-center gap-4 pt-1 text-[11px] text-slate-500 font-medium">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pt-1 text-[11px] text-slate-500 font-medium">
           <span className="flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>No Obligation</span>

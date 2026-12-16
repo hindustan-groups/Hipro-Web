@@ -468,18 +468,18 @@ export default function HbsImageUploader({
             </div>
           ) : (
             <form onSubmit={handleApplyUrl} className="p-3 space-y-2">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap sm:flex-nowrap gap-2">
                 <input
                   type="url"
                   placeholder="https://res.cloudinary.com/... or https://..."
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
-                  className="flex-1 px-3 py-2 text-xs border border-slate-300 focus:outline-none focus:border-amber-600 font-mono"
+                  className="flex-1 min-w-0 w-full sm:w-auto px-3 py-2 text-xs border border-slate-300 focus:outline-none focus:border-amber-600 font-mono"
                 />
                 <button
                   type="submit"
                   disabled={!urlInput.trim()}
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 transition-colors shrink-0"
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider disabled:opacity-40 transition-colors shrink-0 w-full sm:w-auto"
                 >
                   Apply URL
                 </button>

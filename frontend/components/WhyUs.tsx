@@ -10,10 +10,10 @@ const features = [
 
 export default function WhyUs({ isH1 = false }: { isH1?: boolean }) {
   return (
-    <section id="section-whyus" className="py-24 bg-slate-50 relative border-y border-slate-200/80">
+    <section id="section-whyus" className="py-16 sm:py-24 bg-slate-50 relative border-y border-slate-200/80 overflow-x-clip">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
+        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
           {/* Left: Image Composition */}
           <div className="relative">
             {/* Main Image */}
@@ -35,8 +35,8 @@ export default function WhyUs({ isH1 = false }: { isH1?: boolean }) {
             </div>
 
             {/* Decorative Elements */}
-            <div className="absolute -top-4 sm:-top-6 -left-4 sm:-left-6 w-24 sm:w-32 h-24 sm:h-32 bg-construction-red z-0" />
-            <div className="absolute -bottom-4 sm:-bottom-6 -right-4 sm:-right-6 w-36 sm:w-48 h-36 sm:h-48 bg-slate-200 z-0 border border-slate-300" />
+            <div className="absolute -top-3 sm:-top-6 -left-3 sm:-left-6 w-20 sm:w-32 h-20 sm:h-32 bg-construction-red z-0" />
+            <div className="absolute -bottom-3 sm:-bottom-6 -right-3 sm:-right-6 w-28 sm:w-48 h-28 sm:h-48 bg-slate-200 z-0 border border-slate-300" />
             
             {/* Floating Stats */}
             <div className="absolute top-12 -right-8 z-20 bg-white shadow-xl border border-slate-200/80 p-5 hidden md:block">
