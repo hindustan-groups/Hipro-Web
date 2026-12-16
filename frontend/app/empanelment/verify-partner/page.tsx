@@ -228,7 +228,7 @@ function VerifyPartnerContent() {
               value={inputCode}
               onChange={(e) => setInputCode(e.target.value.toUpperCase())}
               onKeyDown={(e) => e.key === "Enter" && handleVerify()}
-              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-sm sm:text-xs text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-base sm:text-xs text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/20"
             />
           </div>
           <button

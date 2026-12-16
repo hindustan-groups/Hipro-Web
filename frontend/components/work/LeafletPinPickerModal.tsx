@@ -236,7 +236,7 @@ export default function LeafletPinPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -290,7 +290,7 @@ export default function LeafletPinPickerModal({
           </button>
         </div>
 
-        <div className="w-full h-[270px] sm:h-[340px] bg-slate-100 relative z-0 shrink-0">
+        <div className="w-full h-[270px] sm:h-[340px] bg-slate-100 relative z-0 isolate overflow-hidden shrink-0">
           <div ref={containerRef} className="w-full h-full" />
         </div>
 

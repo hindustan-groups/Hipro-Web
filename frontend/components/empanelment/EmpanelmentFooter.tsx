@@ -25,8 +25,10 @@ import {
   mergeEmpanelmentContent,
   parseJsonField,
 } from "@/lib/empanelmentContent";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 export default function EmpanelmentFooter() {
+  const { toHref } = useVendorHrefResolver();
   const [content, setContent] = useState<EmpanelmentContent>(DEFAULT_EMPANELMENT_CONTENT);
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export default function EmpanelmentFooter() {
   ).slice(0, 6);
 
   return (
-    <footer id="contact" className="bg-[#0b101b] text-slate-300 pt-12 sm:pt-16 pb-10 border-t border-slate-900">
+    <footer id="contact" className="bg-[#0b101b] text-slate-300 pt-10 sm:pt-16 pb-24 md:pb-10 border-t border-slate-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12 pb-10 border-b border-slate-800/80">
           {/* Column 1: Brand & Bio */}
@@ -133,39 +135,39 @@ export default function EmpanelmentFooter() {
             </h4>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-400 font-medium">
               <li>
-                <Link href="/empanelment" className="hover:text-white transition-colors">
+                <Link href={toHref("/empanelment")} className="hover:text-white transition-colors">
                   Home (पोर्टल होम)
                 </Link>
               </li>
               <li>
-                <Link href="/empanelment/apply" className="hover:text-white transition-colors">
+                <Link href={toHref("/empanelment/apply")} className="hover:text-white transition-colors">
                   Vendor Registration (नया पंजीकरण)
                 </Link>
               </li>
               <li>
-                <Link href="/empanelment/portal/tenders" className="hover:text-white transition-colors">
+                <Link href={toHref("/empanelment/portal/tenders")} className="hover:text-white transition-colors">
                   Vendor Tenders Portal (Login Required)
                 </Link>
               </li>
               <li>
-                <Link href="/empanelment/track" className="hover:text-white transition-colors">
+                <Link href={toHref("/empanelment/track")} className="hover:text-white transition-colors">
                   Track Application Status (आवेदन स्थिति)
                 </Link>
               </li>
               {content.gatePassEnabled && (
                 <li>
-                  <Link href="/empanelment/gate-pass" className="hover:text-white transition-colors">
+                  <Link href={toHref("/empanelment/gate-pass")} className="hover:text-white transition-colors">
                     Daily Site Gate Pass (साइट गेट पास)
                   </Link>
                 </li>
               )}
               <li>
-                <Link href="/empanelment/guidelines" className="hover:text-white transition-colors">
+                <Link href={toHref("/empanelment/guidelines")} className="hover:text-white transition-colors">
                   Capacity Guidelines (पात्रता व क्लास)
                 </Link>
               </li>
               <li>
-                <Link href="/empanelment#faqs" className="hover:text-white transition-colors">
+                <Link href={toHref("/empanelment#faqs")} className="hover:text-white transition-colors">
                   Vendor FAQs (प्रश्न व उत्तर)
                 </Link>
               </li>
@@ -181,7 +183,7 @@ export default function EmpanelmentFooter() {
               {footerCategories.map((cat) => (
                 <li key={cat.id || cat.title}>
                   <Link
-                    href={cat.linkUrl || "/empanelment/apply"}
+                    href={toHref(cat.linkUrl || "/empanelment/apply")}
                     className="hover:text-white transition-colors"
                   >
                     {cat.title}
@@ -229,7 +231,7 @@ export default function EmpanelmentFooter() {
 
             <div className="pt-2">
               <Link
-                href="/empanelment/apply"
+                href={toHref("/empanelment/apply")}
                 className="w-full inline-flex items-center justify-center gap-2 bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold px-4 py-3 rounded-lg transition-all shadow-sm group"
               >
                 <span>Register as a Vendor</span>

@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { DEFAULT_EMPANELMENT_CONTENT } from "@/lib/empanelmentContent";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 export default function EmpanelmentSupportWidget() {
+  const { toHref } = useVendorHrefResolver();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"menu" | "ticket" | "track">("menu");
   const [supportPhone, setSupportPhone] = useState(DEFAULT_EMPANELMENT_CONTENT.phone);
@@ -93,10 +95,10 @@ export default function EmpanelmentSupportWidget() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 font-sans print:hidden flex flex-col items-end">
+    <div className="fixed bottom-20 md:bottom-6 right-3 sm:right-6 left-3 sm:left-auto z-50 font-sans print:hidden flex flex-col items-end pointer-events-none">
       {/* Expanded Modal Box */}
       {isOpen && (
-        <div className="mb-4 w-full sm:w-96 max-h-[calc(100dvh-6rem)] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-200 animate-in fade-in slide-in-from-bottom-5 duration-200">
+        <div className="pointer-events-auto mb-3 w-full sm:w-96 max-h-[calc(100dvh-7.5rem)] overflow-y-auto bg-white rounded-3xl shadow-2xl border border-slate-200 animate-in fade-in slide-in-from-bottom-5 duration-200">
           {/* Header */}
           <div className="bg-gradient-to-r from-amber-600 to-amber-700 p-4 text-white flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -144,7 +146,7 @@ export default function EmpanelmentSupportWidget() {
                       className="flex-1 min-w-0 px-3 py-1.5 text-base sm:text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono uppercase bg-slate-50"
                     />
                     <Link
-                      href={quickTrackId ? `/empanelment/track?trackingId=${quickTrackId}` : "/empanelment/track"}
+                      href={toHref(quickTrackId ? `/empanelment/track?trackingId=${quickTrackId}` : "/empanelment/track")}
                       className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl transition-colors flex items-center shrink-0"
                     >
                       Track
@@ -273,7 +275,7 @@ export default function EmpanelmentSupportWidget() {
                         value={trackingId}
                         onChange={(e) => setTrackingId(e.target.value.toUpperCase())}
                         required
-                        className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono uppercase bg-white"
+                        className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono uppercase bg-white"
                       />
                     </div>
 
@@ -285,7 +287,7 @@ export default function EmpanelmentSupportWidget() {
                         <select
                           value={category}
                           onChange={(e) => setCategory(e.target.value)}
-                          className="w-full px-2 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                          className="w-full px-2.5 py-2 text-base sm:text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
                         >
                           <option value="Document Query">Document Query</option>
                           <option value="GST / PAN Issue">GST / PAN Issue</option>
@@ -303,7 +305,7 @@ export default function EmpanelmentSupportWidget() {
                         <select
                           value={priority}
                           onChange={(e) => setPriority(e.target.value)}
-                          className="w-full px-2 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                          className="w-full px-2.5 py-2 text-base sm:text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
                         >
                           <option value="NORMAL">Normal</option>
                           <option value="HIGH">High</option>
@@ -322,7 +324,7 @@ export default function EmpanelmentSupportWidget() {
                         value={subject}
                         onChange={(e) => setSubject(e.target.value)}
                         required
-                        className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                        className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
                       />
                     </div>
 
@@ -336,14 +338,14 @@ export default function EmpanelmentSupportWidget() {
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         required
-                        className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white resize-none"
+                        className="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white resize-none"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="w-full py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-xs rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
                       {isSubmitting ? (
                         <>
@@ -368,7 +370,7 @@ export default function EmpanelmentSupportWidget() {
       {/* Floating Trigger Pill */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 px-4 py-3 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-full shadow-xl hover:shadow-2xl transition-all transform hover:scale-105 group font-bold text-xs"
+        className="pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white rounded-full shadow-lg hover:shadow-xl transition-all active:scale-95 group font-bold text-xs"
         aria-label="Open Empanelment Support"
       >
         <span className="relative flex h-3 w-3">

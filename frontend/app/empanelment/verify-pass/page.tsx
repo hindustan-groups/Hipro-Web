@@ -121,19 +121,19 @@ function VerifyPassContent() {
 
       {/* Manual Code Input Bar */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-sm">
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
             placeholder="HP-GP-XXXXXX"
             value={passCodeInput}
             onChange={(e) => setPassCodeInput(e.target.value.toUpperCase())}
             onKeyDown={(e) => e.key === "Enter" && handleVerify()}
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-rose-500/20 text-xs"
+            className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-mono font-bold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-rose-500/20 text-base sm:text-xs"
           />
           <button
             onClick={() => handleVerify()}
             disabled={loading}
-            className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-black text-white font-bold transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold transition-colors min-h-[44px] sm:min-h-0"
           >
             {loading ? "Checking..." : "Verify Pass"}
           </button>

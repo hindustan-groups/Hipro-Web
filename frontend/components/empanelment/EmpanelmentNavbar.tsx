@@ -21,9 +21,11 @@ import {
   DEFAULT_EMPANELMENT_CONTENT,
   mergeEmpanelmentContent,
 } from "@/lib/empanelmentContent";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 export default function EmpanelmentNavbar() {
   const pathname = usePathname();
+  const { toHref } = useVendorHrefResolver();
   const normalizedPathname = pathname?.startsWith("/empanelment")
     ? pathname
     : `/empanelment${pathname === "/" ? "" : pathname || ""}`;
@@ -79,14 +81,14 @@ export default function EmpanelmentNavbar() {
         </div>
       )}
 
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_12px_rgba(15,23,42,0.03)]">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 h-14 sm:h-18 flex items-center justify-between gap-2 sm:gap-3">
         {/* Brand Logo */}
-        <Link href="/empanelment" className="flex flex-col group shrink-0">
-          <div className="text-lg sm:text-2xl font-black tracking-tight text-slate-950 flex items-center">
+        <Link href={toHref("/empanelment")} className="flex flex-col group min-w-0 shrink">
+          <div className="text-base sm:text-2xl font-black tracking-tight text-slate-950 flex items-center truncate">
             HINDUSTAN&nbsp;<span className="text-[#dc2626]">PROJECTS</span>
           </div>
-          <span className="text-[9px] sm:text-[11px] font-medium tracking-wide text-slate-500 uppercase mt-0.5">
+          <span className="text-[9px] sm:text-[11px] font-medium tracking-wide text-slate-500 uppercase truncate">
             {content.tagline || "Engineering · Construction · Infrastructure"}
           </span>
         </Link>
@@ -101,7 +103,7 @@ export default function EmpanelmentNavbar() {
             return (
               <Link
                 key={link.label}
-                href={link.href}
+                href={toHref(link.href)}
                 className={`relative transition-colors pb-1 whitespace-nowrap ${
                   active
                     ? "text-[#dc2626] font-bold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2.5px] after:bg-[#dc2626] after:rounded-full"
@@ -115,10 +117,10 @@ export default function EmpanelmentNavbar() {
         </nav>
 
         {/* Right CTA Actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Desktop Vendor Portal / Dashboard Link */}
           <Link
-            href="/empanelment/login"
+            href={toHref("/empanelment/login")}
             className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-[#dc2626] px-3.5 py-2.5 rounded-xl border border-slate-200/90 hover:border-slate-300 transition-colors bg-white shadow-2xs"
           >
             <ShieldCheck className="w-3.5 h-3.5 text-[#dc2626]" />
@@ -127,17 +129,26 @@ export default function EmpanelmentNavbar() {
 
           {/* Desktop Register as Vendor Primary CTA */}
           <Link
-            href="/empanelment/apply"
+            href={toHref("/empanelment/apply")}
             className="hidden sm:inline-flex items-center gap-2 bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs sm:text-[13px] font-bold px-4 sm:px-5 py-2.5 rounded-xl transition-all shadow-xs hover:shadow-sm whitespace-nowrap shrink-0 group"
           >
             <span>Register as Vendor</span>
             <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
           </Link>
 
+          {/* 1-Tap Mobile Login Pill */}
+          <Link
+            href={toHref("/empanelment/login")}
+            className="md:hidden inline-flex items-center gap-1 px-2.5 h-9 rounded-xl bg-red-50 border border-red-200/90 text-[#dc2626] text-[11px] font-bold hover:bg-red-100/80 transition-colors shrink-0"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>Login</span>
+          </Link>
+
           {/* Mobile Tap-to-Call Quick Button */}
           <a
             href={`tel:${phoneClean}`}
-            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shrink-0"
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors shrink-0"
             title="Call Procurement Desk"
             aria-label="Call Helpline"
           >
@@ -147,34 +158,34 @@ export default function EmpanelmentNavbar() {
           {/* Mobile Hamburger Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-800 hover:bg-slate-50 transition-colors shrink-0"
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-800 hover:bg-slate-50 transition-colors shrink-0"
             aria-label="Toggle Navigation Menu"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? <X className="w-4.5 h-4.5" /> : <Menu className="w-4.5 h-4.5" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer (Ultra-friendly mobile UI) */}
+      {/* Mobile Drawer (Light Apple Quick-Access Sheet) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-5 space-y-5 shadow-2xl animate-in slide-in-from-top-2 duration-200 max-h-[85dvh] overflow-y-auto">
-          {/* Quick Action Tiles (2x2 Grid + Portal Banner) */}
+        <div className="lg:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl px-4 py-5 space-y-5 shadow-2xl animate-in slide-in-from-top-2 duration-200 max-h-[82dvh] overflow-y-auto">
+          {/* Quick Action Tiles (2x2 Grid + Light Portal Card) */}
           <div className="space-y-1.5">
             <Link
-              href="/empanelment/login"
+              href={toHref("/empanelment/login")}
               onClick={() => setMobileMenuOpen(false)}
-              className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-950 text-white flex items-center justify-between gap-3 shadow-xs mb-2.5"
+              className="w-full p-3.5 rounded-2xl bg-gradient-to-r from-red-50 via-white to-amber-50/70 border border-red-200/80 text-slate-950 flex items-center justify-between gap-3 shadow-xs mb-2.5"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#dc2626] text-white flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4 h-4" />
+                <div className="w-9 h-9 rounded-xl bg-[#dc2626] text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <ShieldCheck className="w-4.5 h-4.5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="font-bold text-xs text-white truncate">Vendor Partner Portal</h4>
-                  <p className="text-[10px] text-slate-300 truncate">लॉगिन (टेंडर, गेट पास, स्थिति)</p>
+                  <h4 className="font-black text-xs text-slate-950 truncate">Vendor Partner Portal</h4>
+                  <p className="text-[10px] text-slate-500 truncate">OTP Login · Tenders · Gate Pass</p>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-amber-400 shrink-0" />
+              <ArrowRight className="w-4 h-4 text-[#dc2626] shrink-0" />
             </Link>
 
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -182,7 +193,7 @@ export default function EmpanelmentNavbar() {
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <Link
-                href="/empanelment/apply"
+                href={toHref("/empanelment/apply")}
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl bg-red-50/70 border border-red-200/80 hover:bg-red-100/70 transition-colors flex flex-col justify-between"
               >
@@ -196,7 +207,7 @@ export default function EmpanelmentNavbar() {
               </Link>
 
               <Link
-                href="/empanelment/portal/tenders"
+                href={toHref("/empanelment/portal/tenders")}
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl bg-violet-50/70 border border-violet-200/80 hover:bg-violet-100/70 transition-colors flex flex-col justify-between"
               >
@@ -210,7 +221,7 @@ export default function EmpanelmentNavbar() {
               </Link>
 
               <Link
-                href="/empanelment/track"
+                href={toHref("/empanelment/track")}
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 hover:bg-amber-100/70 transition-colors flex flex-col justify-between"
               >
@@ -224,7 +235,7 @@ export default function EmpanelmentNavbar() {
               </Link>
 
               <Link
-                href="/empanelment/gate-pass"
+                href={toHref("/empanelment/gate-pass")}
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80 hover:bg-rose-100/70 transition-colors flex flex-col justify-between"
               >
@@ -242,7 +253,7 @@ export default function EmpanelmentNavbar() {
           {/* Standard Page Links */}
           <div className="space-y-1 border-t border-slate-100 pt-3">
             <Link
-              href="/empanelment"
+              href={toHref("/empanelment")}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
@@ -251,7 +262,7 @@ export default function EmpanelmentNavbar() {
             </Link>
 
             <Link
-              href="/empanelment/guidelines"
+              href={toHref("/empanelment/guidelines")}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50"
             >
@@ -260,7 +271,7 @@ export default function EmpanelmentNavbar() {
             </Link>
 
             <Link
-              href="/empanelment#faqs"
+              href={toHref("/empanelment#faqs")}
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-50"
             >

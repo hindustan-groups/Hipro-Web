@@ -230,6 +230,11 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // Host-aware Vendor PWA manifest when accessed via legacy /vendor-manifest.json on vendor subdomain
+  if (isEmpanelmentSubdomain && pathname === "/vendor-manifest.json") {
+    return NextResponse.rewrite(new URL("/api/vendor-manifest", req.url));
+  }
+
   // Admin and API protection: NEVER route /admin, /admin-login, /api, or static assets through subdomain hostname routing
   if (
     pathname.startsWith("/api") ||

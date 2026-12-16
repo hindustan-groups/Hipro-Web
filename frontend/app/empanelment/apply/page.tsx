@@ -38,6 +38,7 @@ import {
   EmpanelmentFormConfig,
   mergeFormConfig,
 } from "@/lib/empanelmentFormConfig";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 type Lang = "en" | "hi";
 
@@ -389,6 +390,7 @@ async function compressFileToDataUrl(file: File): Promise<string> {
 }
 
 function VendorRegistrationWizardContent() {
+  const { toHref } = useVendorHrefResolver();
   const searchParams = useSearchParams();
   const urlCategoryParam = searchParams?.get("category") || searchParams?.get("cat") || "";
   const urlTypeParam = searchParams?.get("type") || "";
@@ -1091,14 +1093,14 @@ function VendorRegistrationWizardContent() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
-              href="/empanelment/portal"
+              href={toHref("/empanelment/portal")}
               className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors"
             >
               <span>{t.goDashboard}</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              href={`/empanelment/track?id=${encodeURIComponent(successData.trackingId)}`}
+              href={toHref(`/empanelment/track?id=${encodeURIComponent(successData.trackingId)}`)}
               className="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
             >
               {t.trackStatus}
@@ -1223,7 +1225,7 @@ function VendorRegistrationWizardContent() {
                         setOtpInput("");
                       }}
                       placeholder="e.g. 9829012345"
-                      className="w-full px-3.5 py-3 text-sm font-semibold text-slate-900 bg-transparent focus:outline-none disabled:opacity-60"
+                      className="w-full px-3.5 py-3 text-base sm:text-sm font-semibold text-slate-900 bg-transparent focus:outline-none disabled:opacity-60"
                     />
                   </div>
 
@@ -1254,7 +1256,7 @@ function VendorRegistrationWizardContent() {
                       : `Mobile number +91 ${phone} is already registered! Please log in to your Vendor Portal.`}
                   </div>
                   <Link
-                    href="/empanelment/login"
+                    href={toHref("/empanelment/login")}
                     className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold transition-colors"
                   >
                     <span>{lang === "hi" ? "लॉगिन पेज पर जाएं" : "Go to Vendor Login"}</span>
@@ -1367,7 +1369,7 @@ function VendorRegistrationWizardContent() {
                     }
                     setProjectScale([]);
                   }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                 >
                   {activeVendorTypes.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1386,7 +1388,7 @@ function VendorRegistrationWizardContent() {
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder="e.g. Ramesh Kumar Sharma"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1405,7 +1407,7 @@ function VendorRegistrationWizardContent() {
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder={isSupplier ? "e.g. Balaji Building Materials" : "e.g. Sharma Civil Works"}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               )}
@@ -1419,7 +1421,7 @@ function VendorRegistrationWizardContent() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="e.g. ramesh@company.com"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1447,7 +1449,7 @@ function VendorRegistrationWizardContent() {
                     value={gstin}
                     onChange={(e) => setGstin(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
                     placeholder="e.g. 08ABCDE1234F1Z5"
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono uppercase text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono uppercase text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               )}
@@ -1461,7 +1463,7 @@ function VendorRegistrationWizardContent() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder={lang === "hi" ? "मकान/प्लॉट नं., गली, मोहल्ला / गांव" : "House / Plot No, Street, Area / Village"}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1476,7 +1478,7 @@ function VendorRegistrationWizardContent() {
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                   placeholder="311001"
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1489,7 +1491,7 @@ function VendorRegistrationWizardContent() {
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
                   placeholder={lang === "hi" ? "जैसे: भीलवाड़ा" : "e.g. Bhilwara"}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                 />
               </div>
 
@@ -1503,7 +1505,7 @@ function VendorRegistrationWizardContent() {
                     setStateName(e.target.value);
                     setStateTouched(true);
                   }}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                 >
                   {formConfig.states.map((st) => (
                     <option key={st} value={st}>
@@ -1562,7 +1564,7 @@ function VendorRegistrationWizardContent() {
                   <select
                     value={supplierType}
                     onChange={(e) => setSupplierType(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                   >
                     <option value="">{t.supplierTypePh}</option>
                     {activeSupplierTypes.map((opt) => (
@@ -1589,7 +1591,7 @@ function VendorRegistrationWizardContent() {
                     value={customSupplierType}
                     onChange={(e) => setCustomSupplierType(e.target.value)}
                     placeholder={t.customSupplierPh}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               )}
@@ -1606,7 +1608,7 @@ function VendorRegistrationWizardContent() {
                     setSelectedSubcategoryIds([]);
                     setCustomSubcategoryText("");
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                 >
                   <option value="">{isSupplier ? t.catSupplyPlaceholder : t.catPlaceholder}</option>
                   {(() => {
@@ -1696,7 +1698,7 @@ function VendorRegistrationWizardContent() {
                           onChange={(e) =>
                             setSelectedSubcategoryIds(e.target.value ? [e.target.value] : [])
                           }
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                         >
                           <option value="">
                             {lang === "hi" ? "-- सभी / सामान्य --" : "-- All / General --"}
@@ -1718,7 +1720,7 @@ function VendorRegistrationWizardContent() {
                             ? "इसके अलावा कोई अन्य विशिष्ट कार्य / सामग्री हो तो लिखें (वैकल्पिक)"
                             : "Any other specific scope / material under this category? (Optional)"
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-slate-900"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-base sm:text-xs text-slate-800 focus:outline-none focus:border-slate-900"
                       />
                     </div>
                   );
@@ -1737,7 +1739,7 @@ function VendorRegistrationWizardContent() {
                     value={customWorkType}
                     onChange={(e) => setCustomWorkType(e.target.value)}
                     placeholder={isSupplier ? t.customSupplyPh : t.customWorkPh}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               )}
@@ -1756,7 +1758,7 @@ function VendorRegistrationWizardContent() {
                     value={supplierItems}
                     onChange={(e) => setSupplierItems(e.target.value)}
                     placeholder={t.supplierItemsPh}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 focus:outline-none focus:border-slate-900"
                   />
                 </div>
               )}
@@ -1772,7 +1774,7 @@ function VendorRegistrationWizardContent() {
                 <select
                   value={experienceYears}
                   onChange={(e) => setExperienceYears(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                 >
                   <option value="">{t.expPh}</option>
                   {activeExperienceOptions.map((exp) => (
@@ -1795,7 +1797,7 @@ function VendorRegistrationWizardContent() {
                   <select
                     value={teamSize}
                     onChange={(e) => setTeamSize(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:border-slate-900"
                   >
                     <option value="">{t.teamPh}</option>
                     {activeTeamSizeOptions.map((opt) => (
@@ -2070,7 +2072,7 @@ function VendorRegistrationWizardContent() {
                       value={pan}
                       onChange={(e) => setPan(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
                       placeholder="e.g. ABCDE1234F"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-mono text-xs sm:text-sm font-bold uppercase text-slate-900 focus:outline-none focus:border-slate-900"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-mono text-base sm:text-sm font-bold uppercase text-slate-900 focus:outline-none focus:border-slate-900"
                     />
                   </div>
 
@@ -2566,7 +2568,7 @@ export default function VendorRegistrationWizardPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-xs text-slate-400">
+        <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6 text-xs text-slate-400">
           Loading registration form...
         </div>
       }

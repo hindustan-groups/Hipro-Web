@@ -24,9 +24,11 @@ import { getPortalCache, setPortalCache, useVendorPortal, vendorFetch } from "./
 import SmartCardPreviewModal from "@/components/admin/empanelment/SmartCardPreviewModal";
 import VendorPwaInstallBanner from "@/components/empanelment/VendorPwaInstallBanner";
 import VendorNotificationPopup from "@/components/empanelment/VendorNotificationPopup";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 export default function VendorDashboardPage() {
   const { vendor, t } = useVendorPortal();
+  const { toHref } = useVendorHrefResolver();
   const [dashboardData, setDashboardData] = useState<any>(() => getPortalCache("dashboard"));
   const [loading, setLoading] = useState(() => !getPortalCache("dashboard"));
   const [error, setError] = useState("");
@@ -113,125 +115,101 @@ export default function VendorDashboardPage() {
       {/* Admin-to-Vendor In-Portal Notification Popup */}
       <VendorNotificationPopup />
 
-      {/* Complete KYC Documents / Upload Later Reminder Banner */}
-      {!loading && documentsPending && (
-        <div className="bg-amber-50/95 border border-amber-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 text-amber-900">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              <h2 className="text-xs sm:text-sm font-black text-amber-950">
-                {t(
-                  "Action Required: Upload Pending KYC Documents",
-                  "आवश्यक सूचना: अधूरे KYC दस्तावेज़ अपलोड करें"
-                )}
-              </h2>
-            </div>
-            <p className="text-[11px] sm:text-xs text-amber-800">
-              {t(
-                "You selected 'Upload documents later' during registration. Upload your Aadhaar Card (Front/Back) and PAN in Document Vault to complete empanelment verification.",
-                "आपने रजिस्ट्रेशन के समय दस्तावेज़ बाद में अपलोड करने का विकल्प चुना था। वेंडर वेरिफिकेशन और स्मार्ट कार्ड के लिए आधार व पैन कार्ड अपलोड करें।"
-              )}
-            </p>
-          </div>
-          <Link
-            href="/empanelment/portal/documents"
-            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors shadow-sm"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>{t("Upload in Document Vault", "दस्तावेज़ वॉल्ट में अपलोड करें")}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      )}
-
-      {/* Complete Your Profile / Passport Photo Prompt */}
-      {!loading && !app?.passportPhotoUrl && (
-        <div className="bg-amber-50/90 border border-amber-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <h2 className="text-xs sm:text-sm font-black text-amber-950">
-              {t(
-                "Complete Your Profile — Upload Passport-Size Photo",
-                "प्रोफ़ाइल पूरा करें — पासपोर्ट साइज फोटो अपलोड करें"
-              )}
-            </h2>
-            <p className="text-[11px] sm:text-xs text-amber-800">
-              {t(
-                "Your passport-size photo is required for your official Hindustan Projects PVC Smart ID Card.",
-                "आपके आधिकारिक हिंदुस्तान प्रोजेक्ट्स PVC स्मार्ट ID कार्ड के लिए पासपोर्ट साइज फोटो जरूरी है।"
-              )}
-            </p>
-          </div>
-          <Link
-            href="/empanelment/portal/profile"
-            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-colors"
-          >
-            <span>{t("Upload Photo Now", "फोटो अपलोड करें")}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-      )}
-
-      {/* Clear Status & Next-Step Card for Pending / Docs Requested / Rejected */}
-      {!loading && !isApproved && app?.status && (
-        <div
-          className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-            isDocsRequested
-              ? "bg-purple-50 border-purple-200 text-purple-950"
-              : app.status === "REJECTED"
-              ? "bg-red-50 border-red-200 text-red-950"
-              : "bg-blue-50/80 border-blue-200 text-slate-900"
-          }`}
-        >
-          <div className="space-y-1">
+      {/* Consolidated Apple Onboarding & Verification Checklist (Replaces stacked alerts) */}
+      {!loading && (documentsPending || !app?.passportPhotoUrl || (!isApproved && app?.status)) && (
+        <div className="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <AlertCircle
                 className={`w-4 h-4 shrink-0 ${
                   isDocsRequested
-                    ? "text-purple-700"
-                    : app.status === "REJECTED"
+                    ? "text-purple-600"
+                    : app?.status === "REJECTED"
                     ? "text-red-600"
+                    : documentsPending || !app?.passportPhotoUrl
+                    ? "text-amber-600"
                     : "text-blue-600"
                 }`}
               />
-              <h2 className="text-xs sm:text-sm font-black">
+              <h2 className="text-xs sm:text-sm font-black text-slate-950">
                 {isDocsRequested
                   ? t("Document Revision Requested", "दस्तावेज़ दोबारा अपलोड करने का अनुरोध")
-                  : app.status === "REJECTED"
+                  : app?.status === "REJECTED"
                   ? t("Application Not Approved", "आवेदन अस्वीकृत हुआ")
-                  : t("Verification in Progress — What Happens Next?", "वेरिफिकेशन चल रहा है — आगे क्या होगा?")}
+                  : documentsPending || !app?.passportPhotoUrl
+                  ? t("Complete Your Onboarding Checklist", "अपना वेंडर प्रोफ़ाइल पूरा करें")
+                  : t("Verification in Progress", "वेरिफिकेशन चल रहा है")}
               </h2>
             </div>
-            <p className="text-[11px] sm:text-xs opacity-90">
+            {app?.status && !isApproved && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                  isDocsRequested
+                    ? "bg-purple-100 text-purple-800"
+                    : app.status === "REJECTED"
+                    ? "bg-red-100 text-red-800"
+                    : "bg-blue-100 text-blue-800"
+                }`}
+              >
+                {app.status.replace(/_/g, " ")}
+              </span>
+            )}
+          </div>
+
+          {!isApproved && (
+            <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed">
               {isDocsRequested
-                ? app.adminRemarks ||
+                ? app?.adminRemarks ||
                   t(
                     "Please upload clear copies of your requested KYC documents in Document Vault.",
                     "कृपया डॉक्यूमेंट वॉल्ट में मांगे गए KYC दस्तावेज़ की साफ कॉपी अपलोड करें।"
                   )
-                : app.status === "REJECTED"
-                ? app.adminRemarks ||
+                : app?.status === "REJECTED"
+                ? app?.adminRemarks ||
                   t(
                     "Please contact our procurement helpdesk for clarification.",
                     "अधिक जानकारी के लिए कृपया हमारी सपोर्ट टीम से संपर्क करें।"
                   )
                 : t(
-                    "Our procurement team is verifying your details & KYC documents. Once approved, your PVC Smart Card and tender bidding access will unlock here.",
-                    "हमारी टीम आपके विवरण और दस्तावेज़ों की जांच कर रही है। अप्रूव होते ही आपका PVC स्मार्ट कार्ड और टेंडर बोली सुविधा यहीं चालू हो जाएगी।"
+                    "Our procurement team is reviewing your application. Approved partners immediately unlock PVC Smart Card & Live Bidding.",
+                    "हमारी टीम आपके आवेदन की जांच कर रही है। अप्रूव होते ही PVC स्मार्ट कार्ड और टेंडर बोली सुविधा खुल जाएगी।"
                   )}
             </p>
-          </div>
-          <Link
-            href={isDocsRequested ? "/empanelment/portal/documents" : "/empanelment/portal/support"}
-            className={`px-4 py-2 rounded-xl text-xs font-bold shrink-0 text-center transition-colors ${
-              isDocsRequested
-                ? "bg-purple-700 hover:bg-purple-800 text-white"
-                : "bg-slate-900 hover:bg-black text-white"
-            }`}
-          >
-            {isDocsRequested
-              ? t("Open Document Vault", "दस्तावेज़ वॉल्ट खोलें")
-              : t("Need Help?", "सहायता चाहिए?")}
-          </Link>
+          )}
+
+          {(documentsPending || !app?.passportPhotoUrl || !isApproved) && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+              {documentsPending && (
+                <Link
+                  href={toHref("/empanelment/portal/documents")}
+                  className="px-3.5 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200/90 text-amber-950 text-xs font-bold flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="truncate">{t("Upload Pending KYC", "KYC दस्तावेज़ अपलोड करें")}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                </Link>
+              )}
+              {!app?.passportPhotoUrl && (
+                <Link
+                  href={toHref("/empanelment/portal/profile")}
+                  className="px-3.5 py-2.5 rounded-2xl bg-red-50 hover:bg-red-100/80 border border-red-200/90 text-red-950 text-xs font-bold flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="truncate">{t("Add Passport Photo", "पासपोर्ट फोटो जोड़ें")}</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#dc2626] shrink-0" />
+                </Link>
+              )}
+              {!isApproved && (
+                <Link
+                  href={toHref(isDocsRequested ? "/empanelment/portal/documents" : "/empanelment/portal/support")}
+                  className="px-3.5 py-2.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs font-bold flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="truncate">
+                    {isDocsRequested ? t("Open Document Vault", "दस्तावेज़ वॉल्ट खोलें") : t("Need Help?", "सहायता चाहिए?")}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -296,7 +274,7 @@ export default function VendorDashboardPage() {
 
             {gatePassEnabled && (
               <Link
-                href="/empanelment/portal/gate-pass"
+                href={toHref("/empanelment/portal/gate-pass")}
                 className="px-4 py-2.5 rounded-xl bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold flex items-center gap-2 transition-all shadow-xs shadow-red-600/20"
               >
                 <QrCode className="w-4 h-4" />
@@ -335,7 +313,7 @@ export default function VendorDashboardPage() {
 
         {/* Metric 2: Live Matched Tenders */}
         <Link
-          href="/empanelment/portal/tenders"
+          href={toHref("/empanelment/portal/tenders")}
           className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 hover:border-red-300 transition-colors group"
         >
           <div className="flex items-center justify-between text-slate-400">
@@ -358,7 +336,7 @@ export default function VendorDashboardPage() {
 
         {/* Metric 3: Submitted Bids */}
         <Link
-          href="/empanelment/portal/tenders?tab=bids"
+          href={toHref("/empanelment/portal/tenders?tab=bids")}
           className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 hover:border-red-300 transition-colors group"
         >
           <div className="flex items-center justify-between text-slate-400">
@@ -382,7 +360,7 @@ export default function VendorDashboardPage() {
         {/* Metric 4: Active Gate Passes */}
         {gatePassEnabled && (
           <Link
-            href="/empanelment/portal/gate-pass"
+            href={toHref("/empanelment/portal/gate-pass")}
             className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 hover:border-red-300 transition-colors group"
           >
             <div className="flex items-center justify-between text-slate-400">
@@ -418,7 +396,7 @@ export default function VendorDashboardPage() {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Link
-                href="/empanelment/portal/tenders"
+                href={toHref("/empanelment/portal/tenders")}
                 className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100 hover:border-slate-300 transition-all flex flex-col justify-between space-y-3 group"
               >
                 <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -436,7 +414,7 @@ export default function VendorDashboardPage() {
 
               {gatePassEnabled && (
                 <Link
-                  href="/empanelment/portal/gate-pass"
+                  href={toHref("/empanelment/portal/gate-pass")}
                   className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100 hover:border-slate-300 transition-all flex flex-col justify-between space-y-3 group"
                 >
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -454,7 +432,7 @@ export default function VendorDashboardPage() {
               )}
 
               <Link
-                href="/empanelment/portal/documents"
+                href={toHref("/empanelment/portal/documents")}
                 className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100 hover:border-slate-300 transition-all flex flex-col justify-between space-y-3 group"
               >
                 <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
@@ -482,7 +460,7 @@ export default function VendorDashboardPage() {
                 <p className="text-xs text-slate-500">{t("Your latest competitive quotes", "आपके भेजे गए कोटेशन")}</p>
               </div>
               <Link
-                href="/empanelment/portal/tenders?tab=bids"
+                href={toHref("/empanelment/portal/tenders?tab=bids")}
                 className="text-xs font-bold text-[#dc2626] hover:underline flex items-center gap-1"
               >
                 <span>{t("View All", "सभी देखें")}</span>
@@ -598,7 +576,7 @@ export default function VendorDashboardPage() {
             <div className="flex items-center justify-between">
               <h2 className="font-black text-sm text-slate-950 tracking-tight">{t("Recent Activity", "हाल की गतिविधि")}</h2>
               <Link
-                href="/empanelment/portal/activity"
+                href={toHref("/empanelment/portal/activity")}
                 className="text-xs font-bold text-[#dc2626] hover:underline"
               >
                 {t("All →", "सभी →")}
@@ -657,10 +635,10 @@ export default function VendorDashboardPage() {
         />
       )}
 
-      {/* Missing Document Prompt Modal Popup */}
+      {/* Missing Document Prompt Modal Popup (iOS Bottom Sheet on Mobile) */}
       {docPromptOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 z-[105] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                 <FolderOpen className="w-6 h-6" />
@@ -691,7 +669,7 @@ export default function VendorDashboardPage() {
 
             <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
               <Link
-                href="/empanelment/portal/documents"
+                href={toHref("/empanelment/portal/documents")}
                 onClick={() => setDocPromptOpen(false)}
                 className="flex-1 px-4 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-sm"
               >

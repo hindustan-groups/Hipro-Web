@@ -627,7 +627,7 @@ export default function FieldRouteMap({
                 </div>
               </div>
 
-              <div className="w-full h-[300px] sm:h-[400px] bg-slate-100 relative z-0">
+              <div className="w-full h-[300px] sm:h-[400px] bg-slate-100 relative z-0 isolate overflow-hidden">
                 <div ref={mapContainerRef} className="w-full h-full" />
               </div>
 
