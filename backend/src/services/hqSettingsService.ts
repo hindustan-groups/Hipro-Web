@@ -84,6 +84,12 @@ export interface MasterHqSettings {
     id: string;
     name: string;
     city: string;
+    area?: string;
+    ventureCode?: string;
+    latitude?: number;
+    longitude?: number;
+    radiusMeters?: number;
+    fullAddress?: string;
     enabled: boolean;
   }>;
   workFeatureControls?: {
@@ -92,6 +98,8 @@ export interface MasterHqSettings {
     fieldGpsEnabled: boolean;
     leaveSystemEnabled: boolean;
     marketingTrackingEnabled: boolean;
+    strictGpsAccuracy?: boolean;
+    maxGpsAccuracyMeters?: number;
   };
   employeeAssignments?: Record<
     string,
@@ -189,9 +197,19 @@ export function getDefaultHqSettings(): MasterHqSettings {
       { id: "freshinbasket", name: "Fresh In Basket", code: "freshinbasket", category: "E-Commerce", enabled: true, description: "Fresh produce, store & dispatch operations" },
     ],
     officeBranches: [
-      { id: "hq-bhilwara", name: "Head Office (Bhilwara)", city: "Bhilwara", enabled: true },
-      { id: "jaipur-branch", name: "Jaipur Branch", city: "Jaipur", enabled: true },
-      { id: "udaipur-site", name: "Udaipur Office", city: "Udaipur", enabled: true },
+      {
+        id: "hq-bhilwara",
+        name: "Head Office (Bhilwara)",
+        city: "Bhilwara",
+        area: "Opp. Mukherji Park, Bhopal Ganj",
+        fullAddress: "Opposite Mukherji Park, Above Bhagwati Coffee House, Bhopal Ganj, Bhilwara, Rajasthan 311001",
+        latitude: 25.3510922,
+        longitude: 74.6330429,
+        radiusMeters: 150,
+        enabled: true,
+      },
+      { id: "jaipur-branch", name: "Jaipur Branch", city: "Jaipur", radiusMeters: 150, enabled: true },
+      { id: "udaipur-site", name: "Udaipur Office", city: "Udaipur", radiusMeters: 150, enabled: true },
     ],
     workFeatureControls: {
       dailySopEnabled: true,
@@ -199,6 +217,8 @@ export function getDefaultHqSettings(): MasterHqSettings {
       fieldGpsEnabled: true,
       leaveSystemEnabled: true,
       marketingTrackingEnabled: true,
+      strictGpsAccuracy: false,
+      maxGpsAccuracyMeters: 150,
     },
     employeeAssignments: {},
     updatedAt: new Date().toISOString(),
