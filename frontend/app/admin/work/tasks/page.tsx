@@ -6,6 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { fetchCachedJson } from "@/lib/fastCache";
 import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
+import {
   ListTodo,
   Plus,
   Search,
@@ -185,6 +189,19 @@ export default function WorkTasksPage() {
       openTaskDetail(initialTaskId);
     }
   }, [initialTaskId, openTaskDetail]);
+
+  useEffect(() => {
+    const onNotifNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href;
+      const sp = getSearchParamsFromHrefOrWindow(href);
+      const tId = sp.get("taskId");
+      const pId = sp.get("projectId");
+      if (pId) setProjectFilter(pId);
+      if (tId) void openTaskDetail(tId);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, [openTaskDetail]);
 
   const openEditTask = (t: WorkTask) => {
     setEditingTaskId(t.id);

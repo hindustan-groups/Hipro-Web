@@ -28,6 +28,10 @@ import {
   Eye,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
 
 interface CrmLeadItem {
   id: string;
@@ -193,7 +197,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
   const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
   useAutoRefresh(silentRefresh, 30000, !showForm && !selectedLead && !showCsvModal && selectedIds.length === 0);
 
-  const openLeadDetail = async (lead: CrmLeadItem) => {
+  const openLeadDetail = useCallback(async (lead: CrmLeadItem) => {
     setSelectedLead(lead);
     setFuSummary("");
     setFuNextDate(lead.nextFollowUpAt ? lead.nextFollowUpAt.slice(0, 10) : "");
@@ -204,7 +208,40 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
     } catch {
       setFollowUps([]);
     }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portalMode]);
+
+  const openLeadById = useCallback(async (leadId: string) => {
+    if (!leadId) return;
+    try {
+      const res = await fetch(`/api/crm/leads/${encodeURIComponent(leadId)}`, {
+        credentials: "include",
+        cache: "no-store",
+        headers,
+      });
+      const json = await res.json();
+      if (res.ok && json?.success && json.lead) {
+        void openLeadDetail(json.lead);
+      }
+    } catch {
+      // ignore if inaccessible
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portalMode, openLeadDetail]);
+
+  useEffect(() => {
+    const initialLeadId = getSearchParamsFromHrefOrWindow().get("leadId");
+    if (initialLeadId) {
+      void openLeadById(initialLeadId);
+    }
+    const onNotifNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href;
+      const leadId = getSearchParamsFromHrefOrWindow(href).get("leadId");
+      if (leadId) void openLeadById(leadId);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, [openLeadById]);
 
   const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();

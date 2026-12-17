@@ -5,6 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { fetchCachedJson } from "@/lib/fastCache";
 import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
+import {
   ListTodo,
   Search,
   Loader2,
@@ -30,6 +34,7 @@ const STAFF_HEADERS = { "x-work-portal": "staff" };
 export default function StaffTasksPage() {
   const searchParams = useSearchParams();
   const initialTaskId = searchParams.get("taskId");
+  const initialProjectId = searchParams.get("projectId");
 
   const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,6 +84,7 @@ export default function StaffTasksPage() {
     if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const params = new URLSearchParams({ scope: taskScope });
+      if (initialProjectId) params.set("projectId", initialProjectId);
       if (search.trim()) params.set("search", search.trim());
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (priorityFilter !== "ALL") params.set("priority", priorityFilter);
@@ -97,7 +103,7 @@ export default function StaffTasksPage() {
     } finally {
       setLoading(false);
     }
-  }, [taskScope, search, statusFilter, priorityFilter, dueTodayOnly]);
+  }, [taskScope, initialProjectId, search, statusFilter, priorityFilter, dueTodayOnly]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadTasks(), 180);
@@ -120,6 +126,16 @@ export default function StaffTasksPage() {
   useEffect(() => {
     if (initialTaskId) openTaskDetail(initialTaskId);
   }, [initialTaskId, openTaskDetail]);
+
+  useEffect(() => {
+    const onNotifNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href;
+      const tId = getSearchParamsFromHrefOrWindow(href).get("taskId");
+      if (tId) void openTaskDetail(tId);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, [openTaskDetail]);
 
   const handleStatusChange = async (taskId: string, status: string) => {
     try {

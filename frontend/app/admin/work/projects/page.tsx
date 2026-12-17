@@ -4,6 +4,10 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { invalidateFastCache } from "@/lib/fastCache";
 import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
+import {
   FolderKanban,
   Plus,
   Search,
@@ -69,6 +73,7 @@ export default function WorkProjectsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [portalFilter, setPortalFilter] = useState("all");
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     title: "",
@@ -121,6 +126,25 @@ export default function WorkProjectsPage() {
     const t = setTimeout(loadProjects, 180);
     return () => clearTimeout(t);
   }, [loadProjects]);
+
+  useEffect(() => {
+    const syncHighlight = (href?: string) => {
+      const pId = getSearchParamsFromHrefOrWindow(href).get("projectId");
+      if (pId) setHighlightedId(pId);
+    };
+    syncHighlight();
+    const onNotifNav = (e: Event) => {
+      syncHighlight((e as CustomEvent<{ href?: string }>).detail?.href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, []);
+
+  useEffect(() => {
+    if (!loading && highlightedId) {
+      document.getElementById(`project-${highlightedId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [loading, highlightedId, projects.length]);
 
   const openCreate = () => {
     setEditingId(null);
@@ -360,7 +384,13 @@ export default function WorkProjectsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {projects.map((p) => (
-            <div key={p.id} className="rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-6 flex flex-col justify-between space-y-4">
+            <div
+              key={p.id}
+              id={`project-${p.id}`}
+              className={`rounded-3xl bg-white border shadow-sm p-4 sm:p-6 flex flex-col justify-between space-y-4 transition-all ${
+                highlightedId === p.id ? "border-indigo-500 ring-2 ring-indigo-300 shadow-md" : "border-slate-200/90"
+              }`}
+            >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border font-mono ${STATUS_BADGE[p.status] || STATUS_BADGE.PLANNING}`}>

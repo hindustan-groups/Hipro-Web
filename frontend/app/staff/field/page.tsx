@@ -4,6 +4,10 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { MapPin, Camera, LogIn, LogOut, Loader2, Map, X } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
+import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -41,6 +45,28 @@ export default function StaffFieldPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    const applyParams = (href?: string) => {
+      const sp = getSearchParamsFromHrefOrWindow(href);
+      const qTab = sp.get("tab");
+      const qStopId = sp.get("stopId");
+      if (qTab === "checkins" || qTab === "visits" || qTab === "map") {
+        setTab(qTab);
+      }
+      if (qStopId) {
+        setSelectedStopId(qStopId);
+        setSelectedDate("");
+      }
+    };
+    applyParams();
+    const onNotifNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href;
+      applyParams(href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, []);
 
   const toIstDateStr = (ts: string) =>
     new Date(new Date(ts).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);

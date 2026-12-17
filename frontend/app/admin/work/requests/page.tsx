@@ -2,6 +2,10 @@
 
 import { useEffect, useState, useCallback } from "react";
 import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
+import {
   HelpCircle,
   Loader2,
   CheckCircle2,
@@ -28,6 +32,7 @@ export default function AdminWorkRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [ventureFilter, setVentureFilter] = useState("all");
+  const [highlightedReqId, setHighlightedReqId] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -66,6 +71,25 @@ export default function AdminWorkRequestsPage() {
   useEffect(() => {
     loadRequirements();
   }, [loadRequirements]);
+
+  useEffect(() => {
+    const syncParam = (href?: string) => {
+      const rId = getSearchParamsFromHrefOrWindow(href).get("reqId");
+      if (rId) setHighlightedReqId(rId);
+    };
+    syncParam();
+    const onNotifNav = (e: Event) => {
+      syncParam((e as CustomEvent<{ href?: string }>).detail?.href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, []);
+
+  useEffect(() => {
+    if (!loading && highlightedReqId) {
+      document.getElementById(`req-${highlightedReqId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [loading, highlightedReqId, items.length]);
 
   const updateRequirement = async (id: string, status: string, extra?: { note?: string; targetUserId?: string }) => {
     const res = await fetch(`/api/work/requirements/${id}/status`, {
@@ -171,7 +195,13 @@ export default function AdminWorkRequestsPage() {
           </div>
         ) : (
           items.map((r) => (
-            <div key={r.id} className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 shadow-2xs">
+            <div
+              key={r.id}
+              id={`req-${r.id}`}
+              className={`rounded-3xl bg-white border p-5 space-y-3 shadow-2xs transition-all ${
+                highlightedReqId === r.id ? "border-violet-500 ring-2 ring-violet-300 shadow-md" : "border-slate-200"
+              }`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
-import { authGuard } from "../middleware/authGuard";
+import { authGuard, hasPermission } from "../middleware/authGuard";
 import type { ApiResponse } from "../lib/types";
 import { getAutomailSettings, getDefaultMailboxes } from "../services/automail/settingsService";
 
@@ -474,6 +474,23 @@ router.get("/", async (req: Request, res: Response) => {
 // GET /api/dashboard/notifications — Unified Real-Time Multi-Portal Notification Feed
 router.get("/notifications", async (req: Request, res: Response) => {
   try {
+    const user = (req as any).user;
+    const canQuotes = hasPermission(user, "quotes");
+    const canContacts = hasPermission(user, "contacts");
+    const canHbsLeads = hasPermission(user, ["hbs", "hbs-leads"]);
+    const canVendorApps = hasPermission(user, ["empanelment", "empanelment-applications"]);
+    const canJobApps = hasPermission(user, "applications");
+
+    if (!canQuotes && !canContacts && !canHbsLeads && !canVendorApps && !canJobApps) {
+      return res.json({
+        success: true,
+        data: {
+          unreadCount: 0,
+          notifications: [],
+        },
+      } as ApiResponse);
+    }
+
     const [
       quotes,
       contacts,
@@ -486,77 +503,81 @@ router.get("/notifications", async (req: Request, res: Response) => {
       vendorAppsSubmitted,
       jobAppsNew,
     ] = await Promise.all([
-      // 1. Recent quotes
-      prisma.quoteRequest.findMany({
-        take: 6,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          name: true,
-          projectType: true,
-          budget: true,
-          location: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-      // 2. Recent contacts
-      prisma.contactMessage.findMany({
-        take: 6,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          name: true,
-          message: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-      // 3. Recent HBS leads
-      prisma.hbsLead.findMany({
-        take: 6,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          name: true,
-          selectedService: true,
-          message: true,
-          quotationAmount: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-      // 4. Recent Vendor applications
-      prisma.vendorApplication.findMany({
-        take: 6,
-        orderBy: { submittedAt: "desc" },
-        select: {
-          id: true,
-          companyName: true,
-          category: true,
-          tier: true,
-          status: true,
-          submittedAt: true,
-        },
-      }),
-      // 5. Recent Job applications
-      prisma.jobApplication.findMany({
-        take: 6,
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          name: true,
-          role: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-      // Counts of unread/pending items
-      prisma.quoteRequest.count({ where: { status: "pending" } }),
-      prisma.contactMessage.count({ where: { status: "new" } }),
-      prisma.hbsLead.count({ where: { status: "NEW" } }),
-      prisma.vendorApplication.count({ where: { status: "SUBMITTED" } }),
-      prisma.jobApplication.count({ where: { status: "new" } }),
+      canQuotes
+        ? prisma.quoteRequest.findMany({
+            take: 6,
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              name: true,
+              projectType: true,
+              budget: true,
+              location: true,
+              status: true,
+              createdAt: true,
+            },
+          })
+        : Promise.resolve([]),
+      canContacts
+        ? prisma.contactMessage.findMany({
+            take: 6,
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              name: true,
+              message: true,
+              status: true,
+              createdAt: true,
+            },
+          })
+        : Promise.resolve([]),
+      canHbsLeads
+        ? prisma.hbsLead.findMany({
+            take: 6,
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              name: true,
+              selectedService: true,
+              message: true,
+              quotationAmount: true,
+              status: true,
+              createdAt: true,
+            },
+          })
+        : Promise.resolve([]),
+      canVendorApps
+        ? prisma.vendorApplication.findMany({
+            take: 6,
+            orderBy: { submittedAt: "desc" },
+            select: {
+              id: true,
+              companyName: true,
+              category: true,
+              tier: true,
+              status: true,
+              submittedAt: true,
+            },
+          })
+        : Promise.resolve([]),
+      canJobApps
+        ? prisma.jobApplication.findMany({
+            take: 6,
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              name: true,
+              role: true,
+              status: true,
+              createdAt: true,
+            },
+          })
+        : Promise.resolve([]),
+      canQuotes ? prisma.quoteRequest.count({ where: { status: "pending" } }) : Promise.resolve(0),
+      canContacts ? prisma.contactMessage.count({ where: { status: "new" } }) : Promise.resolve(0),
+      canHbsLeads ? prisma.hbsLead.count({ where: { status: "NEW" } }) : Promise.resolve(0),
+      canVendorApps ? prisma.vendorApplication.count({ where: { status: "SUBMITTED" } }) : Promise.resolve(0),
+      canJobApps ? prisma.jobApplication.count({ where: { status: "new" } }) : Promise.resolve(0),
     ]);
 
     const totalUnreadCount = quotesPending + contactsNew + hbsLeadsNew + vendorAppsSubmitted + jobAppsNew;

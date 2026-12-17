@@ -348,7 +348,11 @@ export default function StaffShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white/85 backdrop-blur-xl border-b border-slate-200/70 px-3 sm:px-4 md:px-8 flex items-center justify-between gap-2 sticky top-0 z-30">
+        <header className="h-14 sticky top-0 z-30 px-3 sm:px-4 md:px-8 flex items-center justify-between gap-2">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-white/85 backdrop-blur-xl border-b border-slate-200/70"
+          />
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
