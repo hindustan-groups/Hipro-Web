@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -26,6 +27,10 @@ import {
 import AdminSpotlightModal from "@/components/admin/AdminSpotlightModal";
 import PortalSwitcherDropdown from "@/components/admin/PortalSwitcherDropdown";
 import PwaInstallButton from "@/components/pwa/PwaInstallButton";
+import {
+  dispatchWorkNotificationNavigate,
+  resolveWorkNotificationHref,
+} from "@/lib/workNotifications";
 
 const titles: Record<string, string> = {
   "/admin":             "Company Headquarters",
@@ -130,16 +135,33 @@ export default function AdminHeader({ user }: { user: any }) {
   const [workNotifications, setWorkNotifications] = useState<any[]>([]);
   const [serverUnreadCount, setServerUnreadCount] = useState(0);
   const [lastReadTimestamp, setLastReadTimestamp] = useState<number>(0);
+  const [readHqIds, setReadHqIds] = useState<string[]>([]);
   const [isLoadingNotifs, setIsLoadingNotifs] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [notifAnchor, setNotifAnchor] = useState<{ top: number; right: number } | null>(null);
+  const [profileAnchor, setProfileAnchor] = useState<{ top: number; right: number } | null>(null);
   const notifRef = useRef<HTMLDivElement>(null);
+  const notifPanelRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const profilePanelRef = useRef<HTMLDivElement>(null);
 
-  // Restore client read-timestamp on mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Restore client read-timestamp and clicked HQ notification IDs on mount
   useEffect(() => {
     try {
       const stored = localStorage.getItem("hipro_admin_notif_read_until");
       if (stored) {
         setLastReadTimestamp(parseInt(stored, 10));
+      }
+      const storedIds = localStorage.getItem("hipro_admin_hq_read_ids");
+      if (storedIds) {
+        const parsed = JSON.parse(storedIds);
+        if (Array.isArray(parsed)) {
+          setReadHqIds(parsed.filter((x): x is string => typeof x === "string"));
+        }
       }
     } catch {}
   }, []);
@@ -174,38 +196,55 @@ export default function AdminHeader({ user }: { user: any }) {
   const handleMarkAllRead = () => {
     const now = Date.now();
     setLastReadTimestamp(now);
+    setReadHqIds([]);
     try {
       localStorage.setItem("hipro_admin_notif_read_until", now.toString());
+      localStorage.removeItem("hipro_admin_hq_read_ids");
     } catch {}
     setWorkNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     void fetch("/api/work/notifications/read-all", { method: "PATCH", credentials: "include" }).catch(() => {});
   };
 
-  const resolveWorkHref = (n: any) => {
-    const text = `${n.title || ""} ${n.message || ""}`.toLowerCase();
-    if (text.includes("office entry") || text.includes("visitor")) return "/admin/work/office-entry";
-    if (text.includes("quotation") || text.includes("quote ")) return "/admin/work/quotations";
-    if (text.includes("crm") || text.includes("lead") || text.includes("follow-up")) return "/admin/work/crm";
-    if (text.includes("document") || text.includes("kyc") || text.includes("aadhaar") || text.includes("pan")) return "/admin/work/documents";
-    if (text.includes("task") || text.includes("subtask") || text.includes("handoff")) return "/admin/work/tasks";
-    if (text.includes("request") || text.includes("requirement")) return "/admin/work/requests";
-    if (text.includes("leave") || text.includes("attendance") || text.includes("shift")) return "/admin/work/attendance";
-    if (text.includes("sop") || text.includes("work report")) return "/admin/work/sop";
-    if (text.includes("payslip") || text.includes("payroll")) return "/admin/work/payroll";
-    if (text.includes("expense") || text.includes("invoice")) return "/admin/work/finance";
-    if (text.includes("purchase order") || text.includes("vendor")) return "/admin/work/vendors";
-    if (text.includes("inventory") || text.includes("asset")) return "/admin/work/inventory";
-    if (text.includes("project")) return "/admin/work/projects";
-    if (text.includes("notice")) return "/admin/work/notices";
-    return "/admin/work";
+  const markSingleHqRead = (id: string) => {
+    setReadHqIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id].slice(-100);
+      try {
+        localStorage.setItem("hipro_admin_hq_read_ids", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
   };
 
+  const resolveWorkHref = (wn: any) => resolveWorkNotificationHref(wn, "admin", user);
+
+  const isHqItemUnread = (n: any) =>
+    Boolean(n.isUnread) &&
+    (lastReadTimestamp === 0 || new Date(n.createdAt).getTime() > lastReadTimestamp) &&
+    !readHqIds.includes(n.id);
+
   // Compute effective unread counts across both feeds
-  const hqUnreadCount = notifications.filter(
-    (n) => n.isUnread && (lastReadTimestamp === 0 || new Date(n.createdAt).getTime() > lastReadTimestamp)
-  ).length;
+  const hqUnreadCount = notifications.filter(isHqItemUnread).length;
   const workUnreadCount = workNotifications.filter((n) => !n.isRead).length;
   const effectiveUnreadCount = hqUnreadCount + workUnreadCount;
+
+  const updatePopoverAnchors = React.useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (notifRef.current) {
+      const rect = notifRef.current.getBoundingClientRect();
+      setNotifAnchor({
+        top: Math.round(rect.bottom + 8),
+        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+      });
+    }
+    if (profileRef.current) {
+      const rect = profileRef.current.getBoundingClientRect();
+      setProfileAnchor({
+        top: Math.round(rect.bottom + 8),
+        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+      });
+    }
+  }, []);
 
   // Global Ctrl + K / Cmd + K spotlight shortcut
   useEffect(() => {
@@ -222,10 +261,19 @@ export default function AdminHeader({ user }: { user: any }) {
   // Close notifications & profile popovers on click outside, Escape, or route change
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        notifRef.current &&
+        !notifRef.current.contains(target) &&
+        (!notifPanelRef.current || !notifPanelRef.current.contains(target))
+      ) {
         setIsNotifOpen(false);
       }
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(target) &&
+        (!profilePanelRef.current || !profilePanelRef.current.contains(target))
+      ) {
         setIsProfileOpen(false);
       }
     };
@@ -236,14 +284,17 @@ export default function AdminHeader({ user }: { user: any }) {
       }
     };
     if (isNotifOpen || isProfileOpen) {
+      updatePopoverAnchors();
       document.addEventListener("mousedown", handleClickOutside);
       window.addEventListener("keydown", handleEsc);
+      window.addEventListener("resize", updatePopoverAnchors);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
       window.removeEventListener("keydown", handleEsc);
+      window.removeEventListener("resize", updatePopoverAnchors);
     };
-  }, [isNotifOpen, isProfileOpen]);
+  }, [isNotifOpen, isProfileOpen, updatePopoverAnchors]);
 
   useEffect(() => {
     setIsNotifOpen(false);
@@ -390,15 +441,32 @@ export default function AdminHeader({ user }: { user: any }) {
         {/* ── Single Unified Notification Center Popover (WorkSphere + HQ) ── */}
         <div className="relative" ref={notifRef}>
           <button
+            type="button"
             onClick={() => {
               setIsProfileOpen(false);
               if (!isNotifOpen) {
-                setNotifTab(isWork || workUnreadCount > 0 ? "work" : "hq");
+                updatePopoverAnchors();
+                const initialTab: "work" | "hq" =
+                  workUnreadCount > 0 && hqUnreadCount === 0
+                    ? "work"
+                    : hqUnreadCount > 0 && workUnreadCount === 0
+                      ? "hq"
+                      : isWork
+                        ? "work"
+                        : notifications.length === 0 && workNotifications.length > 0
+                          ? "work"
+                          : hqUnreadCount > 0
+                            ? "hq"
+                            : workNotifications.length > 0
+                              ? "work"
+                              : "hq";
+                setNotifTab(initialTab);
                 void fetchNotifications();
               }
               setIsNotifOpen((prev) => !prev);
             }}
             aria-label="View notifications"
+            aria-expanded={isNotifOpen}
             className="relative w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-slate-200/70 flex items-center justify-center hover:text-slate-900 transition-all text-slate-600 shadow-2xs cursor-pointer"
             title="Notifications"
           >
@@ -410,198 +478,223 @@ export default function AdminHeader({ user }: { user: any }) {
             )}
           </button>
 
-          {/* Apple Frosted Unified Notification Center Dropdown */}
-          {isNotifOpen && (
-            <div className="fixed inset-x-3 top-14 sm:inset-auto sm:absolute sm:right-0 sm:top-11 sm:w-96 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-3.5 sm:p-4 z-50 animate-in fade-in slide-in-from-top-2 duration-150 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                <div className="flex items-center gap-2 min-w-0">
-                  <p className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono whitespace-nowrap">
-                    Notifications
-                  </p>
-                  {effectiveUnreadCount > 0 ? (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
-                      {effectiveUnreadCount} new
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                      All caught up
-                    </span>
-                  )}
-                </div>
-                {effectiveUnreadCount > 0 && (
-                  <button
-                    onClick={handleMarkAllRead}
-                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    Mark all read
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 text-[11px] font-bold">
-                <button
-                  type="button"
-                  onClick={() => setNotifTab("work")}
-                  className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                    notifTab === "work" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
-                  }`}
+          {/* Apple Frosted Unified Notification Center Dropdown (portaled to body so mobile nav / backdrop never clip or overlap) */}
+          {mounted &&
+            isNotifOpen &&
+            createPortal(
+              <>
+                <div
+                  aria-hidden="true"
+                  className="sm:hidden fixed inset-0 z-[90] bg-slate-900/20 backdrop-blur-[1px]"
+                  onClick={() => setIsNotifOpen(false)}
+                />
+                <div
+                  ref={notifPanelRef}
+                  style={
+                    notifAnchor && typeof window !== "undefined" && window.innerWidth >= 640
+                      ? { top: `${notifAnchor.top}px`, right: `${notifAnchor.right}px` }
+                      : undefined
+                  }
+                  className="fixed inset-x-3 top-16 sm:inset-auto sm:w-96 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-3.5 sm:p-4 z-[95] animate-in fade-in slide-in-from-top-2 duration-150 space-y-3"
                 >
-                  WorkSphere {workUnreadCount > 0 ? `(${workUnreadCount})` : ""}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNotifTab("hq")}
-                  className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                    notifTab === "hq" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
-                  }`}
-                >
-                  HQ Leads {hqUnreadCount > 0 ? `(${hqUnreadCount})` : ""}
-                </button>
-              </div>
-
-              <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                {notifTab === "work" ? (
-                  workNotifications.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-slate-500">No WorkSphere alerts yet.</p>
-                  ) : (
-                    workNotifications.map((wn: any) => (
-                      <Link
-                        key={wn.id}
-                        href={resolveWorkHref(wn)}
-                        onClick={() => {
-                          setIsNotifOpen(false);
-                          if (!wn.isRead) {
-                            setWorkNotifications((p) => p.map((x) => (x.id === wn.id ? { ...x, isRead: true } : x)));
-                            void fetch(`/api/work/notifications/${wn.id}/read`, { method: "PATCH", credentials: "include" }).catch(() => {});
-                          }
-                        }}
-                        className={`p-2.5 rounded-xl hover:bg-slate-50 flex items-start gap-2.5 transition-colors block ${
-                          !wn.isRead ? "bg-indigo-50/40" : ""
-                        }`}
-                      >
-                        <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                          <Briefcase className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <p className={`text-xs truncate ${!wn.isRead ? "font-bold text-slate-900" : "font-medium text-slate-700"}`}>
-                              {wn.title}
-                            </p>
-                            {!wn.isRead && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" />}
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{wn.message}</p>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {formatRelativeTime(wn.createdAt)}
-                          </span>
-                        </div>
-                      </Link>
-                    ))
-                  )
-                ) : notifications.length === 0 ? (
-                  <div className="py-8 px-4 text-center space-y-2">
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <p className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono whitespace-nowrap">
+                        Notifications
+                      </p>
+                      {effectiveUnreadCount > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                          {effectiveUnreadCount} new
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                          All caught up
+                        </span>
+                      )}
                     </div>
-                    <p className="text-xs font-bold text-slate-800">All Caught Up</p>
-                    <p className="text-[11px] text-slate-500 max-w-[220px] mx-auto">
-                      No pending inquiries, quotes, or contractor applications across group portals.
-                    </p>
-                  </div>
-                ) : (
-                  notifications.map((notif: any) => {
-                    const isItemUnread =
-                      notif.isUnread &&
-                      (lastReadTimestamp === 0 || new Date(notif.createdAt).getTime() > lastReadTimestamp);
-
-                    const getIcon = () => {
-                      switch (notif.type) {
-                        case "quote":
-                          return (
-                            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                              <Building2 className="w-4 h-4" />
-                            </div>
-                          );
-                        case "hbs_lead":
-                          return (
-                            <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                              <Flame className="w-4 h-4" />
-                            </div>
-                          );
-                        case "vendor_app":
-                          return (
-                            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                              <ShieldCheck className="w-4 h-4" />
-                            </div>
-                          );
-                        case "job_app":
-                          return (
-                            <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                              <Briefcase className="w-4 h-4" />
-                            </div>
-                          );
-                        default:
-                          return (
-                            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                              <Mail className="w-4 h-4" />
-                            </div>
-                          );
-                      }
-                    };
-
-                    return (
-                      <Link
-                        key={notif.id}
-                        href={notif.href || "/admin"}
-                        onClick={() => setIsNotifOpen(false)}
-                        className={`p-2.5 rounded-xl hover:bg-slate-50 flex items-start gap-3 transition-colors block ${
-                          isItemUnread ? "bg-blue-50/30" : ""
-                        }`}
+                    {effectiveUnreadCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        {getIcon()}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <p
-                              className={`text-xs truncate ${
-                                isItemUnread ? "font-bold text-slate-900" : "font-medium text-slate-700"
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setNotifTab("work")}
+                      className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                        notifTab === "work" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                      }`}
+                    >
+                      WorkSphere {workUnreadCount > 0 ? `(${workUnreadCount})` : ""}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNotifTab("hq")}
+                      className={`py-1.5 px-2 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                        notifTab === "hq" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500"
+                      }`}
+                    >
+                      HQ Leads {hqUnreadCount > 0 ? `(${hqUnreadCount})` : ""}
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                    {notifTab === "work" ? (
+                      workNotifications.length === 0 ? (
+                        <p className="py-8 text-center text-xs text-slate-500">No WorkSphere alerts yet.</p>
+                      ) : (
+                        workNotifications.map((wn: any) => {
+                          const targetHref = resolveWorkHref(wn);
+                          return (
+                            <Link
+                              key={wn.id}
+                              href={targetHref}
+                              onClick={() => {
+                                setIsNotifOpen(false);
+                                dispatchWorkNotificationNavigate(targetHref);
+                                if (!wn.isRead) {
+                                  setWorkNotifications((p) => p.map((x) => (x.id === wn.id ? { ...x, isRead: true } : x)));
+                                  void fetch(`/api/work/notifications/${wn.id}/read`, { method: "PATCH", credentials: "include" }).catch(() => {});
+                                }
+                              }}
+                              className={`p-2.5 rounded-xl hover:bg-slate-50 flex items-start gap-2.5 transition-colors ${
+                                !wn.isRead ? "bg-indigo-50/40" : ""
                               }`}
                             >
-                              {notif.title}
-                            </p>
-                            {isItemUnread && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
-                            )}
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">
-                            {notif.subtitle}
-                          </p>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {formatRelativeTime(notif.createdAt)} · {notif.portal}
-                          </span>
+                              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                <Briefcase className="w-4 h-4" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-1">
+                                  <p className={`text-xs truncate ${!wn.isRead ? "font-bold text-slate-900" : "font-medium text-slate-700"}`}>
+                                    {wn.title}
+                                  </p>
+                                  {!wn.isRead && <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 shrink-0" />}
+                                </div>
+                                <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{wn.message}</p>
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  {formatRelativeTime(wn.createdAt)}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })
+                      )
+                    ) : notifications.length === 0 ? (
+                      <div className="py-8 px-4 text-center space-y-2">
+                        <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
+                          <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                         </div>
-                      </Link>
-                    );
-                  })
-                )}
-              </div>
+                        <p className="text-xs font-bold text-slate-800">All Caught Up</p>
+                        <p className="text-[11px] text-slate-500 max-w-[220px] mx-auto">
+                          No pending inquiries, quotes, or contractor applications across group portals.
+                        </p>
+                      </div>
+                    ) : (
+                      notifications.map((notif: any) => {
+                        const isItemUnread = isHqItemUnread(notif);
 
-              <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <Link
-                  href="/admin"
-                  onClick={() => setIsNotifOpen(false)}
-                  className="text-blue-600 hover:text-blue-800 font-semibold font-mono flex items-center gap-0.5"
-                >
-                  <span>Activity Log</span>
-                  <ChevronRight className="w-3 h-3" />
-                </Link>
-                <button
-                  onClick={() => setIsNotifOpen(false)}
-                  className="text-slate-600 hover:text-slate-900 font-semibold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          )}
+                        const getIcon = () => {
+                          switch (notif.type) {
+                            case "quote":
+                              return (
+                                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                  <Building2 className="w-4 h-4" />
+                                </div>
+                              );
+                            case "hbs_lead":
+                              return (
+                                <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                                  <Flame className="w-4 h-4" />
+                                </div>
+                              );
+                            case "vendor_app":
+                              return (
+                                <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                                  <ShieldCheck className="w-4 h-4" />
+                                </div>
+                              );
+                            case "job_app":
+                              return (
+                                <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                                  <Briefcase className="w-4 h-4" />
+                                </div>
+                              );
+                            default:
+                              return (
+                                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                                  <Mail className="w-4 h-4" />
+                                </div>
+                              );
+                          }
+                        };
+
+                        return (
+                          <Link
+                            key={notif.id}
+                            href={notif.href || "/admin"}
+                            onClick={() => {
+                              markSingleHqRead(notif.id);
+                              setIsNotifOpen(false);
+                            }}
+                            className={`p-2.5 rounded-xl hover:bg-slate-50 flex items-start gap-3 transition-colors ${
+                              isItemUnread ? "bg-blue-50/30" : ""
+                            }`}
+                          >
+                            {getIcon()}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <p
+                                  className={`text-xs truncate ${
+                                    isItemUnread ? "font-bold text-slate-900" : "font-medium text-slate-700"
+                                  }`}
+                                >
+                                  {notif.title}
+                                </p>
+                                {isItemUnread && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0" />
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                                {notif.subtitle}
+                              </p>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                {formatRelativeTime(notif.createdAt)} · {notif.portal}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                    <Link
+                      href={notifTab === "work" ? "/admin/work" : "/admin"}
+                      onClick={() => setIsNotifOpen(false)}
+                      className="text-blue-600 hover:text-blue-800 font-semibold font-mono flex items-center gap-0.5"
+                    >
+                      <span>{notifTab === "work" ? "WorkSphere Activity" : "Master Cockpit"}</span>
+                      <ChevronRight className="w-3 h-3" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setIsNotifOpen(false)}
+                      className="text-slate-600 hover:text-slate-900 font-semibold cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </>,
+              document.body
+            )}
         </div>
 
         {/* Logout Apple Glass Pill (Desktop; Mobile has Sign Out in Sidebar) */}
@@ -619,6 +712,7 @@ export default function AdminHeader({ user }: { user: any }) {
             type="button"
             onClick={() => {
               setIsNotifOpen(false);
+              if (!isProfileOpen) updatePopoverAnchors();
               setIsProfileOpen((prev) => !prev);
             }}
             aria-haspopup="true"
@@ -701,8 +795,24 @@ export default function AdminHeader({ user }: { user: any }) {
             />
           </button>
 
-          {isProfileOpen && (
-            <div className="fixed inset-x-3 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-12 sm:w-72 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+          {mounted &&
+            isProfileOpen &&
+            createPortal(
+              <>
+                <div
+                  aria-hidden="true"
+                  className="sm:hidden fixed inset-0 z-[90] bg-slate-900/20 backdrop-blur-[1px]"
+                  onClick={() => setIsProfileOpen(false)}
+                />
+                <div
+                  ref={profilePanelRef}
+                  style={
+                    profileAnchor && typeof window !== "undefined" && window.innerWidth >= 640
+                      ? { top: `${profileAnchor.top}px`, right: `${profileAnchor.right}px` }
+                      : undefined
+                  }
+                  className="fixed inset-x-3 top-16 sm:inset-auto sm:w-72 max-h-[calc(100dvh-5.5rem)] overflow-y-auto bg-white/95 backdrop-blur-2xl border border-slate-200/80 rounded-2xl shadow-2xl p-2 z-[95] animate-in fade-in slide-in-from-top-2 duration-150"
+                >
               {/* Identity Summary */}
               <div className="px-3 py-2.5 mb-1.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-slate-900 to-indigo-950 text-white flex items-center justify-center font-black text-xs uppercase shrink-0 shadow-xs">
@@ -825,7 +935,9 @@ export default function AdminHeader({ user }: { user: any }) {
                 </button>
               </div>
             </div>
-          )}
+              </>,
+              document.body
+            )}
         </div>
       </div>
 

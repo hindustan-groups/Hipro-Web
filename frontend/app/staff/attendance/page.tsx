@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import Employee360Modal from "@/components/work/Employee360Modal";
+import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -109,6 +113,22 @@ export default function StaffAttendancePage() {
   useEffect(() => {
     loadCalendar();
   }, [loadCalendar]);
+
+  useEffect(() => {
+    const scrollToLeaves = (href?: string) => {
+      if (getSearchParamsFromHrefOrWindow(href).get("section") === "leaves") {
+        setTimeout(() => {
+          document.getElementById("leave-requests-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
+    };
+    if (!loading) scrollToLeaves();
+    const onNotifNav = (e: Event) => {
+      scrollToLeaves((e as CustomEvent<{ href?: string }>).detail?.href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, [loading]);
 
   const handleApplyLeave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -522,7 +542,7 @@ export default function StaffAttendancePage() {
           </div>
 
           {/* My Leave Requests Status List */}
-          <div className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3">
+          <div id="leave-requests-section" className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 scroll-mt-20">
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-2.5">
               My Leave Requests ({myLeaves.length})
             </h3>

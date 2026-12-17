@@ -24,6 +24,10 @@ import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteM
 import Employee360Modal from "@/components/work/Employee360Modal";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { fetchCachedJson } from "@/lib/fastCache";
+import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
 
 export default function WorkFieldOpsPage() {
   const [tab, setTab] = useState<"map" | "checkins" | "visits">("checkins");
@@ -147,6 +151,27 @@ export default function WorkFieldOpsPage() {
   }, [loadData]);
 
   const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
+
+  useEffect(() => {
+    const applyParams = (href?: string) => {
+      const sp = getSearchParamsFromHrefOrWindow(href);
+      const qTab = sp.get("tab");
+      const qStopId = sp.get("stopId");
+      if (qTab === "checkins" || qTab === "visits" || qTab === "map") {
+        setTab(qTab);
+      }
+      if (qStopId) {
+        setSelectedStopId(qStopId);
+      }
+    };
+    applyParams();
+    const onNotifNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href;
+      applyParams(href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, []);
 
   // Disable focus-triggered auto-refresh so interacting/scrolling near embedded Map iframe never snaps scroll back to top
   useAutoRefresh(silentRefresh, 60000, !modalOpen && !deleteTarget && !zoomedPhoto && tab !== "map", {

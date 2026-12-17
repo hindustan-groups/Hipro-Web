@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   X,
   Bell,
@@ -12,6 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { vendorFetch } from "@/app/empanelment/portal/context";
+import { useVendorHrefResolver } from "@/lib/vendorRoutes";
 
 interface VendorNotification {
   id: string;
@@ -60,11 +62,19 @@ const TYPE_CONFIG = {
 };
 
 export default function VendorNotificationPopup() {
+  const { toHref } = useVendorHrefResolver();
   const [notifications, setNotifications] = useState<VendorNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [dismissing, setDismissing] = useState<string | null>(null);
   const [allDismissed, setAllDismissed] = useState(false);
+
+  const markRead = useCallback(async (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    await vendorFetch(`/api/vendor/portal/notifications/${id}/read`, {
+      method: "PATCH",
+    }).catch(() => {});
+  }, []);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -73,13 +83,6 @@ export default function VendorNotificationPopup() {
       const json = await res.json();
       if (json.success && Array.isArray(json.notifications) && json.notifications.length > 0) {
         setNotifications(json.notifications);
-        // Auto-mark the first unread one as read
-        const firstUnread = json.notifications.find((n: VendorNotification) => !n.isRead);
-        if (firstUnread) {
-          vendorFetch(`/api/vendor/portal/notifications/${firstUnread.id}/read`, {
-            method: "PATCH",
-          }).catch(() => {});
-        }
       }
     } catch (_e) {
       // silent — do not break vendor portal if notifications fail
@@ -87,6 +90,27 @@ export default function VendorNotificationPopup() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const active = notifications[activeIndex];
+    if (active && !active.isRead) {
+      void markRead(active.id);
+    }
+  }, [activeIndex, notifications, markRead]);
+
+  const dismissBeforeNavigate = (id: string) => {
+    void vendorFetch(`/api/vendor/portal/notifications/${id}/dismiss`, {
+      method: "PATCH",
+      keepalive: true,
+    }).catch(() => {});
+    const remaining = notifications.filter((n) => n.id !== id);
+    setNotifications(remaining);
+    if (remaining.length === 0) {
+      setAllDismissed(true);
+    } else {
+      setActiveIndex((prev) => Math.min(prev, remaining.length - 1));
+    }
+  };
 
   useEffect(() => {
     // Small delay so it shows after dashboard loads
@@ -222,14 +246,15 @@ export default function VendorNotificationPopup() {
               )}
 
               {current.type === "DOCUMENT_REQUEST" && (
-                <a
-                  href="/empanelment/portal/documents"
+                <Link
+                  href={toHref("/empanelment/portal/documents")}
+                  onClick={() => dismissBeforeNavigate(current.id)}
                   className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Open Document Vault</span>
                   <ChevronRight className="w-3 h-3" />
-                </a>
+                </Link>
               )}
 
               <button

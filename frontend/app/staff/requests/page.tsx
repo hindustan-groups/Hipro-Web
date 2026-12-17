@@ -3,6 +3,10 @@
 import { useEffect, useState, useCallback } from "react";
 import { fetchCachedJson } from "@/lib/fastCache";
 import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
+import {
   HelpCircle,
   Plus,
   Loader2,
@@ -37,7 +41,10 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export default function StaffRequestsPage() {
-  const [scope, setScope] = useState<"mine" | "incoming">("mine");
+  const [scope, setScope] = useState<"mine" | "incoming">(() =>
+    getSearchParamsFromHrefOrWindow().get("scope") === "incoming" ? "incoming" : "mine"
+  );
+  const [highlightedReqId, setHighlightedReqId] = useState<string | null>(null);
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [colleagues, setColleagues] = useState<any[]>([]);
@@ -90,6 +97,28 @@ export default function StaffRequestsPage() {
   useEffect(() => {
     loadRequirements();
   }, [loadRequirements]);
+
+  useEffect(() => {
+    const syncParam = (href?: string) => {
+      const sp = getSearchParamsFromHrefOrWindow(href);
+      const qScope = sp.get("scope");
+      const rId = sp.get("reqId");
+      if (qScope === "incoming" || qScope === "mine") setScope(qScope);
+      if (rId) setHighlightedReqId(rId);
+    };
+    syncParam();
+    const onNotifNav = (e: Event) => {
+      syncParam((e as CustomEvent<{ href?: string }>).detail?.href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, []);
+
+  useEffect(() => {
+    if (!loading && highlightedReqId) {
+      document.getElementById(`req-${highlightedReqId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [loading, highlightedReqId, items.length]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -213,7 +242,13 @@ export default function StaffRequestsPage() {
           </div>
         ) : (
           items.map((r) => (
-            <div key={r.id} className="rounded-3xl bg-white border border-slate-200 p-5 space-y-3 shadow-2xs">
+            <div
+              key={r.id}
+              id={`req-${r.id}`}
+              className={`rounded-3xl bg-white border p-5 space-y-3 shadow-2xs transition-all ${
+                highlightedReqId === r.id ? "border-violet-500 ring-2 ring-violet-300 shadow-md" : "border-slate-200"
+              }`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">

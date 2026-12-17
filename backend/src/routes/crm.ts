@@ -231,6 +231,35 @@ router.post("/leads", async (req: Request, res: Response) => {
   }
 });
 
+router.get("/leads/:id", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessCrm(req)) {
+      return res.status(403).json({ success: false, message: "CRM access requires CRM / Leads / Marketing permission" });
+    }
+    const user = (req as any).user;
+    const manager = isCrmManager(req);
+    const id = String(req.params.id);
+    const lead = await prisma.crmLead.findUnique({
+      where: { id },
+      include: {
+        assignedTo: { select: { id: true, name: true, department: true } },
+        createdBy: { select: { id: true, name: true } },
+        _count: { select: { followUps: true } },
+      },
+    });
+    if (!lead) {
+      return res.status(404).json({ success: false, message: "CRM lead not found" });
+    }
+    if (!manager && lead.assignedToId !== user.id && lead.createdById !== user.id) {
+      return res.status(403).json({ success: false, message: "You do not have access to this lead" });
+    }
+    return res.json({ success: true, lead });
+  } catch (err) {
+    console.error("CRM single lead error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load CRM lead" });
+  }
+});
+
 router.patch("/leads/:id", async (req: Request, res: Response) => {
   try {
     if (!canAccessCrm(req)) {

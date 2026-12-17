@@ -21,6 +21,10 @@ import {
   Eye,
 } from "lucide-react";
 import Employee360Modal from "@/components/work/Employee360Modal";
+import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
 
 interface AttendanceDay {
   date: string;
@@ -273,6 +277,22 @@ export default function AdminWorkAttendancePage() {
   useEffect(() => {
     loadCalendar();
   }, [loadCalendar]);
+
+  useEffect(() => {
+    const scrollToLeaves = (href?: string) => {
+      if (getSearchParamsFromHrefOrWindow(href).get("section") === "leaves") {
+        setTimeout(() => {
+          document.getElementById("leave-requests-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
+    };
+    if (!loading) scrollToLeaves();
+    const onNotifNav = (e: Event) => {
+      scrollToLeaves((e as CustomEvent<{ href?: string }>).detail?.href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, [loading]);
 
   const handleToggleEmployeeSundayOff = async () => {
     if (!employeeId) return;
@@ -1081,7 +1101,7 @@ export default function AdminWorkAttendancePage() {
           </div>
 
           {/* Employee Leave Requests Approval Queue */}
-          <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4">
+          <div id="leave-requests-section" className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4 scroll-mt-20">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">
                 Leave Requests &amp; Approvals ({leaveRequests.filter((l) => l.status === "PENDING").length} Pending)

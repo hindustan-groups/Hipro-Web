@@ -24,6 +24,10 @@ import {
   parseUserPermissions,
   type GrantedModuleItem,
 } from "@/lib/grantedModules";
+import {
+  getSearchParamsFromHrefOrWindow,
+  WORK_NOTIF_NAV_EVENT,
+} from "@/lib/workNotifications";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
@@ -88,6 +92,22 @@ export default function StaffDashboardPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    const scrollToNotices = (href?: string) => {
+      if (getSearchParamsFromHrefOrWindow(href).get("section") === "notices") {
+        setTimeout(() => {
+          document.getElementById("notices-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
+    };
+    if (!loading && notices.length > 0) scrollToNotices();
+    const onNotifNav = (e: Event) => {
+      scrollToNotices((e as CustomEvent<{ href?: string }>).detail?.href);
+    };
+    window.addEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+    return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
+  }, [loading, notices.length]);
 
   const silentRefresh = useCallback(() => loadData({ silent: true }), [loadData]);
   useAutoRefresh(silentRefresh, 30000);
@@ -221,7 +241,7 @@ export default function StaffDashboardPage() {
 
       {/* Official Company Notice Board */}
       {notices.length > 0 && (
-        <div className="rounded-3xl bg-amber-50/70 border border-amber-200 p-4 sm:p-5 space-y-3">
+        <div id="notices-section" className="rounded-3xl bg-amber-50/70 border border-amber-200 p-4 sm:p-5 space-y-3 scroll-mt-20">
           <div className="flex items-center gap-2 min-w-0">
             <Megaphone className="w-4 h-4 text-amber-600 shrink-0" />
             <h2 className="text-xs font-black uppercase tracking-wider text-amber-950 font-mono truncate">
