@@ -41,8 +41,6 @@ export function canAccessAdminWorkHref(user: NotificationUserAccess | null | und
   if (user.role !== "employee") return false;
 
   const perms = parsePermissions(user.permissions);
-  if (perms.includes("work-manage") || perms.includes("work")) return true;
-
   const path = href.split("?")[0].split("#")[0];
   const segments = path.split("/");
   const workSubKey = segments[2] === "work" ? (segments[3] || "overview") : null;
@@ -51,14 +49,36 @@ export function canAccessAdminWorkHref(user: NotificationUserAccess | null | und
   if (workSubKey === "crm" || workSubKey === "quotations") {
     return ["crm", "leads", "quotes", "contacts", "marketing-ops"].some((p) => perms.includes(p));
   }
-  if (["erp", "inventory", "finance", "vendors"].includes(workSubKey)) {
+  if (workSubKey === "erp" || workSubKey === "inventory") {
     return ["erp", "freshinbasket", "snaptech"].some((p) => perms.includes(p));
   }
-  if (["payroll", "documents"].includes(workSubKey)) {
+  if (workSubKey === "finance" || workSubKey === "vendors") {
+    return perms.includes("erp");
+  }
+  if (workSubKey === "payroll") {
     return perms.includes("erm");
+  }
+  if (workSubKey === "documents") {
+    return perms.includes("erm") || perms.includes("erm-docs");
   }
   if (workSubKey === "office-entry") {
     return perms.includes("office-entry");
+  }
+  if (
+    [
+      "overview",
+      "projects",
+      "tasks",
+      "requests",
+      "sop",
+      "field",
+      "attendance",
+      "notices",
+      "organization",
+      "reports",
+    ].includes(workSubKey)
+  ) {
+    return perms.includes("work-manage") || perms.includes("work");
   }
   return false;
 }

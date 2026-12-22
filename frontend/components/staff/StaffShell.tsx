@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -156,16 +156,28 @@ export default function StaffShell({
     staffPerms.some((p) => p.startsWith("staff-"));
   const isWorkManager = staffPerms.includes("work-manage");
 
-  const canUseOfficeEntry = staffPerms.includes("office-entry") || isWorkManager;
-  const canUseCrm =
-    staffPerms.some((p) => ["crm", "leads", "quotes", "contacts", "marketing-ops"].includes(p)) ||
-    isWorkManager;
-  const canUseErp =
-    staffPerms.some((p) => ["erp", "freshinbasket", "snaptech"].includes(p)) || isWorkManager;
+  const canUseOfficeEntry = staffPerms.includes("office-entry");
+  const canUseCrm = staffPerms.some((p) =>
+    ["crm", "leads", "quotes", "contacts", "marketing-ops"].includes(p)
+  );
+  const canUseErp = staffPerms.some((p) =>
+    ["erp", "freshinbasket", "snaptech"].includes(p)
+  );
 
   const consoleModules = getGrantedModulesForStaff(staffPerms).filter(
     (m) => m.portalTarget === "admin"
   );
+  const syncedConsoleRef = useRef(false);
+
+  useEffect(() => {
+    if (consoleModules.length > 0 && !syncedConsoleRef.current) {
+      syncedConsoleRef.current = true;
+      fetch("/api/auth/staff-console-session", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => {});
+    }
+  }, [consoleModules.length]);
 
   const openAdminModule = async (href: string) => {
     setOpeningConsoleHref(href);
@@ -205,6 +217,13 @@ export default function StaffShell({
     try {
       await fetch("/api/auth/staff-logout", { method: "POST", credentials: "include" });
     } finally {
+      try {
+        Object.keys(sessionStorage).forEach((k) => {
+          if (k.startsWith("hp_fc_") || k === "hp_staff_features_v1" || k === "hp_portal_controls_v1") {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch {}
       window.location.href = "/staff-login";
     }
   };

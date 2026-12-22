@@ -302,8 +302,18 @@ export default function AdminHeader({ user }: { user: any }) {
   }, [pathname]);
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/admin-login";
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      try {
+        Object.keys(sessionStorage).forEach((k) => {
+          if (k.startsWith("hp_fc_") || k === "hp_staff_features_v1" || k === "hp_portal_controls_v1") {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch {}
+      window.location.href = user?.role === "admin" ? "/admin-login" : "/staff-login";
+    }
   };
 
   const getTitle = () => {
@@ -387,7 +397,7 @@ export default function AdminHeader({ user }: { user: any }) {
 
         {/* Portal Switcher Dropdown (Fast Ecosystem Access) */}
         <div className="hidden sm:block ml-2">
-          <PortalSwitcherDropdown variant="header" />
+          <PortalSwitcherDropdown variant="header" user={user} />
         </div>
       </div>
 

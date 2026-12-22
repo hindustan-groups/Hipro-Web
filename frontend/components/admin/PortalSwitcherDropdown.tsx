@@ -3,10 +3,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck, ChevronDown, Check, ExternalLink, Building2, Flame, LayoutDashboard } from "lucide-react";
+import { ShieldCheck, ChevronDown, Check, ExternalLink, Building2, Flame, LayoutDashboard, Briefcase } from "lucide-react";
+import { parseUserPermissions } from "@/lib/grantedModules";
 
 export interface PortalOption {
-  id: "master" | "hipro" | "hbs" | "empanelment" | "snaptech";
+  id: "master" | "work" | "hipro" | "hbs" | "empanelment" | "snaptech";
   name: string;
   shortName: string;
   badge: string;
@@ -28,6 +29,16 @@ export const PORTAL_OPTIONS: PortalOption[] = [
     href: "/admin",
     icon: LayoutDashboard,
     themeColor: "emerald",
+  },
+  {
+    id: "work",
+    name: "WorkSphere Ops HQ",
+    shortName: "WorkSphere",
+    badge: "Work & HR Ops",
+    description: "Staff tasks, attendance, field GPS, SOPs, CRM, ERP & payroll",
+    href: "/admin/work",
+    icon: Briefcase,
+    themeColor: "blue",
   },
   {
     id: "hipro",
@@ -72,15 +83,21 @@ export const PORTAL_OPTIONS: PortalOption[] = [
   },
 ];
 
+const findPortal = (id: PortalOption["id"]): PortalOption =>
+  PORTAL_OPTIONS.find((p) => p.id === id) || PORTAL_OPTIONS[0];
+
 export function getActivePortal(pathname: string | null): PortalOption {
+  if (pathname?.startsWith("/admin/work")) {
+    return findPortal("work");
+  }
   if (pathname?.startsWith("/admin/hbs")) {
-    return PORTAL_OPTIONS[2];
+    return findPortal("hbs");
   }
   if (pathname?.startsWith("/admin/empanelment")) {
-    return PORTAL_OPTIONS[3];
+    return findPortal("empanelment");
   }
   if (pathname?.startsWith("/admin/snaptech")) {
-    return PORTAL_OPTIONS[4];
+    return findPortal("snaptech");
   }
 
   const isHiproPath =
@@ -115,20 +132,22 @@ export function getActivePortal(pathname: string | null): PortalOption {
     pathname === "/admin/settings";
 
   if (isHiproPath) {
-    return PORTAL_OPTIONS[1];
+    return findPortal("hipro");
   }
 
   // Master Admin Holding HQ
-  return PORTAL_OPTIONS[0];
+  return findPortal("master");
 }
 
 interface PortalSwitcherDropdownProps {
   variant?: "header" | "sidebar";
+  user?: any;
   className?: string;
 }
 
 export default function PortalSwitcherDropdown({
   variant = "header",
+  user,
   className = "",
 }: PortalSwitcherDropdownProps) {
   const pathname = usePathname();
@@ -136,6 +155,66 @@ export default function PortalSwitcherDropdown({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const activePortal = getActivePortal(pathname);
+  const isAdmin = !user || user?.role === "admin";
+  const perms = parseUserPermissions(user?.permissions);
+
+  const visiblePortals = PORTAL_OPTIONS.filter((portal) => {
+    if (isAdmin) return true;
+    if (portal.id === "master") return true;
+    if (portal.id === "work") {
+      return perms.some((p) =>
+        [
+          "work-manage",
+          "work",
+          "office-entry",
+          "crm",
+          "leads",
+          "quotes",
+          "contacts",
+          "marketing-ops",
+          "erp",
+          "erm",
+          "erm-docs",
+          "freshinbasket",
+        ].includes(p)
+      );
+    }
+    if (portal.id === "hipro") {
+      return (
+        perms.includes("hipro") ||
+        perms.some((p) =>
+          [
+            "hero",
+            "about",
+            "projects",
+            "services",
+            "quotes",
+            "cost-estimator",
+            "contacts",
+            "blogs",
+            "testimonials",
+            "team",
+            "applications",
+            "newsletter",
+            "stats",
+            "image-showcase",
+            "navigation",
+            "settings",
+          ].includes(p)
+        )
+      );
+    }
+    if (portal.id === "hbs") {
+      return perms.includes("hbs") || perms.some((p) => p.startsWith("hbs-"));
+    }
+    if (portal.id === "empanelment") {
+      return perms.includes("empanelment") || perms.some((p) => p.startsWith("empanelment-"));
+    }
+    if (portal.id === "snaptech") {
+      return perms.includes("snaptech");
+    }
+    return false;
+  });
 
   // Close when pressing ESC or clicking outside
   useEffect(() => {
@@ -298,13 +377,15 @@ export default function PortalSwitcherDropdown({
               </span>
             </div>
             <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full font-mono">
-              5 Portals
+              {visiblePortals.length} {visiblePortals.length === 1 ? "Portal" : "Portals"}
             </span>
           </div>
 
           {/* List of Portals */}
           <div className="space-y-1">
-            {PORTAL_OPTIONS.map((portal) => {
+            {visiblePortals.map((portal) => {
+              const displayName =
+                portal.id === "master" && !isAdmin ? "My Console Hub" : portal.name;
               const isActive = portal.id === activePortal.id;
               const isExternal = Boolean(portal.externalHref);
 
@@ -337,7 +418,7 @@ export default function PortalSwitcherDropdown({
                     <div className="min-w-0 text-left">
                       <div className="flex items-center gap-1.5">
                         <span className={`text-xs truncate leading-tight ${isActive ? "font-bold text-slate-900" : "font-semibold text-slate-800"}`}>
-                          {portal.name}
+                          {displayName}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 truncate mt-0.5">

@@ -363,7 +363,15 @@ export default function Employee360Modal({
             { id: "tasks", label: `Tasks (${data?.records?.tasks?.length ?? 0})`, icon: ListTodo },
             { id: "sop", label: `SOP & Work Reports (${data?.records?.workReports?.length ?? 0})`, icon: ClipboardCheck },
             { id: "finance", label: "Leaves & Expenses", icon: Wallet },
-            { id: "docs", label: "Payslips & KYC Docs", icon: FileCheck2 },
+            ...(data?.permissions?.canViewPayroll === false && data?.permissions?.canViewDocs === false
+              ? []
+              : [
+                  {
+                    id: "docs",
+                    label: data?.permissions?.canViewPayroll === false ? "KYC Documents" : "Payslips & KYC Docs",
+                    icon: FileCheck2,
+                  },
+                ]),
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -888,78 +896,82 @@ export default function Employee360Modal({
 
               {tab === "docs" && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                      <IndianRupee className="w-4 h-4 text-emerald-600" /> Payslips & Salary Profile
-                    </h3>
-                    {data?.salaryProfile && (
-                      <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
-                        <p className="font-black text-emerald-900">
-                          Gross CTC: ₹
-                          {(
-                            (data.salaryProfile.baseSalary || 0) +
-                            (data.salaryProfile.hra || 0) +
-                            (data.salaryProfile.allowances || 0)
-                          ).toLocaleString("en-IN")}
-                          /mo
-                        </p>
-                        <p className="text-[11px] text-emerald-800">
-                          Base ₹{data.salaryProfile.baseSalary} · HRA ₹{data.salaryProfile.hra} · Allowances ₹
-                          {data.salaryProfile.allowances}
-                        </p>
-                      </div>
-                    )}
-                    {!data?.records?.payslips?.length ? (
-                      <p className="text-xs text-slate-500">No payslips generated yet.</p>
-                    ) : (
-                      data.records.payslips.map((ps: any) => (
-                        <div key={ps.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs">
-                          <div className="flex justify-between font-bold text-slate-900">
-                            <span>
-                              {ps.month} ({ps.slipNumber})
-                            </span>
-                            <span className="text-emerald-700">₹{Number(ps.netPay).toLocaleString("en-IN")}</span>
-                          </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Present {ps.presentDays}d · Status: {ps.status}
+                  {data?.permissions?.canViewPayroll !== false && (
+                    <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                        <IndianRupee className="w-4 h-4 text-emerald-600" /> Payslips & Salary Profile
+                      </h3>
+                      {data?.salaryProfile && (
+                        <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
+                          <p className="font-black text-emerald-900">
+                            Gross CTC: ₹
+                            {(
+                              (data.salaryProfile.baseSalary || 0) +
+                              (data.salaryProfile.hra || 0) +
+                              (data.salaryProfile.allowances || 0)
+                            ).toLocaleString("en-IN")}
+                            /mo
+                          </p>
+                          <p className="text-[11px] text-emerald-800">
+                            Base ₹{data.salaryProfile.baseSalary} · HRA ₹{data.salaryProfile.hra} · Allowances ₹
+                            {data.salaryProfile.allowances}
                           </p>
                         </div>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-indigo-600" /> KYC & Onboarding Documents (
-                      {data?.records?.documents?.length || 0})
-                    </h3>
-                    {!data?.records?.documents?.length ? (
-                      <p className="text-xs text-slate-500">No KYC documents uploaded yet.</p>
-                    ) : (
-                      data.records.documents.map((doc: any) => (
-                        <div
-                          key={doc.id}
-                          className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-bold text-slate-900 truncate">
-                              {doc.docType} {doc.docNumber ? `(${doc.docNumber})` : ""}
+                      )}
+                      {!data?.records?.payslips?.length ? (
+                        <p className="text-xs text-slate-500">No payslips generated yet.</p>
+                      ) : (
+                        data.records.payslips.map((ps: any) => (
+                          <div key={ps.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                            <div className="flex justify-between font-bold text-slate-900">
+                              <span>
+                                {ps.month} ({ps.slipNumber})
+                              </span>
+                              <span className="text-emerald-700">₹{Number(ps.netPay).toLocaleString("en-IN")}</span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Present {ps.presentDays}d · Status: {ps.status}
                             </p>
-                            <p className="text-[10px] text-slate-500">Status: {doc.status}</p>
                           </div>
-                          {doc.fileUrl && (
-                            <button
-                              type="button"
-                              onClick={() => setLightboxImg(doc.fileUrl)}
-                              className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-[11px] shrink-0"
-                            >
-                              View
-                            </button>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  {data?.permissions?.canViewDocs !== false && (
+                    <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                      <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-indigo-600" /> KYC & Onboarding Documents (
+                        {data?.records?.documents?.length || 0})
+                      </h3>
+                      {!data?.records?.documents?.length ? (
+                        <p className="text-xs text-slate-500">No KYC documents uploaded yet.</p>
+                      ) : (
+                        data.records.documents.map((doc: any) => (
+                          <div
+                            key={doc.id}
+                            className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-900 truncate">
+                                {doc.docType} {doc.docNumber ? `(${doc.docNumber})` : ""}
+                              </p>
+                              <p className="text-[10px] text-slate-500">Status: {doc.status}</p>
+                            </div>
+                            {doc.fileUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setLightboxImg(doc.fileUrl)}
+                                className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-[11px] shrink-0"
+                              >
+                                View
+                              </button>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </>

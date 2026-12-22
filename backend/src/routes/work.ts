@@ -53,8 +53,9 @@ function isPortalManager(req: Request): boolean {
 }
 
 function canAccessOfficeEntry(req: Request): boolean {
+  if ((req as any).workPortal === "staff") return hasPermission((req as any).user, "office-entry");
   const user = (req as any).user;
-  return isPortalManager(req) || hasPermission(user, "office-entry");
+  return user?.role === "admin" || hasPermission(user, "office-entry");
 }
 
 function getParam(val: unknown): string {
@@ -4495,15 +4496,21 @@ router.get("/employees/:id/360", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const manager = isPortalManager(req);
+    const isStaffDirectoryManager = (req as any).workPortal !== "staff" && hasPermission(user, "users");
+    const isKycDocsManager = (req as any).workPortal !== "staff" && hasPermission(user, ["erm", "erm-docs"]);
+    const isPayrollManager = (req as any).workPortal !== "staff" && hasPermission(user, "erm");
     const requestedId = getParam(req.params.id).trim();
     const targetId = requestedId === "me" ? user.id : requestedId;
 
     if (!targetId) {
       return res.status(400).json({ success: false, error: "Employee ID is required" });
     }
-    if (!manager && targetId !== user.id) {
+    if (!manager && !isStaffDirectoryManager && !isKycDocsManager && targetId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden — You can only inspect your own record" });
     }
+
+    const canViewPayroll = user?.role === "admin" || isPayrollManager || targetId === user.id;
+    const canViewDocs = user?.role === "admin" || isKycDocsManager || isStaffDirectoryManager || targetId === user.id;
 
     const todayIstKey = toIstDateKey(new Date());
     const dateParam =
@@ -4581,17 +4588,24 @@ router.get("/employees/:id/360", async (req: Request, res: Response) => {
         take: 40,
         include: { reviewedBy: { select: { id: true, name: true } } },
       }),
-      prisma.ermPayrollSlip.findMany({
-        where: manager ? { employeeId: targetId } : { employeeId: targetId, status: { in: ["APPROVED", "PAID"] } },
-        orderBy: { month: "desc" },
-        take: 12,
-      }),
-      prisma.employeeDocument.findMany({
-        where: { employeeId: targetId },
-        orderBy: { createdAt: "desc" },
-        take: 40,
-        include: { verifiedBy: { select: { id: true, name: true } } },
-      }),
+      canViewPayroll
+        ? prisma.ermPayrollSlip.findMany({
+            where:
+              user?.role === "admin" || isPayrollManager
+                ? { employeeId: targetId }
+                : { employeeId: targetId, status: { in: ["APPROVED", "PAID"] } },
+            orderBy: { month: "desc" },
+            take: 12,
+          })
+        : Promise.resolve([]),
+      canViewDocs
+        ? prisma.employeeDocument.findMany({
+            where: { employeeId: targetId },
+            orderBy: { createdAt: "desc" },
+            take: 40,
+            include: { verifiedBy: { select: { id: true, name: true } } },
+          })
+        : Promise.resolve([]),
       prisma.workRequirement.findMany({
         where: { OR: [{ requesterId: targetId }, { targetUserId: targetId }] },
         orderBy: { createdAt: "desc" },
@@ -4601,7 +4615,7 @@ router.get("/employees/:id/360", async (req: Request, res: Response) => {
           targetUser: { select: { id: true, name: true } },
         },
       }),
-      prisma.ermSalaryProfile.findUnique({ where: { employeeId: targetId } }),
+      canViewPayroll ? prisma.ermSalaryProfile.findUnique({ where: { employeeId: targetId } }) : Promise.resolve(null),
     ]);
 
     const tplMap = new Map(sopTemplates.map((t) => [t.id, t]));
@@ -4653,7 +4667,11 @@ router.get("/employees/:id/360", async (req: Request, res: Response) => {
         ventureIds: assign.ventureIds || [],
         ventureNames,
       },
-      salaryProfile: manager || targetId === user.id ? salaryProfile : null,
+      salaryProfile: canViewPayroll ? salaryProfile : null,
+      permissions: {
+        canViewPayroll,
+        canViewDocs,
+      },
       effectiveShift: cal.effectiveShift,
       sundayOffEnabled: cal.sundayOffEnabled,
       flexibleMode: cal.flexibleMode,

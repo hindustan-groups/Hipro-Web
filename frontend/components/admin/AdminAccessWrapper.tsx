@@ -237,16 +237,30 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
   const workSubKey = segments[2] === "work" ? (segments[3] || "overview") : null;
 
   const hasWorkSubAccess =
-    userPermissions.includes("work-manage") ||
-    userPermissions.includes("work") ||
     ((workSubKey === "crm" || workSubKey === "quotations") &&
       ["crm", "leads", "quotes", "contacts", "marketing-ops"].some((p) =>
         userPermissions.includes(p)
       )) ||
-    (["erp", "inventory", "finance", "vendors"].includes(workSubKey || "") &&
+    ((workSubKey === "erp" || workSubKey === "inventory") &&
       ["erp", "freshinbasket", "snaptech"].some((p) => userPermissions.includes(p))) ||
-    (["payroll", "documents"].includes(workSubKey || "") && userPermissions.includes("erm")) ||
-    (workSubKey === "office-entry" && userPermissions.includes("office-entry"));
+    (["finance", "vendors"].includes(workSubKey || "") && userPermissions.includes("erp")) ||
+    (workSubKey === "payroll" && userPermissions.includes("erm")) ||
+    (workSubKey === "documents" &&
+      (userPermissions.includes("erm") || userPermissions.includes("erm-docs"))) ||
+    (workSubKey === "office-entry" && userPermissions.includes("office-entry")) ||
+    ([
+      "overview",
+      "projects",
+      "tasks",
+      "requests",
+      "sop",
+      "field",
+      "attendance",
+      "notices",
+      "organization",
+      "reports",
+    ].includes(workSubKey || "") &&
+      (userPermissions.includes("work-manage") || userPermissions.includes("work")));
 
   const hasAccess =
     sectionKey === "dashboard" ||

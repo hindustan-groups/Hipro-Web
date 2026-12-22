@@ -36,9 +36,15 @@ import {
   Radio,
   Cpu,
   HardDrive,
+  ArrowLeft,
 } from "lucide-react";
 import { getAdminCache, setAdminCache } from "@/lib/adminCache";
 import PortalKillSwitchBar from "@/components/admin/PortalKillSwitchBar";
+import {
+  getGrantedModulesForStaff,
+  parseUserPermissions,
+  type GrantedModuleItem,
+} from "@/lib/grantedModules";
 
 interface ExecutiveData {
   executive: {
@@ -93,6 +99,8 @@ interface ExecutiveData {
 }
 
 export default function MasterCompanyDashboard() {
+  const [meUser, setMeUser] = useState<any>(undefined);
+  const [meLoading, setMeLoading] = useState(true);
   const [data, setData] = useState<ExecutiveData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -168,6 +176,28 @@ export default function MasterCompanyDashboard() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active) return;
+        const me = json?.user || json?.data || (json?.id ? json : null);
+        setMeUser(me);
+        setMeLoading(false);
+      })
+      .catch(() => {
+        if (active) setMeLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (meLoading || meUser?.role === "employee") {
+      if (meUser?.role === "employee") setLoading(false);
+      return;
+    }
     const cached = getAdminCache<ExecutiveData>("admin:master_dashboard");
     if (cached) {
       setData(cached);
@@ -188,7 +218,7 @@ export default function MasterCompanyDashboard() {
         abortControllerRef.current.abort();
       }
     };
-  }, [fetchData]);
+  }, [fetchData, meLoading, meUser?.role]);
 
   // Executive Time-of-Day Greeting
   const getGreeting = () => {
@@ -414,6 +444,135 @@ export default function MasterCompanyDashboard() {
       vendorOffset: -(hiproLen + hbsLen),
     };
   }, [data]);
+
+  if (meLoading) {
+    return (
+      <div className="max-w-7xl mx-auto py-16 flex flex-col items-center justify-center text-center gap-3">
+        <RefreshCw className="w-6 h-6 animate-spin text-indigo-600" />
+        <p className="text-xs font-bold text-slate-500">Loading Command Console...</p>
+      </div>
+    );
+  }
+
+  if (meUser?.role === "employee") {
+    const grantedAll = getGrantedModulesForStaff(parseUserPermissions(meUser?.permissions));
+    const adminModules = grantedAll.filter((m) => m.portalTarget === "admin");
+    const staffModules = grantedAll.filter((m) => m.portalTarget === "staff");
+    const categories = Array.from(new Set(adminModules.map((m) => m.category)));
+    const hour = currentTime ? currentTime.getHours() : 12;
+    const staffGreeting =
+      hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+    return (
+      <div className="max-w-6xl mx-auto space-y-6 pb-20 px-0 sm:px-2">
+        <div className="rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_30px_rgba(15,23,42,0.03)] p-4 sm:p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold uppercase tracking-wider font-mono">
+                <Sparkles className="w-3 h-3" />
+                <span>Manager Command Hub</span>
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold font-mono">
+                {adminModules.length} Console Modules Granted
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">
+              {staffGreeting}, {meUser?.name || "Manager"}
+            </h1>
+            <p className="text-xs text-slate-500">
+              {meUser?.designation || "Staff Officer"} · {meUser?.department || "Operations"}
+              {meUser?.employeeCode ? ` · ${meUser.employeeCode}` : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/staff"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back to Staff App</span>
+            </Link>
+          </div>
+        </div>
+
+        {adminModules.length === 0 ? (
+          <div className="rounded-3xl bg-white border border-slate-200 p-8 text-center space-y-3">
+            <ShieldCheck className="w-10 h-10 text-slate-300 mx-auto" />
+            <h2 className="text-base font-black text-slate-900">No Admin Console Modules Assigned</h2>
+            <p className="text-xs text-slate-500 max-w-md mx-auto">
+              Your account currently uses the Staff Workspace. Return to Staff App to view your tasks, attendance, and daily reports.
+            </p>
+            <Link
+              href="/staff"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+            >
+              Open Staff Workspace
+            </Link>
+          </div>
+        ) : (
+          categories.map((cat) => {
+            const catItems = adminModules.filter((m) => m.category === cat);
+            return (
+              <div key={cat} className="space-y-3">
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-xs font-black uppercase tracking-wider text-slate-700 font-mono">
+                    {cat} ({catItems.length})
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {catItems.map((mod: GrantedModuleItem) => (
+                    <Link
+                      key={mod.id}
+                      href={mod.href}
+                      className="rounded-2xl bg-white border border-slate-200/80 hover:border-indigo-300 hover:shadow-md p-4 transition-all flex items-start justify-between gap-3 group"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold uppercase font-mono">
+                            {mod.badge}
+                          </span>
+                        </div>
+                        <p className="text-sm font-black text-slate-900 group-hover:text-indigo-700 transition-colors truncate">
+                          {mod.title}
+                        </p>
+                        <p className="text-xs text-slate-500 line-clamp-2">{mod.subtitle}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {staffModules.length > 0 && (
+          <div className="rounded-3xl bg-slate-50 border border-slate-200/80 p-4 sm:p-5 space-y-3">
+            <p className="text-[11px] font-black uppercase tracking-wider text-slate-600 font-mono">
+              Staff Workspace Portals
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/staff"
+                className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-bold text-slate-800 hover:text-indigo-700 transition-colors"
+              >
+                Staff Home (/staff)
+              </Link>
+              {staffModules.map((mod) => (
+                <Link
+                  key={mod.id}
+                  href={mod.href}
+                  className="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-bold text-slate-800 hover:text-indigo-700 transition-colors"
+                >
+                  {mod.title}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl 2xl:max-w-[1600px] mx-auto space-y-6 sm:space-y-8 pb-20 px-0 sm:px-2">
