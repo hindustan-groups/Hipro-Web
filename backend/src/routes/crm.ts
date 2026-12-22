@@ -45,7 +45,7 @@ async function crmAuthGuard(req: Request, res: Response, next: NextFunction) {
 function isCrmManager(req: Request): boolean {
   if ((req as any).workPortal === "staff") return false;
   const user = (req as any).user;
-  return user?.role === "admin" || hasPermission(user, "work-manage") || hasPermission(user, "crm");
+  return user?.role === "admin" || hasPermission(user, "crm");
 }
 
 function canAccessCrm(req: Request): boolean {
@@ -56,8 +56,7 @@ function canAccessCrm(req: Request): boolean {
     hasPermission(user, "leads") ||
     hasPermission(user, "quotes") ||
     hasPermission(user, "contacts") ||
-    hasPermission(user, "marketing-ops") ||
-    hasPermission(user, "work-manage")
+    hasPermission(user, "marketing-ops")
   );
 }
 

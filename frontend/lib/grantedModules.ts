@@ -60,7 +60,7 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
   const isWorkMgr = has("work-manage");
 
   // ── 1. Reception / CRM / Inventory (Directly inside Staff Portal + Full Console when applicable) ──
-  if (has("office-entry") || isWorkMgr) {
+  if (has("office-entry")) {
     add({
       id: "staff-office-entry",
       title: "In-Office Entry",
@@ -73,7 +73,7 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
     });
   }
 
-  if (hasAny(["crm", "leads", "quotes", "contacts", "marketing-ops"]) || isWorkMgr) {
+  if (hasAny(["crm", "leads", "quotes", "contacts", "marketing-ops"])) {
     add({
       id: "staff-crm",
       title: "CRM Pipeline",
@@ -96,7 +96,7 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
     });
   }
 
-  if (hasAny(["erp", "freshinbasket", "snaptech"]) || isWorkMgr) {
+  if (hasAny(["erp", "freshinbasket", "snaptech"])) {
     add({
       id: "staff-erp",
       title: "Inventory & Assets",
@@ -110,7 +110,7 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
   }
 
   // ── 2. Full Manager & Finance / ERM Consoles ──
-  if (has("crm") || isWorkMgr) {
+  if (has("crm")) {
     add({
       id: "admin-work-crm",
       title: "CRM Manager Console",
@@ -123,7 +123,7 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
     });
   }
 
-  if (has("erp") || isWorkMgr) {
+  if (has("erp")) {
     add({
       id: "admin-work-vendors",
       title: "Suppliers & POs",
@@ -146,7 +146,7 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
     });
   }
 
-  if (has("erm") || isWorkMgr) {
+  if (has("erm")) {
     add({
       id: "admin-work-payroll",
       title: "ERM & Payroll",
@@ -157,6 +157,9 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
       badge: "Payroll",
       tone: "violet",
     });
+  }
+
+  if (hasAny(["erm", "erm-docs"])) {
     add({
       id: "admin-work-documents",
       title: "Employee KYC & Docs",
@@ -166,6 +169,19 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
       portalTarget: "admin",
       badge: "KYC",
       tone: "violet",
+    });
+  }
+
+  if (has("users")) {
+    add({
+      id: "admin-users",
+      title: "Staff & Roles (RBAC)",
+      subtitle: "Manage staff directory, departments & access permissions",
+      category: "WorkSphere",
+      href: "/admin/users",
+      portalTarget: "admin",
+      badge: "RBAC",
+      tone: "indigo",
     });
   }
 
@@ -239,6 +255,26 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
       portalTarget: "admin",
       badge: "Notice",
       tone: "amber",
+    });
+    add({
+      id: "admin-work-reports",
+      title: "Work Reports & CSV",
+      subtitle: "Export attendance, tasks & performance reports",
+      category: "WorkSphere",
+      href: "/admin/work/reports",
+      portalTarget: "admin",
+      badge: "Stats",
+      tone: "blue",
+    });
+    add({
+      id: "admin-work-organization",
+      title: "Companies & Offices",
+      subtitle: "Companies, branches, offices & geofence setup",
+      category: "WorkSphere",
+      href: "/admin/work/organization",
+      portalTarget: "admin",
+      badge: "Boss",
+      tone: "slate",
     });
   }
 

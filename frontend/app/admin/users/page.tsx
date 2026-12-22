@@ -158,6 +158,7 @@ const AVAILABLE_SECTIONS = [
   { key: "crm", label: "Unified CRM Pipeline & Follow-Ups", group: "Global Operations" },
   { key: "erp", label: "ERP Inventory, Stock & Assets", group: "Global Operations" },
   { key: "erm", label: "ERM Payroll & Salary Structures", group: "Global Operations" },
+  { key: "erm-docs", label: "WorkSphere · Employee KYC & Docs", group: "Global Operations" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
   { key: "users", label: "Staff & Roles (RBAC)", group: "Global Operations" },
   { key: "security", label: "Security & 2FA Vault", group: "Global Operations" },
@@ -276,7 +277,7 @@ const DEPT_PERMISSION_MAP: Record<string, string[]> = {
   "Sales & Leads": ["crm", "quotes", "contacts", "leads", "cost-estimator", "hbs-leads", "newsletter", "automail", "office-entry"],
   "Finance & Billing": ["erp", "erm", "quotes", "empanelment-work-orders"],
   "IT & Digital": ["snaptech", "marketing-ops", "security", "api-keys", "backup", "data-tools", "hq-settings"],
-  "HR & Admin": ["erm", "users", "applications", "work-manage", "office-entry", "data-tools"],
+  "HR & Admin": ["erm", "erm-docs", "users", "applications", "work-manage", "office-entry", "data-tools"],
 };
 
 function parsePerms(raw: string | string[] | undefined): string[] {
@@ -294,6 +295,9 @@ function parsePerms(raw: string | string[] | undefined): string[] {
 
 export default function UsersPage() {
   const [users, setUsers] = useState<StaffUser[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
+  const [currentUserPerms, setCurrentUserPerms] = useState<string[]>([]);
   const [summary, setSummary] = useState<UsersSummary>({
     total: 0,
     filtered: 0,
@@ -350,6 +354,32 @@ export default function UsersPage() {
     permissions: [] as string[],
   });
 
+  const isCurrentUserAdmin = currentUserRole === "admin";
+  const RESTRICTED_VAULT_KEYS = useMemo(
+    () => new Set(["security", "api-keys", "backup", "hq-settings"]),
+    []
+  );
+  const selectableSections = useMemo(() => {
+    if (isCurrentUserAdmin) return AVAILABLE_SECTIONS;
+    return AVAILABLE_SECTIONS.filter(
+      (sec) => !RESTRICTED_VAULT_KEYS.has(sec.key) || currentUserPerms.includes(sec.key)
+    );
+  }, [isCurrentUserAdmin, currentUserPerms, RESTRICTED_VAULT_KEYS]);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { credentials: "include", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const me = json?.user || json?.data || (json?.id ? json : null);
+        if (me) {
+          setCurrentUserId(me.id || null);
+          setCurrentUserRole(me.role || null);
+          setCurrentUserPerms(parsePerms(me.permissions));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const groupedSections = useMemo(() => {
     const q = permSearch.trim().toLowerCase();
     const deptKeys =
@@ -357,7 +387,7 @@ export default function UsersPage() {
         ? DEPT_PERMISSION_MAP[permDeptFilter] || null
         : null;
     const groups: Record<string, typeof AVAILABLE_SECTIONS> = {};
-    for (const sec of AVAILABLE_SECTIONS) {
+    for (const sec of selectableSections) {
       if (permDeptFilter === "SELECTED" && !formData.permissions.includes(sec.key)) {
         continue;
       }
@@ -371,7 +401,7 @@ export default function UsersPage() {
       groups[sec.group].push(sec);
     }
     return groups;
-  }, [permSearch, permDeptFilter, formData.permissions]);
+  }, [permSearch, permDeptFilter, formData.permissions, selectableSections]);
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -384,7 +414,15 @@ export default function UsersPage() {
       if (permissionFilter !== "ALL") params.set("permission", permissionFilter);
 
       const res = await fetch(`/api/admin-users?${params.toString()}`, { credentials: "include" });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setToast({
+          message: data?.error || `Failed to load staff & roles (HTTP ${res.status})`,
+          type: "error",
+        });
+        setUsers([]);
+        return;
+      }
       if (Array.isArray(data)) {
         setUsers(data);
       } else if (data?.users) {
@@ -580,7 +618,12 @@ export default function UsersPage() {
     URL.revokeObjectURL(url);
   };
 
+  const isEditingSelfAsNonAdmin = Boolean(
+    editingUserId && !isCurrentUserAdmin && currentUserId && editingUserId === currentUserId
+  );
+
   const handleTogglePermission = (key: string) => {
+    if (isEditingSelfAsNonAdmin) return;
     setFormData((prev) => ({
       ...prev,
       permissions: prev.permissions.includes(key)
@@ -590,7 +633,8 @@ export default function UsersPage() {
   };
 
   const handleSelectAllGroup = (group: string) => {
-    const groupKeys = AVAILABLE_SECTIONS.filter((s) => s.group === group).map((s) => s.key);
+    if (isEditingSelfAsNonAdmin) return;
+    const groupKeys = selectableSections.filter((s) => s.group === group).map((s) => s.key);
     const allSelected = groupKeys.every((k) => formData.permissions.includes(k));
     setFormData((prev) => ({
       ...prev,
@@ -601,6 +645,12 @@ export default function UsersPage() {
   };
 
   const applyPreset = (preset: (typeof ROLE_PRESETS)[number]) => {
+    if (isEditingSelfAsNonAdmin) return;
+    const allowedPresetPerms = isCurrentUserAdmin
+      ? preset.permissions
+      : preset.permissions.filter(
+          (k) => !RESTRICTED_VAULT_KEYS.has(k) || currentUserPerms.includes(k)
+        );
     setFormData((prev) => {
       const existingStaffTabs = prev.permissions.filter((p) => p.startsWith("staff-"));
       const keptStaffTabs = existingStaffTabs.length > 0 ? existingStaffTabs : STAFF_WORKSPACE_TAB_KEYS;
@@ -609,7 +659,7 @@ export default function UsersPage() {
         role: "employee",
         department: preset.department,
         designation: preset.designation,
-        permissions: Array.from(new Set([...preset.permissions, ...keptStaffTabs])),
+        permissions: Array.from(new Set([...allowedPresetPerms, ...keptStaffTabs])),
       };
     });
   };
@@ -624,16 +674,22 @@ export default function UsersPage() {
       const url = isEdit ? `/api/admin-users/${editingUserId}` : "/api/admin-users";
       const method = isEdit ? "PUT" : "POST";
 
-      const finalPerms =
-        formData.role === "employee"
-          ? Array.from(new Set([...formData.permissions, "staff-tabs-configured"]))
-          : formData.permissions;
+      const payload: Record<string, any> = { ...formData, sendWelcomeEmail };
+      if (isEditingSelfAsNonAdmin) {
+        delete payload.permissions;
+        delete payload.role;
+      } else {
+        payload.permissions =
+          formData.role === "employee"
+            ? Array.from(new Set([...formData.permissions, "staff-tabs-configured"]))
+            : formData.permissions;
+      }
 
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ ...formData, permissions: finalPerms, sendWelcomeEmail }),
+        body: JSON.stringify(payload),
       });
 
       const json = await res.json();
@@ -761,7 +817,7 @@ export default function UsersPage() {
 
   const openOffboardModal = (user: StaffUser) => {
     setOffboardTarget(user);
-    setOffboardMode(user.status === "LEFT" ? "delete" : "offboard");
+    setOffboardMode(isCurrentUserAdmin && user.status === "LEFT" ? "delete" : "offboard");
     setExitType(user.exitType || "RESIGNED");
     setExitDate(
       user.exitDate ? new Date(user.exitDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0]
@@ -1198,13 +1254,15 @@ export default function UsersPage() {
                 Access Role *
               </label>
               <select
-                disabled={isEditingRoot}
+                disabled={isEditingRoot || !isCurrentUserAdmin}
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                 className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-slate-900 font-semibold focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="employee">Staff / Officer (Scoped Access)</option>
-                <option value="admin">Super Admin (Full HQ Access)</option>
+                {isCurrentUserAdmin && (
+                  <option value="admin">Super Admin (Full HQ Access)</option>
+                )}
               </select>
             </div>
 
@@ -1273,6 +1331,11 @@ export default function UsersPage() {
           {/* Granular Grouped Permissions with Search */}
           {formData.role === "employee" && (
             <div id="rbac-permissions-matrix" className="space-y-4 pt-2 border-t border-slate-100">
+              {isEditingSelfAsNonAdmin && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 font-semibold">
+                  Self-RBAC lock: You can update your profile photo or contact details here, while your own module permissions can only be modified by Super Admin or another Staff Manager.
+                </div>
+              )}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
                 <div>
                   <label className="text-slate-800 text-xs font-bold uppercase tracking-wider block">
@@ -1296,7 +1359,7 @@ export default function UsersPage() {
                       </option>
                     ))}
                   </select>
-                  {DEPT_PERMISSION_MAP[permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED" ? permDeptFilter : formData.department] && (
+                  {DEPT_PERMISSION_MAP[permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED" ? permDeptFilter : formData.department] && !isEditingSelfAsNonAdmin && (
                     <button
                       type="button"
                       onClick={() => {
@@ -1304,7 +1367,12 @@ export default function UsersPage() {
                           permDeptFilter !== "ALL" && permDeptFilter !== "SELECTED"
                             ? permDeptFilter
                             : formData.department;
-                        const keys = DEPT_PERMISSION_MAP[targetDept] || [];
+                        const rawKeys = DEPT_PERMISSION_MAP[targetDept] || [];
+                        const keys = isCurrentUserAdmin
+                          ? rawKeys
+                          : rawKeys.filter(
+                              (k) => !RESTRICTED_VAULT_KEYS.has(k) || currentUserPerms.includes(k)
+                            );
                         setFormData((prev) => ({
                           ...prev,
                           permissions: Array.from(new Set([...prev.permissions, ...keys])),
@@ -1330,7 +1398,7 @@ export default function UsersPage() {
 
               <div className="space-y-3.5">
                 {Object.entries(groupedSections).map(([groupName, items]) => {
-                  const fullGroupItems = AVAILABLE_SECTIONS.filter((s) => s.group === groupName);
+                  const fullGroupItems = selectableSections.filter((s) => s.group === groupName);
                   const allGroupChecked = fullGroupItems.every((i) => formData.permissions.includes(i.key));
                   return (
                     <div key={groupName} className="rounded-2xl bg-slate-50/70 border border-slate-200/80 p-3.5 sm:p-4 space-y-2.5">
@@ -1338,13 +1406,15 @@ export default function UsersPage() {
                         <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-slate-800 font-mono">
                           {groupName} ({items.filter((i) => formData.permissions.includes(i.key)).length}/{items.length})
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectAllGroup(groupName)}
-                          className="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer shrink-0 whitespace-nowrap"
-                        >
-                          {allGroupChecked ? "Clear Group" : "Select All"}
-                        </button>
+                        {!isEditingSelfAsNonAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleSelectAllGroup(groupName)}
+                            className="h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer shrink-0 whitespace-nowrap"
+                          >
+                            {allGroupChecked ? "Clear Group" : "Select All"}
+                          </button>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1353,7 +1423,9 @@ export default function UsersPage() {
                           return (
                             <label
                               key={section.key}
-                              className={`min-h-[42px] px-3 py-2 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all ${
+                              className={`min-h-[42px] px-3 py-2 rounded-xl border flex items-center gap-2.5 transition-all ${
+                                isEditingSelfAsNonAdmin ? "opacity-65 cursor-not-allowed" : "cursor-pointer"
+                              } ${
                                 isChecked
                                   ? "bg-blue-50 border-blue-300 ring-1 ring-blue-500/20 text-blue-950 font-bold"
                                   : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100/70"
@@ -1361,9 +1433,10 @@ export default function UsersPage() {
                             >
                               <input
                                 type="checkbox"
+                                disabled={isEditingSelfAsNonAdmin}
                                 checked={isChecked}
                                 onChange={() => handleTogglePermission(section.key)}
-                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer shrink-0"
+                                className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer shrink-0 disabled:cursor-not-allowed"
                               />
                               <span className="text-xs truncate">{section.label}</span>
                             </label>
@@ -1544,6 +1617,7 @@ export default function UsersPage() {
             <div className="md:hidden divide-y divide-slate-100">
               {users.map((user) => {
                 const isRoot = user.email === "admin@hindustanprojects.in";
+                const canManageUser = isCurrentUserAdmin || user.role !== "admin";
                 const isActive = (user.status || "ACTIVE") === "ACTIVE";
                 const perms = parsePerms(user.permissions);
                 return (
@@ -1571,7 +1645,7 @@ export default function UsersPage() {
                           </p>
                         </div>
                       </div>
-                      {!isRoot && user.role !== "admin" && user.status !== "LEFT" ? (
+                      {!isRoot && user.role !== "admin" && user.status !== "LEFT" && canManageUser ? (
                         <button
                           type="button"
                           disabled={togglingId === user.id}
@@ -1609,7 +1683,7 @@ export default function UsersPage() {
                     </div>
 
                     <div className="space-y-2 pt-1">
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className={`grid ${canManageUser ? "grid-cols-2" : "grid-cols-1"} gap-2`}>
                         <button
                           type="button"
                           onClick={() => setThreeSixtyUserId(user.id)}
@@ -1619,15 +1693,17 @@ export default function UsersPage() {
                           <span className="font-mono font-black text-[10px]">360°</span>
                           <span>Record</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditForm(user)}
-                          title={isRoot ? "Edit Admin" : "Edit Staff & Permissions"}
-                          className="h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-2xs"
-                        >
-                          <Pencil className="w-3.5 h-3.5 shrink-0" />
-                          <span>{isRoot ? "Edit Admin" : "Edit & Access"}</span>
-                        </button>
+                        {canManageUser && (
+                          <button
+                            type="button"
+                            onClick={() => openEditForm(user)}
+                            title={isRoot ? "Edit Admin" : "Edit Staff & Permissions"}
+                            className="h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-2xs"
+                          >
+                            <Pencil className="w-3.5 h-3.5 shrink-0" />
+                            <span>{isRoot ? "Edit Admin" : "Edit & Access"}</span>
+                          </button>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -1639,7 +1715,7 @@ export default function UsersPage() {
                           <CreditCard className="w-3.5 h-3.5 shrink-0" />
                           <span>ID Card</span>
                         </button>
-                        {!isRoot && (
+                        {!isRoot && canManageUser && (
                           <>
                             <button
                               type="button"
@@ -1702,6 +1778,7 @@ export default function UsersPage() {
               <tbody className="divide-y divide-slate-100">
                 {users.map((user) => {
                   const isRoot = user.email === "admin@hindustanprojects.in";
+                  const canManageUser = isCurrentUserAdmin || user.role !== "admin";
                   const isActive = (user.status || "ACTIVE") === "ACTIVE";
                   const perms = parsePerms(user.permissions);
                   const visiblePerms = perms.slice(0, 4);
@@ -1904,15 +1981,17 @@ export default function UsersPage() {
                           >
                             <CreditCard className="w-4 h-4" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditForm(user)}
-                            title={isRoot ? "Edit Root Admin profile details" : "Edit staff & permissions"}
-                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          {!isRoot && (
+                          {canManageUser && (
+                            <button
+                              type="button"
+                              onClick={() => openEditForm(user)}
+                              title={isRoot ? "Edit Root Admin profile details" : "Edit staff & permissions"}
+                              className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all cursor-pointer"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                          )}
+                          {!isRoot && canManageUser && (
                             <>
                               <button
                                 type="button"
@@ -1949,12 +2028,12 @@ export default function UsersPage() {
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
-                          ) : isRoot ? (
+                          ) : isRoot || !canManageUser ? (
                             <span
-                              title="Protected Root Account (cannot be deleted or demoted)"
+                              title="Protected Admin Account"
                               className="inline-flex items-center gap-1 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-md font-mono font-bold px-2 py-0.5 ml-1"
                             >
-                              <Lock className="w-3 h-3" /> Root
+                              <Lock className="w-3 h-3" /> {isRoot ? "Root" : "Admin"}
                             </span>
                           ) : null}
                         </div>
@@ -2232,7 +2311,7 @@ export default function UsersPage() {
 
             <div className="p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4">
               {/* Mode Switcher */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 text-xs">
+              <div className={`grid ${isCurrentUserAdmin ? "grid-cols-2" : "grid-cols-1"} gap-1.5 p-1 rounded-2xl bg-slate-100 text-xs`}>
                 <button
                   type="button"
                   onClick={() => {
@@ -2247,20 +2326,22 @@ export default function UsersPage() {
                 >
                   Mark Ex-Employee
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOffboardMode("delete");
-                    setOffboardErr("");
-                  }}
-                  className={`h-10 px-3 rounded-xl font-bold transition cursor-pointer whitespace-nowrap ${
-                    offboardMode === "delete"
-                      ? "bg-red-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-red-700"
-                  }`}
-                >
-                  Permanent Delete
-                </button>
+                {isCurrentUserAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOffboardMode("delete");
+                      setOffboardErr("");
+                    }}
+                    className={`h-10 px-3 rounded-xl font-bold transition cursor-pointer whitespace-nowrap ${
+                      offboardMode === "delete"
+                        ? "bg-red-600 text-white shadow-xs"
+                        : "text-slate-600 hover:text-red-700"
+                    }`}
+                  >
+                    Permanent Delete
+                  </button>
+                )}
               </div>
 
               {offboardErr && (

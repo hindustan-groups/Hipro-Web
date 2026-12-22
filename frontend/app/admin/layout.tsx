@@ -53,7 +53,7 @@ export default async function AdminLayout({
             {children}
           </AdminAccessWrapper>
         </main>
-        <AdminMobileBottomBar />
+        <AdminMobileBottomBar user={user} />
       </div>
     </div>
   );

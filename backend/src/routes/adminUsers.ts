@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../lib/db";
 import { hashPassword, verifyPassword } from "../lib/auth";
-import { adminGuard, getUserPermissions } from "../middleware/authGuard";
+import { getUserPermissions, hasPermission, requirePermission } from "../middleware/authGuard";
 import { getHqSettingsAsync, saveHqSettings } from "../services/hqSettingsService";
 import {
   sendOneEmail,
@@ -13,8 +13,39 @@ import { escapeHtml } from "../services/automail/emailTemplateWrapper";
 
 const router = Router();
 
-// Protect all admin-user routes
-router.use(adminGuard);
+// Vault permissions that only Super Admin (or an existing holder) may grant to avoid privilege escalation
+const RESTRICTED_VAULT_PERMS = new Set(["security", "api-keys", "backup", "hq-settings"]);
+
+function validateNonAdminGrant(currentUser: any, requestedPerms: string[]): string | null {
+  if (currentUser?.role === "admin") return null;
+  for (const perm of requestedPerms) {
+    if (RESTRICTED_VAULT_PERMS.has(perm) && !hasPermission(currentUser, perm)) {
+      return `Only Master Admin can assign "${perm}" vault permission`;
+    }
+  }
+  return null;
+}
+
+// GET /api/admin-users/departments — Read-only department list needed by both Staff RBAC and WorkSphere SOP
+router.get("/departments", requirePermission(["users", "work-manage"]), async (_req: Request, res: Response) => {
+  try {
+    const [hq, users] = await Promise.all([
+      getHqSettingsAsync(),
+      prisma.adminUser.findMany({ select: { department: true } }),
+    ]);
+    const custom = Array.isArray(hq.customDepartments) ? hq.customDepartments : ["General"];
+    const departments = Array.from(
+      new Set([...custom, ...users.map((u) => (u.department || "General").trim()).filter(Boolean)])
+    ).sort();
+    return res.json({ success: true, departments });
+  } catch (error) {
+    console.error("Fetch departments error:", error);
+    return res.status(500).json({ error: "Failed to fetch departments" });
+  }
+});
+
+// Protect all other admin-user management endpoints with 'users' RBAC permission (or Super Admin)
+router.use(requirePermission("users"));
 
 const ROOT_ADMIN_EMAIL = "admin@hindustanprojects.in";
 
@@ -395,9 +426,19 @@ router.post("/", async (req: Request, res: Response) => {
       return res.status(400).json({ error: "Email already exists" });
     }
 
+    const currentUser = (req as any).user;
+    if (currentUser?.role !== "admin" && role === "admin") {
+      return res.status(403).json({ error: "Only Master Admin can create a Super Admin account" });
+    }
+
     const cleanRole = role === "admin" ? "admin" : "employee";
     const cleanStatus = status === "INACTIVE" ? "INACTIVE" : "ACTIVE";
     const cleanPerms = cleanRole === "admin" ? [] : normalizePermissionsInput(permissions);
+
+    const vaultErr = validateNonAdminGrant(currentUser, cleanPerms);
+    if (vaultErr) {
+      return res.status(403).json({ error: vaultErr });
+    }
     const totalCount = await prisma.adminUser.count();
     const resolvedEmployeeCode =
       typeof employeeCode === "string" && employeeCode.trim()
@@ -492,6 +533,9 @@ router.put("/:id", async (req: Request, res: Response) => {
     if (targetUser.email === ROOT_ADMIN_EMAIL && currentUser.email !== ROOT_ADMIN_EMAIL) {
       return res.status(403).json({ error: "Cannot modify the Protected Root Admin account" });
     }
+    if (currentUser.role !== "admin" && targetUser.role === "admin") {
+      return res.status(403).json({ error: "Only Master Admin can modify a Super Admin account" });
+    }
 
     const {
       name,
@@ -572,6 +616,9 @@ router.put("/:id", async (req: Request, res: Response) => {
       if (targetUser.email === ROOT_ADMIN_EMAIL && role !== "admin") {
         return res.status(403).json({ error: "Cannot demote the Protected Root Admin" });
       }
+      if (currentUser.role !== "admin" && role === "admin") {
+        return res.status(403).json({ error: "Only Master Admin can assign Super Admin role" });
+      }
       if (currentUser.id === id && role !== "admin") {
         return res.status(400).json({ error: "Cannot demote your own active Super Admin session" });
       }
@@ -580,9 +627,20 @@ router.put("/:id", async (req: Request, res: Response) => {
 
     const effectiveRole = updateData.role || targetUser.role;
     if (permissions !== undefined) {
-      updateData.permissions = JSON.stringify(
-        effectiveRole === "admin" ? [] : normalizePermissionsInput(permissions)
-      );
+      const normalized = effectiveRole === "admin" ? [] : normalizePermissionsInput(permissions);
+      if (currentUser.role !== "admin" && currentUser.id === id) {
+        const existingPerms = normalizePermissionsInput(getUserPermissions(targetUser));
+        const sameLength = normalized.length === existingPerms.length;
+        const sameSet = sameLength && normalized.every((p) => existingPerms.includes(p));
+        if (!sameSet) {
+          return res.status(403).json({ error: "Cannot modify your own portal permissions; please ask Master Admin" });
+        }
+      }
+      const vaultErr = validateNonAdminGrant(currentUser, normalized);
+      if (vaultErr) {
+        return res.status(403).json({ error: vaultErr });
+      }
+      updateData.permissions = JSON.stringify(normalized);
     }
 
     if (status === "ACTIVE" || status === "INACTIVE") {
@@ -728,6 +786,7 @@ router.post("/departments", async (req: Request, res: Response) => {
 router.post("/:id/send-invite", async (req: Request, res: Response) => {
   try {
     const id = typeof req.params.id === "string" ? req.params.id : "";
+    const currentUser = (req as any).user;
     if (!id) {
       return res.status(400).json({ error: "User ID is required" });
     }
@@ -735,6 +794,9 @@ router.post("/:id/send-invite", async (req: Request, res: Response) => {
     const targetUser = await prisma.adminUser.findUnique({ where: { id } });
     if (!targetUser) {
       return res.status(404).json({ error: "User not found" });
+    }
+    if (currentUser?.role !== "admin" && targetUser.role === "admin") {
+      return res.status(403).json({ error: "Only Master Admin can send or reset Super Admin credentials" });
     }
 
     const rawTempPassword =
@@ -788,6 +850,10 @@ router.delete("/:id", async (req: Request, res: Response) => {
   try {
     const id = typeof req.params.id === "string" ? req.params.id : "";
     const currentUser = (req as any).user;
+
+    if (currentUser?.role !== "admin") {
+      return res.status(403).json({ error: "Only Master Admin can permanently delete accounts. Use Offboard instead." });
+    }
 
     if (!id) {
       return res.status(400).json({ error: "User ID is required" });
@@ -882,6 +948,10 @@ router.post("/:id/secure-delete", async (req: Request, res: Response) => {
     const id = typeof req.params.id === "string" ? req.params.id : "";
     const currentUser = (req as any).user;
     const { adminPassword } = req.body || {};
+
+    if (currentUser?.role !== "admin") {
+      return res.status(403).json({ error: "Only Master Admin can permanently delete accounts. Use Mark as Ex-Employee instead." });
+    }
 
     if (!id) return res.status(400).json({ error: "User ID is required" });
     if (currentUser.id === id) return res.status(400).json({ error: "Cannot delete yourself" });

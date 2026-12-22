@@ -29,7 +29,13 @@ async function ermAuthGuard(req: Request, res: Response, next: NextFunction) {
 function isErmManager(req: Request): boolean {
   if ((req as any).workPortal === "staff") return false;
   const user = (req as any).user;
-  return user?.role === "admin" || hasPermission(user, "work-manage") || hasPermission(user, "erm");
+  return user?.role === "admin" || hasPermission(user, "erm");
+}
+
+function isErmDocsManager(req: Request): boolean {
+  if ((req as any).workPortal === "staff") return false;
+  const user = (req as any).user;
+  return user?.role === "admin" || hasPermission(user, ["erm", "erm-docs"]);
 }
 
 router.use(ermAuthGuard);
@@ -466,7 +472,7 @@ router.patch("/payslips/:id", async (req: Request, res: Response) => {
 router.get("/documents", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isErmManager(req);
+    const manager = isErmDocsManager(req);
     const { employeeId, status, docType } = req.query as Record<string, string>;
     const where: any = {};
     if (!manager) where.employeeId = user.id;
@@ -493,7 +499,7 @@ router.get("/documents", async (req: Request, res: Response) => {
 router.post("/documents", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isErmManager(req);
+    const manager = isErmDocsManager(req);
     const { employeeId, docType = "AADHAAR_FRONT", docNumber = "", fileName = "", fileUrl } = req.body || {};
     if (!fileUrl || !String(fileUrl).trim()) {
       return res.status(400).json({ success: false, message: "Document file/photo is required" });
@@ -523,7 +529,7 @@ router.post("/documents", async (req: Request, res: Response) => {
 
 router.patch("/documents/:id/verify", async (req: Request, res: Response) => {
   try {
-    if (!isErmManager(req)) return res.status(403).json({ success: false, message: "ERM Manager access required" });
+    if (!isErmDocsManager(req)) return res.status(403).json({ success: false, message: "ERM KYC Manager access required" });
     const user = (req as any).user;
     const id = String(req.params.id);
     const { status = "VERIFIED", remarks = "" } = req.body || {};
@@ -558,7 +564,7 @@ router.patch("/documents/:id/verify", async (req: Request, res: Response) => {
 router.delete("/documents/:id", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const manager = isErmManager(req);
+    const manager = isErmDocsManager(req);
     const id = String(req.params.id);
     const existing = await prisma.employeeDocument.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, message: "Document not found" });

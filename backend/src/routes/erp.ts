@@ -28,7 +28,7 @@ async function erpAuthGuard(req: Request, res: Response, next: NextFunction) {
 function isErpManager(req: Request): boolean {
   if ((req as any).workPortal === "staff") return false;
   const user = (req as any).user;
-  return user?.role === "admin" || hasPermission(user, "work-manage") || hasPermission(user, "erp");
+  return user?.role === "admin" || hasPermission(user, "erp");
 }
 
 function canAccessErp(req: Request): boolean {
@@ -37,8 +37,7 @@ function canAccessErp(req: Request): boolean {
   return (
     hasPermission(user, "erp") ||
     hasPermission(user, "freshinbasket") ||
-    hasPermission(user, "snaptech") ||
-    hasPermission(user, "work-manage")
+    hasPermission(user, "snaptech")
   );
 }
 

@@ -259,7 +259,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
   {
     title: "ERP & ACCOUNTS",
     items: [
-      { href: "/admin/work/erp", label: "Products, Stock & Assets", icon: Package, badge: "ERP", sectionKey: "erp" },
+      { href: "/admin/work/erp", label: "Products, Stock & Assets", icon: Package, badge: "ERP", sectionKey: "erp-any" },
       { href: "/admin/work/vendors", label: "Suppliers & POs", icon: Truck, badge: "PO", sectionKey: "erp" },
       { href: "/admin/work/finance", label: "Expenses & Invoices", icon: Wallet, badge: "GST", sectionKey: "erp" },
     ],
@@ -268,8 +268,9 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
     title: "ERM / HR & HQ",
     items: [
       { href: "/admin/work/attendance", label: "Attendance & Leaves", icon: CalendarDays, badge: "HR", sectionKey: "work-manage" },
-      { href: "/admin/work/documents", label: "Employee KYC & Docs", icon: FileCheck2, badge: "ID", sectionKey: "erm" },
+      { href: "/admin/work/documents", label: "Employee KYC & Docs", icon: FileCheck2, badge: "ID", sectionKey: "erm-docs" },
       { href: "/admin/work/payroll", label: "ERM & Payroll", icon: IndianRupee, badge: "Pay", sectionKey: "erm" },
+      { href: "/admin/users", label: "Staff & Roles (RBAC)", icon: Users, badge: "RBAC", sectionKey: "users" },
       { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work-manage" },
       { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Boss", sectionKey: "work-manage" },
       { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work-manage" },
@@ -315,9 +316,29 @@ export default function AdminSidebar({ user }: { user: any }) {
     (href: string, sectionKey?: string) => {
       if (isAdmin) return true;
       const key = sectionKey || href.split("/")[2] || "dashboard";
-      if (key === "dashboard" || key === "work") return true;
-      if (["office-entry", "crm", "erp", "erm", "work-manage"].includes(key)) {
-        return userPermissions.includes("work-manage") || userPermissions.includes(key);
+      if (key === "dashboard") return true;
+      if (key === "work" || key === "work-manage") {
+        return userPermissions.includes("work-manage") || userPermissions.includes("work");
+      }
+      if (key === "office-entry") {
+        return userPermissions.includes("office-entry");
+      }
+      if (key === "crm") {
+        return ["crm", "leads", "quotes", "contacts", "marketing-ops"].some((p) =>
+          userPermissions.includes(p)
+        );
+      }
+      if (key === "erp-any") {
+        return ["erp", "freshinbasket", "snaptech"].some((p) => userPermissions.includes(p));
+      }
+      if (key === "erp") {
+        return userPermissions.includes("erp");
+      }
+      if (key === "erm") {
+        return userPermissions.includes("erm");
+      }
+      if (key === "erm-docs") {
+        return userPermissions.includes("erm") || userPermissions.includes("erm-docs");
       }
       if (key === "leads") return userPermissions.includes("leads");
       if (key === "automail") return userPermissions.includes("automail");
@@ -452,6 +473,15 @@ export default function AdminSidebar({ user }: { user: any }) {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
+      try {
+        Object.keys(sessionStorage).forEach((k) => {
+          if (k.startsWith("hp_fc_") || k === "hp_staff_features_v1" || k === "hp_portal_controls_v1") {
+            sessionStorage.removeItem(k);
+          }
+        });
+      } catch {
+        // Ignore storage errors
+      }
       window.location.href = isAdmin ? "/admin-login" : "/staff-login";
     }
   };
@@ -637,7 +667,7 @@ export default function AdminSidebar({ user }: { user: any }) {
         {/* Mobile Portal Switcher + Apple Spotlight Search Filter */}
         <div className="px-3 py-2.5 border-b border-slate-100 bg-slate-50/40 space-y-2">
           <div className="sm:hidden">
-            <PortalSwitcherDropdown variant="header" />
+            <PortalSwitcherDropdown variant="header" user={user} />
           </div>
           <div className="relative flex items-center bg-slate-100/80 hover:bg-slate-100 rounded-full px-3 py-1.5 border border-slate-200/60 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/20 focus-within:border-blue-400 transition-all duration-200">
             <Search className="w-3.5 h-3.5 text-slate-400 pointer-events-none shrink-0" />
@@ -715,6 +745,18 @@ export default function AdminSidebar({ user }: { user: any }) {
 
         {/* ── FOOTER: INSTALL APP + SIGNOUT CHIP ────────────── */}
         <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-slate-200/70 bg-slate-50/50 shrink-0 space-y-2">
+          {!isAdmin && (
+            <Link
+              href="/staff"
+              className="w-full flex items-center justify-between p-2 rounded-xl bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200/80 transition-all text-xs font-bold text-indigo-700 shadow-2xs"
+            >
+              <div className="flex items-center gap-2">
+                <ArrowLeft className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Staff App</span>
+              </div>
+              <span className="text-[10px] font-mono text-indigo-600">/staff</span>
+            </Link>
+          )}
           <PwaInstallButton label="Install HQ App" />
           <button
             type="button"
