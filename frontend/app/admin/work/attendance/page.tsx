@@ -19,8 +19,11 @@ import {
   UserCheck,
   CheckCircle2,
   Eye,
+  Printer,
 } from "lucide-react";
 import Employee360Modal from "@/components/work/Employee360Modal";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv, formatTime12h } from "@/lib/exportUtils";
 import {
   getSearchParamsFromHrefOrWindow,
   WORK_NOTIF_NAV_EVENT,
@@ -126,6 +129,7 @@ export default function AdminWorkAttendancePage() {
   const [leaveRequests, setLeaveRequests] = useState<any[]>([]);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [showPrintRegister, setShowPrintRegister] = useState(false);
 
   useEffect(() => {
     const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
@@ -452,22 +456,13 @@ export default function AdminWorkAttendancePage() {
       emp?.name || "",
       d.date,
       d.status,
-      d.firstCheckIn ? new Date(d.firstCheckIn).toLocaleTimeString("en-IN") : "",
-      d.lastCheckOut ? new Date(d.lastCheckOut).toLocaleTimeString("en-IN") : "",
+      d.firstCheckIn ? new Date(d.firstCheckIn).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "",
+      d.lastCheckOut ? new Date(d.lastCheckOut).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "",
       String(d.workingHours),
       String(d.lateMinutes),
       d.address || "",
     ]);
-    const csv = [headers, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `attendance-${emp?.employeeCode || emp?.name || "staff"}-${month}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadExcelCsv(`attendance-${emp?.employeeCode || emp?.name || "staff"}-${month}.csv`, headers, rows);
   };
 
   const firstDayOffset = data?.days?.[0]?.dayOfWeek ?? 0;
@@ -488,7 +483,7 @@ export default function AdminWorkAttendancePage() {
             <div className="min-w-0">
               <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Attendance &amp; Shift Timing</h1>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
-                Shift: <strong>{config.shiftStart} – {config.shiftEnd}</strong> · Grace: <strong>{config.graceMinutes}m</strong>
+                Shift: <strong>{formatTime12h(config.shiftStart)} – {formatTime12h(config.shiftEnd)}</strong> · Grace: <strong>{config.graceMinutes}m</strong>
               </p>
             </div>
           </div>
@@ -515,10 +510,19 @@ export default function AdminWorkAttendancePage() {
             type="button"
             onClick={handleExportCsv}
             disabled={!data?.days}
-            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPrintRegister(true)}
+            disabled={!data?.days}
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Print / PDF</span>
           </button>
         </div>
       </div>
@@ -1309,6 +1313,47 @@ export default function AdminWorkAttendancePage() {
           initialDate={threeSixtyTarget.date}
           onClose={() => setThreeSixtyTarget(null)}
           onDataUpdated={() => void loadCalendar({ silent: true })}
+        />
+      )}
+
+      {data && showPrintRegister && (
+        <PrintableReportSheet
+          isOpen={showPrintRegister}
+          onClose={() => setShowPrintRegister(false)}
+          title={`Monthly Attendance Register — ${emp?.name || "Employee"}`}
+          subtitle={`${emp?.employeeCode || ""} · ${emp?.designation || ""} · ${emp?.department || ""}`}
+          ventureName="Attendance & HR Register"
+          filtersSummary={[
+            { label: "Month", value: month },
+            { label: "Shift", value: `${formatTime12h(config.shiftStart)} – ${formatTime12h(config.shiftEnd)}` },
+          ]}
+          kpis={[
+            { label: "Present", value: data.summary?.present ?? 0, tone: "emerald" },
+            { label: "Late / Half", value: `${data.summary?.late ?? 0} / ${data.summary?.halfDay ?? 0}`, tone: "amber" },
+            { label: "Absent", value: data.summary?.absent ?? 0, tone: "rose" },
+            { label: "Total Hours", value: `${data.summary?.totalHours ?? 0}h`, tone: "indigo" },
+          ]}
+          columns={[
+            { key: "date", label: "Date" },
+            { key: "status", label: "Status" },
+            { key: "in", label: "Check-In" },
+            { key: "out", label: "Check-Out" },
+            { key: "hours", label: "Hours", align: "right" },
+            { key: "late", label: "Late", align: "right" },
+            { key: "location", label: "Location / Remark" },
+          ]}
+          rows={(data.days as AttendanceDay[])
+            .filter((d) => d.status !== "UPCOMING" && d.status !== "NOT_JOINED")
+            .map((d) => ({
+              date: d.date,
+              status: d.status,
+              in: d.firstCheckIn ? new Date(d.firstCheckIn).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "—",
+              out: d.lastCheckOut ? new Date(d.lastCheckOut).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "—",
+              hours: `${d.workingHours || 0}h`,
+              late: d.lateMinutes > 0 ? `${d.lateMinutes}m` : "0",
+              location: d.address || d.holidayName || "—",
+            }))}
+          onDownloadCsv={handleExportCsv}
         />
       )}
     </div>

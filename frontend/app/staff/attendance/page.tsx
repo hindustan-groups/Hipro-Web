@@ -11,9 +11,13 @@ import {
   ListTodo,
   CheckCircle2,
   List,
+  Download,
+  Printer,
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import Employee360Modal from "@/components/work/Employee360Modal";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv, formatTime12h } from "@/lib/exportUtils";
 import {
   getSearchParamsFromHrefOrWindow,
   WORK_NOTIF_NAV_EVENT,
@@ -69,11 +73,13 @@ export default function StaffAttendancePage() {
   const [submittingLeave, setSubmittingLeave] = useState(false);
   const [leaveMsg, setLeaveMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
+  const [todayStatus, setTodayStatus] = useState<any>(null);
+  const [showPrintMyAtt, setShowPrintMyAtt] = useState(false);
 
   const loadCalendar = useCallback(async () => {
     setLoading(true);
     try {
-      const [res, lvRes] = await Promise.all([
+      const [res, lvRes, statusRes] = await Promise.all([
         fetch(`/api/work/attendance/calendar?month=${encodeURIComponent(month)}`, {
           credentials: "include",
           cache: "no-store",
@@ -84,9 +90,18 @@ export default function StaffAttendancePage() {
           cache: "no-store",
           headers: STAFF_HEADERS,
         }),
+        fetch("/api/work/attendance/today-status", {
+          credentials: "include",
+          cache: "no-store",
+          headers: STAFF_HEADERS,
+        }),
       ]);
       const json = await res.json();
       const lvJson = await lvRes.json();
+      const statusJson = await statusRes.json().catch(() => null);
+      if (statusJson?.success) {
+        setTodayStatus(statusJson);
+      }
       if (json?.success) {
         setData(json);
         const todayStr = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
@@ -157,6 +172,21 @@ export default function StaffAttendancePage() {
     }
   };
 
+  const handleExportMyCsv = () => {
+    if (!data?.days) return;
+    const headers = ["Date", "Status", "Check-In", "Check-Out", "Hours", "Late (mins)", "Location"];
+    const rows = (data.days as AttendanceDay[]).map((d) => [
+      d.date,
+      d.status,
+      d.firstCheckIn ? new Date(d.firstCheckIn).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "",
+      d.lastCheckOut ? new Date(d.lastCheckOut).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "",
+      String(d.workingHours || 0),
+      String(d.lateMinutes || 0),
+      d.address || d.holidayName || "",
+    ]);
+    downloadExcelCsv(`my-attendance-${month}.csv`, headers, rows);
+  };
+
   const firstDayOffset = data?.days?.[0]?.dayOfWeek ?? 0;
   const emp = data?.employee;
   const cfg = data?.config;
@@ -172,7 +202,7 @@ export default function StaffAttendancePage() {
           <div className="min-w-0">
             <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">My Attendance &amp; Shift</h1>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
-              Shift: <strong>{shift?.shiftStart || cfg?.shiftStart || "09:30"}–{shift?.shiftEnd || cfg?.shiftEnd || "18:30"}</strong> · Grace: <strong>{shift?.graceMinutes ?? cfg?.graceMinutes ?? 15}m</strong>
+              Shift: <strong>{formatTime12h(shift?.shiftStart || cfg?.shiftStart || "09:30")} – {formatTime12h(shift?.shiftEnd || cfg?.shiftEnd || "18:30")}</strong> · Grace: <strong>{shift?.graceMinutes ?? cfg?.graceMinutes ?? 15}m</strong>
             </p>
           </div>
         </div>
@@ -181,8 +211,26 @@ export default function StaffAttendancePage() {
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="col-span-2 sm:col-span-1 sm:w-40 h-11 sm:h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 text-base sm:text-xs font-mono font-bold text-slate-900"
+            className="col-span-2 sm:col-span-1 sm:w-36 h-11 sm:h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 text-base sm:text-xs font-mono font-bold text-slate-900"
           />
+          <button
+            type="button"
+            onClick={handleExportMyCsv}
+            disabled={!data?.days}
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-40 whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPrintMyAtt(true)}
+            disabled={!data?.days}
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-40 whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span>PDF</span>
+          </button>
           {data?.leaveAllowed !== false && (
             <button
               type="button"
@@ -198,7 +246,7 @@ export default function StaffAttendancePage() {
             className={`${data?.leaveAllowed !== false ? "col-span-1" : "col-span-2"} sm:w-auto h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap`}
           >
             <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span>Check-In / Out</span>
+            <span>{todayStatus?.isCheckedInNow ? "Check-Out / Visit" : "Check-In"}</span>
           </button>
         </div>
       </div>
@@ -581,9 +629,46 @@ export default function StaffAttendancePage() {
         onClose={() => setCheckInModalOpen(false)}
         onSuccess={loadCalendar}
         mode="ATTENDANCE"
-        initialType="CHECK_IN"
+        initialType={todayStatus?.isCheckedInNow ? "CHECK_OUT" : "CHECK_IN"}
+        todayStatus={todayStatus}
         portal="staff"
       />
+
+      {data && showPrintMyAtt && (
+        <PrintableReportSheet
+          isOpen={showPrintMyAtt}
+          onClose={() => setShowPrintMyAtt(false)}
+          title={`My Attendance Register — ${emp?.name || ""}`}
+          subtitle={`${emp?.employeeCode || ""} · ${emp?.designation || ""} · ${emp?.department || ""}`}
+          ventureName="Employee Self-Service"
+          filtersSummary={[{ label: "Month", value: month }]}
+          kpis={[
+            { label: "Present", value: data.summary?.present ?? 0, tone: "emerald" },
+            { label: "Late / Half", value: `${data.summary?.late ?? 0} / ${data.summary?.halfDay ?? 0}`, tone: "amber" },
+            { label: "Absent", value: data.summary?.absent ?? 0, tone: "rose" },
+            { label: "Total Hours", value: `${data.summary?.totalHours ?? 0}h`, tone: "indigo" },
+          ]}
+          columns={[
+            { key: "date", label: "Date" },
+            { key: "status", label: "Status" },
+            { key: "in", label: "Check-In" },
+            { key: "out", label: "Check-Out" },
+            { key: "hours", label: "Hours", align: "right" },
+            { key: "location", label: "Location" },
+          ]}
+          rows={(data.days as AttendanceDay[])
+            .filter((d) => d.status !== "UPCOMING" && d.status !== "NOT_JOINED")
+            .map((d) => ({
+              date: d.date,
+              status: d.status,
+              in: d.firstCheckIn ? new Date(d.firstCheckIn).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "—",
+              out: d.lastCheckOut ? new Date(d.lastCheckOut).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true }) : "—",
+              hours: `${d.workingHours || 0}h`,
+              location: d.address || d.holidayName || "—",
+            }))}
+          onDownloadCsv={handleExportMyCsv}
+        />
+      )}
 
       {inspectDateModal && data?.employee?.id && (
         <Employee360Modal

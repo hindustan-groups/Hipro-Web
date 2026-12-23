@@ -61,6 +61,15 @@ function approxMetersApart(lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+interface TodayStatusInfo {
+  hasCheckedIn?: boolean;
+  hasCheckedOut?: boolean;
+  isCheckedInNow?: boolean;
+  firstCheckIn?: { timeLabel?: string } | null;
+  lastCheckOut?: { timeLabel?: string } | null;
+  nextSuggestedAction?: string;
+}
+
 interface GPSMapCameraModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -69,6 +78,7 @@ interface GPSMapCameraModalProps {
   initialType?: "CHECK_IN" | "CHECK_OUT";
   nextStopNumber?: number;
   portal?: "admin" | "staff";
+  todayStatus?: TodayStatusInfo | null;
 }
 
 export default function GPSMapCameraModal({
@@ -79,6 +89,7 @@ export default function GPSMapCameraModal({
   initialType = "CHECK_IN",
   nextStopNumber = 1,
   portal = "admin",
+  todayStatus: todayStatusProp = null,
 }: GPSMapCameraModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -90,9 +101,12 @@ export default function GPSMapCameraModal({
   const geoSeqRef = useRef<number>(0);
   const lastGeocodedCoordsRef = useRef<{ lat: number; lng: number } | null>(null);
   const lastResolvedGeoRef = useRef<GeoData | null>(null);
+  const detectingRef = useRef<boolean>(false);
 
   const isDestinationMode = mode === "DESTINATION";
   const [checkType, setCheckType] = useState<"CHECK_IN" | "CHECK_OUT">(initialType);
+  const [todayStatus, setTodayStatus] = useState<TodayStatusInfo | null>(todayStatusProp);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [destinationName, setDestinationName] = useState("");
   const [contactPerson, setContactPerson] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -104,13 +118,17 @@ export default function GPSMapCameraModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    setTodayStatus(todayStatusProp);
+    setShowMoreOptions(false);
     if (mode === "DESTINATION") {
       setPurpose("CLIENT_MEETING");
     } else {
-      setCheckType(initialType);
-      setPurpose(initialType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START");
+      const canOut = Boolean(todayStatusProp ? todayStatusProp.hasCheckedIn && todayStatusProp.isCheckedInNow : true);
+      const nextType = initialType === "CHECK_OUT" && !canOut ? "CHECK_IN" : initialType;
+      setCheckType(nextType);
+      setPurpose(nextType === "CHECK_OUT" ? "SHIFT_END" : "SHIFT_START");
     }
-  }, [isOpen, initialType, mode]);
+  }, [isOpen, initialType, mode, todayStatusProp]);
 
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [cameraActive, setCameraActive] = useState(false);
@@ -143,17 +161,23 @@ export default function GPSMapCameraModal({
       return;
     }
     let cancelled = false;
+    detectingRef.current = false;
     livenessRef.current.reset();
     setFaceCheck({ status: "loading", message: "Scanning face...", confidence: 0, blinkDetected: false });
     preloadFaceDetector().catch(() => {});
 
     const interval = setInterval(async () => {
-      if (cancelled || !videoRef.current) return;
-      const result = await detectLiveFace(videoRef.current, performance.now(), livenessRef.current);
-      if (!cancelled) {
-        setFaceCheck(result);
+      if (cancelled || detectingRef.current || !videoRef.current) return;
+      detectingRef.current = true;
+      try {
+        const result = await detectLiveFace(videoRef.current, performance.now(), livenessRef.current);
+        if (!cancelled) {
+          setFaceCheck(result);
+        }
+      } finally {
+        detectingRef.current = false;
       }
-    }, 150);
+    }, 120);
 
     return () => {
       cancelled = true;
@@ -312,106 +336,35 @@ export default function GPSMapCameraModal({
         ? approxMetersApart(lastCoords.lat, lastCoords.lng, lat, lng)
         : Infinity;
 
-      let resolved: GeoData;
-      const seq = ++geoSeqRef.current;
-
-      if (lastResolvedGeoRef.current && movedMeters < 12 && lastResolvedGeoRef.current.city) {
-        resolved = {
-          ...lastResolvedGeoRef.current,
-          latitude: lat,
-          longitude: lng,
-          accuracy: acc,
-        };
-      } else {
-        let placeName = "";
-        let address = `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`;
-        let city = "";
-        let state = "";
-        let country = "India";
-        let source = "COORDINATES";
-        let matchedBranch: BranchMatchInfo | null = null;
-        let matchedSite: BranchMatchInfo | null = null;
-        let nearestBranch: BranchMatchInfo | null = null;
-        let nearbyPlaces: NearbyPlaceItem[] = [];
-
-        try {
-          const proxyResp = await fetch(`/api/work/reverse-geocode?lat=${lat}&lon=${lng}`, {
-            headers: portal === "staff" ? { "x-work-portal": "staff" } : {},
-            credentials: "include",
-          });
-          if (proxyResp.ok) {
-            const proxyJson = await proxyResp.json();
-            if (proxyJson?.success) {
-              placeName = proxyJson.placeName || "";
-              if (proxyJson.address) address = proxyJson.address;
-              city = proxyJson.city || "";
-              state = proxyJson.state || "";
-              country = proxyJson.country || "India";
-              source = proxyJson.source || "COORDINATES";
-              matchedBranch = proxyJson.matchedBranch || null;
-              matchedSite = proxyJson.matchedSite || null;
-              nearestBranch = proxyJson.nearestBranch || null;
-              nearbyPlaces = Array.isArray(proxyJson.nearbyPlaces) ? proxyJson.nearbyPlaces : [];
+      // 1. Immediately publish live coordinates & unlock Capture (within 1.5s settle max) so reverse-geocode never stalls the camera
+      const prevGeo = lastResolvedGeoRef.current;
+      const immediateGeo: GeoData =
+        prevGeo && movedMeters < 150 && prevGeo.address
+          ? {
+              ...prevGeo,
+              latitude: lat,
+              longitude: lng,
+              accuracy: acc,
             }
-          }
-        } catch {
-          // Fallback directly to BigDataCloud only if backend proxy is unreachable
-        }
+          : {
+              latitude: lat,
+              longitude: lng,
+              accuracy: acc,
+              placeName: prevGeo?.placeName || "",
+              address: `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`,
+              city: prevGeo?.city || "",
+              state: prevGeo?.state || "",
+              country: prevGeo?.country || "India",
+              source: "COORDINATES",
+              matchedBranch: null,
+              matchedSite: null,
+              nearestBranch: null,
+              nearbyPlaces: [],
+            };
 
-        if (!city && address === `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
-          try {
-            const bdcResp = await fetch(
-              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
-            );
-            if (bdcResp.ok) {
-              const bdc = await bdcResp.json();
-              const parts = [
-                bdc.locality,
-                bdc.city && bdc.city !== bdc.locality ? bdc.city : "",
-                bdc.principalSubdivision,
-                bdc.countryName,
-              ].filter(Boolean);
-              if (parts.length > 0) {
-                placeName = bdc.locality || bdc.city || "";
-                address = parts.join(", ");
-                city = bdc.city || bdc.locality || "";
-                state = bdc.principalSubdivision || "";
-                country = bdc.countryName || "India";
-                source = "BIGDATACLOUD";
-              }
-            }
-          } catch {
-            // Keep coordinates if fallback fails
-          }
-        }
+      setGeoData(immediateGeo);
 
-        if (seq !== geoSeqRef.current) return;
-        lastGeocodedCoordsRef.current = { lat, lng };
-        resolved = {
-          latitude: lat,
-          longitude: lng,
-          accuracy: acc,
-          placeName,
-          address,
-          city,
-          state,
-          country,
-          source,
-          matchedBranch,
-          matchedSite,
-          nearestBranch,
-          nearbyPlaces,
-        };
-        lastResolvedGeoRef.current = resolved;
-        if (isDestinationMode && matchedSite?.name) {
-          setDestinationName((prev) => (prev.trim() ? prev : matchedSite.name));
-        }
-      }
-
-      setGeoData(resolved);
-
-      // Hold brief 3.5s settling window if initial fix is coarse (> 65m) so satellite GPS can lock before capture unlocks
-      const isGoodLock = acc <= 65 || elapsedMs >= 3500;
+      const isGoodLock = acc <= 100 || elapsedMs >= 1500;
       if (isGoodLock) {
         if (settleTimerRef.current) {
           clearTimeout(settleTimerRef.current);
@@ -420,23 +373,124 @@ export default function GPSMapCameraModal({
         setGpsSettlingHint("");
         setGpsStatus("ready");
       } else {
-        setGpsSettlingHint(`Initial signal ±${acc}m — refining satellite GPS lock...`);
+        setGpsSettlingHint(`Signal ±${acc}m — refining GPS...`);
         if (!settleTimerRef.current) {
           settleTimerRef.current = setTimeout(() => {
             settleTimerRef.current = null;
             setGpsSettlingHint("");
             setGpsStatus((curr) => (curr === "loading" ? "ready" : curr));
-          }, 3500);
+          }, 1500);
         }
       }
 
-      // Stop watching once ultra-high precision (<= 8m) and place info resolved
-      if (acc <= 8 && resolved.address !== `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
+      // 2. Only re-query reverse-geocode when moved >= 45m or not yet resolved
+      if (prevGeo && movedMeters < 45 && prevGeo.source && prevGeo.source !== "COORDINATES") {
+        if (acc <= 10) stopGpsWatch();
+        return;
+      }
+
+      const seq = ++geoSeqRef.current;
+      let placeName = "";
+      let address = `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`;
+      let city = "";
+      let state = "";
+      let country = "India";
+      let source = "COORDINATES";
+      let matchedBranch: BranchMatchInfo | null = null;
+      let matchedSite: BranchMatchInfo | null = null;
+      let nearestBranch: BranchMatchInfo | null = null;
+      let nearbyPlaces: NearbyPlaceItem[] = [];
+
+      try {
+        const proxyResp = await fetch(`/api/work/reverse-geocode?lat=${lat}&lon=${lng}`, {
+          headers: portal === "staff" ? { "x-work-portal": "staff" } : {},
+          credentials: "include",
+        });
+        if (proxyResp.ok) {
+          const proxyJson = await proxyResp.json();
+          if (proxyJson?.success) {
+            placeName = proxyJson.placeName || "";
+            if (proxyJson.address) address = proxyJson.address;
+            city = proxyJson.city || "";
+            state = proxyJson.state || "";
+            country = proxyJson.country || "India";
+            source = proxyJson.source || "COORDINATES";
+            matchedBranch = proxyJson.matchedBranch || null;
+            matchedSite = proxyJson.matchedSite || null;
+            nearestBranch = proxyJson.nearestBranch || null;
+            nearbyPlaces = Array.isArray(proxyJson.nearbyPlaces) ? proxyJson.nearbyPlaces : [];
+          }
+        }
+      } catch {
+        // Fallback directly to BigDataCloud only if backend proxy is unreachable
+      }
+
+      if (!city && address === `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
+        try {
+          const bdcResp = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
+          );
+          if (bdcResp.ok) {
+            const bdc = await bdcResp.json();
+            const parts = [
+              bdc.locality,
+              bdc.city && bdc.city !== bdc.locality ? bdc.city : "",
+              bdc.principalSubdivision,
+              bdc.countryName,
+            ].filter(Boolean);
+            if (parts.length > 0) {
+              placeName = bdc.locality || bdc.city || "";
+              address = parts.join(", ");
+              city = bdc.city || bdc.locality || "";
+              state = bdc.principalSubdivision || "";
+              country = bdc.countryName || "India";
+              source = "BIGDATACLOUD";
+            }
+          }
+        } catch {
+          // Keep coordinates if fallback fails
+        }
+      }
+
+      if (seq !== geoSeqRef.current) return;
+      lastGeocodedCoordsRef.current = { lat, lng };
+      const resolved: GeoData = {
+        latitude: lat,
+        longitude: lng,
+        accuracy: bestAccuracyRef.current < Infinity ? Math.min(acc, bestAccuracyRef.current) : acc,
+        placeName,
+        address,
+        city,
+        state,
+        country,
+        source,
+        matchedBranch,
+        matchedSite,
+        nearestBranch,
+        nearbyPlaces,
+      };
+      lastResolvedGeoRef.current = resolved;
+      if (isDestinationMode && matchedSite?.name) {
+        setDestinationName((prev) => (prev.trim() ? prev : matchedSite.name));
+      }
+      setGeoData((curr) =>
+        curr
+          ? {
+              ...resolved,
+              latitude: curr.latitude,
+              longitude: curr.longitude,
+              accuracy: curr.accuracy,
+            }
+          : resolved
+      );
+
+      // Stop watching once ultra-high precision (<= 10m) and place info resolved
+      if (acc <= 10 && resolved.address !== `${lat.toFixed(6)}°, ${lng.toFixed(6)}°`) {
         stopGpsWatch();
       }
     };
 
-    // Continuous watchPosition keeps refining accuracy from tower/Wi-Fi -> high-accuracy satellite GPS
+    // Accept recent <=10s fix immediately so camera unlocks quickly, while watchPosition keeps refining to exact GPS
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
         void updateWithPosition(pos);
@@ -453,7 +507,7 @@ export default function GPSMapCameraModal({
           setGpsError("Unable to fetch live GPS coordinates. Turn ON Device Location (High Accuracy) and click Retry GPS.");
         }
       },
-      { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
     );
   }, [portal, stopGpsWatch]);
 
@@ -477,6 +531,26 @@ export default function GPSMapCameraModal({
           }
         })
         .catch(() => {});
+      if (!isDestinationMode) {
+        fetch("/api/work/attendance/today-status", {
+          headers: portal === "staff" ? { "x-work-portal": "staff" } : {},
+          credentials: "include",
+        })
+          .then((r) => r.json())
+          .then((json) => {
+            if (json?.success) {
+              setTodayStatus(json);
+              const canOut = Boolean(json.hasCheckedIn && json.isCheckedInNow);
+              if (initialType === "CHECK_OUT" && !canOut) {
+                setCheckType("CHECK_IN");
+                setPurpose("SHIFT_START");
+              } else if (json.hasCheckedIn && json.isCheckedInNow && initialType === "CHECK_IN") {
+                // Keep CHECK_IN available for Site Visit mode, or let user tap Check-Out
+              }
+            }
+          })
+          .catch(() => {});
+      }
       fetchLocation();
       const initialFacing = isDestinationMode ? "environment" : "user";
       setFacingMode(initialFacing);
@@ -541,7 +615,7 @@ export default function GPSMapCameraModal({
     ctx.drawImage(video, 0, 0, w, h);
 
     if (!isDestinationMode && faceCheck.status === "verified") {
-      const badgeText = `FACE + BLINK VERIFIED ✓`;
+      const badgeText = faceCheck.blinkDetected ? `FACE + BLINK VERIFIED ✓` : `FACE VERIFIED ✓`;
       ctx.font = `bold ${Math.max(13, Math.round(w * 0.015))}px monospace`;
       const badgeWidth = ctx.measureText(badgeText).width + 24;
       ctx.fillStyle = "rgba(16, 185, 129, 0.92)";
@@ -996,69 +1070,120 @@ export default function GPSMapCameraModal({
         {/* Form Fields */}
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           {!isDestinationMode ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-2.5">
+              {/* Today's sequence status strip */}
+              {todayStatus && (
+                <div
+                  className={`px-3 py-2 rounded-xl border text-[11px] font-semibold flex flex-wrap items-center justify-between gap-1.5 ${
+                    !todayStatus.hasCheckedIn
+                      ? "bg-blue-50/70 border-blue-200 text-blue-800"
+                      : todayStatus.isCheckedInNow
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                      : "bg-slate-100 border-slate-200 text-slate-700"
+                  }`}
+                >
+                  <span>
+                    {!todayStatus.hasCheckedIn
+                      ? "Aaj abhi Check-In nahi hua — pehle Check-In karein"
+                      : todayStatus.isCheckedInNow
+                      ? `Checked-In (${todayStatus.firstCheckIn?.timeLabel || "Active"}) · Shift khatam hone par Check-Out karein`
+                      : `Shift Complete (In: ${todayStatus.firstCheckIn?.timeLabel || "-"} · Out: ${todayStatus.lastCheckOut?.timeLabel || "-"})`}
+                  </span>
+                </div>
+              )}
+
               <div>
-                <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Check Type</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-slate-600 uppercase text-[10px]">
+                    Select Action
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreOptions((prev) => !prev)}
+                    className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer"
+                  >
+                    {showMoreOptions ? "Hide Options" : "More Options (Mode & Notes)"}
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => {
                       setCheckType("CHECK_IN");
-                      setPurpose("SHIFT_START");
+                      setPurpose(todayStatus?.hasCheckedOut ? "RE_ENTRY" : todayStatus?.isCheckedInNow ? "SITE_VISIT" : "SHIFT_START");
                     }}
                     className={`h-11 sm:h-10 rounded-xl border font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                      checkType === "CHECK_IN" ? "bg-emerald-50 border-emerald-300 text-emerald-800" : "bg-slate-50 border-slate-200 text-slate-600"
+                      checkType === "CHECK_IN"
+                        ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                        : "bg-slate-50 border-slate-200 text-slate-600"
                     }`}
                   >
-                    <LogIn className="w-3.5 h-3.5 shrink-0" /> Check-In
+                    <LogIn className="w-3.5 h-3.5 shrink-0" />
+                    <span>{todayStatus?.isCheckedInNow ? "Site Visit In" : "Check-In"}</span>
                   </button>
                   <button
                     type="button"
+                    disabled={Boolean(todayStatus && (!todayStatus.hasCheckedIn || !todayStatus.isCheckedInNow))}
+                    title={
+                      todayStatus && !todayStatus.hasCheckedIn
+                        ? "Pehle Check-In karein, tab Check-Out unlock hoga"
+                        : todayStatus && !todayStatus.isCheckedInNow
+                        ? "Already checked out"
+                        : "Mark shift Check-Out"
+                    }
                     onClick={() => {
                       setCheckType("CHECK_OUT");
                       setPurpose("SHIFT_END");
                     }}
-                    className={`h-11 sm:h-10 rounded-xl border font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                      checkType === "CHECK_OUT" ? "bg-amber-50 border-amber-300 text-amber-800" : "bg-slate-50 border-slate-200 text-slate-600"
-                    }`}
+                    className={`h-11 sm:h-10 rounded-xl border font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                      checkType === "CHECK_OUT"
+                        ? "bg-amber-50 border-amber-300 text-amber-800 cursor-pointer"
+                        : "bg-slate-50 border-slate-200 text-slate-600 cursor-pointer"
+                    } disabled:opacity-45 disabled:cursor-not-allowed`}
                   >
                     <LogOut className="w-3.5 h-3.5 shrink-0" /> Check-Out
                   </button>
                 </div>
               </div>
-              <div>
-                <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">
-                  {checkType === "CHECK_IN" ? "Check-In Mode" : "Check-Out Mode"}
-                </label>
-                <select
-                  value={purpose}
-                  onChange={(e) => setPurpose(e.target.value)}
-                  className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs"
-                >
-                  {checkType === "CHECK_IN" ? (
-                    <>
-                      <option value="SHIFT_START">Shift Start (Office / Work In)</option>
-                      <option value="RE_ENTRY">Re-Entry / 2nd Session In</option>
-                      <option value="FIELD_START">Field Duty Start (Direct Site)</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="SHIFT_END">Shift End (Office / Work Out)</option>
-                      <option value="TEMP_OUT">Temporary Out / Break</option>
-                      <option value="FIELD_END">Field Duty End</option>
-                    </>
-                  )}
-                </select>
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Notes (Optional)</label>
-                <input
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional attendance / shift remark..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
-                />
-              </div>
+
+              {showMoreOptions && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">
+                      {checkType === "CHECK_IN" ? "Check-In Mode" : "Check-Out Mode"}
+                    </label>
+                    <select
+                      value={purpose}
+                      onChange={(e) => setPurpose(e.target.value)}
+                      className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs"
+                    >
+                      {checkType === "CHECK_IN" ? (
+                        <>
+                          <option value="SHIFT_START">Shift Start (Office / Work In)</option>
+                          <option value="SITE_VISIT">Site / Client Visit In</option>
+                          <option value="RE_ENTRY">Re-Entry / 2nd Session In</option>
+                          <option value="FIELD_START">Field Duty Start (Direct Site)</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value="SHIFT_END">Shift End (Office / Work Out)</option>
+                          <option value="TEMP_OUT">Temporary Out / Break</option>
+                          <option value="FIELD_END">Field Duty End</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Notes (Optional)</label>
+                    <input
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Optional attendance / shift remark..."
+                      className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

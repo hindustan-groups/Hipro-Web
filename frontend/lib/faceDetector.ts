@@ -23,34 +23,79 @@ export class LivenessSession {
   sawEyesClosed = false;
   blinkVerified = false;
   lastFaceSeenAt = 0;
+  steadyFaceStartAt = 0;
 
   reset() {
     this.sawEyesOpen = false;
     this.sawEyesClosed = false;
     this.blinkVerified = false;
     this.lastFaceSeenAt = 0;
+    this.steadyFaceStartAt = 0;
   }
 }
 
 let landmarkerPromise: Promise<any> | null = null;
+let scanCanvas: HTMLCanvasElement | null = null;
+
+function getDownscaledFrame(video: HTMLVideoElement): HTMLVideoElement | HTMLCanvasElement {
+  try {
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    const targetW = Math.min(360, vw);
+    const targetH = Math.max(180, Math.round((vh / Math.max(1, vw)) * targetW));
+    if (!scanCanvas && typeof document !== "undefined") {
+      scanCanvas = document.createElement("canvas");
+    }
+    if (!scanCanvas) return video;
+    if (scanCanvas.width !== targetW || scanCanvas.height !== targetH) {
+      scanCanvas.width = targetW;
+      scanCanvas.height = targetH;
+    }
+    const ctx = scanCanvas.getContext("2d", { willReadFrequently: false });
+    if (!ctx) return video;
+    ctx.drawImage(video, 0, 0, targetW, targetH);
+    return scanCanvas;
+  } catch {
+    return video;
+  }
+}
+
+async function resolveLocalOrCdnVision(FilesetResolver: any) {
+  try {
+    return await FilesetResolver.forVisionTasks("/mediapipe/wasm");
+  } catch {
+    return await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm"
+    );
+  }
+}
+
+async function resolveModelAssetPath(): Promise<string> {
+  try {
+    const headResp = await fetch("/mediapipe/face_landmarker.task", { method: "HEAD" });
+    if (headResp.ok) return "/mediapipe/face_landmarker.task";
+  } catch {
+    // Fallback to CDN below
+  }
+  return "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+}
 
 async function getFaceLandmarker() {
   if (landmarkerPromise) return landmarkerPromise;
 
   landmarkerPromise = (async () => {
     const { FilesetResolver, FaceLandmarker } = await import("@mediapipe/tasks-vision");
-    const vision = await FilesetResolver.forVisionTasks(
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0/wasm"
-    );
-    const modelAssetPath =
-      "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+    const [vision, modelAssetPath] = await Promise.all([
+      resolveLocalOrCdnVision(FilesetResolver),
+      resolveModelAssetPath(),
+    ]);
 
     const baseOpts = {
       runningMode: "VIDEO" as const,
       numFaces: 2,
-      minFaceDetectionConfidence: 0.65,
-      minFacePresenceConfidence: 0.65,
-      minTrackingConfidence: 0.65,
+      minFaceDetectionConfidence: 0.5,
+      minFacePresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5,
       outputFaceBlendshapes: true,
     };
 
@@ -98,12 +143,15 @@ export async function detectLiveFace(
 
   try {
     const landmarker = await getFaceLandmarker();
-    const result = landmarker.detectForVideo(video, timestampMs);
+    const frameSource = getDownscaledFrame(video);
+    const result = landmarker.detectForVideo(frameSource, timestampMs);
     const landmarksList = result?.faceLandmarks || [];
 
     if (landmarksList.length === 0) {
-      if (session.blinkVerified && timestampMs - session.lastFaceSeenAt > 1200) {
+      if (timestampMs - session.lastFaceSeenAt > 1200) {
         session.reset();
+      } else {
+        session.steadyFaceStartAt = 0;
       }
       return {
         status: "no_face",
@@ -140,6 +188,7 @@ export async function detectLiveFace(
     const centerY = (minY + maxY) / 2;
 
     if (widthRatio < 0.14) {
+      session.steadyFaceStartAt = 0;
       return {
         status: "too_small",
         message: "Move slightly closer to the camera",
@@ -148,7 +197,8 @@ export async function detectLiveFace(
       };
     }
 
-    if (centerX < 0.18 || centerX > 0.82 || centerY < 0.12 || centerY > 0.88) {
+    if (centerX < 0.16 || centerX > 0.84 || centerY < 0.12 || centerY > 0.88) {
+      session.steadyFaceStartAt = 0;
       return {
         status: "off_center",
         message: "Center your full face inside the oval",
@@ -158,6 +208,9 @@ export async function detectLiveFace(
     }
 
     session.lastFaceSeenAt = timestampMs;
+    if (!session.steadyFaceStartAt) {
+      session.steadyFaceStartAt = timestampMs;
+    }
 
     const categories = result?.faceBlendshapes?.[0]?.categories || [];
     const blinkLeft = categories.find((c: any) => c.categoryName === "eyeBlinkLeft")?.score ?? 0;
@@ -166,13 +219,16 @@ export async function detectLiveFace(
     const confidence = 95;
 
     if (!session.blinkVerified) {
-      if (avgBlink < 0.28) {
+      if (avgBlink < 0.3) {
         session.sawEyesOpen = true;
       }
-      if (session.sawEyesOpen && (avgBlink >= 0.38 || (blinkLeft >= 0.42 && blinkRight >= 0.42))) {
+      if (
+        session.sawEyesOpen &&
+        (avgBlink >= 0.34 || blinkLeft >= 0.38 || blinkRight >= 0.38)
+      ) {
         session.sawEyesClosed = true;
       }
-      if (session.sawEyesOpen && session.sawEyesClosed && avgBlink < 0.28) {
+      if (session.sawEyesOpen && session.sawEyesClosed && avgBlink < 0.3) {
         session.blinkVerified = true;
       }
     }
@@ -183,6 +239,18 @@ export async function detectLiveFace(
         message: "Liveness Verified ✓ · Ready to Capture",
         confidence,
         blinkDetected: true,
+        eyeClosedNow: false,
+      };
+    }
+
+    // Fallback for low-FPS budget phones: accept steady centered face after 2.8s
+    const steadyMs = timestampMs - session.steadyFaceStartAt;
+    if (steadyMs >= 2800) {
+      return {
+        status: "verified",
+        message: "Face Verified ✓ · Ready to Capture",
+        confidence,
+        blinkDetected: false,
         eyeClosedNow: false,
       };
     }
@@ -199,7 +267,7 @@ export async function detectLiveFace(
 
     return {
       status: "blink_required",
-      message: "Face OK · Blink your eyes once (1 baar aankh jhapkayein)",
+      message: "Face OK · Blink once or hold steady 2s",
       confidence,
       blinkDetected: false,
       eyeClosedNow: false,

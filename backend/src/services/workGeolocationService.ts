@@ -249,8 +249,8 @@ async function resolveWithGoogleMaps(
     )}`;
 
     const [nearbyRes, geoRes] = await Promise.all([
-      fetch(nearbyUrl, { signal: AbortSignal.timeout(4500) }).catch(() => null),
-      fetch(geocodeUrl, { signal: AbortSignal.timeout(4500) }).catch(() => null),
+      fetch(nearbyUrl, { signal: AbortSignal.timeout(2600) }).catch(() => null),
+      fetch(geocodeUrl, { signal: AbortSignal.timeout(2600) }).catch(() => null),
     ]);
 
     const nearbyJson: any = nearbyRes?.ok ? await nearbyRes.json().catch(() => null) : null;
@@ -343,6 +343,42 @@ async function resolveWithGoogleMaps(
   }
 }
 
+interface CachedExternalGeo {
+  expiresAt: number;
+  placeName: string;
+  address: string;
+  city: string;
+  state: string;
+  country: string;
+  source: ReverseGeocodeResult["source"];
+  nearbyPlaces: NearbyPlaceItem[];
+}
+
+const EXTERNAL_GEO_CACHE = new Map<string, CachedExternalGeo>();
+const EXTERNAL_GEO_TTL_MS = 5 * 60 * 1000;
+const EXTERNAL_GEO_MAX_ENTRIES = 500;
+
+function getCachedExternalGeo(key: string): CachedExternalGeo | null {
+  const hit = EXTERNAL_GEO_CACHE.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    EXTERNAL_GEO_CACHE.delete(key);
+    return null;
+  }
+  return hit;
+}
+
+function setCachedExternalGeo(key: string, entry: Omit<CachedExternalGeo, "expiresAt">): void {
+  if (EXTERNAL_GEO_CACHE.size >= EXTERNAL_GEO_MAX_ENTRIES) {
+    const oldestKey = EXTERNAL_GEO_CACHE.keys().next().value;
+    if (oldestKey) EXTERNAL_GEO_CACHE.delete(oldestKey);
+  }
+  EXTERNAL_GEO_CACHE.set(key, {
+    ...entry,
+    expiresAt: Date.now() + EXTERNAL_GEO_TTL_MS,
+  });
+}
+
 export async function resolveReverseGeocode(
   lat: number,
   lon: number,
@@ -418,28 +454,53 @@ export async function resolveReverseGeocode(
     };
   }
 
-  // 3. Live Google Maps Places Nearby + Geocoding (if configured)
+  // 3. Fast 5-min (~55m grid) external reverse-geocode cache (after fresh geofence checks above)
+  const gridKey = `${(Math.round(lat * 2000) / 2000).toFixed(4)},${(Math.round(lon * 2000) / 2000).toFixed(4)}`;
+  const cachedExt = getCachedExternalGeo(gridKey);
+  if (cachedExt) {
+    return {
+      placeName: cachedExt.placeName,
+      address: cachedExt.address,
+      city: cachedExt.city,
+      state: cachedExt.state,
+      country: cachedExt.country,
+      source: cachedExt.source,
+      matchedBranch: null,
+      matchedSite: null,
+      nearestBranch,
+      assignedBranchDistanceMeters,
+      nearbyPlaces: dedupeNearbyPlaces([...nearbySites, ...cachedExt.nearbyPlaces]),
+      googleMapsEnabled,
+    };
+  }
+
+  // 4. Live Google Maps Places Nearby + Geocoding (if configured)
   if (googleMapsEnabled) {
     const googleResult = await resolveWithGoogleMaps(lat, lon, googleKey);
     if (googleResult && (googleResult.address || googleResult.placeName)) {
-      return {
+      const payload = {
         placeName: googleResult.placeName || "",
         address: googleResult.address || `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`,
         city: googleResult.city || "",
         state: googleResult.state || "",
         country: googleResult.country || "India",
-        source: "GOOGLE_MAPS",
+        source: "GOOGLE_MAPS" as const,
+        nearbyPlaces: googleResult.nearbyPlaces || [],
+      };
+      setCachedExternalGeo(gridKey, payload);
+      return {
+        ...payload,
         matchedBranch: null,
         matchedSite: null,
         nearestBranch,
         assignedBranchDistanceMeters,
-        nearbyPlaces: dedupeNearbyPlaces([...nearbySites, ...(googleResult.nearbyPlaces || [])]),
+        nearbyPlaces: dedupeNearbyPlaces([...nearbySites, ...payload.nearbyPlaces]),
         googleMapsEnabled: true,
       };
     }
   }
 
-  // 4. Free Multi-Source Indian POI + Street Lookup (Nominatim + Photon + Overpass 220m)
+  // 5. Free Multi-Source Indian POI + Street Lookup (Nominatim + Photon + Overpass 220m)
   let placeName = "";
   let address = `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`;
   let city = "";
@@ -448,7 +509,7 @@ export async function resolveReverseGeocode(
   let source: ReverseGeocodeResult["source"] = "COORDINATES";
   const nearbyCandidates: NearbyPlaceItem[] = [...nearbySites];
 
-  const overpassQuery = `[out:json][timeout:4];(node["name"](around:220,${lat},${lon});way["name"]["building"](around:220,${lat},${lon});way["name"]["shop"](around:220,${lat},${lon});way["name"]["amenity"](around:220,${lat},${lon});way["name"]["office"](around:220,${lat},${lon}););out center 15;`;
+  const overpassQuery = `[out:json][timeout:2];(node["name"](around:220,${lat},${lon});way["name"]["building"](around:220,${lat},${lon});way["name"]["shop"](around:220,${lat},${lon});way["name"]["amenity"](around:220,${lat},${lon});way["name"]["office"](around:220,${lat},${lon}););out center 15;`;
 
   const [nomSettled, photonSettled, overpassSettled] = await Promise.allSettled([
     fetch(
@@ -458,21 +519,21 @@ export async function resolveReverseGeocode(
           "User-Agent": "HiproWeb/1.0 (https://hindustanprojects.in; info@hindustanprojects.in)",
           "Accept-Language": "en",
         },
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(2600),
       }
     ),
     fetch(
       `https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&limit=5&lang=en`,
       {
         headers: { "User-Agent": "HiproWeb/1.0" },
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.timeout(2600),
       }
     ),
     fetch(
       `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`,
       {
         headers: { "User-Agent": "HiproWeb/1.0" },
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(2200),
       }
     ),
   ]);
@@ -612,12 +673,12 @@ export async function resolveReverseGeocode(
     source = "PHOTON";
   }
 
-  // 5. BigDataCloud final safety fallback if Nominatim & Photon gave no street/city
+  // 6. BigDataCloud final safety fallback if Nominatim & Photon gave no street/city
   if (!city && address === `${lat.toFixed(6)}°, ${lon.toFixed(6)}°`) {
     try {
       const bdcResp = await fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
-        { signal: AbortSignal.timeout(4500) }
+        { signal: AbortSignal.timeout(2400) }
       );
       if (bdcResp.ok) {
         const bdc: any = await bdcResp.json();
@@ -639,6 +700,18 @@ export async function resolveReverseGeocode(
     } catch {
       /* keep coordinate fallback */
     }
+  }
+
+  if (source !== "COORDINATES") {
+    setCachedExternalGeo(gridKey, {
+      placeName,
+      address,
+      city,
+      state,
+      country,
+      source,
+      nearbyPlaces: dedupedNearby,
+    });
   }
 
   return {

@@ -2,7 +2,10 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
+import { preloadFaceDetector } from "@/lib/faceDetector";
 import {
   Briefcase,
   ListTodo,
@@ -17,7 +20,11 @@ import {
   Building2,
   ClipboardCheck,
   ShieldCheck,
-  ExternalLink,
+  LogIn,
+  LogOut,
+  Camera,
+  CheckCircle2,
+  Users,
 } from "lucide-react";
 import {
   getGrantedModulesForStaff,
@@ -32,6 +39,7 @@ import {
 const STAFF_HEADERS = { "x-work-portal": "staff" };
 
 export default function StaffDashboardPage() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const hasLoadedRef = useRef(false);
   const [stats, setStats] = useState<any>(null);
@@ -40,26 +48,33 @@ export default function StaffDashboardPage() {
   const [orgInfo, setOrgInfo] = useState<any>(null);
   const [grantedModules, setGrantedModules] = useState<GrantedModuleItem[]>([]);
   const [openingHref, setOpeningHref] = useState<string | null>(null);
+  const [todayStatus, setTodayStatus] = useState<any>(null);
+  const [punchModalOpen, setPunchModalOpen] = useState(false);
+  const [punchModalMode, setPunchModalMode] = useState<"ATTENDANCE" | "DESTINATION">("ATTENDANCE");
+  const [punchInitialType, setPunchInitialType] = useState<"CHECK_IN" | "CHECK_OUT">("CHECK_IN");
 
   const loadData = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
-      const [dRes, tRes, nRes, oRes, meRes] = await Promise.all([
+      const [dRes, tRes, nRes, oRes, meRes, stRes] = await Promise.all([
         fetch("/api/work/dashboard", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/work/tasks?scope=mine", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/work/notices", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/work/org-config", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch("/api/auth/staff-me", { credentials: "include", cache: "no-store" }),
+        fetch("/api/work/attendance/today-status", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
       ]);
       const dJson = await dRes.json();
       const tJson = await tRes.json();
       const nJson = await nRes.json();
       const oJson = await oRes.json();
       const meJson = await meRes.json().catch(() => null);
+      const stJson = await stRes.json().catch(() => null);
       if (dJson?.success) setStats(dJson.stats);
       if (tJson?.success) setMyTasks((tJson.tasks || []).slice(0, 6));
       if (nJson?.success) setNotices(nJson.notices || []);
       if (oJson?.success) setOrgInfo(oJson);
+      if (stJson?.success) setTodayStatus(stJson);
       if (meJson?.success && meJson?.data) {
         const perms = parseUserPermissions(meJson.data.permissions);
         setGrantedModules(getGrantedModulesForStaff(perms));
@@ -72,7 +87,7 @@ export default function StaffDashboardPage() {
 
   const handleOpenGrantedModule = async (mod: GrantedModuleItem) => {
     if (mod.portalTarget === "staff") {
-      window.location.href = mod.href;
+      router.push(mod.href);
       return;
     }
     setOpeningHref(mod.href);
@@ -85,12 +100,13 @@ export default function StaffDashboardPage() {
       // Fallback: continue to destination route
     } finally {
       setOpeningHref(null);
-      window.location.href = mod.href;
+      router.push(mod.href);
     }
   };
 
   useEffect(() => {
     void loadData();
+    preloadFaceDetector().catch(() => {});
   }, [loadData]);
 
   useEffect(() => {
@@ -135,16 +151,132 @@ export default function StaffDashboardPage() {
             <span className="hidden sm:inline">Refresh</span>
           </button>
           {orgInfo?.workFeatureControls?.fieldGpsEnabled !== false && (
-            <Link
-              href="/staff/field"
-              className="flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shadow-2xs"
+            <button
+              type="button"
+              onClick={() => {
+                setPunchModalMode("ATTENDANCE");
+                setPunchInitialType(todayStatus?.isCheckedInNow ? "CHECK_OUT" : "CHECK_IN");
+                setPunchModalOpen(true);
+              }}
+              className={`flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl text-white text-xs font-bold whitespace-nowrap shadow-2xs cursor-pointer ${
+                todayStatus?.isCheckedInNow
+                  ? "bg-amber-600 hover:bg-amber-700"
+                  : "bg-emerald-600 hover:bg-emerald-700"
+              }`}
             >
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span>Field Check-In</span>
-            </Link>
+              {todayStatus?.isCheckedInNow ? (
+                <>
+                  <LogOut className="w-3.5 h-3.5 shrink-0" />
+                  <span>1-Tap Check-Out</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  <span>1-Tap Check-In</span>
+                </>
+              )}
+            </button>
           )}
         </div>
       </div>
+
+      {/* Today's Live 1-Tap Attendance & Shift Status Hero */}
+      {orgInfo?.workFeatureControls?.fieldGpsEnabled !== false && (
+        <div
+          className={`rounded-3xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5 shadow-2xs ${
+            todayStatus?.isCheckedInNow
+              ? "bg-emerald-50/75 border-emerald-200"
+              : todayStatus?.hasCheckedOut
+              ? "bg-indigo-50/70 border-indigo-200"
+              : "bg-white border-slate-200"
+          }`}
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                todayStatus?.isCheckedInNow
+                  ? "bg-emerald-600 text-white"
+                  : todayStatus?.hasCheckedOut
+                  ? "bg-indigo-600 text-white"
+                  : "bg-slate-900 text-white"
+              }`}
+            >
+              {todayStatus?.hasCheckedOut && !todayStatus?.isCheckedInNow ? (
+                <CheckCircle2 className="w-5 h-5" />
+              ) : (
+                <Clock className="w-5 h-5" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-black text-slate-900">
+                {!todayStatus?.hasCheckedIn
+                  ? "Ready for Morning Check-In"
+                  : todayStatus?.isCheckedInNow
+                  ? `Active On Duty · Checked In at ${todayStatus.firstCheckIn?.timeLabel || "Today"}`
+                  : `Shift Completed · Out at ${todayStatus.lastCheckOut?.timeLabel || "Today"} (${todayStatus.workedHoursToday || 0}h)`}
+              </p>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                {!todayStatus?.hasCheckedIn
+                  ? "Tap Check-In to mark today's GPS + face attendance (Check-Out unlocks after Check-In)."
+                  : todayStatus?.isCheckedInNow
+                  ? `Logged ${todayStatus.workedHoursToday || 0}h so far · Check-Out karne ke baad Daily SOP & Work Report unlock hoga.`
+                  : "Aapka Check-Out ho gaya hai — ab Daily SOP & Work Report submit kar sakte hain."}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+            {!todayStatus?.isCheckedInNow && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPunchModalMode("ATTENDANCE");
+                  setPunchInitialType("CHECK_IN");
+                  setPunchModalOpen(true);
+                }}
+                className="h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span>{todayStatus?.hasCheckedIn ? "New Check-In" : "Check-In"}</span>
+              </button>
+            )}
+            {todayStatus?.isCheckedInNow && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPunchModalMode("ATTENDANCE");
+                  setPunchInitialType("CHECK_OUT");
+                  setPunchModalOpen(true);
+                }}
+                className="h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-xs"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span>Check-Out</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setPunchModalMode("DESTINATION");
+                setPunchModalOpen(true);
+              }}
+              className="h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+            >
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>Site Visit</span>
+            </button>
+            {todayStatus?.hasCheckedOut && !todayStatus?.isCheckedInNow && (
+              <Link
+                href="/staff/sop"
+                className="col-span-2 sm:col-span-1 h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold whitespace-nowrap"
+              >
+                <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Fill Daily SOP →</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* My Office, Assigned Companies & Marketing Responsibility */}
       {orgInfo?.myAssignment && (
@@ -227,11 +359,7 @@ export default function StaffDashboardPage() {
                     </p>
                     <p className="text-[11px] text-slate-500 truncate mt-0.5">{mod.subtitle}</p>
                   </div>
-                  {mod.portalTarget === "admin" ? (
-                    <ExternalLink className="w-4 h-4 text-indigo-500 shrink-0" />
-                  ) : (
-                    <ArrowRight className="w-4 h-4 text-indigo-500 shrink-0" />
-                  )}
+                  <ArrowRight className="w-4 h-4 text-indigo-500 shrink-0" />
                 </button>
               );
             })}
@@ -321,6 +449,18 @@ export default function StaffDashboardPage() {
             <p className="text-[10px] text-slate-500 mt-0.5 truncate">Checklist &amp; Cutoff</p>
           </div>
         </Link>
+        <Link
+          href="/staff/team"
+          className="rounded-2xl bg-white border border-slate-200/90 hover:border-sky-300 p-4 shadow-2xs active:scale-[0.98] transition-all flex flex-col justify-between"
+        >
+          <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/70 flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4" />
+          </div>
+          <div className="mt-3 min-w-0">
+            <p className="text-xs font-black text-slate-900 truncate">Team &amp; Chat</p>
+            <p className="text-[10px] text-slate-500 mt-0.5 truncate">Call, WhatsApp &amp; DM</p>
+          </div>
+        </Link>
         <div className="rounded-2xl bg-amber-50/80 border border-amber-200 p-4">
           <p className="text-[10px] font-bold uppercase text-amber-700 font-mono">Pending</p>
           <p className="text-2xl font-black text-amber-800 mt-1">{stats?.pendingTasks ?? 0}</p>
@@ -379,6 +519,16 @@ export default function StaffDashboardPage() {
           </div>
         )}
       </div>
+
+      <GPSMapCameraModal
+        isOpen={punchModalOpen}
+        onClose={() => setPunchModalOpen(false)}
+        onSuccess={() => void loadData({ silent: true })}
+        mode={punchModalMode}
+        initialType={punchInitialType}
+        todayStatus={todayStatus}
+        portal="staff"
+      />
     </div>
   );
 }

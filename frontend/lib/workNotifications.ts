@@ -167,6 +167,13 @@ function buildHrefForPortal(n: WorkNotificationLike, targetPortal: "admin" | "st
       case "WORK_NOTICE":
         return targetPortal === "staff" ? "/staff?section=notices" : "/admin/work/notices";
 
+      case "MESSAGE":
+        return targetPortal === "staff"
+          ? encodedId
+            ? `/staff/team?peerId=${encodedId}`
+            : "/staff/team"
+          : "/admin/work/requests";
+
       case "OFFICE_ENTRY":
         return targetPortal === "staff" ? "/staff/office-entry" : "/admin/work/office-entry";
 

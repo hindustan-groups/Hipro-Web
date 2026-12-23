@@ -1,4 +1,5 @@
 import { Router, Request, Response } from "express";
+import { parse as parseCsvSync } from "csv-parse/sync";
 import { prisma } from "../lib/db";
 import { hashPassword, verifyPassword } from "../lib/auth";
 import { getUserPermissions, hasPermission, requirePermission } from "../middleware/authGuard";
@@ -512,6 +513,135 @@ router.post("/", async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Create user error:", error);
     return res.status(500).json({ error: "Failed to create user" });
+  }
+});
+
+// POST /api/admin-users/import-csv — Bulk import staff accounts safely as 'employee'
+router.post("/import-csv", async (req: Request, res: Response) => {
+  try {
+    const currentUser = (req as any).user;
+    const { csvText, rows: bodyRows, defaultPassword } = req.body || {};
+    let parsedRows: Array<Record<string, any>> = Array.isArray(bodyRows) ? bodyRows : [];
+
+    if (parsedRows.length === 0 && typeof csvText === "string" && csvText.trim()) {
+      parsedRows = parseCsvSync(csvText, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+        bom: true,
+        relax_column_count: true,
+      });
+    }
+
+    if (parsedRows.length === 0) {
+      return res.status(400).json({ error: "No staff rows found to import" });
+    }
+
+    const fallbackPwd =
+      typeof defaultPassword === "string" && defaultPassword.trim().length >= 6
+        ? defaultPassword.trim()
+        : "Hipro@1234";
+
+    const existingUsers = await prisma.adminUser.findMany({
+      select: { email: true },
+    });
+    const usedEmails = new Set(existingUsers.map((u) => u.email.trim().toLowerCase()));
+    let sequenceBase = existingUsers.length;
+
+    const importedUsers: Array<{ id: string; name: string; email: string; employeeCode: string; department: string; designation: string }> = [];
+    const errors: Array<{ row: number; email?: string; reason: string }> = [];
+
+    for (let idx = 0; idx < Math.min(parsedRows.length, 300); idx += 1) {
+      const raw = parsedRows[idx] || {};
+      const rowNum = idx + 1;
+
+      const normalized: Record<string, string> = {};
+      for (const [k, v] of Object.entries(raw)) {
+        normalized[String(k || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "")] = String(v ?? "").trim();
+      }
+
+      const name = normalized.name || normalized.fullname || normalized.staffname || "";
+      const email = (normalized.email || normalized.emailid || normalized.workemail || "").toLowerCase();
+      const phone = normalized.phone || normalized.mobile || normalized.phonenumber || "";
+      const designation = normalized.designation || normalized.title || normalized.jobtitle || "Staff Officer";
+      const department = normalized.department || normalized.dept || "General";
+      const empCode = normalized.employeecode || normalized.empcode || normalized.code || "";
+      const emergencyContact = normalized.emergencycontact || "";
+      const homeAddress = normalized.homeaddress || normalized.address || "";
+      const status = normalized.status?.toUpperCase() === "INACTIVE" ? "INACTIVE" : "ACTIVE";
+      const rawPwd = normalized.password || fallbackPwd;
+      const rawPerms = normalized.permissions
+        ? normalized.permissions.split(/[|,;]/).map((s) => s.trim()).filter(Boolean)
+        : [];
+      const cleanPerms = normalizePermissionsInput(rawPerms);
+
+      if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errors.push({ row: rowNum, email, reason: "Valid name and email are required" });
+        continue;
+      }
+      if (usedEmails.has(email)) {
+        errors.push({ row: rowNum, email, reason: "Email already exists" });
+        continue;
+      }
+      if (rawPwd.length < 6) {
+        errors.push({ row: rowNum, email, reason: "Password must be at least 6 characters" });
+        continue;
+      }
+      const vaultErr = validateNonAdminGrant(currentUser, cleanPerms);
+      if (vaultErr) {
+        errors.push({ row: rowNum, email, reason: vaultErr });
+        continue;
+      }
+
+      sequenceBase += 1;
+      const resolvedCode = empCode
+        ? empCode.toUpperCase()
+        : `HP-EMP-${String(sequenceBase).padStart(3, "0")}`;
+
+      try {
+        const created = await prisma.adminUser.create({
+          data: {
+            email,
+            password: hashPassword(rawPwd),
+            name,
+            phone,
+            emergencyContact,
+            homeAddress,
+            employeeCode: resolvedCode,
+            designation: designation || "Staff Officer",
+            department: department || "General",
+            role: "employee",
+            status,
+            joiningDate: new Date(),
+            permissions: JSON.stringify(cleanPerms),
+          },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            employeeCode: true,
+            department: true,
+            designation: true,
+          },
+        });
+        usedEmails.add(email);
+        importedUsers.push(created);
+      } catch (rowErr: any) {
+        errors.push({ row: rowNum, email, reason: rowErr?.message || "Failed to create account" });
+      }
+    }
+
+    return res.json({
+      success: true,
+      totalRows: parsedRows.length,
+      importedCount: importedUsers.length,
+      skippedCount: errors.length,
+      importedUsers,
+      errors,
+    });
+  } catch (error) {
+    console.error("Import staff CSV error:", error);
+    return res.status(500).json({ error: "Failed to import staff CSV" });
   }
 });
 

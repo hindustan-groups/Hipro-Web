@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   ListTodo,
@@ -24,6 +24,7 @@ import {
   UserCircle2,
   HelpCircle,
   ShieldAlert,
+  Users,
 } from "lucide-react";
 import WorkNotificationBell from "@/components/work/WorkNotificationBell";
 import PwaInstallButton from "@/components/pwa/PwaInstallButton";
@@ -45,6 +46,7 @@ const STAFF_NAV: Array<{
   { href: "/staff/sop", label: "Daily SOP", shortLabel: "SOP", icon: ClipboardCheck, permKey: "staff-sop", group: "Daily Work" },
   { href: "/staff/attendance", label: "Attendance & Calendar", shortLabel: "Attend", icon: CalendarDays, permKey: "staff-attendance", group: "Daily Work" },
   { href: "/staff/field", label: "Field GPS & Visits", shortLabel: "Field", icon: MapPin, permKey: "staff-field", group: "Daily Work" },
+  { href: "/staff/team", label: "Team & Work Chat", shortLabel: "Team", icon: Users, group: "Daily Work" },
   { href: "/staff/projects", label: "My Projects", shortLabel: "Projects", icon: FolderKanban, permKey: "staff-projects", group: "Operations & CRM" },
   { href: "/staff/office-entry", label: "In-Office Entry", shortLabel: "Entry", icon: DoorOpen, permKey: "office-entry", group: "Operations & CRM" },
   { href: "/staff/crm", label: "CRM Leads", shortLabel: "CRM", icon: TrendingUp, permKey: "crm", group: "Operations & CRM" },
@@ -64,6 +66,7 @@ export default function StaffShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [liveUser, setLiveUser] = useState<any>(user);
   const [livePhotoUrl, setLivePhotoUrl] = useState<string>(user?.photoUrl || "");
@@ -191,7 +194,7 @@ export default function StaffShell({
     } finally {
       setOpeningConsoleHref(null);
       setMobileOpen(false);
-      window.location.href = href;
+      router.push(href);
     }
   };
 

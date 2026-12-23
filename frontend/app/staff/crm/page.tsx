@@ -19,7 +19,7 @@ function parsePermissions(raw: unknown): string[] {
 export default async function StaffCrmPage() {
   const user = await getStaffSessionUser();
   const perms = parsePermissions(user?.permissions);
-  const allowed = ["crm", "leads", "quotes", "contacts", "marketing-ops", "work-manage"].some((k) =>
+  const allowed = ["crm", "leads", "quotes", "contacts", "marketing-ops"].some((k) =>
     perms.includes(k)
   );
 

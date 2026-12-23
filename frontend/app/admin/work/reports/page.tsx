@@ -13,21 +13,11 @@ import {
   AlertTriangle,
   CheckCircle2,
   RefreshCw,
+  Printer,
 } from "lucide-react";
 import Employee360Modal from "@/components/work/Employee360Modal";
-
-function downloadCsv(filename: string, headers: string[], rows: any[][]) {
-  const csv = [headers, ...rows]
-    .map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(","))
-    .join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv } from "@/lib/exportUtils";
 
 export default function WorkReportsPage() {
   const [tab, setTab] = useState<"projects" | "tasks" | "staff">("projects");
@@ -35,6 +25,7 @@ export default function WorkReportsPage() {
   const [error, setError] = useState("");
   const [reportData, setReportData] = useState<any>(null);
   const [threeSixtyEmpId, setThreeSixtyEmpId] = useState<string | null>(null);
+  const [showPrintReport, setShowPrintReport] = useState(false);
 
   const loadReports = useCallback(async () => {
     setLoading(true);
@@ -66,7 +57,7 @@ export default function WorkReportsPage() {
     const today = new Date().toISOString().split("T")[0];
 
     if (tab === "projects") {
-      downloadCsv(
+      downloadExcelCsv(
         `worksphere-projects-report-${today}.csv`,
         ["Title", "Division", "Status", "Manager", "Total Tasks", "Completed", "Pending", "In Progress", "Overdue", "Progress %", "Deadline"],
         (reportData.projects || []).map((p: any) => [
@@ -84,7 +75,7 @@ export default function WorkReportsPage() {
         ])
       );
     } else if (tab === "tasks") {
-      downloadCsv(
+      downloadExcelCsv(
         `worksphere-tasks-report-${today}.csv`,
         ["Task", "Project", "Assigned To", "Department", "Priority", "Status", "Overdue", "Deadline"],
         (reportData.tasks || []).map((t: any) => [
@@ -99,7 +90,7 @@ export default function WorkReportsPage() {
         ])
       );
     } else {
-      downloadCsv(
+      downloadExcelCsv(
         `worksphere-staff-performance-${today}.csv`,
         ["Staff Name", "Email", "Department", "Designation", "Assigned Tasks", "Completed", "In Progress", "Pending", "Overdue", "Completion Rate", "Field Check-Ins", "Site Visits"],
         (reportData.employees || []).map((e: any) => [
@@ -157,6 +148,15 @@ export default function WorkReportsPage() {
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            disabled={!reportData}
+            onClick={() => setShowPrintReport(true)}
+            className="flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-50 cursor-pointer whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span>Print / PDF</span>
           </button>
         </div>
       </div>
@@ -424,6 +424,73 @@ export default function WorkReportsPage() {
           employeeId={threeSixtyEmpId}
           onClose={() => setThreeSixtyEmpId(null)}
           onDataUpdated={loadReports}
+        />
+      )}
+
+      {reportData && showPrintReport && (
+        <PrintableReportSheet
+          isOpen={showPrintReport}
+          onClose={() => setShowPrintReport(false)}
+          title={`WorkSphere ${tab === "projects" ? "Projects" : tab === "tasks" ? "Tasks" : "Staff Performance"} Report`}
+          subtitle="Comprehensive Operations Summary & Accountability Metrics"
+          ventureName="WorkSphere Analytics"
+          kpis={[
+            { label: "Projects", value: reportData.projectSummary?.total ?? 0, tone: "indigo" },
+            { label: "Total Tasks", value: reportData.taskSummary?.total ?? 0, tone: "slate" },
+            { label: "Completed", value: reportData.taskSummary?.completed ?? 0, tone: "emerald" },
+            { label: "Overdue", value: reportData.taskSummary?.overdue ?? 0, tone: "rose" },
+          ]}
+          columns={
+            tab === "projects"
+              ? [
+                  { key: "title", label: "Project" },
+                  { key: "portal", label: "Division" },
+                  { key: "manager", label: "Manager" },
+                  { key: "status", label: "Status" },
+                  { key: "progress", label: "Progress", align: "right" },
+                ]
+              : tab === "tasks"
+              ? [
+                  { key: "title", label: "Task" },
+                  { key: "project", label: "Project" },
+                  { key: "assignee", label: "Assigned To" },
+                  { key: "priority", label: "Priority" },
+                  { key: "status", label: "Status" },
+                ]
+              : [
+                  { key: "name", label: "Staff" },
+                  { key: "dept", label: "Department" },
+                  { key: "assigned", label: "Assigned", align: "right" },
+                  { key: "completed", label: "Done", align: "right" },
+                  { key: "rate", label: "Rate", align: "right" },
+                ]
+          }
+          rows={
+            tab === "projects"
+              ? (reportData.projects || []).map((p: any) => ({
+                  title: p.title,
+                  portal: p.portal,
+                  manager: p.manager,
+                  status: p.status,
+                  progress: `${p.progressPercentage}% (${p.completedTasks}/${p.totalTasks})`,
+                }))
+              : tab === "tasks"
+              ? (reportData.tasks || []).map((t: any) => ({
+                  title: t.title,
+                  project: t.projectTitle,
+                  assignee: t.assignedToName,
+                  priority: t.priority,
+                  status: `${t.status}${t.isOverdue ? " (OVERDUE)" : ""}`,
+                }))
+              : (reportData.employees || []).map((e: any) => ({
+                  name: `${e.name} (${e.designation})`,
+                  dept: e.department,
+                  assigned: e.assignedTasks,
+                  completed: e.completedTasks,
+                  rate: `${e.completionRate}%`,
+                }))
+          }
+          onDownloadCsv={handleExportCurrentCsv}
         />
       )}
     </div>

@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import Employee360Modal from "@/components/work/Employee360Modal";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv, formatTime12h } from "@/lib/exportUtils";
 import { fetchCachedJson } from "@/lib/fastCache";
 import {
   ArrowLeft,
@@ -13,22 +15,57 @@ import {
   Loader2,
   CheckCircle2,
   AlertTriangle,
+  Download,
+  Printer,
+  Search,
+  Filter,
 } from "lucide-react";
 
+const EVENING_CUTOFF_PRESETS = [
+  { val: "18:00", label: "6:00 PM" },
+  { val: "18:30", label: "6:30 PM" },
+  { val: "19:00", label: "7:00 PM" },
+  { val: "19:30", label: "7:30 PM" },
+  { val: "20:00", label: "8:00 PM" },
+  { val: "21:00", label: "9:00 PM" },
+];
+
+const istOffsetStr = (daysOffset = 0) =>
+  new Date(Date.now() + 5.5 * 3600000 + daysOffset * 86400000).toISOString().slice(0, 10);
+
 export default function AdminWorkSopPage() {
-  const [date, setDate] = useState(() => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10));
+  const [fromDate, setFromDate] = useState(() => istOffsetStr(0));
+  const [toDate, setToDate] = useState(() => istOffsetStr(0));
+  const [filterEmployeeId, setFilterEmployeeId] = useState("ALL");
+  const [filterDepartment, setFilterDepartment] = useState("ALL");
+  const [filterVenture, setFilterVenture] = useState("ALL");
+  const [filterWorkMode, setFilterWorkMode] = useState("ALL");
+  const [filterStatus, setFilterStatus] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+
   const [sopTab, setSopTab] = useState<"reports" | "checklists">("reports");
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<any[]>([]);
   const [compliance, setCompliance] = useState<{ summary?: any; rows: any[] }>({ rows: [] });
   const [workReports, setWorkReports] = useState<any[]>([]);
+  const [missingStaff, setMissingStaff] = useState<any[]>([]);
+  const [reportSummary, setReportSummary] = useState<any>(null);
   const [remarkDrafts, setRemarkDrafts] = useState<Record<string, string>>({});
   const [ventures, setVentures] = useState<Array<{ id: string; name: string }>>([]);
   const [branches, setBranches] = useState<Array<{ id: string; name: string }>>([]);
   const [staff, setStaff] = useState<Array<{ id: string; name: string; department?: string }>>([]);
-  const [departments, setDepartments] = useState<string[]>(["General", "Engineering", "Operations", "Sales & Leads", "Marketing & CMS", "IT & Digital", "HR & Admin"]);
+  const [departments, setDepartments] = useState<string[]>([
+    "General",
+    "Engineering",
+    "Operations",
+    "Sales & Leads",
+    "Marketing & CMS",
+    "IT & Digital",
+    "HR & Admin",
+  ]);
 
   const [showForm, setShowForm] = useState(false);
+  const [showPrintReport, setShowPrintReport] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [threeSixtyTarget, setThreeSixtyTarget] = useState<{ id: string; date?: string } | null>(null);
@@ -47,18 +84,44 @@ export default function AdminWorkSopPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
+      const reportParams = new URLSearchParams({
+        fromDate,
+        toDate,
+      });
+      if (filterEmployeeId !== "ALL") reportParams.set("employeeId", filterEmployeeId);
+      if (filterDepartment !== "ALL") reportParams.set("department", filterDepartment);
+      if (filterVenture !== "ALL") reportParams.set("ventureKey", filterVenture);
+      if (filterWorkMode !== "ALL") reportParams.set("workMode", filterWorkMode);
+      if (filterStatus !== "ALL" && ["SUBMITTED", "REVIEWED", "NEEDS_REVISION"].includes(filterStatus)) {
+        reportParams.set("status", filterStatus);
+      }
+      if (searchQuery.trim()) reportParams.set("search", searchQuery.trim());
+
+      const dailyParams = new URLSearchParams({ date: toDate });
+      if (filterEmployeeId !== "ALL") dailyParams.set("employeeId", filterEmployeeId);
+      if (filterDepartment !== "ALL") dailyParams.set("department", filterDepartment);
+      if (filterVenture !== "ALL") dailyParams.set("ventureCode", filterVenture);
+      if (filterStatus !== "ALL" && ["ON_TIME", "LATE", "PENDING", "MISSED", "ON_LEAVE", "WEEKLY_OFF"].includes(filterStatus)) {
+        dailyParams.set("status", filterStatus);
+      }
+      if (searchQuery.trim()) dailyParams.set("search", searchQuery.trim());
+
       const [tJson, dJson, oJson, sJson, depJson, rJson] = await Promise.all([
         fetch("/api/work/sop/templates", { credentials: "include", cache: "no-store" }).then((r) => r.json()),
-        fetch(`/api/work/sop/daily?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
+        fetch(`/api/work/sop/daily?${dailyParams}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
         fetchCachedJson("/api/work/org-config", { ttlMs: 60000 }),
         fetchCachedJson("/api/work/staff-options", { ttlMs: 60000 }),
         fetchCachedJson("/api/admin-users/departments", { ttlMs: 60000 }),
-        fetch(`/api/work/sop/work-reports?date=${encodeURIComponent(date)}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
+        fetch(`/api/work/sop/work-reports?${reportParams}`, { credentials: "include", cache: "no-store" }).then((r) => r.json()),
       ]);
 
       if (tJson?.success) setTemplates(tJson.templates || []);
       if (dJson?.success) setCompliance({ summary: dJson.summary, rows: dJson.rows || [] });
-      if (rJson?.success) setWorkReports(rJson.reports || []);
+      if (rJson?.success) {
+        setWorkReports(rJson.reports || []);
+        setMissingStaff(rJson.missingStaff || []);
+        setReportSummary(rJson.summary || null);
+      }
       if (oJson?.success) {
         setVentures(oJson.ventures || []);
         setBranches(oJson.officeBranches || []);
@@ -68,11 +131,38 @@ export default function AdminWorkSopPage() {
     } finally {
       setLoading(false);
     }
-  }, [date]);
+  }, [fromDate, toDate, filterEmployeeId, filterDepartment, filterVenture, filterWorkMode, filterStatus, searchQuery]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
+
+  const applyPresetRange = (preset: "today" | "yesterday" | "7d") => {
+    if (preset === "today") {
+      const t = istOffsetStr(0);
+      setFromDate(t);
+      setToDate(t);
+    } else if (preset === "yesterday") {
+      const y = istOffsetStr(-1);
+      setFromDate(y);
+      setToDate(y);
+    } else {
+      setFromDate(istOffsetStr(-6));
+      setToDate(istOffsetStr(0));
+    }
+  };
+
+  const resetFilters = () => {
+    const today = istOffsetStr(0);
+    setFromDate(today);
+    setToDate(today);
+    setFilterEmployeeId("ALL");
+    setFilterDepartment("ALL");
+    setFilterVenture("ALL");
+    setFilterWorkMode("ALL");
+    setFilterStatus("ALL");
+    setSearchQuery("");
+  };
 
   const handleAddChecklistItem = () => {
     if (!newItemText.trim()) return;
@@ -106,11 +196,22 @@ export default function AdminWorkSopPage() {
           cutoffTime: "19:00",
           items: ["Review assigned tasks & update status"],
         });
-        loadData();
+        void loadData();
       }
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleFixMorningCutoff = async (id: string) => {
+    await fetch(`/api/work/sop/templates/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ cutoffTime: "19:00" }),
+    });
+    setToast("Cutoff updated to 7:00 PM (19:00 IST)");
+    void loadData();
   };
 
   const handleToggleTemplate = async (id: string, currentActive: boolean) => {
@@ -120,13 +221,13 @@ export default function AdminWorkSopPage() {
       credentials: "include",
       body: JSON.stringify({ isActive: !currentActive }),
     });
-    loadData();
+    void loadData();
   };
 
   const handleDeleteTemplate = async (id: string) => {
     if (!window.confirm("Delete this Daily SOP template?")) return;
     await fetch(`/api/work/sop/templates/${id}`, { method: "DELETE", credentials: "include" });
-    loadData();
+    void loadData();
   };
 
   const handleReviewReport = async (id: string, status: "REVIEWED" | "NEEDS_REVISION") => {
@@ -139,12 +240,68 @@ export default function AdminWorkSopPage() {
     const json = await res.json();
     if (json?.success) {
       setToast(json.message);
-      loadData();
+      void loadData();
+    }
+  };
+
+  const handleExportCurrentCsv = () => {
+    if (sopTab === "reports") {
+      downloadExcelCsv(
+        `daily-work-reports-${fromDate}-to-${toDate}.csv`,
+        ["Date", "Emp Code", "Employee", "Department", "Company", "Work Mode", "Hours", "Metrics", "Work Summary", "Tomorrow Plan", "Blockers", "Status", "Admin Remark"],
+        workReports.map((rep) => [
+          rep.date,
+          rep.employee?.employeeCode || "",
+          rep.employee?.name || "",
+          rep.employee?.department || "",
+          rep.primaryVenture || rep.ventureKey || "HOLDING",
+          rep.workMode || "OFFICE",
+          String(rep.hoursWorked || 0),
+          rep.metricsJson || "{}",
+          rep.workSummary || "",
+          rep.tomorrowPlan || "",
+          rep.blockers || "",
+          rep.status,
+          rep.adminRemark || "",
+        ])
+      );
+    } else {
+      downloadExcelCsv(
+        `sop-checklist-compliance-${toDate}.csv`,
+        ["Date", "Emp Code", "Employee", "Department", "SOP Checklist", "Company", "Cutoff", "Done/Total", "Status", "Remarks"],
+        compliance.rows.map((r) => [
+          toDate,
+          r.employee?.employeeCode || "",
+          r.employee?.name || "",
+          r.employee?.department || "",
+          r.templateTitle,
+          r.ventureCode,
+          r.cutoffTimeLabel || formatTime12h(r.cutoffTime),
+          `${r.completedCount}/${r.totalItems}`,
+          r.status,
+          r.remarks || "",
+        ])
+      );
+    }
+  };
+
+  const parseMetricsSummary = (raw?: string) => {
+    try {
+      const m = JSON.parse(raw || "{}");
+      const chips: string[] = [];
+      if (m.calls) chips.push(`${m.calls} Calls`);
+      if (m.visits) chips.push(`${m.visits} Visits`);
+      if (m.tasksClosed) chips.push(`${m.tasksClosed} Tasks`);
+      if (m.followUps) chips.push(`${m.followUps} Follow-Ups`);
+      return chips;
+    } catch {
+      return [];
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto space-y-5 sm:space-y-6 pb-6 px-0 sm:px-2">
+      {/* Header */}
       <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
         <div className="min-w-0">
           <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
@@ -155,25 +312,35 @@ export default function AdminWorkSopPage() {
               <ClipboardCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Daily SOP &amp; Work Cut-Offs</h1>
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Daily SOP &amp; Work Reports</h1>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
-                Daily checklists per company, office, dept or employee.
+                Unlocks after staff Check-Out · Filter by date, dept, company, mode &amp; export CSV/PDF.
               </p>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="flex-1 sm:flex-initial h-11 sm:h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 text-base sm:text-xs font-mono font-bold"
-          />
+          <button
+            type="button"
+            onClick={handleExportCurrentCsv}
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPrintReport(true)}
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span>Print / PDF</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowForm(!showForm)}
-            className="flex-1 sm:flex-initial h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
+            className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>{showForm ? "Close Builder" : "New Daily SOP"}</span>
@@ -188,15 +355,132 @@ export default function AdminWorkSopPage() {
         </div>
       )}
 
-      {/* Clear 2-Tab Navigation: Daily Work Reports vs Checklist Templates */}
+      {/* Rich Admin Filter Toolbar */}
+      <div className="rounded-3xl bg-white border border-slate-200 p-4 space-y-3 text-xs shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-slate-500 mr-1">
+              <Filter className="w-3.5 h-3.5" /> Quick Dates:
+            </span>
+            <button type="button" onClick={() => applyPresetRange("today")} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer">
+              Today
+            </button>
+            <button type="button" onClick={() => applyPresetRange("yesterday")} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer">
+              Yesterday
+            </button>
+            <button type="button" onClick={() => applyPresetRange("7d")} className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer">
+              Last 7 Days
+            </button>
+          </div>
+          <button type="button" onClick={resetFilters} className="text-[11px] font-bold text-indigo-600 hover:underline cursor-pointer">
+            Reset Filters
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          <div>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">From Date</label>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                if (e.target.value > toDate) setToDate(e.target.value);
+              }}
+              className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-mono font-bold text-[11px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">To Date</label>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                if (e.target.value < fromDate) setFromDate(e.target.value);
+              }}
+              className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-mono font-bold text-[11px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Employee</label>
+            <select value={filterEmployeeId} onChange={(e) => setFilterEmployeeId(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+              <option value="ALL">All Staff</option>
+              {staff.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Department</label>
+            <select value={filterDepartment} onChange={(e) => setFilterDepartment(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+              <option value="ALL">All Depts</option>
+              {departments.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Company</label>
+            <select value={filterVenture} onChange={(e) => setFilterVenture(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+              <option value="ALL">All Companies</option>
+              {ventures.map((v) => (
+                <option key={v.id} value={v.id.toUpperCase()}>{v.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Work Mode</label>
+            <select value={filterWorkMode} onChange={(e) => setFilterWorkMode(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+              <option value="ALL">All Modes</option>
+              <option value="OFFICE">Office</option>
+              <option value="FIELD">Field</option>
+              <option value="HYBRID">Hybrid</option>
+              <option value="WFH">WFH</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Status</label>
+            <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+              <option value="ALL">All Statuses</option>
+              {sopTab === "reports" ? (
+                <>
+                  <option value="SUBMITTED">Submitted</option>
+                  <option value="REVIEWED">Reviewed</option>
+                  <option value="NEEDS_REVISION">Needs Revision</option>
+                </>
+              ) : (
+                <>
+                  <option value="ON_TIME">On Time</option>
+                  <option value="LATE">Late</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="MISSED">Missed</option>
+                  <option value="ON_LEAVE">On Leave</option>
+                  <option value="WEEKLY_OFF">Weekly Off</option>
+                </>
+              )}
+            </select>
+          </div>
+        </div>
+
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+          <input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search summary, deliverables, tomorrow plan, blockers or employee name..."
+            className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 text-xs outline-none focus:bg-white focus:border-indigo-400"
+          />
+        </div>
+      </div>
+
+      {/* 2-Tab Navigation */}
       <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-slate-200/80 p-1 rounded-2xl text-xs">
         <button
           type="button"
           onClick={() => setSopTab("reports")}
           className={`h-10 sm:h-9 px-3 sm:px-4 rounded-xl font-bold transition cursor-pointer whitespace-nowrap truncate ${
-            sopTab === "reports"
-              ? "bg-white text-slate-900 shadow-xs"
-              : "text-slate-600 hover:text-slate-900"
+            sopTab === "reports" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
           }`}
         >
           Work Reports ({workReports.length})
@@ -204,86 +488,166 @@ export default function AdminWorkSopPage() {
         <button
           type="button"
           onClick={() => setSopTab("checklists")}
-          className={`px-4 py-2 rounded-xl font-bold border transition cursor-pointer ${
-            sopTab === "checklists"
-              ? "bg-slate-900 text-white border-slate-900"
-              : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+          className={`h-10 sm:h-9 px-3 sm:px-4 rounded-xl font-bold transition cursor-pointer whitespace-nowrap truncate ${
+            sopTab === "checklists" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
           }`}
         >
           SOP Checklists &amp; Compliance ({templates.length})
         </button>
       </div>
 
-      {/* Tab 1: Employee Daily Work Reports Review + Missing List */}
+      {/* Tab 1: Daily Work Reports Review */}
       {sopTab === "reports" && !loading && (
         <div className="space-y-4">
-          {(() => {
-            const submittedIds = new Set(workReports.map((r) => r.employeeId));
-            const missingStaff = staff.filter((s) => !submittedIds.has(s.id));
-            return missingStaff.length > 0 ? (
-              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs">
-                <p className="font-bold text-amber-900">
-                  Not Submitted Yet ({date}) — {missingStaff.length} Staff:
-                </p>
-                <p className="text-amber-800 mt-0.5">
-                  {missingStaff.map((s) => s.name).join(", ")}
-                </p>
+          {reportSummary && (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              <div className="rounded-2xl bg-white border border-slate-200 p-3.5">
+                <p className="text-[10px] font-bold uppercase text-slate-400 font-mono">Reports</p>
+                <p className="text-xl font-black text-slate-900 mt-0.5">{reportSummary.totalReports}</p>
               </div>
-            ) : null;
-          })()}
+              <div className="rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5">
+                <p className="text-[10px] font-bold uppercase text-indigo-700 font-mono">Pending Review</p>
+                <p className="text-xl font-black text-indigo-900 mt-0.5">{reportSummary.submittedCount}</p>
+              </div>
+              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5">
+                <p className="text-[10px] font-bold uppercase text-emerald-700 font-mono">Reviewed</p>
+                <p className="text-xl font-black text-emerald-900 mt-0.5">{reportSummary.reviewedCount}</p>
+              </div>
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5">
+                <p className="text-[10px] font-bold uppercase text-amber-700 font-mono">Missing (Working)</p>
+                <p className="text-xl font-black text-amber-900 mt-0.5">{reportSummary.missingCount}</p>
+              </div>
+              <div className="rounded-2xl bg-slate-900 text-white p-3.5 col-span-2 sm:col-span-1">
+                <p className="text-[10px] font-bold uppercase text-slate-400 font-mono">Logged Hours</p>
+                <p className="text-xl font-black mt-0.5">{reportSummary.totalHours}h</p>
+              </div>
+            </div>
+          )}
 
-          <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+          {fromDate === toDate && missingStaff.length > 0 && (
+            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs space-y-2">
+              <p className="font-bold text-amber-900">
+                Not Submitted Yet ({toDate}) — {missingStaff.length} Working Staff (Leave/Off excluded):
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {missingStaff.map((ms) => (
+                  <button
+                    key={ms.id}
+                    type="button"
+                    onClick={() => setThreeSixtyTarget({ id: ms.id, date: toDate })}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-950 font-bold hover:border-indigo-400 cursor-pointer"
+                  >
+                    <span>{ms.name}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono ${
+                        ms.punchStatus === "CHECKED_OUT"
+                          ? "bg-rose-100 text-rose-700"
+                          : ms.punchStatus === "CHECKED_IN"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {ms.punchStatus === "CHECKED_OUT"
+                        ? "Out · No Report"
+                        : ms.punchStatus === "CHECKED_IN"
+                        ? "On Duty"
+                        : "No Punch"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4">
             <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
-              Employee Daily Work Reports ({date}) — {workReports.length} Submitted
+              Employee Daily Work Reports ({fromDate === toDate ? toDate : `${fromDate} → ${toDate}`}) — {workReports.length} Matched
             </h2>
             {workReports.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">No employee work reports submitted for {date} yet.</p>
+              <p className="text-xs text-slate-400 text-center py-8">No employee work reports match the current filters.</p>
             ) : (
               <div className="divide-y divide-slate-100">
-                {workReports.map((rep) => (
-                  <div key={rep.id} className="py-4 space-y-2 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => rep.employee?.id && setThreeSixtyTarget({ id: rep.employee.id, date })}
-                          className="font-black text-slate-900 hover:text-indigo-700 hover:underline cursor-pointer"
+                {workReports.map((rep) => {
+                  const metricChips = parseMetricsSummary(rep.metricsJson);
+                  return (
+                    <div key={rep.id} className="py-4 space-y-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => rep.employee?.id && setThreeSixtyTarget({ id: rep.employee.id, date: rep.date })}
+                            className="font-black text-slate-900 hover:text-indigo-700 hover:underline cursor-pointer"
+                          >
+                            {rep.employee?.name}
+                          </button>
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
+                            {rep.date}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono text-[10px] font-bold">
+                            {rep.primaryVenture || rep.ventureKey} · {rep.workMode || "OFFICE"} · {rep.hoursWorked}h
+                          </span>
+                        </div>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
+                            rep.status === "REVIEWED"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : rep.status === "NEEDS_REVISION"
+                              ? "bg-amber-50 text-amber-800 border-amber-200"
+                              : "bg-indigo-50 text-indigo-700 border-indigo-200"
+                          }`}
                         >
-                          {rep.employee?.name}
-                        </button>{" "}
-                        <span className="text-[10px] font-mono text-indigo-600 font-bold">({rep.ventureKey} · {rep.hoursWorked}h)</span>
+                          {rep.status}
+                        </span>
                       </div>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
-                        rep.status === "REVIEWED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : rep.status === "NEEDS_REVISION" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                      }`}>
-                        {rep.status}
-                      </span>
+                      {metricChips.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {metricChips.map((chip) => (
+                            <span key={chip} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-[10px] font-bold">
+                              {chip}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <p className="text-slate-800 whitespace-pre-line">{rep.workSummary}</p>
+                      {rep.tomorrowPlan && (
+                        <p className="text-[11px] text-indigo-800">
+                          <strong>Tomorrow&apos;s Plan:</strong> {rep.tomorrowPlan}
+                        </p>
+                      )}
+                      {rep.tasksCompleted && (
+                        <p className="text-[11px] text-slate-600">
+                          <strong>Deliverables:</strong> {rep.tasksCompleted}
+                        </p>
+                      )}
+                      {rep.blockers && (
+                        <p className="text-[11px] text-red-600">
+                          <strong>Blockers:</strong> {rep.blockers}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <input
+                          value={remarkDrafts[rep.id] ?? rep.adminRemark ?? ""}
+                          onChange={(e) => setRemarkDrafts((p) => ({ ...p, [rep.id]: e.target.value }))}
+                          placeholder="Review remark for employee (optional)..."
+                          className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
+                        />
+                        <button type="button" onClick={() => void handleReviewReport(rep.id, "REVIEWED")} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
+                          Mark Reviewed
+                        </button>
+                        <button type="button" onClick={() => void handleReviewReport(rep.id, "NEEDS_REVISION")} className="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">
+                          Needs Revision
+                        </button>
+                      </div>
                     </div>
-                    <p className="text-slate-800 whitespace-pre-line">{rep.workSummary}</p>
-                    {rep.tasksCompleted && <p className="text-[11px] text-slate-600"><strong>Deliverables:</strong> {rep.tasksCompleted}</p>}
-                    {rep.blockers && <p className="text-[11px] text-red-600"><strong>Blockers:</strong> {rep.blockers}</p>}
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <input
-                        value={remarkDrafts[rep.id] ?? rep.adminRemark ?? ""}
-                        onChange={(e) => setRemarkDrafts((p) => ({ ...p, [rep.id]: e.target.value }))}
-                        placeholder="Review remark for employee (optional)..."
-                        className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
-                      />
-                      <button type="button" onClick={() => handleReviewReport(rep.id, "REVIEWED")} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
-                        Mark Reviewed
-                      </button>
-                      <button type="button" onClick={() => handleReviewReport(rep.id, "NEEDS_REVISION")} className="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">
-                        Needs Revision
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
         </div>
       )}
 
+      {/* New Daily SOP Template Modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form onSubmit={handleCreateTemplate} className="w-full max-w-3xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs">
@@ -291,80 +655,104 @@ export default function AdminWorkSopPage() {
               <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono">Create Daily SOP Template</h2>
               <button type="button" onClick={() => setShowForm(false)} aria-label="Close SOP builder" className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">SOP Title *</label>
-              <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Fresh In Basket Store Closing SOP / Civil Site Daily Report" className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Fixed Last Submission Time *</label>
-              <input required type="time" value={form.cutoffTime} onChange={(e) => setForm({ ...form, cutoffTime: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold text-base sm:text-xs" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Company / Venture</label>
-              <select value={form.ventureCode} onChange={(e) => setForm({ ...form, ventureCode: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
-                <option value="ALL">All Companies</option>
-                {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Office Branch</label>
-              <select value={form.officeId} onChange={(e) => setForm({ ...form, officeId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
-                <option value="ALL">All Offices</option>
-                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Department</label>
-              <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
-                <option value="ALL">All Departments</option>
-                {departments.map((d) => <option key={d} value={d}>{d}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Specific Employee (Optional)</label>
-              <select value={form.assignedToId} onChange={(e) => setForm({ ...form, assignedToId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
-                <option value="">-- Match Company/Dept/Office --</option>
-                {staff.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.department || "Staff"})</option>)}
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Instructions / Notes</label>
-              <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Brief SOP guidelines..." className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium text-base sm:text-xs" />
-            </div>
-          </div>
-
-          <div className="space-y-2 border-t border-slate-100 pt-3">
-            <label className="block text-[10px] font-bold uppercase text-slate-500">Checklist Steps ({form.items.length})</label>
-            <div className="space-y-1.5">
-              {form.items.map((it, idx) => (
-                <div key={idx} className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                  <span className="font-semibold text-slate-800">{idx + 1}. {it}</span>
-                  <button type="button" onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== idx) })} className="text-slate-400 hover:text-red-600 cursor-pointer">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">SOP Title *</label>
+                <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Fresh In Basket Store Closing SOP / Civil Site Daily Report" className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  Evening Cutoff ({formatTime12h(form.cutoffTime)}) *
+                </label>
+                <input required type="time" value={form.cutoffTime} onChange={(e) => setForm({ ...form, cutoffTime: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono font-bold text-base sm:text-xs" />
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                  {EVENING_CUTOFF_PRESETS.map((p) => (
+                    <button
+                      key={p.val}
+                      type="button"
+                      onClick={() => setForm({ ...form, cutoffTime: p.val })}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                        form.cutoffTime === p.val ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
                 </div>
-              ))}
+                {form.cutoffTime < "12:00" && (
+                  <p className="text-[10px] text-amber-700 font-bold mt-1">
+                    ⚠️ {formatTime12h(form.cutoffTime)} is morning time.{" "}
+                    <button type="button" onClick={() => setForm({ ...form, cutoffTime: "19:00" })} className="underline text-indigo-700 cursor-pointer">
+                      Use 7:00 PM
+                    </button>
+                  </p>
+                )}
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Company / Venture</label>
+                <select value={form.ventureCode} onChange={(e) => setForm({ ...form, ventureCode: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
+                  <option value="ALL">All Companies</option>
+                  {ventures.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Office Branch</label>
+                <select value={form.officeId} onChange={(e) => setForm({ ...form, officeId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
+                  <option value="ALL">All Offices</option>
+                  {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Department</label>
+                <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
+                  <option value="ALL">All Departments</option>
+                  {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Specific Employee (Optional)</label>
+                <select value={form.assignedToId} onChange={(e) => setForm({ ...form, assignedToId: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
+                  <option value="">-- Match Company/Dept/Office --</option>
+                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.department || "Staff"})</option>)}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Instructions / Notes</label>
+                <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Brief SOP guidelines..." className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium text-base sm:text-xs" />
+              </div>
             </div>
-            <div className="flex gap-2">
-              <input value={newItemText} onChange={(e) => setNewItemText(e.target.value)} placeholder="Add checklist item..." className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
-              <button type="button" onClick={handleAddChecklistItem} className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Add Step</button>
-            </div>
-          </div>
 
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="submit" disabled={submitting} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
-              {submitting ? "Saving..." : "Save Daily SOP"}
-            </button>
-          </div>
+            <div className="space-y-2 border-t border-slate-100 pt-3">
+              <label className="block text-[10px] font-bold uppercase text-slate-500">Checklist Steps ({form.items.length})</label>
+              <div className="space-y-1.5">
+                {form.items.map((it, idx) => (
+                  <div key={idx} className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <span className="font-semibold text-slate-800">{idx + 1}. {it}</span>
+                    <button type="button" onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== idx) })} className="text-slate-400 hover:text-red-600 cursor-pointer">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input value={newItemText} onChange={(e) => setNewItemText(e.target.value)} placeholder="Add checklist item..." className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+                <button type="button" onClick={handleAddChecklistItem} className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold cursor-pointer">Add Step</button>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" disabled={submitting} className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">
+                {submitting ? "Saving..." : "Save Daily SOP"}
+              </button>
+            </div>
           </form>
         </div>
       )}
 
       {/* Daily Compliance Summary */}
       {sopTab === "checklists" && compliance.summary && (
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
           <div className="rounded-2xl bg-white border border-slate-200 p-4">
             <p className="text-[10px] font-bold uppercase text-slate-500 font-mono">Expected</p>
             <p className="text-2xl font-black text-slate-900 mt-1">{compliance.summary.totalExpected}</p>
@@ -381,110 +769,131 @@ export default function AdminWorkSopPage() {
             <p className="text-[10px] font-bold uppercase text-blue-700 font-mono">Pending</p>
             <p className="text-2xl font-black text-blue-900 mt-1">{compliance.summary.pending}</p>
           </div>
-          <div className="rounded-2xl bg-red-50 border border-red-200 p-4 col-span-2 sm:col-span-1">
+          <div className="rounded-2xl bg-red-50 border border-red-200 p-4">
             <p className="text-[10px] font-bold uppercase text-red-700 font-mono">Missed</p>
             <p className="text-2xl font-black text-red-800 mt-1">{compliance.summary.missed}</p>
+          </div>
+          <div className="rounded-2xl bg-sky-50 border border-sky-200 p-4">
+            <p className="text-[10px] font-bold uppercase text-sky-700 font-mono">Leave / Off</p>
+            <p className="text-2xl font-black text-sky-800 mt-1">{compliance.summary.exempt ?? 0}</p>
           </div>
         </div>
       )}
 
-      {sopTab === "checklists" && (loading ? (
-        <div className="py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Daily Compliance List */}
-          <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
-              Daily Compliance ({date})
-            </h2>
-            {compliance.rows.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">No SOPs assigned for today.</p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {compliance.rows.map((r, i) => (
-                  <div key={`${r.templateId}-${r.employee.id}-${i}`} className="py-3 flex items-start justify-between gap-3 text-xs">
-                    <div className="space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => setThreeSixtyTarget({ id: r.employee.id, date })}
-                        className="font-black text-slate-900 hover:text-indigo-700 hover:underline text-left cursor-pointer"
-                      >
-                        {r.employee.name} <span className="font-mono text-[10px] text-slate-400">({r.employee.employeeCode || "Staff"})</span>
-                      </button>
-                      <p className="text-slate-700 font-semibold">{r.templateTitle}</p>
-                      <p className="text-[10px] font-mono text-slate-500">
-                        Cutoff: {r.cutoffTime} · Checked: {r.completedCount}/{r.totalItems}
-                        {r.submittedAt ? ` · At ${new Date(r.submittedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : ""}
-                      </p>
-                      {r.remarks && <p className="text-[11px] text-slate-500 italic">&ldquo;{r.remarks}&rdquo;</p>}
-                    </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${
-                      r.status === "ON_TIME"
-                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : r.status === "LATE"
-                        ? "bg-amber-50 text-amber-800 border-amber-200"
-                        : r.status === "MISSED"
-                        ? "bg-red-50 text-red-700 border-red-200"
-                        : "bg-blue-50 text-blue-700 border-blue-200"
-                    }`}>
-                      {r.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Active SOP Templates */}
-          <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
-              Configured SOP Templates ({templates.length})
-            </h2>
-            {templates.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">Create your first Daily SOP template above.</p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {templates.map((t) => (
-                  <div key={t.id} className="py-3.5 flex items-start justify-between gap-3 text-xs">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-slate-900">{t.title}</span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono text-[10px] font-bold">
-                          <Clock className="w-3 h-3" /> {t.cutoffTime}
-                        </span>
+      {sopTab === "checklists" &&
+        (loading ? (
+          <div className="py-12 text-center"><Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" /></div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Daily Compliance List */}
+            <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
+                Daily Compliance ({toDate})
+              </h2>
+              {compliance.rows.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-8">No SOPs match current filters for {toDate}.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {compliance.rows.map((r, i) => (
+                    <div key={`${r.templateId}-${r.employee.id}-${i}`} className="py-3 flex items-start justify-between gap-3 text-xs">
+                      <div className="space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setThreeSixtyTarget({ id: r.employee.id, date: toDate })}
+                          className="font-black text-slate-900 hover:text-indigo-700 hover:underline text-left cursor-pointer"
+                        >
+                          {r.employee.name} <span className="font-mono text-[10px] text-slate-400">({r.employee.employeeCode || "Staff"})</span>
+                        </button>
+                        <p className="text-slate-700 font-semibold">{r.templateTitle}</p>
+                        <p className="text-[10px] font-mono text-slate-500">
+                          Cutoff: {r.cutoffTimeLabel || formatTime12h(r.cutoffTime)} · Checked: {r.completedCount}/{r.totalItems}
+                          {r.submittedAt ? ` · At ${new Date(r.submittedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: true })}` : ""}
+                        </p>
+                        {r.remarks && <p className="text-[11px] text-slate-500 italic">&ldquo;{r.remarks}&rdquo;</p>}
                       </div>
-                      <p className="text-[10px] font-mono text-slate-500">
-                        Company: {t.ventureCode} · Office: {t.officeId} · Dept: {t.department}
-                        {t.assignedTo ? ` · Only: ${t.assignedTo.name}` : ""}
-                      </p>
-                      <p className="text-[11px] text-slate-600">{(t.items || []).length} checklist steps</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleTemplate(t.id, t.isActive)}
-                        className={`px-2.5 py-1 rounded-xl font-bold font-mono text-[10px] cursor-pointer ${
-                          t.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 ${
+                          r.status === "ON_TIME"
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            : r.status === "LATE"
+                            ? "bg-amber-50 text-amber-800 border-amber-200"
+                            : r.status === "MISSED"
+                            ? "bg-red-50 text-red-700 border-red-200"
+                            : r.status === "ON_LEAVE" || r.status === "WEEKLY_OFF"
+                            ? "bg-sky-50 text-sky-700 border-sky-200"
+                            : "bg-blue-50 text-blue-700 border-blue-200"
                         }`}
                       >
-                        {t.isActive ? "ON" : "OFF"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteTemplate(t.id)}
-                        aria-label="Delete SOP template"
-                        className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        {r.status}
+                      </span>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Active SOP Templates */}
+            <div className="rounded-3xl bg-white border border-slate-200 p-6 space-y-4">
+              <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
+                Configured SOP Templates ({templates.length})
+              </h2>
+              {templates.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-8">Create your first Daily SOP template above.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {templates.map((t) => {
+                    const isMorningCutoff = typeof t.cutoffTime === "string" && t.cutoffTime < "12:00";
+                    return (
+                      <div key={t.id} className="py-3.5 flex items-start justify-between gap-3 text-xs">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-black text-slate-900">{t.title}</span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono text-[10px] font-bold">
+                              <Clock className="w-3 h-3" /> {t.cutoffTimeLabel || formatTime12h(t.cutoffTime)}
+                            </span>
+                            {isMorningCutoff && (
+                              <button
+                                type="button"
+                                onClick={() => void handleFixMorningCutoff(t.id)}
+                                className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold cursor-pointer hover:bg-amber-200"
+                              >
+                                ⚠️ Change Morning AM → 7:00 PM
+                              </button>
+                            )}
+                          </div>
+                          <p className="text-[10px] font-mono text-slate-500">
+                            Company: {t.ventureCode} · Office: {t.officeId} · Dept: {t.department}
+                            {t.assignedTo ? ` · Only: ${t.assignedTo.name}` : ""}
+                          </p>
+                          <p className="text-[11px] text-slate-600">{(t.items || []).length} checklist steps</p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleTemplate(t.id, t.isActive)}
+                            className={`px-2.5 py-1 rounded-xl font-bold font-mono text-[10px] cursor-pointer ${
+                              t.isActive ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500"
+                            }`}
+                          >
+                            {t.isActive ? "ON" : "OFF"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteTemplate(t.id)}
+                            aria-label="Delete SOP template"
+                            className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
 
       <div className="hidden">
         <CheckCircle2 />
@@ -499,6 +908,76 @@ export default function AdminWorkSopPage() {
           onDataUpdated={loadData}
         />
       )}
+
+      <PrintableReportSheet
+        isOpen={showPrintReport}
+        onClose={() => setShowPrintReport(false)}
+        title={sopTab === "reports" ? "Daily Work Reports & Productivity Register" : `Daily SOP Checklist Compliance (${toDate})`}
+        subtitle="Filtered Team Accountability, Work Mode & Review Status"
+        ventureName="Daily SOP & Work Compliance"
+        filtersSummary={[
+          { label: "Range", value: fromDate === toDate ? toDate : `${fromDate} → ${toDate}` },
+          ...(filterDepartment !== "ALL" ? [{ label: "Department", value: filterDepartment }] : []),
+          ...(filterVenture !== "ALL" ? [{ label: "Company", value: filterVenture }] : []),
+          ...(filterWorkMode !== "ALL" ? [{ label: "Mode", value: filterWorkMode }] : []),
+        ]}
+        kpis={
+          sopTab === "reports" && reportSummary
+            ? [
+                { label: "Submitted", value: reportSummary.totalReports, tone: "indigo" },
+                { label: "Reviewed", value: reportSummary.reviewedCount, tone: "emerald" },
+                { label: "Missing", value: reportSummary.missingCount, tone: "amber" },
+                { label: "Total Hours", value: `${reportSummary.totalHours}h`, tone: "slate" },
+              ]
+            : compliance.summary
+            ? [
+                { label: "Expected", value: compliance.summary.totalExpected, tone: "slate" },
+                { label: "On Time", value: compliance.summary.onTime, tone: "emerald" },
+                { label: "Late", value: compliance.summary.late, tone: "amber" },
+                { label: "Missed", value: compliance.summary.missed, tone: "rose" },
+              ]
+            : []
+        }
+        columns={
+          sopTab === "reports"
+            ? [
+                { key: "date", label: "Date" },
+                { key: "emp", label: "Employee" },
+                { key: "venture", label: "Company / Mode" },
+                { key: "hours", label: "Hours", align: "right" },
+                { key: "summary", label: "Summary & Tomorrow Plan" },
+                { key: "status", label: "Status" },
+              ]
+            : [
+                { key: "emp", label: "Employee" },
+                { key: "dept", label: "Dept" },
+                { key: "sop", label: "SOP Checklist" },
+                { key: "cutoff", label: "Cutoff" },
+                { key: "done", label: "Steps", align: "right" },
+                { key: "status", label: "Status" },
+              ]
+        }
+        rows={
+          sopTab === "reports"
+            ? workReports.map((rep) => ({
+                date: rep.date,
+                emp: `${rep.employee?.name || "-"} (${rep.employee?.department || ""})`,
+                venture: `${rep.primaryVenture || rep.ventureKey} · ${rep.workMode || "OFFICE"}`,
+                hours: `${rep.hoursWorked || 0}h`,
+                summary: rep.tomorrowPlan ? `${rep.workSummary} | Next: ${rep.tomorrowPlan}` : rep.workSummary,
+                status: rep.status,
+              }))
+            : compliance.rows.map((r) => ({
+                emp: `${r.employee?.name || "-"} (${r.employee?.employeeCode || ""})`,
+                dept: r.employee?.department || "-",
+                sop: r.templateTitle,
+                cutoff: r.cutoffTimeLabel || formatTime12h(r.cutoffTime),
+                done: `${r.completedCount}/${r.totalItems}`,
+                status: r.status,
+              }))
+        }
+        onDownloadCsv={handleExportCurrentCsv}
+      />
     </div>
   );
 }

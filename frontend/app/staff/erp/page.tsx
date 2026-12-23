@@ -19,7 +19,7 @@ function parsePermissions(raw: unknown): string[] {
 export default async function StaffErpPage() {
   const user = await getStaffSessionUser();
   const perms = parsePermissions(user?.permissions);
-  const allowed = ["erp", "freshinbasket", "snaptech", "work-manage"].some((k) => perms.includes(k));
+  const allowed = ["erp", "freshinbasket", "snaptech"].some((k) => perms.includes(k));
 
   if (!allowed) {
     return (
