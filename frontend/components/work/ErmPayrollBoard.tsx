@@ -18,6 +18,7 @@ import {
 import PrintableDocumentModal from "./PrintableDocumentModal";
 import PrintableReportSheet from "./PrintableReportSheet";
 import Employee360Modal from "./Employee360Modal";
+import ExcelToolbar from "./ExcelToolbar";
 import { downloadExcelCsv } from "@/lib/exportUtils";
 
 export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
@@ -292,6 +293,11 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
             {portalMode === "admin" && (
               <>
+                <ExcelToolbar
+                  module="payslips"
+                  portalMode={portalMode}
+                  onNotify={(message, type) => setToast({ message, type })}
+                />
                 <button type="button" onClick={handleExportCsv} disabled={slips.length === 0} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50 whitespace-nowrap">
                   <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
                 </button>

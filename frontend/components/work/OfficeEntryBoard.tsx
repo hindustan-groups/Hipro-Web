@@ -21,6 +21,7 @@ import {
   Eye,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import ExcelToolbar from "@/components/work/ExcelToolbar";
 import { buildWhatsAppUrl } from "@/lib/formatUtils";
 
 interface OfficeEntryItem {
@@ -340,6 +341,14 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
             >
               <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
             </button>
+            <ExcelToolbar
+              module="office-entries"
+              canImport={true}
+              portalMode={portalMode}
+              onImported={() => void loadData()}
+              onNotify={(message, type) => setToast({ message, type })}
+              compact
+            />
             <button
               type="button"
               onClick={handleExportCsv}

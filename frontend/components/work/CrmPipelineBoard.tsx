@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import ExcelToolbar from "@/components/work/ExcelToolbar";
 import { downloadExcelCsv } from "@/lib/exportUtils";
 import { CRM_LEAD_TYPES, INDIAN_STATES, buildWhatsAppUrl, getLeadTypeLabel } from "@/lib/formatUtils";
 import {
@@ -641,6 +642,13 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
               </button>
             </>
           )}
+          <ExcelToolbar
+            module="leads"
+            canImport={isManager}
+            portalMode={portalMode}
+            onImported={() => void loadData()}
+            onNotify={(message, type) => setToast({ message, type })}
+          />
           <button
             type="button"
             onClick={handleExportCsv}

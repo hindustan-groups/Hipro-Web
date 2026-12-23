@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Truck, Plus, Search, Loader2, ArrowLeft, Printer, Trash2, CheckCircle2, RefreshCw, Pencil, Sparkles } from "lucide-react";
 import PrintableDocumentModal from "./PrintableDocumentModal";
+import ExcelToolbar from "./ExcelToolbar";
 
 export default function ErpVendorsPoBoard() {
   const [tab, setTab] = useState<"pos" | "vendors">("pos");
@@ -214,6 +215,12 @@ export default function ErpVendorsPoBoard() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <ExcelToolbar
+            module={tab === "vendors" ? "vendors" : "purchase-orders"}
+            canImport={tab === "vendors"}
+            onImported={() => void loadData()}
+            onNotify={(message, type) => setToast({ message, type })}
+          />
           <button type="button" onClick={handleSyncEmpanelment} disabled={syncingVendors} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-bold cursor-pointer disabled:opacity-50 whitespace-nowrap">
             <Sparkles className="w-3.5 h-3.5 shrink-0" /> <span>{syncingVendors ? "Syncing..." : "Sync Approved"}</span>
           </button>
