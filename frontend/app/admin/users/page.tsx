@@ -34,8 +34,12 @@ import {
   MapPin,
   ListTodo,
   Clock,
+  Printer,
+  FileSpreadsheet,
 } from "lucide-react";
 import Employee360Modal from "@/components/work/Employee360Modal";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv, parseCsvText } from "@/lib/exportUtils";
 import { invalidateFastCache } from "@/lib/fastCache";
 
 interface StaffTracking {
@@ -335,6 +339,16 @@ export default function UsersPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [departmentFilter, setDepartmentFilter] = useState("ALL");
   const [permissionFilter, setPermissionFilter] = useState("ALL");
+  const [showPrintReport, setShowPrintReport] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importCsvText, setImportCsvText] = useState("");
+  const [importDefaultPwd, setImportDefaultPwd] = useState("Hipro@1234");
+  const [importingCsv, setImportingCsv] = useState(false);
+  const [importResult, setImportResult] = useState<{
+    importedCount: number;
+    skippedCount: number;
+    errors: Array<{ row: number; email?: string; reason: string }>;
+  } | null>(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -590,7 +604,21 @@ export default function UsersPage() {
   };
 
   const handleExportCsv = () => {
-    const headers = ["Emp No.", "Name", "Email", "Phone", "Role", "Designation", "Department", "Status", "Open Tasks", "Done Tasks", "GPS Check-Ins", "2FA", "Permissions"];
+    const headers = [
+      "Emp No.",
+      "Name",
+      "Email",
+      "Phone",
+      "Role",
+      "Designation",
+      "Department",
+      "Status",
+      "Open Tasks",
+      "Done Tasks",
+      "GPS Check-Ins",
+      "2FA",
+      "Permissions",
+    ];
     const rows = users.map((u) => [
       u.employeeCode || "",
       u.name,
@@ -606,16 +634,77 @@ export default function UsersPage() {
       u.isTwoFactorEnabled ? "Enabled" : "Disabled",
       u.role === "admin" ? "ALL" : parsePerms(u.permissions).join("; "),
     ]);
-    const csv = [headers, ...rows]
-      .map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `hipro-staff-rbac-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadExcelCsv(`hipro-staff-rbac-${new Date().toISOString().split("T")[0]}.csv`, headers, rows);
+  };
+
+  const handleDownloadSampleCsv = () => {
+    downloadExcelCsv(
+      "hipro-staff-import-template.csv",
+      ["name", "email", "phone", "designation", "department", "employeeCode", "password", "permissions"],
+      [
+        [
+          "Rahul Sharma",
+          "rahul.sharma@hindustanprojects.in",
+          "9876543210",
+          "Site Engineer",
+          "Engineering",
+          "",
+          "Hipro@1234",
+          "staff-tasks|staff-sop|staff-attendance",
+        ],
+      ]
+    );
+  };
+
+  const handleCsvFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setImportCsvText(text);
+    setImportResult(null);
+  };
+
+  const handleSubmitCsvImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!importCsvText.trim()) {
+      setToast({ message: "Please select a CSV file or paste CSV rows first", type: "error" });
+      return;
+    }
+    setImportingCsv(true);
+    setImportResult(null);
+    try {
+      const res = await fetch("/api/admin-users/import-csv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          csvText: importCsvText,
+          defaultPassword: importDefaultPwd.trim() || "Hipro@1234",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setToast({ message: json.error || "Staff CSV import failed", type: "error" });
+      } else {
+        setImportResult({
+          importedCount: json.importedCount || 0,
+          skippedCount: json.skippedCount || 0,
+          errors: Array.isArray(json.errors) ? json.errors : [],
+        });
+        setToast({
+          message: `Imported ${json.importedCount || 0} staff accounts${json.skippedCount ? ` (${json.skippedCount} skipped)` : ""}`,
+          type: json.importedCount > 0 ? "success" : "error",
+        });
+        if (json.importedCount > 0) {
+          invalidateFastCache("/api/admin-users");
+          await fetchUsers();
+        }
+      }
+    } catch {
+      setToast({ message: "Network error while importing staff CSV", type: "error" });
+    } finally {
+      setImportingCsv(false);
+    }
   };
 
   const isEditingSelfAsNonAdmin = Boolean(
@@ -918,12 +1007,32 @@ export default function UsersPage() {
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
+            onClick={() => {
+              setImportResult(null);
+              setShowImportModal(true);
+            }}
+            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+          >
+            <Upload className="w-3.5 h-3.5 shrink-0" />
+            <span>Import CSV</span>
+          </button>
+          <button
+            type="button"
             onClick={handleExportCsv}
             disabled={users.length === 0}
-            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
+            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPrintReport(true)}
+            disabled={users.length === 0}
+            className="h-10 sm:h-9 inline-flex items-center justify-center gap-1.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span>Print / PDF</span>
           </button>
           <button
             type="button"
@@ -2451,6 +2560,169 @@ export default function UsersPage() {
           onDataUpdated={fetchUsers}
         />
       )}
+
+      {/* Bulk Staff CSV Import Modal */}
+      {showImportModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setShowImportModal(false)}
+        >
+          <form
+            onSubmit={handleSubmitCsvImport}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <FileSpreadsheet className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-black text-slate-900">Bulk Import Staff via CSV</h2>
+                  <p className="text-[11px] text-slate-500">
+                    Upload Excel/CSV sheet to create Employee accounts in one step (Super Admin role cannot be imported via CSV).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowImportModal(false)}
+                className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 text-slate-600 cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-slate-50 border border-slate-200 p-3">
+              <div>
+                <p className="font-bold text-slate-800">Step 1: Use Standard CSV Format</p>
+                <p className="text-[11px] text-slate-500">
+                  Columns: <span className="font-mono">name, email, phone, designation, department, employeeCode, password, permissions</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleDownloadSampleCsv}
+                className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-white border border-slate-200 text-slate-800 font-bold cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Sample CSV</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Choose CSV File</label>
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleCsvFileSelect}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs file:mr-2 file:px-2.5 file:py-1 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Default Temp Password</label>
+                <input
+                  type="text"
+                  value={importDefaultPwd}
+                  onChange={(e) => setImportDefaultPwd(e.target.value)}
+                  placeholder="Hipro@1234"
+                  className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 font-mono font-bold"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                Or Paste CSV Text ({parseCsvText(importCsvText).length} parsed rows)
+              </label>
+              <textarea
+                rows={5}
+                value={importCsvText}
+                onChange={(e) => setImportCsvText(e.target.value)}
+                placeholder="name,email,phone,designation,department&#10;Amit Kumar,amit@hindustanprojects.in,9876500001,Civil Supervisor,Engineering"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-mono text-[11px]"
+              />
+            </div>
+
+            {importResult && (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <div className="flex items-center gap-3 font-bold">
+                  <span className="text-emerald-700">✓ Imported: {importResult.importedCount}</span>
+                  <span className="text-amber-700">Skipped: {importResult.skippedCount}</span>
+                </div>
+                {importResult.errors.length > 0 && (
+                  <div className="max-h-28 overflow-y-auto space-y-1 text-[11px] text-rose-700">
+                    {importResult.errors.map((er, i) => (
+                      <p key={i}>
+                        Row {er.row} {er.email ? `(${er.email})` : ""}: {er.reason}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setShowImportModal(false)}
+                className="h-10 px-4 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                disabled={importingCsv || !importCsvText.trim()}
+                className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+              >
+                {importingCsv ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                <span>{importingCsv ? "Importing..." : "Import Staff Now"}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <PrintableReportSheet
+        isOpen={showPrintReport}
+        onClose={() => setShowPrintReport(false)}
+        title="Staff Directory & Access Control Report"
+        subtitle="Active & Ex-Employee HR Register with Role & Department Summary"
+        ventureName="Human Resources & RBAC"
+        filtersSummary={[
+          { label: "Role", value: roleFilter },
+          { label: "Status", value: statusFilter },
+          { label: "Department", value: departmentFilter },
+        ]}
+        kpis={[
+          { label: "Total Accounts", value: summary.total, tone: "slate" },
+          { label: "Active Staff", value: summary.active, tone: "emerald" },
+          { label: "Inactive / Ex", value: summary.inactive, tone: "rose" },
+          { label: "Master Admins", value: summary.admins, tone: "indigo" },
+        ]}
+        columns={[
+          { key: "code", label: "Emp Code" },
+          { key: "name", label: "Full Name" },
+          { key: "email", label: "Email" },
+          { key: "phone", label: "Phone" },
+          { key: "designation", label: "Designation" },
+          { key: "department", label: "Department" },
+          { key: "role", label: "Role" },
+          { key: "status", label: "Status" },
+        ]}
+        rows={users.map((u) => ({
+          code: u.employeeCode || "-",
+          name: u.name,
+          email: u.email,
+          phone: u.phone || "-",
+          designation: u.designation || "Staff Officer",
+          department: u.department || "General",
+          role: u.role.toUpperCase(),
+          status: u.status,
+        }))}
+        onDownloadCsv={handleExportCsv}
+      />
     </div>
   );
 }

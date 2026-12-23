@@ -21,6 +21,8 @@ import {
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
 import PrintableDocumentModal from "./PrintableDocumentModal";
+import PrintableReportSheet from "./PrintableReportSheet";
+import { downloadExcelCsv } from "@/lib/exportUtils";
 
 export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
   const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
@@ -195,21 +197,18 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
   };
 
   const handleExportCsv = () => {
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const cols = tab === "invoices"
-      ? ["Invoice #", "Client", "Venture", "Grand Total", "Paid", "Status"]
-      : ["Code", "Staff", "Title", "Category", "Venture", "Amount", "Status"];
-    const rows = tab === "invoices"
-      ? invoices.map((i) => [esc(i.invoiceNumber), esc(i.clientName), esc(i.ventureKey), esc(i.grandTotal), esc(i.paidAmount), esc(i.status)].join(","))
-      : expenses.map((e) => [esc(e.expenseCode), esc(e.employee?.name), esc(e.title), esc(e.category), esc(e.ventureKey), esc(e.amount), esc(e.status)].join(","));
-    const blob = new Blob([[cols.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `erp-${tab}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const cols =
+      tab === "invoices"
+        ? ["Invoice #", "Client", "Venture", "Grand Total", "Paid", "Status"]
+        : ["Code", "Staff", "Title", "Category", "Venture", "Amount", "Status"];
+    const rows =
+      tab === "invoices"
+        ? invoices.map((i) => [i.invoiceNumber, i.clientName, i.ventureKey, i.grandTotal, i.paidAmount, i.status])
+        : expenses.map((e) => [e.expenseCode, e.employee?.name, e.title, e.category, e.ventureKey, e.amount, e.status]);
+    downloadExcelCsv(`erp-${tab}-${new Date().toISOString().slice(0, 10)}.csv`, cols, rows);
   };
+
+  const [showPrintFinance, setShowPrintFinance] = useState(false);
 
   const pendingExpTotal = expenses.filter((e) => e.status === "PENDING").reduce((s, e) => s + (e.amount || 0), 0);
   const unpaidInvTotal = invoices.reduce((s, i) => s + Math.max(0, (i.grandTotal || 0) - (i.paidAmount || 0)), 0);
@@ -242,6 +241,9 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
           </button>
           <button type="button" onClick={handleExportCsv} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer whitespace-nowrap">
             <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
+          </button>
+          <button type="button" onClick={() => setShowPrintFinance(true)} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer whitespace-nowrap">
+            <Printer className="w-3.5 h-3.5 shrink-0" /> <span>PDF</span>
           </button>
           <button type="button" onClick={() => setShowForm(!showForm)} className="flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap">
             <Plus className="w-4 h-4 shrink-0" /> <span>{tab === "invoices" ? "New Invoice" : "Submit Expense"}</span>
@@ -665,6 +667,53 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
           onClose={() => setPrintInv(null)}
         />
       )}
+
+      <PrintableReportSheet
+        isOpen={showPrintFinance}
+        onClose={() => setShowPrintFinance(false)}
+        title={tab === "invoices" ? "Invoices & Collections Register" : "Staff Expense Claims Ledger"}
+        subtitle="Financial Control & Approvals Summary"
+        ventureName="ERP Finance"
+        columns={
+          tab === "invoices"
+            ? [
+                { key: "num", label: "Invoice #" },
+                { key: "client", label: "Client" },
+                { key: "venture", label: "Venture" },
+                { key: "total", label: "Grand Total", align: "right" },
+                { key: "paid", label: "Paid", align: "right" },
+                { key: "status", label: "Status" },
+              ]
+            : [
+                { key: "code", label: "Code" },
+                { key: "staff", label: "Staff" },
+                { key: "title", label: "Expense Title" },
+                { key: "category", label: "Category" },
+                { key: "amount", label: "Amount", align: "right" },
+                { key: "status", label: "Status" },
+              ]
+        }
+        rows={
+          tab === "invoices"
+            ? invoices.map((i) => ({
+                num: i.invoiceNumber,
+                client: i.clientName,
+                venture: i.ventureKey,
+                total: `₹${Number(i.grandTotal || 0).toLocaleString("en-IN")}`,
+                paid: `₹${Number(i.paidAmount || 0).toLocaleString("en-IN")}`,
+                status: i.status,
+              }))
+            : expenses.map((e) => ({
+                code: e.expenseCode,
+                staff: e.employee?.name || "-",
+                title: e.title,
+                category: e.category,
+                amount: `₹${Number(e.amount || 0).toLocaleString("en-IN")}`,
+                status: e.status,
+              }))
+        }
+        onDownloadCsv={handleExportCsv}
+      />
     </div>
   );
 }

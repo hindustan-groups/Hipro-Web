@@ -18,10 +18,13 @@ import {
   Lock,
   Download,
   RefreshCw,
+  Printer,
 } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
 import Employee360Modal from "@/components/work/Employee360Modal";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv } from "@/lib/exportUtils";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { fetchCachedJson } from "@/lib/fastCache";
 import {
@@ -43,6 +46,7 @@ export default function WorkFieldOpsPage() {
   // Filters
   const [search, setSearch] = useState("");
   const [employeeFilter, setEmployeeFilter] = useState("ALL");
+  const [showPrintField, setShowPrintField] = useState(false);
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [dateFilter, setDateFilter] = useState("");
 
@@ -195,39 +199,32 @@ export default function WorkFieldOpsPage() {
   };
 
   const handleExportFieldCsv = () => {
-    const headers = ["Kind", "Staff", "Type/Site", "Purpose", "Latitude", "Longitude", "Accuracy (m)", "Address", "Timestamp"];
+    const headers = ["Kind", "Staff", "Emp Code", "Type/Site", "Purpose", "Latitude", "Longitude", "Accuracy (m)", "Address", "Timestamp IST"];
     const ciRows = checkIns.map((c) => [
       "CHECKIN",
       c.employee?.name || "",
+      c.employee?.employeeCode || "",
       c.type,
       c.purpose || "",
       String(c.latitude),
       String(c.longitude),
       String(Math.round(c.accuracy || 0)),
       c.address || "",
-      new Date(c.timestamp).toISOString(),
+      new Date(c.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
     ]);
     const svRows = siteVisits.map((v) => [
       "SITE_VISIT",
       v.employee?.name || "",
+      v.employee?.employeeCode || "",
       `STOP #${v.stopNumber} ${v.destinationName}`,
       v.purpose || "",
       String(v.latitude),
       String(v.longitude),
       String(Math.round(v.accuracy || 0)),
       v.address || "",
-      new Date(v.timestamp).toISOString(),
+      new Date(v.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
     ]);
-    const csv = [headers, ...ciRows, ...svRows]
-      .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `worksphere-field-gps-${new Date().toISOString().split("T")[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadExcelCsv(`worksphere-field-gps-${new Date().toISOString().split("T")[0]}.csv`, headers, [...ciRows, ...svRows]);
   };
 
   const handleConfirmDelete = async (e: React.FormEvent) => {
@@ -361,10 +358,18 @@ export default function WorkFieldOpsPage() {
           <button
             type="button"
             onClick={handleExportFieldCsv}
-            className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPrintField(true)}
+            className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span>Print / PDF</span>
           </button>
         </div>
       </div>
@@ -771,6 +776,55 @@ export default function WorkFieldOpsPage() {
           onDataUpdated={() => void loadData({ silent: true })}
         />
       )}
+
+      <PrintableReportSheet
+        isOpen={showPrintField}
+        onClose={() => setShowPrintField(false)}
+        title="Field GPS Attendance & Site Visits Log"
+        subtitle="Verified Staff Check-Ins, Check-Outs & Live GPS Route Stops"
+        ventureName="Field Operations & GPS Audit"
+        kpis={[
+          { label: "Total Check-Ins/Outs", value: checkIns.length, tone: "emerald" },
+          { label: "Site Visits", value: siteVisits.length, tone: "indigo" },
+        ]}
+        sections={[
+          {
+            title: `Check-In / Check-Out Proofs (${checkIns.length})`,
+            columns: [
+              { key: "staff", label: "Staff" },
+              { key: "type", label: "Action" },
+              { key: "time", label: "Time (IST)" },
+              { key: "acc", label: "Accuracy", align: "right" },
+              { key: "address", label: "Location Address" },
+            ],
+            rows: checkIns.map((c) => ({
+              staff: `${c.employee?.name || "-"} (${c.employee?.employeeCode || ""})`,
+              type: `${c.type}${c.purpose ? ` · ${c.purpose}` : ""}`,
+              time: new Date(c.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+              acc: `±${Math.round(c.accuracy || 0)}m`,
+              address: c.address || `${c.latitude}, ${c.longitude}`,
+            })),
+          },
+          {
+            title: `Client & Site Visits (${siteVisits.length})`,
+            columns: [
+              { key: "staff", label: "Staff" },
+              { key: "stop", label: "Destination" },
+              { key: "contact", label: "Contact" },
+              { key: "time", label: "Time (IST)" },
+              { key: "workDone", label: "Work / Address" },
+            ],
+            rows: siteVisits.map((v) => ({
+              staff: v.employee?.name || "-",
+              stop: `#${v.stopNumber} ${v.destinationName}`,
+              contact: `${v.contactPerson || "-"} ${v.contactPhone ? `(${v.contactPhone})` : ""}`,
+              time: new Date(v.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+              workDone: v.workDone || v.address || "-",
+            })),
+          },
+        ]}
+        onDownloadCsv={handleExportFieldCsv}
+      />
     </div>
   );
 }

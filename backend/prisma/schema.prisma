@@ -362,6 +362,9 @@ model AdminUser {
   requestedRequirements WorkRequirement[]  @relation("WorkReqRequester")
   targetedRequirements  WorkRequirement[]  @relation("WorkReqTarget")
   fulfilledRequirements WorkRequirement[]  @relation("WorkReqFulfiller")
+  sentDirectMessages     WorkDirectMessage[]     @relation("DirectMsgSender")
+  receivedDirectMessages WorkDirectMessage[]     @relation("DirectMsgReceiver")
+  requirementComments    WorkRequirementComment[]
 }
 
 model AdminSession {
@@ -1276,11 +1279,43 @@ model WorkRequirement {
   requester        AdminUser  @relation("WorkReqRequester", fields: [requesterId], references: [id])
   targetUser       AdminUser? @relation("WorkReqTarget", fields: [targetUserId], references: [id])
   fulfilledBy      AdminUser? @relation("WorkReqFulfiller", fields: [fulfilledById], references: [id])
+  comments         WorkRequirementComment[]
 
   @@index([requesterId])
   @@index([targetUserId])
   @@index([status])
   @@index([ventureKey])
+}
+
+model WorkDirectMessage {
+  id            String    @id @default(cuid())
+  senderId      String
+  receiverId    String
+  message       String    @db.Text
+  ventureKey    String    @default("general")
+  attachmentUrl String    @default("")
+  isRead        Boolean   @default(false)
+  readAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  sender   AdminUser @relation("DirectMsgSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver AdminUser @relation("DirectMsgReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, receiverId, createdAt])
+  @@index([receiverId, isRead])
+}
+
+model WorkRequirementComment {
+  id            String          @id @default(cuid())
+  requirementId String
+  userId        String
+  text          String          @db.Text
+  createdAt     DateTime        @default(now())
+
+  requirement WorkRequirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  user        AdminUser       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([requirementId, createdAt])
 }
 
 model WorkActivityLog {
@@ -1792,8 +1827,12 @@ model DailyWorkReport {
   employeeId     String
   date           String
   ventureKey     String    @default("HOLDING")
+  primaryVenture String    @default("HOLDING")
+  workMode       String    @default("OFFICE") // OFFICE | FIELD | HYBRID | WFH
   workSummary    String    @db.Text
   tasksCompleted String    @default("") @db.Text
+  tomorrowPlan   String    @default("") @db.Text
+  metricsJson    String    @default("{}") @db.Text
   hoursWorked    Float     @default(8)
   blockers       String    @default("") @db.Text
   status         String    @default("SUBMITTED") // SUBMITTED | REVIEWED | NEEDS_REVISION

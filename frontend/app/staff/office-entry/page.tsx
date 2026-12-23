@@ -19,7 +19,7 @@ function parsePermissions(raw: unknown): string[] {
 export default async function StaffOfficeEntryPage() {
   const user = await getStaffSessionUser();
   const perms = parsePermissions(user?.permissions);
-  const allowed = perms.includes("office-entry") || perms.includes("work-manage");
+  const allowed = perms.includes("office-entry");
 
   if (!allowed) {
     return (

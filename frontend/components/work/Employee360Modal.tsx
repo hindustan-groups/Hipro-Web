@@ -27,7 +27,11 @@ import {
   ShieldCheck,
   Umbrella,
   Navigation,
+  Download,
+  Printer,
 } from "lucide-react";
+import { downloadExcelCsv } from "@/lib/exportUtils";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
 
 interface Employee360ModalProps {
   employeeId: string;
@@ -131,6 +135,7 @@ export default function Employee360Modal({
   const [markingMode, setMarkingMode] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState("");
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
+  const [showPrintDossier, setShowPrintDossier] = useState(false);
 
   const load360 = useCallback(async () => {
     setLoading(true);
@@ -248,6 +253,109 @@ export default function Employee360Modal({
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {data && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const empRow = data.employee || {};
+                    const headers = ["Section", "Date", "Title / Status", "Detail", "Metric / Amount", "Extra"];
+                    const rows: unknown[][] = [];
+                    (data.calendar?.days || []).forEach((d: any) => {
+                      rows.push([
+                        "Attendance",
+                        d.date,
+                        d.status,
+                        d.address || "",
+                        `${d.workingHours || 0} hrs (Late ${d.lateMinutes || 0}m)`,
+                        d.holidayName || d.leaveType || "",
+                      ]);
+                    });
+                    (data.records?.tasks || []).forEach((t: any) => {
+                      rows.push([
+                        "Task",
+                        t.deadline ? String(t.deadline).slice(0, 10) : "",
+                        `${t.title} [${t.status}]`,
+                        t.project?.title || t.ventureKey || "",
+                        t.priority || "",
+                        "",
+                      ]);
+                    });
+                    (data.records?.siteVisits || []).forEach((sv: any) => {
+                      rows.push([
+                        "Site Visit",
+                        sv.visitedAt ? String(sv.visitedAt).slice(0, 10) : "",
+                        sv.destinationName || sv.purpose || "",
+                        sv.workDone || sv.address || "",
+                        sv.contactPerson || "",
+                        sv.contactPhone || "",
+                      ]);
+                    });
+                    (data.records?.workReports || []).forEach((wr: any) => {
+                      rows.push([
+                        "Daily Report",
+                        wr.date,
+                        `${wr.primaryVenture || wr.ventureKey} · ${wr.workMode || "OFFICE"} (${wr.status})`,
+                        wr.workSummary || "",
+                        `${wr.hoursWorked || 0} hrs`,
+                        wr.tomorrowPlan || "",
+                      ]);
+                    });
+                    (data.records?.leaves || []).forEach((lv: any) => {
+                      rows.push([
+                        "Leave",
+                        `${lv.fromDate} to ${lv.toDate}`,
+                        `${lv.leaveType} [${lv.status}]`,
+                        lv.reason || "",
+                        "",
+                        lv.adminRemark || "",
+                      ]);
+                    });
+                    if (data.permissions?.canViewPayroll !== false) {
+                      (data.records?.expenses || []).forEach((ex: any) => {
+                        rows.push([
+                          "Expense",
+                          ex.expenseDate ? String(ex.expenseDate).slice(0, 10) : "",
+                          `${ex.title} [${ex.status}]`,
+                          ex.expenseCode || "",
+                          `₹${Number(ex.amount || 0).toLocaleString("en-IN")}`,
+                          "",
+                        ]);
+                      });
+                      (data.records?.payslips || []).forEach((ps: any) => {
+                        rows.push([
+                          "Payslip",
+                          ps.month,
+                          `${ps.slipNumber} [${ps.status}]`,
+                          `Present ${ps.presentDays || 0}d`,
+                          `₹${Number(ps.netPay || 0).toLocaleString("en-IN")}`,
+                          "",
+                        ]);
+                      });
+                    }
+                    downloadExcelCsv(
+                      `employee-360-${empRow.employeeCode || empRow.name || employeeId}-${month}.csv`,
+                      headers,
+                      rows
+                    );
+                  }}
+                  title="Export Complete 360° Record CSV"
+                  className="h-10 px-2.5 inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-[11px] font-bold cursor-pointer shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPrintDossier(true)}
+                  title="Print / Save Complete HR Dossier PDF"
+                  className="h-10 px-2.5 inline-flex items-center justify-center gap-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer shrink-0"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">PDF</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={() => void load360()}
@@ -1003,6 +1111,132 @@ export default function Employee360Modal({
             )}
           </div>
         </div>
+      )}
+
+      {data && showPrintDossier && (
+        <PrintableReportSheet
+          isOpen={showPrintDossier}
+          onClose={() => setShowPrintDossier(false)}
+          title={`Employee 360° Dossier — ${emp?.name || ""}`}
+          subtitle={`${emp?.employeeCode || ""} · ${emp?.designation || "Staff"} · ${emp?.department || "General"} · Email: ${emp?.email || "-"} · Phone: ${emp?.phone || "-"}`}
+          ventureName="Employee 360° HR File"
+          filtersSummary={[
+            { label: "Month", value: month },
+            { label: "Focus Date", value: focusDate },
+            ...(emp?.joiningDate ? [{ label: "Joined", value: fmtDate(emp.joiningDate) }] : []),
+          ]}
+          kpis={[
+            { label: "Present", value: summary?.present ?? 0, tone: "emerald" },
+            { label: "Late / Half", value: `${summary?.late ?? 0} / ${summary?.halfDay ?? 0}`, tone: "amber" },
+            { label: "Absent", value: summary?.absent ?? 0, tone: "rose" },
+            { label: "Total Hours", value: `${summary?.totalHours ?? 0}h`, tone: "indigo" },
+          ]}
+          sections={[
+            {
+              title: `Monthly Attendance Log (${month})`,
+              columns: [
+                { key: "date", label: "Date" },
+                { key: "status", label: "Status" },
+                { key: "inOut", label: "In / Out" },
+                { key: "hours", label: "Hours", align: "right" },
+                { key: "location", label: "Location" },
+              ],
+              rows: (data.calendar?.days || [])
+                .filter((d: any) => d.status !== "UPCOMING" && d.status !== "NOT_JOINED")
+                .map((d: any) => ({
+                  date: d.date,
+                  status: d.status,
+                  inOut: `${fmtTime(d.firstCheckIn)} – ${fmtTime(d.lastCheckOut)}`,
+                  hours: `${d.workingHours || 0}h`,
+                  location: d.address || d.holidayName || d.leaveType || "-",
+                })),
+            },
+            {
+              title: `Tasks & Site Visits (${month})`,
+              columns: [
+                { key: "type", label: "Type" },
+                { key: "title", label: "Title / Destination" },
+                { key: "status", label: "Status" },
+                { key: "detail", label: "Detail" },
+              ],
+              rows: [
+                ...(data.records?.tasks || []).map((t: any) => ({
+                  type: "TASK",
+                  title: t.title,
+                  status: t.status,
+                  detail: t.project?.title || t.ventureKey || "-",
+                })),
+                ...(data.records?.siteVisits || []).map((sv: any) => ({
+                  type: "SITE VISIT",
+                  title: sv.destinationName || sv.purpose || "Visit",
+                  status: sv.visitedAt ? fmtDate(sv.visitedAt) : "-",
+                  detail: sv.workDone || sv.address || "-",
+                })),
+              ],
+            },
+            {
+              title: `Daily Work Reports (${month})`,
+              columns: [
+                { key: "date", label: "Date" },
+                { key: "mode", label: "Company & Mode" },
+                { key: "hours", label: "Hours", align: "right" },
+                { key: "summary", label: "Work Summary" },
+                { key: "status", label: "Review" },
+              ],
+              rows: (data.records?.workReports || []).map((wr: any) => ({
+                date: wr.date,
+                mode: `${wr.primaryVenture || wr.ventureKey} · ${wr.workMode || "OFFICE"}`,
+                hours: `${wr.hoursWorked || 0}h`,
+                summary: wr.workSummary || "-",
+                status: wr.status,
+              })),
+            },
+            ...(data.permissions?.canViewPayroll !== false
+              ? [
+                  {
+                    title: "Payslips & Expense Claims",
+                    columns: [
+                      { key: "item", label: "Item" },
+                      { key: "period", label: "Month / Date" },
+                      { key: "amount", label: "Amount", align: "right" as const },
+                      { key: "status", label: "Status" },
+                    ],
+                    rows: [
+                      ...(data.records?.payslips || []).map((ps: any) => ({
+                        item: `Payslip ${ps.slipNumber}`,
+                        period: ps.month,
+                        amount: `₹${Number(ps.netPay || 0).toLocaleString("en-IN")}`,
+                        status: ps.status,
+                      })),
+                      ...(data.records?.expenses || []).map((ex: any) => ({
+                        item: `Expense · ${ex.title}`,
+                        period: fmtDate(ex.expenseDate),
+                        amount: `₹${Number(ex.amount || 0).toLocaleString("en-IN")}`,
+                        status: ex.status,
+                      })),
+                    ],
+                  },
+                ]
+              : []),
+            ...(data.permissions?.canViewDocs !== false
+              ? [
+                  {
+                    title: "KYC & Verification Documents",
+                    columns: [
+                      { key: "docType", label: "Document Type" },
+                      { key: "docNumber", label: "Number" },
+                      { key: "status", label: "Verification" },
+                    ],
+                    rows: (data.records?.documents || []).map((doc: any) => ({
+                      docType: doc.docType,
+                      docNumber: doc.docNumber || "-",
+                      status: doc.status,
+                    })),
+                  },
+                ]
+              : []),
+          ]}
+        />
       )}
     </div>
   );

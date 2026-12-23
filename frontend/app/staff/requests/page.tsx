@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { fetchCachedJson } from "@/lib/fastCache";
 import {
   getSearchParamsFromHrefOrWindow,
@@ -17,6 +18,8 @@ import {
   X,
   Send,
   Trash2,
+  MessageSquare,
+  Users,
 } from "lucide-react";
 
 const STAFF_HEADERS = { "x-work-portal": "staff" };
@@ -173,6 +176,58 @@ export default function StaffRequestsPage() {
     if (res.ok) loadRequirements();
   };
 
+  const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
+  const [commentsByReq, setCommentsByReq] = useState<Record<string, any[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [loadingCommentsId, setLoadingCommentsId] = useState<string | null>(null);
+  const [postingCommentId, setPostingCommentId] = useState<string | null>(null);
+
+  const toggleComments = async (reqId: string) => {
+    if (openCommentsId === reqId) {
+      setOpenCommentsId(null);
+      return;
+    }
+    setOpenCommentsId(reqId);
+    setLoadingCommentsId(reqId);
+    try {
+      const res = await fetch(`/api/work/requirements/${reqId}/comments`, {
+        credentials: "include",
+        cache: "no-store",
+        headers: STAFF_HEADERS,
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setCommentsByReq((prev) => ({ ...prev, [reqId]: json.comments || [] }));
+      }
+    } finally {
+      setLoadingCommentsId(null);
+    }
+  };
+
+  const submitComment = async (reqId: string) => {
+    const text = (commentDrafts[reqId] || "").trim();
+    if (!text) return;
+    setPostingCommentId(reqId);
+    try {
+      const res = await fetch(`/api/work/requirements/${reqId}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...STAFF_HEADERS },
+        credentials: "include",
+        body: JSON.stringify({ text }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success && json.comment) {
+        setCommentDrafts((prev) => ({ ...prev, [reqId]: "" }));
+        setCommentsByReq((prev) => ({
+          ...prev,
+          [reqId]: [...(prev[reqId] || []), json.comment],
+        }));
+      }
+    } finally {
+      setPostingCommentId(null);
+    }
+  };
+
   const pendingConfirmationCount = items.filter((r) => r.status === "FULFILLED").length;
 
   return (
@@ -189,14 +244,23 @@ export default function StaffRequestsPage() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
-        >
-          <Plus className="w-4 h-4 shrink-0" />
-          <span>Raise Requirement</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <Link
+            href="/staff/team"
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold whitespace-nowrap"
+          >
+            <Users className="w-4 h-4 shrink-0" />
+            <span>Team Chat</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowCreate(true)}
+            className="flex-1 sm:flex-initial h-10 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>Raise Requirement</span>
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
@@ -350,6 +414,67 @@ export default function StaffRequestsPage() {
                   <strong>Note:</strong> {r.fulfillmentNote}
                 </div>
               )}
+
+              {/* 2-Way Replies Thread */}
+              <div className="pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => void toggleComments(r.id)}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>
+                    {openCommentsId === r.id
+                      ? "Hide Replies"
+                      : `Replies (${commentsByReq[r.id]?.length ?? r._count?.comments ?? 0})`}
+                  </span>
+                </button>
+
+                {openCommentsId === r.id && (
+                  <div className="mt-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
+                    {loadingCommentsId === r.id ? (
+                      <p className="text-[11px] text-slate-400">Loading replies...</p>
+                    ) : (commentsByReq[r.id] || []).length === 0 ? (
+                      <p className="text-[11px] text-slate-400">No replies yet. Add a quick update or question below.</p>
+                    ) : (
+                      <div className="space-y-2 max-h-48 overflow-y-auto">
+                        {(commentsByReq[r.id] || []).map((cm: any) => (
+                          <div key={cm.id} className="bg-white rounded-xl border border-slate-200/70 px-3 py-2 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-black text-slate-900">{cm.user?.name || "Team Member"}</span>
+                              <span className="text-[10px] font-mono text-slate-400">
+                                {new Date(cm.createdAt).toLocaleTimeString("en-IN", {
+                                  timeZone: "Asia/Kolkata",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  hour12: true,
+                                })}
+                              </span>
+                            </div>
+                            <p className="text-slate-700 mt-0.5 whitespace-pre-wrap">{cm.text}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <input
+                        value={commentDrafts[r.id] || ""}
+                        onChange={(e) => setCommentDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                        placeholder="Write a reply..."
+                        className="flex-1 h-9 bg-white border border-slate-200 rounded-xl px-3 text-[11px] outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={postingCommentId === r.id || !(commentDrafts[r.id] || "").trim()}
+                        onClick={() => void submitComment(r.id)}
+                        className="h-9 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Send className="w-3 h-3" /> Reply
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           ))
         )}

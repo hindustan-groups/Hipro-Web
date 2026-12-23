@@ -18,9 +18,12 @@ import {
   Pencil,
   Upload,
   X,
+  Printer,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv } from "@/lib/exportUtils";
 
 const INVENTORY_CATEGORIES = [
   { key: "MATERIAL", label: "Civil Material" },
@@ -257,7 +260,6 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
   };
 
   const handleExportCsv = () => {
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const cols =
       tab === "assets"
         ? ["Asset Code", "Name", "Category", "Venture", "Serial", "Value", "Condition", "Status", "Assigned To"]
@@ -266,29 +268,25 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
         : ["SKU", "Item Name", "Category", "Venture", "Office", "Stock", "Unit", "Cost", "Selling Price", "HSN", "Barcode", "Supplier"];
     const rows =
       tab === "assets"
-        ? assets.map((a) => [esc(a.assetCode), esc(a.name), esc(a.category), esc(a.ventureKey), esc(a.serialNo), esc(a.purchaseValue), esc(a.condition || "GOOD"), esc(a.status), esc(a.assignedTo?.name || "Unassigned")].join(","))
+        ? assets.map((a) => [a.assetCode, a.name, a.category, a.ventureKey, a.serialNo, a.purchaseValue, a.condition || "GOOD", a.status, a.assignedTo?.name || "Unassigned"])
         : tab === "movements"
         ? movements.map((m) => [
-            esc(new Date(m.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })),
-            esc(m.item?.name || ""),
-            esc(m.item?.sku || ""),
-            esc(m.item?.ventureKey || ""),
-            esc(m.type),
-            esc(m.quantity),
-            esc(m.item?.unit || ""),
-            esc(m.reference || ""),
-            esc(m.notes || ""),
-            esc(m.loggedBy?.name || ""),
-          ].join(","))
-        : items.map((i) => [esc(i.sku), esc(i.name), esc(i.category), esc(i.ventureKey), esc(i.officeKey), esc(i.currentStock), esc(i.unit), esc(i.unitCost), esc(i.sellingPrice || 0), esc(i.hsnCode || ""), esc(i.barcode || ""), esc(i.supplierName)].join(","));
-    const blob = new Blob([[cols.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `erp-${tab}-${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+            new Date(m.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+            m.item?.name || "",
+            m.item?.sku || "",
+            m.item?.ventureKey || "",
+            m.type,
+            m.quantity,
+            m.item?.unit || "",
+            m.reference || "",
+            m.notes || "",
+            m.loggedBy?.name || "",
+          ])
+        : items.map((i) => [i.sku, i.name, i.category, i.ventureKey, i.officeKey, i.currentStock, i.unit, i.unitCost, i.sellingPrice || 0, i.hsnCode || "", i.barcode || "", i.supplierName]);
+    downloadExcelCsv(`erp-${tab}-${new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)}.csv`, cols, rows);
   };
+
+  const [showPrintErp, setShowPrintErp] = useState(false);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
@@ -315,6 +313,9 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
             </button>
             <button type="button" onClick={handleExportCsv} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer whitespace-nowrap">
               <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
+            </button>
+            <button type="button" onClick={() => setShowPrintErp(true)} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer whitespace-nowrap">
+              <Printer className="w-3.5 h-3.5 shrink-0" /> <span>PDF</span>
             </button>
             {(tab === "inventory" || (tab === "assets" && isManager)) && (
               <button
@@ -1000,6 +1001,65 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
           </div>
         </div>
       )}
+
+      <PrintableReportSheet
+        isOpen={showPrintErp}
+        onClose={() => setShowPrintErp(false)}
+        title={`ERP ${tab === "assets" ? "Fixed Assets Register" : tab === "movements" ? "Stock Movements Log" : "Inventory Valuation"}`}
+        subtitle="Multi-Venture Store, Stock & Fixed Asset Audit"
+        ventureName="ERP Inventory & Assets"
+        columns={
+          tab === "assets"
+            ? [
+                { key: "code", label: "Code" },
+                { key: "name", label: "Asset" },
+                { key: "venture", label: "Venture" },
+                { key: "value", label: "Value", align: "right" },
+                { key: "assignee", label: "Assigned To" },
+              ]
+            : tab === "movements"
+            ? [
+                { key: "time", label: "Timestamp" },
+                { key: "item", label: "Item" },
+                { key: "type", label: "Type" },
+                { key: "qty", label: "Qty", align: "right" },
+                { key: "by", label: "Logged By" },
+              ]
+            : [
+                { key: "sku", label: "SKU" },
+                { key: "name", label: "Item" },
+                { key: "venture", label: "Venture" },
+                { key: "stock", label: "Stock", align: "right" },
+                { key: "cost", label: "Unit Cost", align: "right" },
+              ]
+        }
+        rows={
+          tab === "assets"
+            ? assets.map((a) => ({
+                code: a.assetCode,
+                name: `${a.name} (${a.category})`,
+                venture: a.ventureKey,
+                value: `₹${Number(a.purchaseValue || 0).toLocaleString("en-IN")}`,
+                assignee: a.assignedTo?.name || "Unassigned",
+              }))
+            : tab === "movements"
+            ? movements.map((m) => ({
+                time: new Date(m.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+                item: `${m.item?.name || "-"} (${m.item?.sku || ""})`,
+                type: m.type,
+                qty: `${m.quantity} ${m.item?.unit || ""}`,
+                by: m.loggedBy?.name || "-",
+              }))
+            : items.map((i) => ({
+                sku: i.sku,
+                name: i.name,
+                venture: i.ventureKey,
+                stock: `${i.currentStock} ${i.unit}`,
+                cost: `₹${Number(i.unitCost || 0).toLocaleString("en-IN")}`,
+              }))
+        }
+        onDownloadCsv={handleExportCsv}
+      />
     </div>
   );
 }

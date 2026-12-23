@@ -26,8 +26,11 @@ import {
   FileText,
   MessageCircle,
   Eye,
+  Printer,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv } from "@/lib/exportUtils";
 import {
   getSearchParamsFromHrefOrWindow,
   WORK_NOTIF_NAV_EVENT,
@@ -471,46 +474,35 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
   };
 
   const handleDownloadSampleCsv = () => {
-    const sample = [
-      "Name,Phone,Email,Company,City,Venture,Value,Requirements",
-      '"Ramesh Verma","9829012345","ramesh@example.com","Verma Builders","Bhilwara","HIPRO","250000","Terrace waterproofing 4500 sqft"',
-      '"Ankit Jain","9928011223","ankit@snap.in","Jain Traders","Bhilwara","SNAPTECH","45000","Website + Billing Software"',
-    ].join("\n");
-    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "crm-leads-sample.csv";
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadExcelCsv(
+      "crm-leads-sample.csv",
+      ["Name", "Phone", "Email", "Company", "City", "Venture", "Value", "Requirements"],
+      [
+        ["Ramesh Verma", "9829012345", "ramesh@example.com", "Verma Builders", "Bhilwara", "HIPRO", "250000", "Terrace waterproofing 4500 sqft"],
+        ["Ankit Jain", "9928011223", "ankit@snap.in", "Jain Traders", "Bhilwara", "SNAPTECH", "45000", "Website + Billing Software"],
+      ]
+    );
   };
 
   const handleExportCsv = () => {
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const cols = ["Code", "Name", "Company", "Phone", "Email", "Venture", "Source", "Stage", "Est Value", "Assignee", "Next Follow-up"];
-    const rows = leads.map((l) =>
-      [
-        esc(l.leadCode),
-        esc(l.name),
-        esc(l.companyName),
-        esc(l.phone),
-        esc(l.email),
-        esc(l.ventureKey),
-        esc(l.source),
-        esc(l.stage),
-        esc(l.estimatedValue),
-        esc(l.assignedTo?.name || "Unassigned"),
-        esc(l.nextFollowUpAt ? new Date(l.nextFollowUpAt).toLocaleDateString("en-IN") : "-"),
-      ].join(",")
-    );
-    const blob = new Blob([[cols.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `crm-leads-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const rows = leads.map((l) => [
+      l.leadCode,
+      l.name,
+      l.companyName,
+      l.phone,
+      l.email,
+      l.ventureKey,
+      l.source,
+      l.stage,
+      l.estimatedValue,
+      l.assignedTo?.name || "Unassigned",
+      l.nextFollowUpAt ? new Date(l.nextFollowUpAt).toLocaleDateString("en-IN") : "-",
+    ]);
+    downloadExcelCsv(`crm-leads-${new Date().toISOString().slice(0, 10)}.csv`, cols, rows);
   };
+
+  const [showPrintCrm, setShowPrintCrm] = useState(false);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-4 md:pb-8 px-0 sm:px-2">
@@ -571,6 +563,15 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
             <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPrintCrm(true)}
+            disabled={leads.length === 0}
+            className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5 shrink-0" />
+            <span>PDF</span>
           </button>
           <button
             type="button"
@@ -1159,6 +1160,36 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
           </div>
         </div>
       )}
+
+      <PrintableReportSheet
+        isOpen={showPrintCrm}
+        onClose={() => setShowPrintCrm(false)}
+        title="CRM Pipeline & Leads Register"
+        subtitle="Sales Leads, Follow-ups & Revenue Pipeline Across Ventures"
+        ventureName="Unified CRM"
+        kpis={[
+          { label: "Total Leads", value: leads.length, tone: "indigo" },
+          { label: "Won Deals", value: leads.filter((l) => l.stage === "WON").length, tone: "emerald" },
+          { label: "Pipeline Value", value: `₹${leads.reduce((s, l) => s + (Number(l.estimatedValue) || 0), 0).toLocaleString("en-IN")}`, tone: "slate" },
+        ]}
+        columns={[
+          { key: "code", label: "Code" },
+          { key: "name", label: "Client / Contact" },
+          { key: "venture", label: "Venture" },
+          { key: "stage", label: "Stage" },
+          { key: "value", label: "Est. Value", align: "right" },
+          { key: "assignee", label: "Assignee" },
+        ]}
+        rows={leads.map((l) => ({
+          code: l.leadCode,
+          name: `${l.name}${l.companyName ? ` (${l.companyName})` : ""}${l.phone ? ` · ${l.phone}` : ""}`,
+          venture: l.ventureKey,
+          stage: l.stage,
+          value: `₹${Number(l.estimatedValue || 0).toLocaleString("en-IN")}`,
+          assignee: l.assignedTo?.name || "Unassigned",
+        }))}
+        onDownloadCsv={handleExportCsv}
+      />
     </div>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { MapPin, Camera, LogIn, LogOut, Loader2, Map, X } from "lucide-react";
+import { MapPin, Camera, LogIn, LogOut, Loader2, Map, X, Download, Printer } from "lucide-react";
 import GPSMapCameraModal from "@/components/work/GPSMapCameraModal";
 import FieldRouteMap, { type RouteStopItem } from "@/components/work/FieldRouteMap";
+import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import { downloadExcelCsv } from "@/lib/exportUtils";
 import {
   getSearchParamsFromHrefOrWindow,
   WORK_NOTIF_NAV_EVENT,
@@ -23,19 +25,24 @@ export default function StaffFieldPage() {
   const [modalInitialType, setModalInitialType] = useState<"CHECK_IN" | "CHECK_OUT">("CHECK_IN");
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const [zoomedPhoto, setZoomedPhoto] = useState<string | null>(null);
+  const [todayStatus, setTodayStatus] = useState<any>(null);
+  const [showPrintField, setShowPrintField] = useState(false);
 
   const loadData = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent && !hasLoadedRef.current) setLoading(true);
     try {
       const qs = selectedDate ? `?date=${encodeURIComponent(selectedDate)}` : "";
-      const [ciRes, svRes] = await Promise.all([
+      const [ciRes, svRes, statusRes] = await Promise.all([
         fetch(`/api/work/field-checkins${qs}`, { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
         fetch(`/api/work/site-visits${qs}`, { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
+        fetch("/api/work/attendance/today-status", { credentials: "include", cache: "no-store", headers: STAFF_HEADERS }),
       ]);
       const ciJson = await ciRes.json();
       const svJson = await svRes.json();
+      const stJson = await statusRes.json().catch(() => null);
       if (ciJson?.success) setCheckIns(ciJson.checkIns || []);
       if (svJson?.success) setSiteVisits(svJson.siteVisits || []);
+      if (stJson?.success) setTodayStatus(stJson);
       hasLoadedRef.current = true;
     } finally {
       setLoading(false);
@@ -114,7 +121,35 @@ export default function StaffFieldPage() {
     (ci) => new Date(new Date(ci.timestamp).getTime() + 5.5 * 3600000).toISOString().slice(0, 10) === todayIst
   );
   const latestTodayCheck = todayCheckLogs[0] || null;
-  const isCheckedInNow = latestTodayCheck?.type === "CHECK_IN";
+  const isCheckedInNow = todayStatus ? Boolean(todayStatus.isCheckedInNow) : latestTodayCheck?.type === "CHECK_IN";
+  const hasCheckedInToday = todayStatus ? Boolean(todayStatus.hasCheckedIn) : todayCheckLogs.some((c) => c.type === "CHECK_IN");
+
+  const handleExportMyFieldCsv = () => {
+    const headers = ["Kind", "Type / Destination", "Purpose", "Latitude", "Longitude", "Accuracy (m)", "Address / Notes", "Timestamp IST"];
+    const rows = [
+      ...visibleCheckIns.map((c) => [
+        "ATTENDANCE",
+        c.type,
+        c.purpose || "",
+        String(c.latitude),
+        String(c.longitude),
+        String(Math.round(c.accuracy || 0)),
+        c.address || "",
+        new Date(c.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+      ]),
+      ...visibleSiteVisits.map((v) => [
+        "SITE_VISIT",
+        `STOP #${v.stopNumber} ${v.destinationName}`,
+        v.purpose || "",
+        String(v.latitude),
+        String(v.longitude),
+        String(Math.round(v.accuracy || 0)),
+        v.workDone || v.address || "",
+        new Date(v.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+      ]),
+    ];
+    downloadExcelCsv(`my-field-gps-${selectedDate || "all"}.csv`, headers, rows);
+  };
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -161,15 +196,17 @@ export default function StaffFieldPage() {
           </button>
           <button
             type="button"
+            disabled={!isCheckedInNow}
+            title={!hasCheckedInToday ? "Pehle Check-In karein, tab Check-Out unlock hoga" : !isCheckedInNow ? "Already Checked-Out" : "Mark Shift Check-Out"}
             onClick={() => {
               setModalMode("ATTENDANCE");
               setModalInitialType("CHECK_OUT");
               setModalOpen(true);
             }}
-            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl active:scale-[0.98] text-xs font-bold cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl active:scale-[0.98] text-xs font-bold disabled:opacity-45 disabled:cursor-not-allowed ${
               isCheckedInNow
-                ? "bg-amber-600 text-white shadow-xs ring-2 ring-amber-300"
-                : "bg-amber-50 text-amber-800 border border-amber-200"
+                ? "bg-amber-600 text-white shadow-xs ring-2 ring-amber-300 cursor-pointer"
+                : "bg-slate-100 text-slate-400 border border-slate-200"
             }`}
           >
             <LogOut className="w-3.5 h-3.5 shrink-0" /> <span>Check-Out</span>
@@ -232,6 +269,22 @@ export default function StaffFieldPage() {
               Today
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleExportMyFieldCsv}
+            className="h-9 px-2.5 inline-flex items-center gap-1 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPrintField(true)}
+            className="h-9 px-2.5 inline-flex items-center gap-1 rounded-xl bg-slate-900 text-white font-bold cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>PDF</span>
+          </button>
         </div>
       </div>
 
@@ -290,8 +343,48 @@ export default function StaffFieldPage() {
         onSuccess={() => void loadData({ silent: true })}
         mode={modalMode}
         initialType={modalInitialType}
+        todayStatus={todayStatus}
         nextStopNumber={siteVisits.filter((sv) => toIstDateStr(sv.timestamp) === todayIst).length + 1}
         portal="staff"
+      />
+
+      <PrintableReportSheet
+        isOpen={showPrintField}
+        onClose={() => setShowPrintField(false)}
+        title="My Field GPS & Site Visits Log"
+        subtitle={`Date Filter: ${selectedDate || "All Dates"}`}
+        ventureName="Staff Field Operations"
+        sections={[
+          {
+            title: `Check-Ins & Check-Outs (${visibleCheckIns.length})`,
+            columns: [
+              { key: "type", label: "Type" },
+              { key: "time", label: "Time (IST)" },
+              { key: "acc", label: "Accuracy", align: "right" },
+              { key: "address", label: "Address" },
+            ],
+            rows: visibleCheckIns.map((c) => ({
+              type: c.type,
+              time: new Date(c.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+              acc: `±${Math.round(c.accuracy || 0)}m`,
+              address: c.address || "-",
+            })),
+          },
+          {
+            title: `Site Visits (${visibleSiteVisits.length})`,
+            columns: [
+              { key: "stop", label: "Stop / Destination" },
+              { key: "time", label: "Time (IST)" },
+              { key: "workDone", label: "Work / Summary" },
+            ],
+            rows: visibleSiteVisits.map((v) => ({
+              stop: `#${v.stopNumber} ${v.destinationName}`,
+              time: new Date(v.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+              workDone: v.workDone || v.address || "-",
+            })),
+          },
+        ]}
+        onDownloadCsv={handleExportMyFieldCsv}
       />
 
       {zoomedPhoto && (

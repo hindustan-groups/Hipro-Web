@@ -16,7 +16,9 @@ import {
   Pencil,
 } from "lucide-react";
 import PrintableDocumentModal from "./PrintableDocumentModal";
+import PrintableReportSheet from "./PrintableReportSheet";
 import Employee360Modal from "./Employee360Modal";
+import { downloadExcelCsv } from "@/lib/exportUtils";
 
 export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
   const headers: Record<string, string> = portalMode === "staff" ? { "x-work-portal": "staff" } : {};
@@ -240,19 +242,24 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
   };
 
   const handleExportCsv = () => {
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const cols = ["Slip #", "Month", "Staff", "Present Days", "Paid Leave", "Unpaid Leave", "Gross", "Reimbursements", "Deductions", "Net Pay", "Status"];
-    const rows = slips.map((s) =>
-      [esc(s.slipNumber), esc(s.month), esc(s.employee?.name), esc(s.presentDays), esc(s.paidLeaveDays), esc(s.unpaidLeaveDays), esc(s.grossSalary), esc(s.reimbursements), esc(s.deductions), esc(s.netPay), esc(s.status)].join(",")
-    );
-    const blob = new Blob([[cols.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `erm-payroll-${month}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const rows = slips.map((s) => [
+      s.slipNumber,
+      s.month,
+      s.employee?.name,
+      s.presentDays,
+      s.paidLeaveDays,
+      s.unpaidLeaveDays,
+      s.grossSalary,
+      s.reimbursements,
+      s.deductions,
+      s.netPay,
+      s.status,
+    ]);
+    downloadExcelCsv(`erm-payroll-${month}.csv`, cols, rows);
   };
+
+  const [showPrintRegister, setShowPrintRegister] = useState(false);
 
   const totalNetPay = slips.reduce((s, x) => s + (x.netPay || 0), 0);
 
@@ -281,9 +288,14 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
 
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
             {portalMode === "admin" && (
-              <button type="button" onClick={handleExportCsv} disabled={slips.length === 0} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50 whitespace-nowrap">
-                <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
-              </button>
+              <>
+                <button type="button" onClick={handleExportCsv} disabled={slips.length === 0} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50 whitespace-nowrap">
+                  <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
+                </button>
+                <button type="button" onClick={() => setShowPrintRegister(true)} disabled={slips.length === 0} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer disabled:opacity-50 whitespace-nowrap">
+                  <Printer className="w-3.5 h-3.5 shrink-0" /> <span>PDF</span>
+                </button>
+              </>
             )}
             <button type="button" onClick={() => void loadData()} aria-label="Refresh payroll" className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer shrink-0">
               <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
@@ -614,6 +626,36 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
           onClose={() => setPrintSlip(null)}
         />
       )}
+
+      <PrintableReportSheet
+        isOpen={showPrintRegister}
+        onClose={() => setShowPrintRegister(false)}
+        title={`Monthly Payroll Register — ${month}`}
+        subtitle="Verified Staff Salary Payouts, Reimbursements & Deductions"
+        ventureName="ERM Payroll & Finance"
+        kpis={[
+          { label: "Total Slips", value: slips.length, tone: "slate" },
+          { label: "Paid Slips", value: slips.filter((s) => s.status === "PAID").length, tone: "emerald" },
+          { label: "Total Net Pay", value: `₹${Number(totalNetPay || 0).toLocaleString("en-IN")}`, tone: "indigo" },
+        ]}
+        columns={[
+          { key: "slip", label: "Slip #" },
+          { key: "emp", label: "Staff" },
+          { key: "days", label: "Present", align: "right" },
+          { key: "gross", label: "Gross", align: "right" },
+          { key: "net", label: "Net Pay", align: "right" },
+          { key: "status", label: "Status" },
+        ]}
+        rows={slips.map((s) => ({
+          slip: s.slipNumber,
+          emp: s.employee?.name || "-",
+          days: `${s.presentDays}d`,
+          gross: `₹${Number(s.grossSalary || 0).toLocaleString("en-IN")}`,
+          net: `₹${Number(s.netPay || 0).toLocaleString("en-IN")}`,
+          status: s.status,
+        }))}
+        onDownloadCsv={handleExportCsv}
+      />
 
       {/* Past / Manual Month Attendance & Salary Modal */}
       {showManualModal && (

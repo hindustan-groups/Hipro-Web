@@ -987,6 +987,141 @@ router.get("/reverse-geocode", async (req: Request, res: Response) => {
   }
 });
 
+function formatTime12h(hhmm: string): string {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
+  if (!m) return hhmm || "";
+  const h24 = Number(m[1]);
+  const min = m[2];
+  if (!Number.isFinite(h24) || h24 < 0 || h24 > 23) return hhmm;
+  const period = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${min} ${period}`;
+}
+
+function isEmployeeWeeklyOffOnDate(
+  config: Awaited<ReturnType<typeof getEffectiveAttendanceConfig>>,
+  employeeId: string,
+  dateStr: string
+): boolean {
+  const dayOfWeek = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
+  const effectiveWeeklyOffDays = Array.isArray(config.employeeWeeklyOffOverrides?.[employeeId])
+    ? config.employeeWeeklyOffOverrides[employeeId]
+    : config.weeklyOffDays;
+  return effectiveWeeklyOffDays.includes(dayOfWeek);
+}
+
+function isHolidayOnDate(
+  config: Awaited<ReturnType<typeof getEffectiveAttendanceConfig>>,
+  dateStr: string
+): boolean {
+  return (config.holidays || []).some((h: any) => h?.date === dateStr);
+}
+
+async function getTodayPunchState(employeeId: string) {
+  const todayStr = toIstDateKey(new Date());
+  const dayStart = new Date(`${todayStr}T00:00:00.000+05:30`);
+  const dayEnd = new Date(`${todayStr}T23:59:59.999+05:30`);
+  const logs = await prisma.fieldCheckIn.findMany({
+    where: {
+      employeeId,
+      timestamp: { gte: dayStart, lte: dayEnd },
+    },
+    orderBy: { timestamp: "asc" },
+    select: {
+      id: true,
+      type: true,
+      purpose: true,
+      timestamp: true,
+      address: true,
+      city: true,
+    },
+  });
+
+  const checkIns = logs.filter((l) => l.type === "CHECK_IN");
+  const checkOuts = logs.filter((l) => l.type === "CHECK_OUT");
+  const firstIn = checkIns[0] || null;
+  const lastOut = checkOuts[checkOuts.length - 1] || null;
+  const lastPunch = logs[logs.length - 1] || null;
+  const isCheckedInNow = Boolean(lastPunch && lastPunch.type === "CHECK_IN");
+
+  const now = new Date();
+  let completedHours = 0;
+  let openSessionStart: Date | null = null;
+  for (const lg of logs) {
+    if (lg.type === "CHECK_IN") {
+      if (!openSessionStart) openSessionStart = new Date(lg.timestamp);
+    } else if (lg.type === "CHECK_OUT" && openSessionStart) {
+      const outTs = new Date(lg.timestamp);
+      if (outTs > openSessionStart) {
+        completedHours += (outTs.getTime() - openSessionStart.getTime()) / 3600000;
+      }
+      openSessionStart = null;
+    }
+  }
+  if (openSessionStart && now > openSessionStart) {
+    completedHours += (now.getTime() - openSessionStart.getTime()) / 3600000;
+  }
+  const workedHoursToday = Math.min(24, Math.max(0, Math.round(completedHours * 10) / 10));
+
+  return {
+    date: todayStr,
+    hasCheckedIn: checkIns.length > 0,
+    hasCheckedOut: checkOuts.length > 0,
+    isCheckedInNow,
+    logsCount: logs.length,
+    workedHoursToday,
+    firstCheckIn: firstIn
+      ? {
+          id: firstIn.id,
+          timestamp: firstIn.timestamp,
+          timeIst: toIstHHMM(new Date(firstIn.timestamp)),
+          timeLabel: formatTime12h(toIstHHMM(new Date(firstIn.timestamp))),
+          address: firstIn.address,
+          purpose: firstIn.purpose,
+        }
+      : null,
+    lastCheckOut: lastOut
+      ? {
+          id: lastOut.id,
+          timestamp: lastOut.timestamp,
+          timeIst: toIstHHMM(new Date(lastOut.timestamp)),
+          timeLabel: formatTime12h(toIstHHMM(new Date(lastOut.timestamp))),
+          address: lastOut.address,
+          purpose: lastOut.purpose,
+        }
+      : null,
+    lastPunch: lastPunch
+      ? {
+          id: lastPunch.id,
+          type: lastPunch.type,
+          purpose: lastPunch.purpose,
+          timestamp: lastPunch.timestamp,
+          timeIst: toIstHHMM(new Date(lastPunch.timestamp)),
+          timeLabel: formatTime12h(toIstHHMM(new Date(lastPunch.timestamp))),
+          address: lastPunch.address,
+        }
+      : null,
+    nextSuggestedAction:
+      checkIns.length === 0 ? "CHECK_IN" : isCheckedInNow ? "CHECK_OUT" : "COMPLETED",
+  };
+}
+
+// GET /api/work/attendance/today-status — Real-time punch sequence guard for Staff Home & GPS Modal
+router.get("/attendance/today-status", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const targetEmpId =
+      isPortalManager(req) && typeof req.query.employeeId === "string" && req.query.employeeId.trim()
+        ? req.query.employeeId.trim()
+        : user.id;
+    const state = await getTodayPunchState(targetEmpId);
+    return res.json({ success: true, ...state });
+  } catch (err) {
+    console.error("Today attendance status error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load today's attendance status" });
+  }
+});
+
 // POST /api/work/field-checkins
 router.post("/field-checkins", async (req: Request, res: Response) => {
   try {
@@ -1027,6 +1162,45 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
     }
 
     const checkType = type === "CHECK_OUT" ? "CHECK_OUT" : "CHECK_IN";
+    const cleanPurpose =
+      typeof purpose === "string" && purpose.trim()
+        ? purpose.trim()
+        : checkType === "CHECK_OUT"
+        ? "SHIFT_END"
+        : "SHIFT_START";
+
+    const todayState = await getTodayPunchState(user.id);
+    if (checkType === "CHECK_OUT") {
+      if (!todayState.hasCheckedIn) {
+        return res.status(400).json({
+          success: false,
+          code: "CHECKIN_REQUIRED_BEFORE_CHECKOUT",
+          error:
+            "Pehle Check-In karein! Aaj abhi tak aapka Check-In record nahi hua hai, isliye Check-Out nahi ho sakta.",
+        });
+      }
+      if (!todayState.isCheckedInNow) {
+        return res.status(400).json({
+          success: false,
+          code: "ALREADY_CHECKED_OUT",
+          error:
+            "Aap pehle hi Check-Out kar chuke hain. Dobara Check-Out karne ke liye naya Check-In zaroori hai.",
+        });
+      }
+    } else if (
+      checkType === "CHECK_IN" &&
+      todayState.isCheckedInNow &&
+      cleanPurpose !== "SITE_VISIT" &&
+      cleanPurpose !== "CLIENT_MEETING"
+    ) {
+      return res.status(400).json({
+        success: false,
+        code: "ALREADY_CHECKED_IN",
+        error:
+          "Aap pehle se Checked-In hain. Shift khatam karne ke liye Check-Out karein ya Site Visit log karein.",
+      });
+    }
+
     const lat = Number(latitude);
     const lng = Number(longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
@@ -1135,11 +1309,14 @@ router.post("/field-checkins", async (req: Request, res: Response) => {
       }
     }
 
+    const nextTodayState = await getTodayPunchState(user.id);
+
     return res.status(201).json({
       success: true,
       message: `Field ${actionLabel.toLowerCase()} recorded with GPS watermark`,
       checkIn,
       geofence: geoMatch,
+      todayStatus: nextTodayState,
     });
   } catch (err) {
     console.error("Create field check-in error:", err);
@@ -3167,6 +3344,7 @@ router.get("/sop/templates", async (req: Request, res: Response) => {
 
     const mapped = templates.map((t) => ({
       ...t,
+      cutoffTimeLabel: formatTime12h(t.cutoffTime),
       items: parseJsonArray(t.itemsJson),
     }));
 
@@ -3281,7 +3459,7 @@ router.delete("/sop/templates/:id", async (req: Request, res: Response) => {
   }
 });
 
-const SOP_HARD_CLOSE_TIME = "22:00";
+const SOP_HARD_CLOSE_TIME = "23:30";
 
 async function getStaffSopWindowAndHours(employeeId: string) {
   const now = new Date();
@@ -3290,77 +3468,60 @@ async function getStaffSopWindowAndHours(employeeId: string) {
   const cfg = await getEffectiveAttendanceConfig();
   const empShift = cfg.employeeShiftOverrides?.[employeeId];
   const shiftStart = empShift?.shiftStart || cfg.shiftStart || "09:30";
-  const shiftEnd = empShift?.shiftEnd || cfg.shiftEnd || "18:30";
+  const rawShiftEnd = empShift?.shiftEnd || cfg.shiftEnd || "18:30";
+  // Guard accidental 07:00 AM entry when 19:00 PM was intended
+  const shiftEnd = rawShiftEnd < shiftStart && rawShiftEnd < "12:00" ? "19:00" : rawShiftEnd;
   const unlockTime = shiftEnd < SOP_HARD_CLOSE_TIME ? shiftEnd : "18:30";
 
-  const dayStart = new Date(`${todayStr}T00:00:00.000+05:30`);
-  const dayEnd = new Date(`${todayStr}T23:59:59.999+05:30`);
-  const dayLogs = await prisma.fieldCheckIn.findMany({
-    where: {
-      employeeId,
-      timestamp: { gte: dayStart, lte: dayEnd },
-    },
-    orderBy: { timestamp: "asc" },
-    select: { type: true, timestamp: true },
-  });
+  const punchState = await getTodayPunchState(employeeId);
+  const firstInIst = punchState.firstCheckIn?.timeIst || null;
+  const lastOutIst = punchState.lastCheckOut?.timeIst || null;
+  const hasCheckedInToday = punchState.hasCheckedIn;
+  const hasCheckedOutToday = punchState.hasCheckedOut;
+  const autoHoursWorked = punchState.workedHoursToday;
 
-  const checkInLogs = dayLogs.filter((l) => l.type === "CHECK_IN");
-  const checkOutLogs = dayLogs.filter((l) => l.type === "CHECK_OUT");
-  const firstIn = checkInLogs[0] || dayLogs[0] || null;
-  const lastOut = checkOutLogs[checkOutLogs.length - 1] || null;
-
-  let completedHours = 0;
-  let openSessionStart: Date | null = null;
-  for (const lg of dayLogs) {
-    if (lg.type === "CHECK_IN") {
-      if (!openSessionStart) openSessionStart = new Date(lg.timestamp);
-    } else if (lg.type === "CHECK_OUT" && openSessionStart) {
-      const outTs = new Date(lg.timestamp);
-      if (outTs > openSessionStart) {
-        completedHours += (outTs.getTime() - openSessionStart.getTime()) / 3600000;
-      }
-      openSessionStart = null;
-    }
-  }
-  if (completedHours === 0 && firstIn && lastOut && new Date(lastOut.timestamp) > new Date(firstIn.timestamp)) {
-    completedHours = (new Date(lastOut.timestamp).getTime() - new Date(firstIn.timestamp).getTime()) / 3600000;
-  }
-
-  let liveHours = completedHours;
-  if (openSessionStart && now > openSessionStart) {
-    liveHours += (now.getTime() - openSessionStart.getTime()) / 3600000;
-  }
-  const autoHoursWorked = Math.min(24, Math.max(0, Math.round(liveHours * 10) / 10));
-
-  let windowState: "BEFORE_SHIFT_END" | "OPEN" | "CLOSED_AFTER_10PM" = "OPEN";
+  let windowState: "BEFORE_CHECK_IN" | "BEFORE_CHECK_OUT" | "OPEN" | "CLOSED_AFTER_CUTOFF" = "OPEN";
   let canSubmit = true;
   let lockReason = "";
 
-  if (nowTime < unlockTime) {
-    windowState = "BEFORE_SHIFT_END";
+  if (!hasCheckedInToday) {
+    windowState = "BEFORE_CHECK_IN";
     canSubmit = false;
-    lockReason = `Daily SOP & Work Report ${unlockTime} IST (shift complete hone ke baad) auto-unlock hoga.`;
+    lockReason =
+      "Pehle aaj ka Check-In karein aur shift complete hone par Check-Out karein — Check-Out hote hi Daily SOP & Work Report auto-unlock ho jayega.";
+  } else if (!hasCheckedOutToday) {
+    windowState = "BEFORE_CHECK_OUT";
+    canSubmit = false;
+    lockReason = `Check-In (${formatTime12h(firstInIst || "")}) recorded ✓. Ab shift khatam hone par Check-Out karein — Check-Out ke baad SOP & Daily Work Report turant unlock ho jayega.`;
   } else if (nowTime > SOP_HARD_CLOSE_TIME) {
-    windowState = "CLOSED_AFTER_10PM";
+    windowState = "CLOSED_AFTER_CUTOFF";
     canSubmit = false;
-    lockReason = "10:00 PM (22:00 IST) ke baad aaj ki SOP / Work Report band ho chuki hai. Ab next day ka window open hoga.";
+    lockReason = `${formatTime12h(SOP_HARD_CLOSE_TIME)} IST ke baad aaj ki SOP / Work Report close ho chuki hai. Ab kal ka window open hoga.`;
   }
 
   return {
     date: todayStr,
     currentTimeIst: nowTime,
+    currentTimeLabel: formatTime12h(nowTime),
     shiftStart,
+    shiftStartLabel: formatTime12h(shiftStart),
     shiftEnd,
+    shiftEndLabel: formatTime12h(shiftEnd),
     unlockTime,
+    unlockTimeLabel: formatTime12h(unlockTime),
     hardCloseTime: SOP_HARD_CLOSE_TIME,
+    hardCloseLabel: formatTime12h(SOP_HARD_CLOSE_TIME),
     windowState,
     canSubmit,
     lockReason,
     autoHoursWorked,
-    hasCheckedInToday: Boolean(firstIn),
-    hasCheckedOutToday: Boolean(lastOut),
-    firstCheckInIst: firstIn ? toIstHHMM(new Date(firstIn.timestamp)) : null,
-    lastCheckOutIst: lastOut ? toIstHHMM(new Date(lastOut.timestamp)) : null,
+    hasCheckedInToday,
+    hasCheckedOutToday,
+    isCheckedInNow: punchState.isCheckedInNow,
+    firstCheckInIst: firstInIst,
+    firstCheckInLabel: firstInIst ? formatTime12h(firstInIst) : null,
+    lastCheckOutIst: lastOutIst,
+    lastCheckOutLabel: lastOutIst ? formatTime12h(lastOutIst) : null,
   };
 }
 
@@ -3403,7 +3564,8 @@ router.get("/sop/daily", async (req: Request, res: Response) => {
       const sops = myTemplates.map((t) => {
         const items = parseJsonArray(t.itemsJson) as string[];
         const sub = subMap.get(t.id) || null;
-        const effectiveCutoff = t.cutoffTime > windowInfo.unlockTime ? t.cutoffTime : windowInfo.unlockTime;
+        const normalizedCutoff = t.cutoffTime < windowInfo.shiftStart && t.cutoffTime < "12:00" ? "19:00" : t.cutoffTime;
+        const effectiveCutoff = normalizedCutoff > windowInfo.unlockTime ? normalizedCutoff : windowInfo.unlockTime;
         const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > effectiveCutoff);
         const status = sub ? sub.status : isPastCutoff ? "MISSED" : "PENDING";
         return {
@@ -3412,6 +3574,8 @@ router.get("/sop/daily", async (req: Request, res: Response) => {
           description: t.description,
           ventureCode: t.ventureCode,
           cutoffTime: t.cutoffTime,
+          cutoffTimeLabel: formatTime12h(t.cutoffTime),
+          possibleMorningCutoffWarning: t.cutoffTime < windowInfo.shiftStart && t.cutoffTime < "12:00",
           items,
           status,
           submission: sub
@@ -3430,33 +3594,65 @@ router.get("/sop/daily", async (req: Request, res: Response) => {
       return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, windowInfo, sops });
     }
 
-    // Manager view: compliance across all active employees
-    const [activeStaff, attendanceCfg] = await Promise.all([
+    // Manager view: compliance across all active employees with rich filtering & Leave/Off awareness
+    const filterDepartment = typeof req.query.department === "string" ? req.query.department.trim() : "";
+    const filterVenture = typeof req.query.ventureCode === "string" ? req.query.ventureCode.trim() : "";
+    const filterEmployeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
+    const filterStatus = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
+    const filterSearch = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+    const [activeStaff, attendanceCfg, approvedLeaves] = await Promise.all([
       prisma.adminUser.findMany({
         where: { status: "ACTIVE", role: "employee" },
         select: { id: true, name: true, email: true, department: true, designation: true, employeeCode: true },
         orderBy: { name: "asc" },
       }),
       getEffectiveAttendanceConfig(),
+      prisma.leaveRequest.findMany({
+        where: {
+          status: "APPROVED",
+          fromDate: { lte: dateStr },
+          toDate: { gte: dateStr },
+        },
+        select: { employeeId: true },
+      }),
     ]);
 
+    const onLeaveSet = new Set(approvedLeaves.map((l) => l.employeeId));
+    const isHoliday = isHolidayOnDate(attendanceCfg, dateStr);
     const subByKey = new Map(submissions.map((s) => [`${s.templateId}:${s.employeeId}`, s]));
     const complianceRows: any[] = [];
 
     for (const emp of activeStaff) {
       const empAssign = org.employeeAssignments[emp.id];
-      const empShiftEnd = attendanceCfg.employeeShiftOverrides?.[emp.id]?.shiftEnd || attendanceCfg.shiftEnd || "18:30";
+      const rawEnd = attendanceCfg.employeeShiftOverrides?.[emp.id]?.shiftEnd || attendanceCfg.shiftEnd || "18:30";
+      const empShiftStart = attendanceCfg.employeeShiftOverrides?.[emp.id]?.shiftStart || attendanceCfg.shiftStart || "09:30";
+      const empShiftEnd = rawEnd < empShiftStart && rawEnd < "12:00" ? "19:00" : rawEnd;
+      const isLeave = onLeaveSet.has(emp.id);
+      const isWeekOff = isHoliday || isEmployeeWeeklyOffOnDate(attendanceCfg, emp.id, dateStr);
+
       for (const t of templates) {
         if (!doesSopMatchStaff(t, emp, empAssign)) continue;
         const sub = subByKey.get(`${t.id}:${emp.id}`) || null;
-        const effectiveCutoff = t.cutoffTime > empShiftEnd ? t.cutoffTime : empShiftEnd;
+        const normalizedCutoff = t.cutoffTime < empShiftStart && t.cutoffTime < "12:00" ? "19:00" : t.cutoffTime;
+        const effectiveCutoff = normalizedCutoff > empShiftEnd ? normalizedCutoff : empShiftEnd;
         const isPastCutoff = dateStr < todayStr || (dateStr === todayStr && nowTime > effectiveCutoff);
-        const status = sub ? sub.status : isPastCutoff ? "MISSED" : "PENDING";
+        const status = sub
+          ? sub.status
+          : isLeave
+          ? "ON_LEAVE"
+          : isWeekOff
+          ? "WEEKLY_OFF"
+          : isPastCutoff
+          ? "MISSED"
+          : "PENDING";
+
         complianceRows.push({
           templateId: t.id,
           templateTitle: t.title,
           ventureCode: t.ventureCode,
           cutoffTime: t.cutoffTime,
+          cutoffTimeLabel: formatTime12h(t.cutoffTime),
           employee: emp,
           status,
           submittedAt: sub?.submittedAt || null,
@@ -3467,15 +3663,28 @@ router.get("/sop/daily", async (req: Request, res: Response) => {
       }
     }
 
+    const filteredRows = complianceRows.filter((r) => {
+      if (filterEmployeeId && filterEmployeeId !== "ALL" && r.employee.id !== filterEmployeeId) return false;
+      if (filterDepartment && filterDepartment !== "ALL" && (r.employee.department || "").toLowerCase() !== filterDepartment.toLowerCase()) return false;
+      if (filterVenture && filterVenture !== "ALL" && (r.ventureCode || "").toUpperCase() !== filterVenture.toUpperCase()) return false;
+      if (filterStatus && filterStatus !== "ALL" && r.status !== filterStatus) return false;
+      if (filterSearch) {
+        const hay = `${r.employee.name} ${r.employee.employeeCode} ${r.employee.department} ${r.templateTitle} ${r.remarks}`.toLowerCase();
+        if (!hay.includes(filterSearch)) return false;
+      }
+      return true;
+    });
+
     const summary = {
-      totalExpected: complianceRows.length,
-      onTime: complianceRows.filter((r) => r.status === "ON_TIME").length,
-      late: complianceRows.filter((r) => r.status === "LATE").length,
-      pending: complianceRows.filter((r) => r.status === "PENDING").length,
-      missed: complianceRows.filter((r) => r.status === "MISSED").length,
+      totalExpected: filteredRows.length,
+      onTime: filteredRows.filter((r) => r.status === "ON_TIME").length,
+      late: filteredRows.filter((r) => r.status === "LATE").length,
+      pending: filteredRows.filter((r) => r.status === "PENDING").length,
+      missed: filteredRows.filter((r) => r.status === "MISSED").length,
+      exempt: filteredRows.filter((r) => r.status === "ON_LEAVE" || r.status === "WEEKLY_OFF").length,
     };
 
-    return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, summary, rows: complianceRows });
+    return res.json({ success: true, date: dateStr, currentTimeIst: nowTime, summary, rows: filteredRows });
   } catch (err) {
     console.error("Fetch daily SOP error:", err);
     return res.status(500).json({ success: false, error: "Failed to load daily SOP status" });
@@ -3518,8 +3727,13 @@ router.post("/sop/submit", async (req: Request, res: Response) => {
     const now = new Date();
     const dateStr = toIstDateKey(now);
     const nowTime = toIstHHMM(now);
-    const effectiveCutoff = template.cutoffTime > win.unlockTime ? template.cutoffTime : win.unlockTime;
-    const status = nowTime <= effectiveCutoff ? "ON_TIME" : "LATE";
+    const normalizedCutoff = template.cutoffTime < win.shiftStart && template.cutoffTime < "12:00" ? "19:00" : template.cutoffTime;
+    const effectiveCutoff = normalizedCutoff > win.unlockTime ? normalizedCutoff : win.unlockTime;
+    // Allow 45-minute grace window after staff's own check-out so evening field workers are never flagged LATE unfairly
+    const outMins = win.lastCheckOutIst ? parseTimeToMinutes(win.lastCheckOutIst, 0) : 0;
+    const nowMins = toIstMinutes(now);
+    const withinCheckoutGrace = outMins > 0 && nowMins - outMins <= 45;
+    const status = nowTime <= effectiveCutoff || withinCheckoutGrace ? "ON_TIME" : "LATE";
 
     const submission = await prisma.sopSubmission.upsert({
       where: {
@@ -3837,22 +4051,146 @@ router.get("/sop/work-reports", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
     const manager = isPortalManager(req);
-    const date = String(req.query.date || "").trim();
+    const todayStr = toIstDateKey(new Date());
+    const date = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date.trim()) ? req.query.date.trim() : "";
+    const fromDate =
+      typeof req.query.fromDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.fromDate.trim())
+        ? req.query.fromDate.trim()
+        : date || todayStr;
+    const toDate =
+      typeof req.query.toDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.toDate.trim())
+        ? req.query.toDate.trim()
+        : date || fromDate;
 
     if (manager) {
-      const targetDate = date || toIstDateKey(new Date());
-      const reports = await prisma.dailyWorkReport.findMany({
-        where: { date: targetDate },
-        orderBy: { updatedAt: "desc" },
+      const filterEmployeeId = typeof req.query.employeeId === "string" ? req.query.employeeId.trim() : "";
+      const filterDepartment = typeof req.query.department === "string" ? req.query.department.trim() : "";
+      const filterVenture =
+        typeof (req.query.ventureKey ?? req.query.primaryVenture) === "string"
+          ? String(req.query.ventureKey ?? req.query.primaryVenture).trim()
+          : "";
+      const filterWorkMode = typeof req.query.workMode === "string" ? req.query.workMode.trim().toUpperCase() : "";
+      const filterStatus = typeof req.query.status === "string" ? req.query.status.trim().toUpperCase() : "";
+      const filterSearch = typeof req.query.search === "string" ? req.query.search.trim().toLowerCase() : "";
+
+      const rangeStart = fromDate <= toDate ? fromDate : toDate;
+      const rangeEnd = fromDate <= toDate ? toDate : fromDate;
+
+      const where: any = {
+        date: rangeStart === rangeEnd ? rangeStart : { gte: rangeStart, lte: rangeEnd },
+      };
+      if (filterEmployeeId && filterEmployeeId !== "ALL") where.employeeId = filterEmployeeId;
+      if (filterDepartment && filterDepartment !== "ALL") {
+        where.employee = { department: { equals: filterDepartment, mode: "insensitive" } };
+      }
+      if (filterVenture && filterVenture !== "ALL") {
+        where.OR = [
+          { primaryVenture: { equals: filterVenture, mode: "insensitive" } },
+          { ventureKey: { equals: filterVenture, mode: "insensitive" } },
+        ];
+      }
+      if (filterWorkMode && filterWorkMode !== "ALL") where.workMode = filterWorkMode;
+      if (filterStatus && filterStatus !== "ALL") where.status = filterStatus;
+
+      const rawReports = await prisma.dailyWorkReport.findMany({
+        where,
+        orderBy: [{ date: "desc" }, { updatedAt: "desc" }],
+        take: 400,
         include: {
-          employee: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
+          employee: {
+            select: { id: true, name: true, employeeCode: true, designation: true, department: true, phone: true, photoUrl: true },
+          },
           reviewedBy: { select: { id: true, name: true } },
         },
       });
-      return res.json({ success: true, date: targetDate, reports, isManager: true });
+
+      const reports = rawReports.filter((r) => {
+        if (!filterSearch) return true;
+        const hay = `${r.employee?.name || ""} ${r.employee?.employeeCode || ""} ${r.employee?.department || ""} ${r.workSummary || ""} ${r.tasksCompleted || ""} ${r.tomorrowPlan || ""} ${r.blockers || ""}`.toLowerCase();
+        return hay.includes(filterSearch);
+      });
+
+      let missingStaff: any[] = [];
+      if (rangeStart === rangeEnd) {
+        const dayStart = new Date(`${rangeStart}T00:00:00.000+05:30`);
+        const dayEnd = new Date(`${rangeStart}T23:59:59.999+05:30`);
+        const [activeStaff, allDayReports, approvedLeaves, dayPunches, attendanceCfg] = await Promise.all([
+          prisma.adminUser.findMany({
+            where: { status: "ACTIVE", role: "employee" },
+            select: { id: true, name: true, employeeCode: true, designation: true, department: true, phone: true },
+            orderBy: { name: "asc" },
+          }),
+          prisma.dailyWorkReport.findMany({
+            where: { date: rangeStart },
+            select: { employeeId: true },
+          }),
+          prisma.leaveRequest.findMany({
+            where: {
+              status: "APPROVED",
+              fromDate: { lte: rangeStart },
+              toDate: { gte: rangeStart },
+            },
+            select: { employeeId: true },
+          }),
+          prisma.fieldCheckIn.findMany({
+            where: { timestamp: { gte: dayStart, lte: dayEnd } },
+            orderBy: { timestamp: "desc" },
+            select: { employeeId: true, type: true, timestamp: true },
+          }),
+          getEffectiveAttendanceConfig(),
+        ]);
+
+        const submittedSet = new Set(allDayReports.map((r) => r.employeeId));
+        const leaveSet = new Set(approvedLeaves.map((l) => l.employeeId));
+        const isHoliday = isHolidayOnDate(attendanceCfg, rangeStart);
+        const latestPunchByEmp = new Map<string, string>();
+        for (const p of dayPunches) {
+          if (!latestPunchByEmp.has(p.employeeId)) latestPunchByEmp.set(p.employeeId, p.type);
+        }
+
+        missingStaff = activeStaff
+          .filter((emp) => {
+            if (submittedSet.has(emp.id)) return false;
+            if (leaveSet.has(emp.id)) return false;
+            if (isHoliday || isEmployeeWeeklyOffOnDate(attendanceCfg, emp.id, rangeStart)) return false;
+            if (filterDepartment && filterDepartment !== "ALL" && (emp.department || "").toLowerCase() !== filterDepartment.toLowerCase()) {
+              return false;
+            }
+            if (filterEmployeeId && filterEmployeeId !== "ALL" && emp.id !== filterEmployeeId) return false;
+            return true;
+          })
+          .map((emp) => ({
+            ...emp,
+            punchStatus:
+              latestPunchByEmp.get(emp.id) === "CHECK_OUT"
+                ? "CHECKED_OUT"
+                : latestPunchByEmp.get(emp.id) === "CHECK_IN"
+                ? "CHECKED_IN"
+                : "NOT_PUNCHED",
+          }));
+      }
+
+      const summary = {
+        totalReports: reports.length,
+        submittedCount: reports.filter((r) => r.status === "SUBMITTED").length,
+        reviewedCount: reports.filter((r) => r.status === "REVIEWED").length,
+        needsRevisionCount: reports.filter((r) => r.status === "NEEDS_REVISION").length,
+        missingCount: missingStaff.length,
+        totalHours: Math.round(reports.reduce((acc, r) => acc + (Number(r.hoursWorked) || 0), 0) * 10) / 10,
+      };
+
+      return res.json({
+        success: true,
+        date: rangeStart,
+        fromDate: rangeStart,
+        toDate: rangeEnd,
+        reports,
+        missingStaff,
+        summary,
+        isManager: true,
+      });
     }
 
-    const todayStr = toIstDateKey(new Date());
     const [reports, windowInfo] = await Promise.all([
       prisma.dailyWorkReport.findMany({
         where: { employeeId: user.id },
@@ -3885,9 +4223,44 @@ router.post("/sop/work-reports", async (req: Request, res: Response) => {
       });
     }
 
-    const { ventureKey = "HOLDING", workSummary, tasksCompleted = "", hoursWorked, blockers = "" } = req.body || {};
+    const {
+      ventureKey,
+      primaryVenture,
+      workMode = "OFFICE",
+      workSummary,
+      tasksCompleted = "",
+      tomorrowPlan = "",
+      metrics,
+      metricsJson,
+      hoursWorked,
+      blockers = "",
+    } = req.body || {};
+
     if (!workSummary || !String(workSummary).trim()) {
       return res.status(400).json({ success: false, message: "Please describe today's work summary" });
+    }
+
+    const resolvedVenture = String(primaryVenture || ventureKey || "HOLDING").trim().toUpperCase();
+    const validModes = new Set(["OFFICE", "FIELD", "HYBRID", "WFH"]);
+    const resolvedWorkMode = validModes.has(String(workMode).trim().toUpperCase())
+      ? String(workMode).trim().toUpperCase()
+      : "OFFICE";
+
+    let serializedMetrics = "{}";
+    if (metrics && typeof metrics === "object" && !Array.isArray(metrics)) {
+      serializedMetrics = JSON.stringify({
+        calls: Math.max(0, Number((metrics as any).calls) || 0),
+        visits: Math.max(0, Number((metrics as any).visits) || 0),
+        tasksClosed: Math.max(0, Number((metrics as any).tasksClosed) || 0),
+        followUps: Math.max(0, Number((metrics as any).followUps) || 0),
+      });
+    } else if (typeof metricsJson === "string" && metricsJson.trim()) {
+      try {
+        JSON.parse(metricsJson);
+        serializedMetrics = metricsJson;
+      } catch {
+        serializedMetrics = "{}";
+      }
     }
 
     const finalHours =
@@ -3899,9 +4272,13 @@ router.post("/sop/work-reports", async (req: Request, res: Response) => {
     const report = await prisma.dailyWorkReport.upsert({
       where: { employeeId_date: { employeeId: user.id, date: todayStr } },
       update: {
-        ventureKey: String(ventureKey || "HOLDING").trim(),
+        ventureKey: resolvedVenture,
+        primaryVenture: resolvedVenture,
+        workMode: resolvedWorkMode,
         workSummary: String(workSummary).trim(),
         tasksCompleted: String(tasksCompleted || "").trim(),
+        tomorrowPlan: String(tomorrowPlan || "").trim(),
+        metricsJson: serializedMetrics,
         hoursWorked: finalHours,
         blockers: String(blockers || "").trim(),
         status: "SUBMITTED",
@@ -3909,9 +4286,13 @@ router.post("/sop/work-reports", async (req: Request, res: Response) => {
       create: {
         employeeId: user.id,
         date: todayStr,
-        ventureKey: String(ventureKey || "HOLDING").trim(),
+        ventureKey: resolvedVenture,
+        primaryVenture: resolvedVenture,
+        workMode: resolvedWorkMode,
         workSummary: String(workSummary).trim(),
         tasksCompleted: String(tasksCompleted || "").trim(),
+        tomorrowPlan: String(tomorrowPlan || "").trim(),
+        metricsJson: serializedMetrics,
         hoursWorked: finalHours,
         blockers: String(blockers || "").trim(),
         status: "SUBMITTED",
@@ -3923,7 +4304,7 @@ router.post("/sop/work-reports", async (req: Request, res: Response) => {
       "DAILY_WORK_REPORT_SUBMITTED",
       "DAILY_WORK_REPORT",
       report.id,
-      `${user.name} submitted Daily Work Report for ${todayStr}`
+      `${user.name} submitted Daily Work Report for ${todayStr} (${resolvedVenture} · ${resolvedWorkMode})`
     );
 
     return res.json({ success: true, report, message: "Daily Work Report submitted for review!" });
@@ -4054,23 +4435,79 @@ router.patch("/my-profile", async (req: Request, res: Response) => {
   }
 });
 
-// ── Colleagues Directory (for Staff Delegation & Requirements) ──
-router.get("/colleagues", async (_req: Request, res: Response) => {
+// ── Colleagues Directory (for Staff Delegation, Team Chat & Requirements) ──
+router.get("/colleagues", async (req: Request, res: Response) => {
   try {
-    const users = await prisma.adminUser.findMany({
-      where: { status: "ACTIVE" },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        employeeCode: true,
-        designation: true,
-        department: true,
-        role: true,
-      },
-      orderBy: { name: "asc" },
+    const currentUser = (req as any).user;
+    const todayStr = toIstDateKey(new Date());
+    const dayStart = new Date(`${todayStr}T00:00:00.000+05:30`);
+    const dayEnd = new Date(`${todayStr}T23:59:59.999+05:30`);
+
+    const [users, todayPunches, approvedLeaves, unreadMessages] = await Promise.all([
+      prisma.adminUser.findMany({
+        where: { status: "ACTIVE" },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          photoUrl: true,
+          employeeCode: true,
+          designation: true,
+          department: true,
+          role: true,
+        },
+        orderBy: { name: "asc" },
+      }),
+      prisma.fieldCheckIn.findMany({
+        where: { timestamp: { gte: dayStart, lte: dayEnd } },
+        orderBy: { timestamp: "desc" },
+        select: { employeeId: true, type: true, timestamp: true },
+      }),
+      prisma.leaveRequest.findMany({
+        where: {
+          status: "APPROVED",
+          fromDate: { lte: todayStr },
+          toDate: { gte: todayStr },
+        },
+        select: { employeeId: true },
+      }),
+      prisma.workDirectMessage.findMany({
+        where: { receiverId: currentUser.id, isRead: false },
+        select: { senderId: true },
+      }),
+    ]);
+
+    const leaveSet = new Set(approvedLeaves.map((l) => l.employeeId));
+    const latestPunchByEmp = new Map<string, { type: string; timestamp: Date }>();
+    for (const p of todayPunches) {
+      if (!latestPunchByEmp.has(p.employeeId)) {
+        latestPunchByEmp.set(p.employeeId, { type: p.type, timestamp: p.timestamp });
+      }
+    }
+    const unreadFromMap = new Map<string, number>();
+    for (const m of unreadMessages) {
+      unreadFromMap.set(m.senderId, (unreadFromMap.get(m.senderId) || 0) + 1);
+    }
+
+    const colleagues = users.map((u) => {
+      const punch = latestPunchByEmp.get(u.id);
+      const todayStatus = leaveSet.has(u.id)
+        ? "ON_LEAVE"
+        : punch?.type === "CHECK_OUT"
+        ? "CHECKED_OUT"
+        : punch?.type === "CHECK_IN"
+        ? "CHECKED_IN"
+        : "NOT_PUNCHED";
+      return {
+        ...u,
+        todayStatus,
+        lastPunchTimeLabel: punch ? formatTime12h(toIstHHMM(new Date(punch.timestamp))) : null,
+        unreadCount: unreadFromMap.get(u.id) || 0,
+      };
     });
-    return res.json({ success: true, colleagues: users });
+
+    return res.json({ success: true, colleagues });
   } catch (err) {
     console.error("Fetch colleagues error:", err);
     return res.status(500).json({ success: false, error: "Failed to load colleagues" });
@@ -4273,6 +4710,7 @@ router.get("/requirements", async (req: Request, res: Response) => {
         requester: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
         targetUser: { select: { id: true, name: true, employeeCode: true, designation: true, department: true } },
         fulfilledBy: { select: { id: true, name: true, employeeCode: true } },
+        _count: { select: { comments: true } },
       },
       orderBy: [{ createdAt: "desc" }],
     });
@@ -4485,6 +4923,210 @@ router.delete("/requirements/:id", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Delete requirement error:", err);
     return res.status(500).json({ success: false, error: "Failed to delete requirement" });
+  }
+});
+
+// ── Requirement Reply / Comment Thread ──
+router.get("/requirements/:id/comments", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const id = getParam(req.params.id);
+
+    const reqDoc = await prisma.workRequirement.findUnique({
+      where: { id },
+      select: { id: true, requesterId: true, targetUserId: true, targetDepartment: true },
+    });
+    if (!reqDoc) {
+      return res.status(404).json({ success: false, error: "Requirement not found" });
+    }
+    const canView =
+      manager ||
+      reqDoc.requesterId === user.id ||
+      reqDoc.targetUserId === user.id ||
+      Boolean(reqDoc.targetDepartment && user.department && reqDoc.targetDepartment.toLowerCase() === String(user.department).toLowerCase());
+
+    if (!canView) {
+      return res.status(403).json({ success: false, error: "Not authorized to view replies on this requirement" });
+    }
+
+    const comments = await prisma.workRequirementComment.findMany({
+      where: { requirementId: id },
+      orderBy: { createdAt: "asc" },
+      include: {
+        user: { select: { id: true, name: true, employeeCode: true, designation: true, department: true, photoUrl: true } },
+      },
+    });
+    return res.json({ success: true, comments });
+  } catch (err) {
+    console.error("Fetch requirement comments error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load replies" });
+  }
+});
+
+router.post("/requirements/:id/comments", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isPortalManager(req);
+    const id = getParam(req.params.id);
+    const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+
+    if (!text) {
+      return res.status(400).json({ success: false, error: "Reply message cannot be empty" });
+    }
+
+    const reqDoc = await prisma.workRequirement.findUnique({
+      where: { id },
+      select: { id: true, reqNumber: true, title: true, requesterId: true, targetUserId: true, targetDepartment: true },
+    });
+    if (!reqDoc) {
+      return res.status(404).json({ success: false, error: "Requirement not found" });
+    }
+    const canPost =
+      manager ||
+      reqDoc.requesterId === user.id ||
+      reqDoc.targetUserId === user.id ||
+      Boolean(reqDoc.targetDepartment && user.department && reqDoc.targetDepartment.toLowerCase() === String(user.department).toLowerCase());
+
+    if (!canPost) {
+      return res.status(403).json({ success: false, error: "Not authorized to reply to this requirement" });
+    }
+
+    const comment = await prisma.workRequirementComment.create({
+      data: {
+        requirementId: id,
+        userId: user.id,
+        text,
+      },
+      include: {
+        user: { select: { id: true, name: true, employeeCode: true, designation: true, department: true, photoUrl: true } },
+      },
+    });
+
+    const recipientIds = Array.from(
+      new Set([reqDoc.requesterId, reqDoc.targetUserId].filter((rid): rid is string => Boolean(rid) && rid !== user.id))
+    );
+    for (const rid of recipientIds) {
+      await notifyUser(
+        rid,
+        `Reply on ${reqDoc.reqNumber}`,
+        `${user.name}: ${text.slice(0, 120)}`,
+        "REQUIREMENT",
+        reqDoc.id
+      );
+    }
+
+    return res.status(201).json({ success: true, comment });
+  } catch (err) {
+    console.error("Post requirement comment error:", err);
+    return res.status(500).json({ success: false, error: "Failed to post reply" });
+  }
+});
+
+// ── Employee-to-Employee Direct Work Messages ──
+router.get("/messages", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const peerId = typeof req.query.peerId === "string" ? req.query.peerId.trim() : "";
+
+    const where = peerId
+      ? {
+          OR: [
+            { senderId: user.id, receiverId: peerId },
+            { senderId: peerId, receiverId: user.id },
+          ],
+        }
+      : {
+          OR: [{ senderId: user.id }, { receiverId: user.id }],
+        };
+
+    const [messages, unreadCount] = await Promise.all([
+      prisma.workDirectMessage.findMany({
+        where,
+        orderBy: { createdAt: "asc" },
+        take: peerId ? 200 : 120,
+        include: {
+          sender: { select: { id: true, name: true, employeeCode: true, designation: true, department: true, photoUrl: true } },
+          receiver: { select: { id: true, name: true, employeeCode: true, designation: true, department: true, photoUrl: true } },
+        },
+      }),
+      prisma.workDirectMessage.count({
+        where: { receiverId: user.id, isRead: false },
+      }),
+    ]);
+
+    return res.json({ success: true, messages, unreadCount });
+  } catch (err) {
+    console.error("Fetch direct messages error:", err);
+    return res.status(500).json({ success: false, error: "Failed to load messages" });
+  }
+});
+
+router.post("/messages", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const receiverId = typeof req.body?.receiverId === "string" ? req.body.receiverId.trim() : "";
+    const messageText = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    const ventureKey = typeof req.body?.ventureKey === "string" && req.body.ventureKey.trim() ? req.body.ventureKey.trim() : "general";
+
+    if (!receiverId || !messageText) {
+      return res.status(400).json({ success: false, error: "Recipient and message text are required" });
+    }
+    if (receiverId === user.id) {
+      return res.status(400).json({ success: false, error: "Cannot send a direct chat message to yourself" });
+    }
+
+    const recipient = await prisma.adminUser.findUnique({
+      where: { id: receiverId },
+      select: { id: true, name: true, status: true },
+    });
+    if (!recipient || recipient.status !== "ACTIVE") {
+      return res.status(404).json({ success: false, error: "Selected team member is not active" });
+    }
+
+    const created = await prisma.workDirectMessage.create({
+      data: {
+        senderId: user.id,
+        receiverId,
+        message: messageText,
+        ventureKey,
+      },
+      include: {
+        sender: { select: { id: true, name: true, employeeCode: true, designation: true, department: true, photoUrl: true } },
+        receiver: { select: { id: true, name: true, employeeCode: true, designation: true, department: true, photoUrl: true } },
+      },
+    });
+
+    await notifyUser(
+      receiverId,
+      `Message from ${user.name}`,
+      messageText.slice(0, 140),
+      "MESSAGE",
+      user.id
+    );
+
+    return res.status(201).json({ success: true, message: created });
+  } catch (err) {
+    console.error("Send direct message error:", err);
+    return res.status(500).json({ success: false, error: "Failed to send message" });
+  }
+});
+
+router.patch("/messages/read", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const peerId = typeof req.body?.peerId === "string" ? req.body.peerId.trim() : "";
+    if (!peerId) {
+      return res.status(400).json({ success: false, error: "peerId is required" });
+    }
+    const result = await prisma.workDirectMessage.updateMany({
+      where: { senderId: peerId, receiverId: user.id, isRead: false },
+      data: { isRead: true, readAt: new Date() },
+    });
+    return res.json({ success: true, updatedCount: result.count });
+  } catch (err) {
+    console.error("Mark messages read error:", err);
+    return res.status(500).json({ success: false, error: "Failed to mark messages as read" });
   }
 });
 

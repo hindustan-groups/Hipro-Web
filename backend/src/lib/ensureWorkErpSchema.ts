@@ -380,6 +380,33 @@ export async function ensureWorkErpSchema(): Promise<void> {
     `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "emergencyContact" TEXT NOT NULL DEFAULT '';`,
     `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "homeAddress" TEXT NOT NULL DEFAULT '';`,
     `ALTER TABLE "AdminUser" ADD COLUMN IF NOT EXISTS "dateOfBirth" TIMESTAMP(3);`,
+    `ALTER TABLE "DailyWorkReport" ADD COLUMN IF NOT EXISTS "primaryVenture" TEXT NOT NULL DEFAULT 'HOLDING';`,
+    `ALTER TABLE "DailyWorkReport" ADD COLUMN IF NOT EXISTS "workMode" TEXT NOT NULL DEFAULT 'OFFICE';`,
+    `ALTER TABLE "DailyWorkReport" ADD COLUMN IF NOT EXISTS "tomorrowPlan" TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE "DailyWorkReport" ADD COLUMN IF NOT EXISTS "metricsJson" TEXT NOT NULL DEFAULT '{}';`,
+    `CREATE TABLE IF NOT EXISTS "WorkDirectMessage" (
+      "id" TEXT NOT NULL,
+      "senderId" TEXT NOT NULL,
+      "receiverId" TEXT NOT NULL,
+      "message" TEXT NOT NULL,
+      "ventureKey" TEXT NOT NULL DEFAULT 'general',
+      "attachmentUrl" TEXT NOT NULL DEFAULT '',
+      "isRead" BOOLEAN NOT NULL DEFAULT false,
+      "readAt" TIMESTAMP(3),
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "WorkDirectMessage_pkey" PRIMARY KEY ("id")
+    );`,
+    `CREATE INDEX IF NOT EXISTS "WorkDirectMessage_sender_receiver_idx" ON "WorkDirectMessage"("senderId", "receiverId", "createdAt");`,
+    `CREATE INDEX IF NOT EXISTS "WorkDirectMessage_receiver_read_idx" ON "WorkDirectMessage"("receiverId", "isRead");`,
+    `CREATE TABLE IF NOT EXISTS "WorkRequirementComment" (
+      "id" TEXT NOT NULL,
+      "requirementId" TEXT NOT NULL,
+      "userId" TEXT NOT NULL,
+      "text" TEXT NOT NULL,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "WorkRequirementComment_pkey" PRIMARY KEY ("id")
+    );`,
+    `CREATE INDEX IF NOT EXISTS "WorkRequirementComment_req_idx" ON "WorkRequirementComment"("requirementId", "createdAt");`,
   ];
 
   for (const sql of statements) {
