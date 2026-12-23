@@ -17,7 +17,7 @@ router.get("/", async (req: Request, res: Response) => {
 });
 
 // POST /api/jobs — Protected
-router.post("/", requirePermission("jobs"), async (req: Request, res: Response) => {
+router.post("/", requirePermission(["jobs", "applications"]), async (req: Request, res: Response) => {
   try {
     const { title, type, location, description, order } = req.body;
 
@@ -41,7 +41,7 @@ router.post("/", requirePermission("jobs"), async (req: Request, res: Response) 
 });
 
 // PATCH /api/jobs — Protected
-router.patch("/", requirePermission("jobs"), async (req: Request, res: Response) => {
+router.patch("/", requirePermission(["jobs", "applications"]), async (req: Request, res: Response) => {
   try {
     const { id, ...updates } = req.body;
     if (!id) return res.status(400).json({ success: false, error: "id required" } as ApiResponse);
@@ -56,7 +56,7 @@ router.patch("/", requirePermission("jobs"), async (req: Request, res: Response)
 });
 
 // DELETE /api/jobs — Protected
-router.delete("/", requirePermission("jobs"), async (req: Request, res: Response) => {
+router.delete("/", requirePermission(["jobs", "applications"]), async (req: Request, res: Response) => {
   try {
     const { id } = req.body;
     if (!id) return res.status(400).json({ success: false, error: "id required" } as ApiResponse);

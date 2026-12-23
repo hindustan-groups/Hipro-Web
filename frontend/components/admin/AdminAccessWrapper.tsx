@@ -259,13 +259,16 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
       "notices",
       "organization",
       "reports",
+      "automations",
     ].includes(workSubKey || "") &&
       (userPermissions.includes("work-manage") || userPermissions.includes("work")));
 
   const hasAccess =
     sectionKey === "dashboard" ||
     (sectionKey === "work" && hasWorkSubAccess) ||
-    sectionKey === "snaptech" ||
+    (sectionKey === "snaptech" && userPermissions.includes("snaptech")) ||
+    (sectionKey === "qr-hub" && (userPermissions.includes("qr-hub") || userPermissions.includes("hq-settings"))) ||
+    (sectionKey === "settings" && (userPermissions.includes("settings") || userPermissions.includes("hq-settings"))) ||
     (sectionKey === "hipro" && (
       userPermissions.includes("hipro") ||
       userPermissions.some((p) =>
@@ -274,7 +277,7 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
     )) ||
     (sectionKey === "hbs" && (
       userPermissions.includes("hbs") ||
-      (subKey ? userPermissions.includes(subKey) : userPermissions.includes("hbs-overview") || userPermissions.some((p) => p.startsWith("hbs-")))
+      (subKey ? userPermissions.includes(subKey) || (subKey === "hbs-footer" && userPermissions.includes("hbs-settings")) : userPermissions.includes("hbs-overview") || userPermissions.some((p) => p.startsWith("hbs-")))
     )) ||
     (sectionKey === "empanelment" && (
       userPermissions.includes("empanelment") ||

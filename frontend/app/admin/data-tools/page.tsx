@@ -144,7 +144,7 @@ const COLLECTIONS: CollectionSpec[] = [
     subtitle: "Salary slips, gross & net payouts",
     headers: ["Slip #", "Month", "Employee", "Present Days", "Gross", "Reimbursements", "Deductions", "Net Pay", "Status"],
     fetchRows: async () => {
-      const res = await fetch(`/api/erm/payroll?month=${encodeURIComponent(istMonth())}`, {
+      const res = await fetch(`/api/erm/payslips?month=${encodeURIComponent(istMonth())}`, {
         credentials: "include",
         cache: "no-store",
       });

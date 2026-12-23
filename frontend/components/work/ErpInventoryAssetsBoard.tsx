@@ -73,8 +73,8 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
   const [showForm, setShowForm] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [itemForm, setItemForm] = useState({
-    ventureKey: "HOLDING",
-    officeKey: "bhilwara-hq",
+    ventureKey: "GENERAL",
+    officeKey: "hq-bhilwara",
     name: "",
     category: "MATERIAL",
     unit: "Nos",
@@ -92,8 +92,8 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
   // Add/Edit Asset Form
   const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
   const [assetForm, setAssetForm] = useState({
-    ventureKey: "HOLDING",
-    officeKey: "bhilwara-hq",
+    ventureKey: "GENERAL",
+    officeKey: "hq-bhilwara",
     name: "",
     category: "IT_EQUIPMENT",
     serialNo: "",
@@ -107,7 +107,8 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
 
   // Quick stock move modal
   const [moveTarget, setMoveTarget] = useState<any | null>(null);
-  const [moveType, setMoveType] = useState<"IN" | "OUT">("IN");
+  const [moveType, setMoveType] = useState<"IN" | "OUT" | "ADJUST" | "TRANSFER">("IN");
+  const [moveToOffice, setMoveToOffice] = useState("hq-bhilwara");
   const [moveQty, setMoveQty] = useState("1");
   const [moveRef, setMoveRef] = useState("");
   const [previewImg, setPreviewImg] = useState<string | null>(null);
@@ -230,7 +231,13 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       credentials: "include",
-      body: JSON.stringify({ type: moveType, quantity: Number(moveQty), reference: moveRef }),
+      body: JSON.stringify({
+        type: moveType,
+        quantity: Number(moveQty),
+        reference: moveRef,
+        fromOfficeKey: moveTarget.officeKey || "hq-bhilwara",
+        toOfficeKey: moveType === "TRANSFER" ? moveToOffice : undefined,
+      }),
     });
     const json = await res.json();
     if (json?.success) {
@@ -367,6 +374,35 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
             onClick={() => {
               setEditingItemId(null);
               setEditingAssetId(null);
+              setItemForm({
+                ventureKey: ventures[0]?.key || "GENERAL",
+                officeKey: offices[0]?.key || "hq-bhilwara",
+                name: "",
+                category: "MATERIAL",
+                unit: "Nos",
+                currentStock: "0",
+                lowStockThreshold: "5",
+                unitCost: "0",
+                sellingPrice: "0",
+                hsnCode: "",
+                barcode: "",
+                imageUrl: "",
+                supplierName: "",
+                notes: "",
+              });
+              setAssetForm({
+                ventureKey: ventures[0]?.key || "GENERAL",
+                officeKey: offices[0]?.key || "hq-bhilwara",
+                name: "",
+                category: "IT_EQUIPMENT",
+                serialNo: "",
+                purchaseValue: "0",
+                condition: "GOOD",
+                warrantyUntil: "",
+                imageUrl: "",
+                assignedToId: "",
+                notes: "",
+              });
               setShowForm(!showForm);
             }}
             className="sm:hidden w-full h-11 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
@@ -651,7 +687,7 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                           category: it.category || "MATERIAL",
                           unit: it.unit || "Nos",
                           currentStock: String(it.currentStock || 0),
-                          lowStockThreshold: String(it.lowStockThreshold || 5),
+                          lowStockThreshold: String(it.lowStockThreshold ?? 5),
                           unitCost: String(it.unitCost || 0),
                           sellingPrice: String(it.sellingPrice || 0),
                           hsnCode: it.hsnCode || "",
@@ -747,7 +783,7 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                               category: it.category || "MATERIAL",
                               unit: it.unit || "Nos",
                               currentStock: String(it.currentStock || 0),
-                              lowStockThreshold: String(it.lowStockThreshold || 5),
+                              lowStockThreshold: String(it.lowStockThreshold ?? 5),
                               unitCost: String(it.unitCost || 0),
                               sellingPrice: String(it.sellingPrice || 0),
                               hsnCode: it.hsnCode || "",
@@ -967,7 +1003,7 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
         )}
       </div>
 
-      {/* Stock IN / OUT Modal */}
+      {/* Stock IN / OUT / ADJUST / TRANSFER Modal */}
       {moveTarget && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form onSubmit={handleStockMove} className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 space-y-4 text-xs shadow-2xl">
@@ -975,8 +1011,39 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
               Stock {moveType}: {moveTarget.name} ({moveTarget.currentStock} {moveTarget.unit})
             </h3>
             <div>
-              <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Quantity ({moveTarget.unit}) *</label>
-              <input required type="number" min="0.01" step="0.01" value={moveQty} onChange={(e) => setMoveQty(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs min-h-[44px] sm:min-h-0" />
+              <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Movement Type</label>
+              <select
+                value={moveType}
+                onChange={(e) => setMoveType(e.target.value as any)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs min-h-[44px] sm:min-h-0"
+              >
+                <option value="IN">IN (Add Stock)</option>
+                <option value="OUT">OUT (Issue / Consume)</option>
+                <option value="ADJUST">ADJUST (Set Exact Physical Count)</option>
+                <option value="TRANSFER">TRANSFER (Move to Another Branch)</option>
+              </select>
+            </div>
+            {moveType === "TRANSFER" && (
+              <div>
+                <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Destination Branch / Office</label>
+                <select
+                  value={moveToOffice}
+                  onChange={(e) => setMoveToOffice(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs min-h-[44px] sm:min-h-0"
+                >
+                  {offices.length === 0 ? (
+                    <option value="hq-bhilwara">Head Office (Bhilwara)</option>
+                  ) : (
+                    offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)
+                  )}
+                </select>
+              </div>
+            )}
+            <div>
+              <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">
+                {moveType === "ADJUST" ? "New Exact Count" : "Quantity"} ({moveTarget.unit}) *
+              </label>
+              <input required type="number" min={moveType === "ADJUST" ? "0" : "0.01"} step="0.01" value={moveQty} onChange={(e) => setMoveQty(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-base sm:text-xs min-h-[44px] sm:min-h-0" />
             </div>
             <div>
               <label className="block font-bold uppercase text-[10px] text-slate-500 mb-1">Site / Project / Reference</label>

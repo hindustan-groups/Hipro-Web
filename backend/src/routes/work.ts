@@ -259,11 +259,11 @@ router.get("/dashboard", async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/work/staff-options — Active staff roster for tasks, delegation, requests & reception
+// GET /api/work/staff-options — Active staff & admin roster for tasks, delegation, requests & reception
 router.get("/staff-options", async (_req: Request, res: Response) => {
   try {
     const staff = await prisma.adminUser.findMany({
-      where: { status: "ACTIVE", role: "employee" },
+      where: { status: "ACTIVE", role: { in: ["employee", "admin"] } },
       select: {
         id: true,
         name: true,
@@ -5147,7 +5147,7 @@ router.get("/employees/:id/360", async (req: Request, res: Response) => {
     if (!targetId) {
       return res.status(400).json({ success: false, error: "Employee ID is required" });
     }
-    if (!manager && !isStaffDirectoryManager && !isKycDocsManager && targetId !== user.id) {
+    if (!manager && !isStaffDirectoryManager && !isKycDocsManager && !isPayrollManager && targetId !== user.id) {
       return res.status(403).json({ success: false, error: "Forbidden — You can only inspect your own record" });
     }
 
@@ -5349,6 +5349,67 @@ router.get("/employees/:id/360", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Employee 360 error:", err);
     return res.status(500).json({ success: false, error: "Failed to load unified employee 360 record" });
+  }
+});
+
+// =========================================================================
+// BUSINESS AUTOMATIONS CONFIG & MANUAL RUN (ADMIN / WORK MANAGER)
+// =========================================================================
+import {
+  getAutomationConfig,
+  saveAutomationConfig,
+  runBusinessAutomations,
+} from "../services/automationEngine";
+
+router.get("/automations/config", async (req: Request, res: Response) => {
+  try {
+    if (!isWorkManager(req)) {
+      return res.status(403).json({ success: false, message: "Work Manager access required" });
+    }
+    const config = await getAutomationConfig();
+    return res.json({ success: true, config });
+  } catch (err) {
+    console.error("Automation config fetch error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load automation config" });
+  }
+});
+
+router.put("/automations/config", async (req: Request, res: Response) => {
+  try {
+    if (!isWorkManager(req)) {
+      return res.status(403).json({ success: false, message: "Work Manager access required" });
+    }
+    const allowedKeys = [
+      "enabled",
+      "autoCaptureLeads",
+      "morningAttendanceAlert",
+      "eveningSopAlert",
+      "crmFollowUpDigest",
+      "erpOverdueAndLowStock",
+      "monthlyDraftPayroll",
+    ];
+    const patch: Record<string, boolean> = {};
+    for (const k of allowedKeys) {
+      if (typeof req.body?.[k] === "boolean") patch[k] = req.body[k];
+    }
+    const config = await saveAutomationConfig(patch);
+    return res.json({ success: true, config, message: "Automation settings saved" });
+  } catch (err) {
+    console.error("Automation config save error:", err);
+    return res.status(500).json({ success: false, message: "Failed to save automation config" });
+  }
+});
+
+router.post("/automations/run", async (req: Request, res: Response) => {
+  try {
+    if (!isWorkManager(req)) {
+      return res.status(403).json({ success: false, message: "Work Manager access required" });
+    }
+    const out = await runBusinessAutomations({ manual: true });
+    return res.json({ success: true, ...out });
+  } catch (err) {
+    console.error("Automation manual run error:", err);
+    return res.status(500).json({ success: false, message: "Failed to run automations" });
   }
 });
 

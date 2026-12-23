@@ -53,6 +53,7 @@ import {
   FileCheck2,
   HelpCircle,
   QrCode,
+  Bot,
 } from "lucide-react";
 import PwaInstallButton from "@/components/pwa/PwaInstallButton";
 import PortalSwitcherDropdown from "@/components/admin/PortalSwitcherDropdown";
@@ -140,8 +141,10 @@ export const HIPRO_NAV_SECTIONS: NavSection[] = [
   {
     title: "INQUIRIES & FUNNEL",
     items: [
+      { href: "/admin/leads", label: "All Leads Hub", icon: Inbox, badge: "All", sectionKey: "leads" },
       { href: "/admin/quotes", label: "Quotes Pipeline", icon: FileText, badge: "Live", sectionKey: "quotes" },
       { href: "/admin/contacts", label: "Direct Inquiries", icon: Mail, sectionKey: "contacts" },
+      { href: "/admin/jobs", label: "Job Openings", icon: Briefcase, sectionKey: "jobs" },
       { href: "/admin/applications", label: "Job Applications", icon: Briefcase, sectionKey: "applications" },
       { href: "/admin/newsletter", label: "Newsletter", icon: Mail, sectionKey: "newsletter" },
     ],
@@ -154,6 +157,9 @@ export const HIPRO_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/about", label: "About Page", icon: Info, sectionKey: "about" },
       { href: "/admin/cost-estimator", label: "Cost Estimator CMS", icon: Calculator, sectionKey: "cost-estimator" },
       { href: "/admin/contact-page", label: "Contact Page CMS", icon: MapPin, sectionKey: "contact-page" },
+      { href: "/admin/projects-hero", label: "Projects Hero", icon: GalleryHorizontalEnd, sectionKey: "projects-hero" },
+      { href: "/admin/blogs-hero", label: "Blogs Hero", icon: GalleryHorizontalEnd, sectionKey: "blogs-hero" },
+      { href: "/admin/cta-management", label: "CTA Buttons", icon: Sparkles, sectionKey: "cta-management" },
       { href: "/admin/image-showcase", label: "Image Showcase", icon: Sparkles, sectionKey: "image-showcase" },
       { href: "/admin/navigation", label: "Navigation Menus", icon: Compass, sectionKey: "navigation" },
       { href: "/admin/settings", label: "Site Settings CMS", icon: Settings, sectionKey: "settings" },
@@ -191,6 +197,7 @@ export const HBS_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/hbs/home", label: "HBS Homepage CMS", icon: LayoutTemplate, sectionKey: "hbs-home" },
       { href: "/admin/hbs/about", label: "About Page", icon: Info, sectionKey: "hbs-about" },
       { href: "/admin/hbs/why-choose-us", label: "Why Choose Us & FAQs", icon: ShieldCheck, sectionKey: "hbs-why-choose-us" },
+      { href: "/admin/hbs/media", label: "Media Library", icon: FolderOpen, sectionKey: "hbs-media" },
       { href: "/admin/hbs/branding", label: "Brand & Logos", icon: Palette, sectionKey: "hbs-branding" },
       { href: "/admin/hbs/seo", label: "SEO & Metadata", icon: Compass, sectionKey: "hbs-seo" },
       { href: "/admin/hbs/settings", label: "Settings & Hotlines", icon: Settings, sectionKey: "hbs-settings" },
@@ -272,8 +279,10 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/payroll", label: "ERM & Payroll", icon: IndianRupee, badge: "Pay", sectionKey: "erm" },
       { href: "/admin/users", label: "Staff & Roles (RBAC)", icon: Users, badge: "RBAC", sectionKey: "users" },
       { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work-manage" },
+      { href: "/admin/work/automations", label: "Business Automations", icon: Bot, badge: "Auto", sectionKey: "work-manage" },
       { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Boss", sectionKey: "work-manage" },
       { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work-manage" },
+      { href: "/admin/snaptech", label: "SnapTech Portal", icon: Globe, sectionKey: "snaptech" },
     ],
   },
 ];

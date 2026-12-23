@@ -27,10 +27,12 @@ import {
   MessageCircle,
   Eye,
   Printer,
+  Pencil,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import PrintableReportSheet from "@/components/work/PrintableReportSheet";
 import { downloadExcelCsv } from "@/lib/exportUtils";
+import { CRM_LEAD_TYPES, INDIAN_STATES, buildWhatsAppUrl, getLeadTypeLabel } from "@/lib/formatUtils";
 import {
   getSearchParamsFromHrefOrWindow,
   WORK_NOTIF_NAV_EVENT,
@@ -41,15 +43,24 @@ interface CrmLeadItem {
   leadCode: string;
   ventureKey: string;
   officeKey: string;
+  leadType?: string;
   name: string;
   phone: string;
+  alternatePhone?: string;
   email: string;
   companyName: string;
+  designation?: string;
+  gstin?: string;
+  pan?: string;
+  billingAddress?: string;
+  siteAddress?: string;
+  state?: string;
   city: string;
   source: string;
   stage: string;
   priority: string;
   estimatedValue: number;
+  expectedCloseDate?: string | null;
   nextFollowUpAt?: string | null;
   requirements: string;
   lostReason: string;
@@ -93,23 +104,34 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
   const [ventureFilter, setVentureFilter] = useState("ALL");
   const [stageFilter, setStageFilter] = useState("ALL");
   const [sourceFilter, setSourceFilter] = useState("ALL");
+  const [leadTypeFilter, setLeadTypeFilter] = useState("ALL");
   const [assigneeFilter, setAssigneeFilter] = useState("ALL");
   const [followUpWindow, setFollowUpWindow] = useState<"ALL" | "TODAY" | "OVERDUE">("ALL");
 
-  // Create form
+  // Create / Edit form
   const [showForm, setShowForm] = useState(false);
+  const [editingLeadId, setEditingLeadId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     name: "",
     phone: "",
+    alternatePhone: "",
     email: "",
     companyName: "",
+    designation: "",
+    leadType: "B2C_HOMEOWNER",
+    gstin: "",
+    pan: "",
+    state: "Rajasthan",
     city: "",
-    ventureKey: "HOLDING",
-    officeKey: "bhilwara-hq",
+    billingAddress: "",
+    siteAddress: "",
+    ventureKey: "GENERAL",
+    officeKey: "hq-bhilwara",
     source: "MANUAL",
     priority: "MEDIUM",
     estimatedValue: "",
+    expectedCloseDate: "",
     nextFollowUpAt: "",
     assignedToId: "",
     requirements: "",
@@ -136,6 +158,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
       if (ventureFilter !== "ALL") params.set("ventureKey", ventureFilter);
       if (stageFilter !== "ALL") params.set("stage", stageFilter);
       if (sourceFilter !== "ALL") params.set("source", sourceFilter);
+      if (leadTypeFilter !== "ALL") params.set("leadType", leadTypeFilter);
       if (assigneeFilter !== "ALL") params.set("assignedToId", assigneeFilter);
       if (followUpWindow !== "ALL") params.set("followUpWindow", followUpWindow);
 
@@ -171,8 +194,8 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
         setOffices(activeOffices);
         setForm((prev) => ({
           ...prev,
-          officeKey: prev.officeKey || activeOffices[0]?.key || "bhilwara-hq",
-          ventureKey: prev.ventureKey || activeVentures[0]?.key || "HOLDING",
+          officeKey: prev.officeKey || activeOffices[0]?.key || "hq-bhilwara",
+          ventureKey: prev.ventureKey || activeVentures[0]?.key || "GENERAL",
         }));
       }
       if (sJson?.success) setStaff(sJson.staff || []);
@@ -182,7 +205,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
     } finally {
       setLoading(false);
     }
-  }, [search, ventureFilter, stageFilter, sourceFilter, assigneeFilter, followUpWindow, portalMode]);
+  }, [search, ventureFilter, stageFilter, sourceFilter, leadTypeFilter, assigneeFilter, followUpWindow, portalMode]);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth < 768) {
@@ -246,13 +269,71 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
     return () => window.removeEventListener(WORK_NOTIF_NAV_EVENT, onNotifNav);
   }, [openLeadById]);
 
+  const resetLeadForm = () => {
+    setEditingLeadId(null);
+    setForm((prev) => ({
+      ...prev,
+      name: "",
+      phone: "",
+      alternatePhone: "",
+      email: "",
+      companyName: "",
+      designation: "",
+      leadType: "B2C_HOMEOWNER",
+      gstin: "",
+      pan: "",
+      state: "Rajasthan",
+      city: "",
+      billingAddress: "",
+      siteAddress: "",
+      priority: "MEDIUM",
+      estimatedValue: "",
+      expectedCloseDate: "",
+      nextFollowUpAt: "",
+      assignedToId: "",
+      requirements: "",
+    }));
+  };
+
+  const openEditLead = (lead: CrmLeadItem) => {
+    setEditingLeadId(lead.id);
+    setForm({
+      name: lead.name || "",
+      phone: lead.phone || "",
+      alternatePhone: lead.alternatePhone || "",
+      email: lead.email || "",
+      companyName: lead.companyName || "",
+      designation: lead.designation || "",
+      leadType: lead.leadType || "B2C_HOMEOWNER",
+      gstin: lead.gstin || "",
+      pan: lead.pan || "",
+      state: lead.state || "Rajasthan",
+      city: lead.city || "",
+      billingAddress: lead.billingAddress || "",
+      siteAddress: lead.siteAddress || "",
+      ventureKey: lead.ventureKey || "GENERAL",
+      officeKey: lead.officeKey || "hq-bhilwara",
+      source: lead.source || "MANUAL",
+      priority: lead.priority || "MEDIUM",
+      estimatedValue: lead.estimatedValue ? String(lead.estimatedValue) : "",
+      expectedCloseDate: lead.expectedCloseDate ? String(lead.expectedCloseDate).slice(0, 10) : "",
+      nextFollowUpAt: lead.nextFollowUpAt ? String(lead.nextFollowUpAt).slice(0, 10) : "",
+      assignedToId: lead.assignedToId || "",
+      requirements: lead.requirements || "",
+    });
+    setSelectedLead(null);
+    setShowForm(true);
+  };
+
   const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setToast(null);
     try {
-      const res = await fetch("/api/crm/leads", {
-        method: "POST",
+      const url = editingLeadId ? `/api/crm/leads/${editingLeadId}` : "/api/crm/leads";
+      const method = editingLeadId ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json", ...headers },
         credentials: "include",
         body: JSON.stringify({
@@ -262,39 +343,44 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
       });
       const json = await res.json();
       if (json?.success) {
-        setToast({ message: json.message || "Lead created!", type: "success" });
+        setToast({ message: json.message || (editingLeadId ? "Lead updated!" : "Lead created!"), type: "success" });
         setShowForm(false);
-        setForm((prev) => ({
-          ...prev,
-          name: "",
-          phone: "",
-          email: "",
-          companyName: "",
-          city: "",
-          estimatedValue: "",
-          nextFollowUpAt: "",
-          requirements: "",
-        }));
+        resetLeadForm();
         loadData();
       } else {
-        setToast({ message: json?.message || "Failed to create lead", type: "error" });
+        setToast({ message: json?.message || "Failed to save lead", type: "error" });
       }
+    } catch {
+      setToast({ message: "Network error while saving lead", type: "error" });
     } finally {
       setSubmitting(false);
     }
   };
 
   const handlePatchLead = async (id: string, patch: Record<string, unknown>) => {
-    const res = await fetch(`/api/crm/leads/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...headers },
-      credentials: "include",
-      body: JSON.stringify(patch),
-    });
-    const json = await res.json();
-    if (json?.success) {
-      if (selectedLead?.id === id && json.lead) setSelectedLead(json.lead);
-      loadData();
+    try {
+      let nextPatch = { ...patch };
+      if (patch.stage === "LOST" && !patch.lostReason) {
+        const reason = window.prompt("Optional: Why was this lead lost? (e.g. Budget, Competitor, Postponed)");
+        if (reason !== null && reason.trim()) {
+          nextPatch.lostReason = reason.trim();
+        }
+      }
+      const res = await fetch(`/api/crm/leads/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify(nextPatch),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        if (selectedLead?.id === id && json.lead) setSelectedLead(json.lead);
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to update lead", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error while updating lead", type: "error" });
     }
   };
 
@@ -575,7 +661,10 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
           </button>
           <button
             type="button"
-            onClick={() => setShowForm(!showForm)}
+            onClick={() => {
+              if (!showForm) resetLeadForm();
+              setShowForm(!showForm);
+            }}
             className="flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs whitespace-nowrap"
           >
             {showForm ? "Cancel" : <><Plus className="w-4 h-4 shrink-0" /> <span>New Lead</span></>}
@@ -612,17 +701,23 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
         ))}
       </div>
 
-      {/* New Lead Modal Popup */}
+      {/* New / Edit Lead Modal Popup */}
       {showForm && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <form onSubmit={handleCreateLead} className="rounded-3xl bg-white border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-slate-900">Add New CRM Lead</h3>
-              <button type="button" onClick={() => setShowForm(false)} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
+              <h3 className="text-base font-black text-slate-900">{editingLeadId ? "Edit CRM Lead" : "Add New CRM Lead (B2B / B2C)"}</h3>
+              <button type="button" onClick={() => { setShowForm(false); resetLeadForm(); }} className="p-2 rounded-xl bg-slate-100 text-slate-600 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Client Type (B2B / B2C)</label>
+              <select value={form.leadType} onChange={(e) => setForm({ ...form, leadType: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
+                {CRM_LEAD_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+              </select>
+            </div>
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Client / Lead Name *</label>
               <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Suresh Mehta" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
@@ -630,6 +725,10 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Phone</label>
               <input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 98..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Alt Phone</label>
+              <input value={form.alternatePhone} onChange={(e) => setForm({ ...form, alternatePhone: e.target.value })} placeholder="Secondary phone" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
             </div>
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Email</label>
@@ -640,21 +739,51 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
               <input value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="Company name" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
             </div>
             <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Designation</label>
+              <input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} placeholder="e.g. Purchase Manager" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">City</label>
+              <input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="e.g. Bhilwara" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">State</label>
+              <select value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
+                {INDIAN_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">GSTIN (B2B)</label>
+              <input value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })} placeholder="08ABCDE1234F1Z5" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold uppercase" />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">PAN</label>
+              <input value={form.pan} onChange={(e) => setForm({ ...form, pan: e.target.value.toUpperCase() })} placeholder="ABCDE1234F" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold uppercase" />
+            </div>
+            <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Company / Venture</label>
               <select value={form.ventureKey} onChange={(e) => setForm({ ...form, ventureKey: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
-                {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+                {ventures.length === 0 ? <option value="GENERAL">General / HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
               </select>
             </div>
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Office</label>
               <select value={form.officeKey} onChange={(e) => setForm({ ...form, officeKey: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
-                {offices.length === 0 ? <option value="bhilwara-hq">Head Office (Bhilwara)</option> : offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
+                {offices.length === 0 ? <option value="hq-bhilwara">Head Office (Bhilwara)</option> : offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)}
               </select>
             </div>
             <div>
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Source</label>
               <select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
                 {SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Priority</label>
+              <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold">
+                <option value="LOW">LOW</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="HIGH">HIGH</option>
               </select>
             </div>
             <div>
@@ -665,6 +794,10 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Next Follow-Up</label>
               <input type="date" value={form.nextFollowUpAt} onChange={(e) => setForm({ ...form, nextFollowUpAt: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
             </div>
+            <div>
+              <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Expected Close Date</label>
+              <input type="date" value={form.expectedCloseDate} onChange={(e) => setForm({ ...form, expectedCloseDate: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold" />
+            </div>
             {isManager && (
               <div>
                 <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Assign Staff</label>
@@ -674,15 +807,19 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                 </select>
               </div>
             )}
-            <div className="md:col-span-2 lg:col-span-2">
+            <div className="sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input value={form.billingAddress} onChange={(e) => setForm({ ...form, billingAddress: e.target.value })} placeholder="Billing address (optional)" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium" />
+              <input value={form.siteAddress} onChange={(e) => setForm({ ...form, siteAddress: e.target.value })} placeholder="Site / Delivery address (optional)" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium" />
+            </div>
+            <div className="md:col-span-2 lg:col-span-3">
               <label className="block font-bold text-slate-600 uppercase mb-1 text-[10px]">Requirements / Notes</label>
               <input value={form.requirements} onChange={(e) => setForm({ ...form, requirements: e.target.value })} placeholder="Project scope, product interest, site location..." className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-medium" />
             </div>
           </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="button" onClick={() => { setShowForm(false); resetLeadForm(); }} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
               <button disabled={submitting} type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
-                {submitting ? "Saving..." : "Create Lead"}
+                {submitting ? "Saving..." : editingLeadId ? "Update Lead" : "Create Lead"}
               </button>
             </div>
           </form>
@@ -691,11 +828,15 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
 
       {/* Filter Bar + View Toggle */}
       <div className="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col gap-3 text-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, phone, code..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, phone, GST..." className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none" />
           </div>
+          <select value={leadTypeFilter} onChange={(e) => setLeadTypeFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+            <option value="ALL">All Types (B2B/B2C)</option>
+            {CRM_LEAD_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+          </select>
           <select value={ventureFilter} onChange={(e) => setVentureFilter(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
             <option value="ALL">All Ventures</option>
             {ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
@@ -796,7 +937,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                                 <Phone className="w-3 h-3" /> Call
                               </a>
                               <a
-                                href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`}
+                                href={buildWhatsAppUrl(l.phone, `Hello ${l.name}, following up regarding your inquiry.`)}
                                 target="_blank"
                                 rel="noreferrer"
                                 title="WhatsApp"
@@ -881,7 +1022,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                           <a href={`tel:${l.phone}`} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-blue-600 text-white font-bold text-xs whitespace-nowrap">
                             <Phone className="w-3.5 h-3.5 shrink-0" /> Call
                           </a>
-                          <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs whitespace-nowrap">
+                          <a href={buildWhatsAppUrl(l.phone, `Hello ${l.name}, following up regarding your inquiry.`)} target="_blank" rel="noreferrer" className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-emerald-600 text-white font-bold text-xs whitespace-nowrap">
                             <MessageCircle className="w-3.5 h-3.5 shrink-0" /> WhatsApp
                           </a>
                         </>
@@ -965,7 +1106,7 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                               <a href={`tel:${l.phone}`} title={`Call ${l.phone}`} className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700">
                                 <Phone className="w-3.5 h-3.5" />
                               </a>
-                              <a href={`https://wa.me/${l.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" title="WhatsApp" className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700">
+                              <a href={buildWhatsAppUrl(l.phone, `Hello ${l.name}, following up regarding your inquiry.`)} target="_blank" rel="noreferrer" title="WhatsApp" className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700">
                                 <MessageCircle className="w-3.5 h-3.5" />
                               </a>
                             </>
@@ -997,15 +1138,18 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-slate-100 pb-4">
               <div className="flex items-start justify-between gap-2 min-w-0 flex-1">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-mono font-bold text-indigo-600">{selectedLead.leadCode} · {selectedLead.ventureKey}</p>
+                  <p className="text-[10px] font-mono font-bold text-indigo-600">{selectedLead.leadCode} · {selectedLead.ventureKey} · {getLeadTypeLabel(selectedLead.leadType)}</p>
                   <h2 className="text-lg font-black text-slate-900 mt-0.5 break-words">{selectedLead.name}</h2>
-                  <p className="text-slate-500 break-words">{[selectedLead.companyName, selectedLead.phone, selectedLead.email].filter(Boolean).join(" · ")}</p>
+                  <p className="text-slate-500 break-words">{[selectedLead.companyName, selectedLead.designation, selectedLead.phone, selectedLead.email].filter(Boolean).join(" · ")}</p>
+                  {selectedLead.gstin && (
+                    <p className="text-[10px] font-mono text-slate-600 mt-0.5">GSTIN: {selectedLead.gstin}{selectedLead.state ? ` · ${selectedLead.state}` : ""}</p>
+                  )}
                   {selectedLead.phone && (
                     <div className="flex flex-wrap items-center gap-2 mt-2">
                       <a href={`tel:${selectedLead.phone}`} className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">
                         <Phone className="w-3.5 h-3.5 shrink-0" /> Call
                       </a>
-                      <a href={`https://wa.me/${selectedLead.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
+                      <a href={buildWhatsAppUrl(selectedLead.phone, `Hello ${selectedLead.name}, following up regarding your inquiry.`)} target="_blank" rel="noreferrer" className="h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
                         WhatsApp
                       </a>
                     </div>
@@ -1016,6 +1160,13 @@ export default function CrmPipelineBoard({ portalMode }: { portalMode: "admin" |
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openEditLead(selectedLead)}
+                  className="h-10 sm:h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold whitespace-nowrap cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
+                </button>
                 <Link
                   href={`${portalMode === "admin" ? "/admin/work/quotations" : "/staff/quotations"}?leadId=${selectedLead.id}`}
                   className="h-10 sm:h-9 inline-flex items-center gap-1.5 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold whitespace-nowrap"

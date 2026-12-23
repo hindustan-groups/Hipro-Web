@@ -128,6 +128,7 @@ app.get("/api/health", (req, res) => {
 });
 
 import { startKeepAlive } from "./utils/keep-alive";
+import { startAutomationScheduler } from "./services/automationEngine";
 import { prisma } from "./lib/db";
 import { hashPassword } from "./lib/auth";
 
@@ -167,6 +168,7 @@ app.listen(PORT, async () => {
   await ensureEmpanelmentSchema();
   await ensureWorkErpSchema();
   await ensureDefaultAdmin();
-  // Start self-pinging keep-alive service
+  // Start self-pinging keep-alive service & gentle business automation scheduler
   startKeepAlive();
+  startAutomationScheduler();
 });

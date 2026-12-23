@@ -169,6 +169,12 @@ const AVAILABLE_SECTIONS = [
   { key: "hq-settings", label: "Master HQ Settings", group: "Global Operations" },
 
   // Holding Tools
+  { key: "qr-hub", label: "QR & Link Hub (Digital Cards & Links)", group: "Holding Tools" },
+  { key: "contact-page", label: "HiPRO · Contact Page Editor", group: "HiPRO Civil" },
+  { key: "cta-management", label: "HiPRO · CTA Buttons Manager", group: "HiPRO Civil" },
+  { key: "jobs", label: "HiPRO · Career Jobs Editor", group: "HiPRO Civil" },
+  { key: "hbs-media", label: "HBS · Media Library", group: "Hind Building (HBS)" },
+  { key: "hbs-footer", label: "HBS · Footer & Legal Links", group: "Hind Building (HBS)" },
   { key: "backup", label: "Database Backup Vault", group: "Holding Tools" },
   { key: "data-tools", label: "Data Import & Export", group: "Holding Tools" },
   { key: "api-keys", label: "API Keys & Secrets", group: "Holding Tools" },

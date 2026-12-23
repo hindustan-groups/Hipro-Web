@@ -1518,24 +1518,35 @@ model OfficeEntry {
 model CrmLead {
   id                 String    @id @default(cuid())
   leadCode           String    @unique
-  ventureKey         String    @default("HOLDING")
-  officeKey          String    @default("JAIPUR_HQ")
+  ventureKey         String    @default("GENERAL")
+  officeKey          String    @default("hq-bhilwara")
+  leadType           String    @default("B2C_HOMEOWNER") // B2B_CORPORATE | BUILDER_DEVELOPER | ARCHITECT_PMC | CONTRACTOR | DEALER_DISTRIBUTOR | GOVT_PSU | B2C_HOMEOWNER
   name               String
   phone              String    @default("")
+  alternatePhone     String    @default("")
   email              String    @default("")
   companyName        String    @default("")
+  designation        String    @default("")
+  gstin              String    @default("")
+  pan                String    @default("")
+  billingAddress     String    @default("") @db.Text
+  siteAddress        String    @default("") @db.Text
   city               String    @default("")
+  state              String    @default("Rajasthan")
   source             String    @default("MANUAL")
   sourceRefId        String?   @unique
   stage              String    @default("NEW")
   priority           String    @default("MEDIUM")
+  probability        Int       @default(25)
   estimatedValue     Float     @default(0)
+  expectedCloseDate  DateTime?
   nextFollowUpAt     DateTime?
   assignedToId       String?
   createdById        String
   requirements       String    @default("") @db.Text
   lostReason         String    @default("")
   convertedProjectId String?
+  convertedClientId  String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
@@ -1564,21 +1575,27 @@ model CrmFollowUp {
 }
 
 model CrmClient {
-  id          String   @id @default(cuid())
-  clientCode  String   @unique
-  ventureKey  String   @default("HOLDING")
-  officeKey   String   @default("bhilwara-hq")
-  name        String
-  companyName String   @default("")
-  phone       String   @default("")
-  email       String   @default("")
-  gstin       String   @default("")
-  address     String   @default("")
-  city        String   @default("")
-  notes       String   @default("")
-  status      String   @default("ACTIVE")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(cuid())
+  clientCode     String   @unique
+  ventureKey     String   @default("GENERAL")
+  officeKey      String   @default("hq-bhilwara")
+  clientType     String   @default("B2B")
+  name           String
+  companyName    String   @default("")
+  designation    String   @default("")
+  phone          String   @default("")
+  alternatePhone String   @default("")
+  email          String   @default("")
+  gstin          String   @default("")
+  pan            String   @default("")
+  address        String   @default("")
+  city           String   @default("")
+  state          String   @default("Rajasthan")
+  creditTerms    String   @default("")
+  notes          String   @default("")
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   quotations CrmQuotation[]
 
@@ -1586,27 +1603,36 @@ model CrmClient {
 }
 
 model CrmQuotation {
-  id          String    @id @default(cuid())
-  quoteNumber String    @unique
-  ventureKey  String    @default("HOLDING")
-  officeKey   String    @default("bhilwara-hq")
-  leadId      String?
-  clientId    String?
-  clientName  String
-  companyName String    @default("")
-  phone       String    @default("")
-  email       String    @default("")
-  subject     String
-  itemsJson   String    @db.Text
-  subtotal    Float     @default(0)
-  gstTotal    Float     @default(0)
-  grandTotal  Float     @default(0)
-  status      String    @default("DRAFT")
-  validUntil  DateTime?
-  terms       String    @default("") @db.Text
-  createdById String
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  quoteNumber        String    @unique
+  revisionNo         Int       @default(1)
+  ventureKey         String    @default("GENERAL")
+  officeKey          String    @default("hq-bhilwara")
+  leadId             String?
+  clientId           String?
+  clientName         String
+  companyName        String    @default("")
+  phone              String    @default("")
+  email              String    @default("")
+  gstin              String    @default("")
+  billingAddress     String    @default("") @db.Text
+  siteAddress        String    @default("") @db.Text
+  placeOfSupplyState String    @default("Rajasthan")
+  subject            String
+  itemsJson          String    @db.Text
+  discountAmount     Float     @default(0)
+  subtotal           Float     @default(0)
+  cgstTotal          Float     @default(0)
+  sgstTotal          Float     @default(0)
+  igstTotal          Float     @default(0)
+  gstTotal           Float     @default(0)
+  grandTotal         Float     @default(0)
+  status             String    @default("DRAFT")
+  validUntil         DateTime?
+  terms              String    @default("") @db.Text
+  createdById        String
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   client    CrmClient? @relation(fields: [clientId], references: [id])
   createdBy AdminUser  @relation("CrmQuotationCreator", fields: [createdById], references: [id])
@@ -1616,24 +1642,29 @@ model CrmQuotation {
 }
 
 model ErpInventoryItem {
-  id                String   @id @default(cuid())
-  sku               String   @unique
-  ventureKey        String   @default("HOLDING")
-  officeKey         String   @default("bhilwara-hq")
+  id                String    @id @default(cuid())
+  sku               String    @unique
+  ventureKey        String    @default("GENERAL")
+  officeKey         String    @default("hq-bhilwara")
   name              String
-  category          String   @default("MATERIAL")
-  unit              String   @default("Nos")
-  currentStock      Float    @default(0)
-  lowStockThreshold Float    @default(5)
-  unitCost          Float    @default(0)
-  sellingPrice      Float    @default(0)
-  hsnCode           String   @default("")
-  barcode           String   @default("")
-  imageUrl          String   @default("") @db.Text
-  supplierName      String   @default("")
-  notes             String   @default("")
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  category          String    @default("MATERIAL")
+  unit              String    @default("Nos")
+  currentStock      Float     @default(0)
+  lowStockThreshold Float     @default(5)
+  unitCost          Float     @default(0)
+  sellingPrice      Float     @default(0)
+  gstPercent        Float     @default(18)
+  taxInclusive      Boolean   @default(false)
+  hsnCode           String    @default("")
+  barcode           String    @default("")
+  batchNo           String    @default("")
+  expiryDate        DateTime?
+  imageUrl          String    @default("") @db.Text
+  supplierName      String    @default("")
+  preferredVendorId String?
+  notes             String    @default("")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   movements ErpStockMovement[]
 
@@ -1641,14 +1672,17 @@ model ErpInventoryItem {
 }
 
 model ErpStockMovement {
-  id         String   @id @default(cuid())
-  itemId     String
-  type       String   @default("IN") // IN | OUT | ADJUST
-  quantity   Float
-  reference  String   @default("")
-  notes      String   @default("")
-  loggedById String
-  createdAt  DateTime @default(now())
+  id            String   @id @default(cuid())
+  itemId        String
+  type          String   @default("IN") // IN | OUT | ADJUST | TRANSFER
+  quantity      Float
+  fromOfficeKey String   @default("")
+  toOfficeKey   String   @default("")
+  projectId     String?
+  reference     String   @default("")
+  notes         String   @default("")
+  loggedById    String
+  createdAt     DateTime @default(now())
 
   item     ErpInventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
   loggedBy AdminUser        @relation(fields: [loggedById], references: [id])
@@ -1684,13 +1718,15 @@ model ErpAsset {
 model ErpExpense {
   id           String    @id @default(cuid())
   expenseCode  String    @unique
-  ventureKey   String    @default("HOLDING")
-  officeKey    String    @default("bhilwara-hq")
+  ventureKey   String    @default("GENERAL")
+  officeKey    String    @default("hq-bhilwara")
+  entryType    String    @default("CLAIM") // CLAIM | ADVANCE | OVERHEAD
   employeeId   String
   category     String    @default("TRAVEL")
   title        String
   amount       Float
   expenseDate  DateTime  @default(now())
+  paymentMode  String    @default("")
   receiptNote  String    @default("")
   receiptUrl   String    @default("") @db.Text
   status       String    @default("PENDING") // PENDING | APPROVED | REJECTED | PAID
@@ -1708,26 +1744,36 @@ model ErpExpense {
 }
 
 model ErpInvoice {
-  id            String    @id @default(cuid())
-  invoiceNumber String    @unique
-  ventureKey    String    @default("HOLDING")
-  officeKey     String    @default("bhilwara-hq")
-  clientName    String
-  companyName   String    @default("")
-  phone         String    @default("")
-  email         String    @default("")
-  gstin         String    @default("")
-  subject       String
-  itemsJson     String    @db.Text
-  subtotal      Float     @default(0)
-  gstTotal      Float     @default(0)
-  grandTotal    Float     @default(0)
-  paidAmount    Float     @default(0)
-  status        String    @default("UNPAID") // UNPAID | PARTIAL | PAID | OVERDUE
-  dueDate       DateTime?
-  createdById   String
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  invoiceNumber      String    @unique
+  docType            String    @default("TAX_INVOICE") // TAX_INVOICE | PROFORMA | CHALLAN
+  ventureKey         String    @default("GENERAL")
+  officeKey          String    @default("hq-bhilwara")
+  clientId           String?
+  quotationId        String?
+  clientName         String
+  companyName        String    @default("")
+  phone              String    @default("")
+  email              String    @default("")
+  gstin              String    @default("")
+  placeOfSupplyState String    @default("Rajasthan")
+  subject            String
+  itemsJson          String    @db.Text
+  discountAmount     Float     @default(0)
+  subtotal           Float     @default(0)
+  cgstTotal          Float     @default(0)
+  sgstTotal          Float     @default(0)
+  igstTotal          Float     @default(0)
+  gstTotal           Float     @default(0)
+  grandTotal         Float     @default(0)
+  paidAmount         Float     @default(0)
+  paymentsJson       String    @default("[]") @db.Text
+  notes              String    @default("") @db.Text
+  status             String    @default("UNPAID") // UNPAID | PARTIAL | PAID | OVERDUE
+  dueDate            DateTime?
+  createdById        String
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   createdBy AdminUser @relation("ErpInvoiceCreator", fields: [createdById], references: [id])
 
@@ -1758,23 +1804,28 @@ model ErpVendor {
 }
 
 model ErpPurchaseOrder {
-  id           String    @id @default(cuid())
-  poNumber     String    @unique
-  ventureKey   String    @default("HOLDING")
-  officeKey    String    @default("bhilwara-hq")
-  vendorId     String?
-  vendorName   String
-  itemsJson    String    @db.Text
-  subtotal     Float     @default(0)
-  gstTotal     Float     @default(0)
-  grandTotal   Float     @default(0)
-  status       String    @default("DRAFT") // DRAFT | ORDERED | RECEIVED | CANCELLED
-  expectedDate DateTime?
-  receivedAt   DateTime?
-  notes        String    @default("")
-  createdById  String
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id            String    @id @default(cuid())
+  poNumber      String    @unique
+  ventureKey    String    @default("GENERAL")
+  officeKey     String    @default("hq-bhilwara")
+  vendorId      String?
+  vendorName    String
+  billNumber    String    @default("")
+  itemsJson     String    @db.Text
+  gstPercent    Float     @default(18)
+  subtotal      Float     @default(0)
+  gstTotal      Float     @default(0)
+  grandTotal    Float     @default(0)
+  paidAmount    Float     @default(0)
+  paymentStatus String    @default("UNPAID") // UNPAID | PARTIAL | PAID
+  status        String    @default("DRAFT") // DRAFT | ORDERED | RECEIVED | CANCELLED
+  dueDate       DateTime?
+  expectedDate  DateTime?
+  receivedAt    DateTime?
+  notes         String    @default("")
+  createdById   String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   vendor ErpVendor? @relation(fields: [vendorId], references: [id])
 
