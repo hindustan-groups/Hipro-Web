@@ -395,8 +395,8 @@ export default function AdminHeader({ user }: { user: any }) {
           </h1>
         </div>
 
-        {/* Portal Switcher Dropdown (Fast Ecosystem Access) */}
-        <div className="ml-1 sm:ml-2 shrink-0">
+        {/* Portal Switcher Dropdown (Desktop header; Mobile uses Sidebar drawer switcher to avoid crowding title) */}
+        <div className="hidden sm:block ml-2 shrink-0">
           <PortalSwitcherDropdown variant="header" user={user} />
         </div>
       </div>
@@ -435,9 +435,10 @@ export default function AdminHeader({ user }: { user: any }) {
         {user?.role === "employee" && (
           <Link
             href="/staff"
-            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 h-9 px-2.5 sm:px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
           >
-            <span>← Staff App</span>
+            <span className="sm:hidden">← Staff</span>
+            <span className="hidden sm:inline">← Staff App</span>
           </Link>
         )}
 

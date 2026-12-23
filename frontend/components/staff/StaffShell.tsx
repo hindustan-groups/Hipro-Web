@@ -185,16 +185,21 @@ export default function StaffShell({
   const openAdminModule = async (href: string) => {
     setOpeningConsoleHref(href);
     try {
-      await fetch("/api/auth/staff-console-session", {
+      const res = await fetch("/api/auth/staff-console-session", {
         method: "POST",
         credentials: "include",
       });
-    } catch {
-      // Fallback: attempt direct navigation (if admin_session was already set at login)
-    } finally {
-      setOpeningConsoleHref(null);
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        window.alert(json?.message || "Could not open this admin module right now. Please sign in again.");
+        return;
+      }
       setMobileOpen(false);
       router.push(href);
+    } catch {
+      window.alert("Network error opening admin module. Please check your connection.");
+    } finally {
+      setOpeningConsoleHref(null);
     }
   };
 

@@ -388,7 +388,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               <input required value={it.title} onChange={(e) => { const n = [...invItems]; n[idx].title = e.target.value; setInvItems(n); }} placeholder="Item description" className="col-span-2 sm:col-span-5 min-h-[44px] sm:min-h-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
               <div className="col-span-1 sm:col-span-2">
                 <span className="block sm:hidden text-[10px] font-bold uppercase text-slate-400 mb-0.5">Qty</span>
-                <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...invItems]; n[idx].qty = Number(e.target.value); setInvItems(n); }} placeholder="Qty" className="w-full min-h-[44px] sm:min-h-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+                <input type="number" min="0.01" step="any" value={it.qty} onChange={(e) => { const n = [...invItems]; n[idx].qty = Number(e.target.value); setInvItems(n); }} placeholder="Qty" className="w-full min-h-[44px] sm:min-h-0 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
               </div>
               <div className="col-span-1 sm:col-span-2">
                 <span className="block sm:hidden text-[10px] font-bold uppercase text-slate-400 mb-0.5">Rate ₹</span>
@@ -432,6 +432,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
             <>
               <option value="UNPAID">UNPAID</option>
               <option value="PARTIAL">PARTIAL</option>
+              <option value="OVERDUE">OVERDUE</option>
               <option value="PAID">PAID</option>
             </>
           )}
@@ -672,7 +673,13 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
       {/* Printable Invoice Modal */}
       {printInv && (
         <PrintableDocumentModal
-          docType="TAX INVOICE"
+          docType={
+            printInv.docType === "PROFORMA"
+              ? "PROFORMA INVOICE"
+              : printInv.docType === "CHALLAN"
+              ? "DELIVERY CHALLAN"
+              : "TAX INVOICE"
+          }
           docNumber={printInv.invoiceNumber}
           date={printInv.createdAt}
           ventureName={printInv.ventureKey}
@@ -682,13 +689,18 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
           partyPhone={printInv.phone}
           partyEmail={printInv.email}
           partyGstin={printInv.gstin}
+          placeOfSupplyState={printInv.placeOfSupplyState}
           subject={printInv.subject}
-          items={JSON.parse(printInv.itemsJson || "[]")}
+          items={(() => { try { return JSON.parse(printInv.itemsJson || "[]"); } catch { return []; } })()}
           subtotal={printInv.subtotal}
+          discountAmount={printInv.discountAmount}
+          cgstTotal={printInv.cgstTotal}
+          sgstTotal={printInv.sgstTotal}
+          igstTotal={printInv.igstTotal}
           gstTotal={printInv.gstTotal}
           grandTotal={printInv.grandTotal}
           paidAmount={printInv.paidAmount}
-          terms="Subject to Bhilwara jurisdiction. Thank you for your business."
+          terms={printInv.notes || "Subject to Bhilwara jurisdiction. Thank you for your business."}
           onClose={() => setPrintInv(null)}
         />
       )}

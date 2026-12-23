@@ -154,15 +154,19 @@ export default function DatabaseBackupVaultPage() {
   // Live Real Database Export State
   const [liveBackupScope, setLiveBackupScope] = useState<"all" | "worksphere" | "crm" | "erp" | "erm" | "cms">("all");
   const [downloadingLive, setDownloadingLive] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleDownloadLiveBackup = async () => {
     setDownloadingLive(true);
+    setErrorMsg("");
+    setSuccessMsg("");
     try {
       const res = await fetch(`/api/settings/backup-export?scope=${liveBackupScope}&download=1`, {
         credentials: "include",
       });
       if (!res.ok) {
-        setSuccessMsg("Failed to export live backup (check Super Admin permissions).");
+        const json = await res.json().catch(() => null);
+        setErrorMsg(json?.message || "Failed to export live backup (check Super Admin permissions).");
         return;
       }
       const blob = await res.blob();
@@ -176,6 +180,8 @@ export default function DatabaseBackupVaultPage() {
       URL.revokeObjectURL(url);
       setSuccessMsg(`Live PostgreSQL JSON backup (${liveBackupScope.toUpperCase()}) downloaded successfully!`);
       setTimeout(() => setSuccessMsg(""), 5000);
+    } catch {
+      setErrorMsg("Network error while downloading live backup. Please try again.");
     } finally {
       setDownloadingLive(false);
     }
@@ -411,6 +417,13 @@ export default function DatabaseBackupVaultPage() {
           </button>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold flex items-center justify-between gap-2.5 animate-in fade-in shadow-2xs">
+          <span>{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg("")} className="cursor-pointer shrink-0 font-bold">✕</button>
+        </div>
+      )}
 
       {successMsg && (
         <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in shadow-2xs">

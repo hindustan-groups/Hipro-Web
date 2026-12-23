@@ -793,9 +793,17 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
           partyCompany={printQuote.companyName}
           partyPhone={printQuote.phone}
           partyEmail={printQuote.email}
+          partyGstin={printQuote.gstin}
+          placeOfSupplyState={printQuote.placeOfSupplyState}
+          validUntil={printQuote.validUntil}
+          revisionNo={printQuote.revisionNo}
           subject={printQuote.subject}
-          items={JSON.parse(printQuote.itemsJson || "[]")}
+          items={(() => { try { return JSON.parse(printQuote.itemsJson || "[]"); } catch { return []; } })()}
           subtotal={printQuote.subtotal}
+          discountAmount={printQuote.discountAmount}
+          cgstTotal={printQuote.cgstTotal}
+          sgstTotal={printQuote.sgstTotal}
+          igstTotal={printQuote.igstTotal}
           gstTotal={printQuote.gstTotal}
           grandTotal={printQuote.grandTotal}
           terms={printQuote.terms}

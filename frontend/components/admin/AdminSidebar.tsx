@@ -95,6 +95,7 @@ export const MASTER_HQ_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/hipro", label: "HiPRO Corporate", icon: Building2, badge: "Web 1", sectionKey: "hipro" },
       { href: "/admin/hbs", label: "Hind Building (HBS)", icon: Flame, badge: "Web 2", sectionKey: "hbs" },
       { href: "/admin/empanelment", label: "Vendor Procurement", icon: ShieldCheck, badge: "Web 3", sectionKey: "empanelment" },
+      { href: "/admin/snaptech", label: "SnapTech Portal", icon: Globe, sectionKey: "snaptech" },
       { href: "/admin/qr-hub", label: "QR & Link Hub", icon: QrCode, badge: "QR", sectionKey: "qr-hub" },
     ],
   },
@@ -280,9 +281,8 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/users", label: "Staff & Roles (RBAC)", icon: Users, badge: "RBAC", sectionKey: "users" },
       { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work-manage" },
       { href: "/admin/work/automations", label: "Business Automations", icon: Bot, badge: "Auto", sectionKey: "work-manage" },
-      { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Boss", sectionKey: "work-manage" },
+      { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Org", sectionKey: "work-manage" },
       { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work-manage" },
-      { href: "/admin/snaptech", label: "SnapTech Portal", icon: Globe, sectionKey: "snaptech" },
     ],
   },
 ];
@@ -424,6 +424,7 @@ export default function AdminSidebar({ user }: { user: any }) {
   const isHipro =
     !isEmpanelment &&
     !isHbs &&
+    !isWork &&
     (pathname?.startsWith("/admin/hipro") ||
       pathname === "/admin/projects" ||
       pathname?.startsWith("/admin/projects/") ||

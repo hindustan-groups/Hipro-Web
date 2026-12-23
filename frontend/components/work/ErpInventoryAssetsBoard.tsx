@@ -1034,7 +1034,9 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                   {offices.length === 0 ? (
                     <option value="hq-bhilwara">Head Office (Bhilwara)</option>
                   ) : (
-                    offices.map((o) => <option key={o.key} value={o.key}>{o.name}</option>)
+                    offices
+                      .filter((o) => o.key !== (moveTarget.officeKey || "hq-bhilwara"))
+                      .map((o) => <option key={o.key} value={o.key}>{o.name}</option>)
                   )}
                 </select>
               </div>

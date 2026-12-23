@@ -87,7 +87,11 @@ export default function StaffProfilePage() {
         setToast("Profile updated successfully!");
         setShowEditModal(false);
         loadData();
+      } else {
+        setToast(json?.message || json?.error || "Failed to update profile");
       }
+    } catch {
+      setToast("Network error while updating profile");
     } finally {
       setSaving(false);
     }
@@ -251,8 +255,14 @@ export default function StaffProfilePage() {
                   <span>Assigned Office &amp; Companies</span>
                 </p>
                 <p className="text-slate-600 leading-relaxed">
-                  <strong>Office:</strong> {orgInfo.myAssignment.officeId || "Bhilwara Head Office"} ·{" "}
-                  <strong>Companies:</strong> {(orgInfo.myAssignment.ventureIds || []).join(", ") || "All"}
+                  <strong>Office:</strong>{" "}
+                  {(orgInfo.officeBranches || []).find((b: any) => b.id === orgInfo.myAssignment.officeId)?.name ||
+                    orgInfo.myAssignment.officeId ||
+                    "Bhilwara Head Office"}{" "}
+                  · <strong>Companies:</strong>{" "}
+                  {(orgInfo.myAssignment.ventureIds || [])
+                    .map((vid: string) => (orgInfo.ventures || []).find((v: any) => v.id === vid || v.code === vid)?.name || vid)
+                    .join(", ") || "All"}
                 </p>
               </div>
             )}
@@ -300,6 +310,13 @@ export default function StaffProfilePage() {
               try {
                 await fetch("/api/auth/staff-logout", { method: "POST", credentials: "include" });
               } finally {
+                try {
+                  Object.keys(sessionStorage).forEach((k) => {
+                    if (k.startsWith("hp_fc_") || k === "hp_staff_features_v1" || k === "hp_portal_controls_v1") {
+                      sessionStorage.removeItem(k);
+                    }
+                  });
+                } catch {}
                 window.location.href = "/staff-login";
               }
             }}
