@@ -1064,13 +1064,14 @@ router.post("/quotations", async (req: Request, res: Response) => {
     }
 
     const cleanItems = (Array.isArray(items) ? items : []).map((it: any) => {
-      const qty = Number(it.qty) || 0;
-      const rate = Number(it.rate) || 0;
-      const gstPercent = Number(it.gstPercent) || 0;
+      const qty = Math.max(0.01, Number(it.qty) || 0);
+      const rate = Math.max(0, Number(it.rate) || 0);
+      const gstPercent = Math.max(0, Math.min(28, Number(it.gstPercent) || 0));
       const base = qty * rate;
       const gstAmt = (base * gstPercent) / 100;
       return {
         title: String(it.title || "Item").trim(),
+        hsnCode: String(it.hsnCode || "").trim(),
         qty,
         unit: String(it.unit || "Nos").trim(),
         rate,
@@ -1080,8 +1081,9 @@ router.post("/quotations", async (req: Request, res: Response) => {
     });
 
     const subtotal = cleanItems.reduce((s, it) => s + it.qty * it.rate, 0);
-    const discountAmount = Math.max(0, Number(req.body?.discountAmount) || 0);
-    const rawGstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
+    const discountAmount = Math.max(0, Math.min(Number(req.body?.discountAmount) || 0, subtotal));
+    const taxableRatio = subtotal > 0 ? (subtotal - discountAmount) / subtotal : 0;
+    const rawGstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * taxableRatio * it.gstPercent) / 100, 0);
     const placeOfSupplyState = String(req.body?.placeOfSupplyState || "Rajasthan").trim();
     const { cgstTotal, sgstTotal, igstTotal } = computeGstSplit(rawGstTotal, placeOfSupplyState);
     const grandTotal = Math.max(0, subtotal - discountAmount + rawGstTotal);
@@ -1184,8 +1186,10 @@ router.patch("/quotations/:id", async (req: Request, res: Response) => {
         };
       });
       const subtotal = cleanItems.reduce((s: number, it: { qty: number; rate: number }) => s + it.qty * it.rate, 0);
-      const gstTotal = cleanItems.reduce((s: number, it: { qty: number; rate: number; gstPercent: number }) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
-      const discountAmount = b.discountAmount !== undefined ? Math.max(0, Number(b.discountAmount) || 0) : existing.discountAmount;
+      const rawDiscount = b.discountAmount !== undefined ? Math.max(0, Number(b.discountAmount) || 0) : existing.discountAmount;
+      const discountAmount = Math.min(rawDiscount, subtotal);
+      const taxableRatio = subtotal > 0 ? (subtotal - discountAmount) / subtotal : 0;
+      const gstTotal = cleanItems.reduce((s: number, it: { qty: number; rate: number; gstPercent: number }) => s + (it.qty * it.rate * taxableRatio * it.gstPercent) / 100, 0);
       const { cgstTotal, sgstTotal, igstTotal } = computeGstSplit(gstTotal, data.placeOfSupplyState || existing.placeOfSupplyState);
       data.itemsJson = JSON.stringify(cleanItems);
       data.subtotal = Number(subtotal.toFixed(2));

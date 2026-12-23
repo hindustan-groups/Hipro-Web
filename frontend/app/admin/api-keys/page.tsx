@@ -216,9 +216,9 @@ export default function ApiKeysVaultPage() {
       <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-3">
         <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
         <div>
-          <p className="font-bold">Cryptographic Key Security Policy</p>
+          <p className="font-bold">Preview / Demo Vault — Keys Shown Below Are Sample Placeholders</p>
           <p className="text-amber-700 mt-0.5 leading-relaxed">
-            API keys grant authenticated programmatic access to Hindustan Projects Group database operations. Never commit these secrets to version control. When rotating a key, ensure downstream microservices and webhooks are updated immediately.
+            For security, live production secrets are stored exclusively in Render/Vercel environment variables and are never exposed in the browser. Rotating keys here updates this preview only. To manage the live Admin Gateway Key, use <strong>Master HQ Settings</strong>.
           </p>
         </div>
       </div>

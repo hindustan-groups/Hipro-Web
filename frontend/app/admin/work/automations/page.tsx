@@ -76,6 +76,7 @@ export default function AutomationsPage() {
 
   const toggleKey = async (key: keyof AutomationConfig) => {
     if (!cfg) return;
+    setToast(null);
     const next = { ...cfg, [key]: !cfg[key] };
     setCfg(next);
     setSaving(true);
@@ -163,8 +164,17 @@ export default function AutomationsPage() {
       </div>
 
       {toast && (
-        <div className={`p-3.5 rounded-2xl text-xs font-bold ${toast.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"}`}>
-          {toast.message}
+        <div
+          className={`p-3.5 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 ${
+            toast.type === "success"
+              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+              : "bg-red-50 text-red-800 border border-red-200"
+          }`}
+        >
+          <span>{toast.message}</span>
+          <button type="button" onClick={() => setToast(null)} aria-label="Dismiss message" className="cursor-pointer shrink-0 px-1">
+            ✕
+          </button>
         </div>
       )}
 
@@ -213,6 +223,7 @@ export default function AutomationsPage() {
                 <button
                   type="button"
                   role="switch"
+                  aria-label={rule.title}
                   aria-checked={on}
                   disabled={saving}
                   onClick={() => void toggleKey(rule.key)}

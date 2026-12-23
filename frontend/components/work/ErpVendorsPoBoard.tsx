@@ -169,18 +169,24 @@ export default function ErpVendorsPoBoard() {
   };
 
   const handlePoStatus = async (id: string, status: string) => {
-    const res = await fetch(`/api/erp/purchase-orders/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ status }),
-    });
-    const json = await res.json();
-    if (json?.success) {
-      setToast({ message: json.message, type: "success" });
-      loadData();
-    } else {
-      setToast({ message: json?.message || "Failed to update PO status", type: "error" });
+    if (status === "RECEIVED" && !confirm("Mark this PO as RECEIVED and auto-credit linked inventory? This cannot be undone.")) return;
+    if (status === "CANCELLED" && !confirm("Cancel this Purchase Order?")) return;
+    try {
+      const res = await fetch(`/api/erp/purchase-orders/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      const json = await res.json();
+      if (json?.success) {
+        setToast({ message: json.message, type: "success" });
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to update PO status", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error updating PO status", type: "error" });
     }
   };
 
@@ -271,7 +277,7 @@ export default function ErpVendorsPoBoard() {
             </select>
             <input required value={poForm.vendorName} onChange={(e) => setPoForm({ ...poForm, vendorName: e.target.value })} placeholder="Or Type Vendor Name *" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             <select value={poForm.ventureKey} onChange={(e) => setPoForm({ ...poForm, ventureKey: e.target.value })} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
-              {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+              {ventures.length === 0 ? <option value="GENERAL">General / HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
             <input value={poForm.billNumber} onChange={(e) => setPoForm({ ...poForm, billNumber: e.target.value })} placeholder="Supplier Bill # (Optional)" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
             <input type="date" value={poForm.dueDate} onChange={(e) => setPoForm({ ...poForm, dueDate: e.target.value })} title="Bill Payment Due Date" className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
@@ -372,9 +378,14 @@ export default function ErpVendorsPoBoard() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {po.status !== "RECEIVED" && po.status !== "CANCELLED" && (
-                    <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="h-10 px-3 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Receive
-                    </button>
+                    <>
+                      <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="h-10 px-3 rounded-xl bg-emerald-600 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Receive
+                      </button>
+                      <button type="button" onClick={() => handlePoStatus(po.id, "CANCELLED")} className="h-10 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold cursor-pointer whitespace-nowrap">
+                        Cancel
+                      </button>
+                    </>
                   )}
                   {po.paymentStatus !== "PAID" && (
                     <button type="button" onClick={() => handlePoBillPayment(po)} className="h-10 px-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap">
@@ -415,9 +426,14 @@ export default function ErpVendorsPoBoard() {
                     <td className="px-5 py-4 font-mono text-[10px] font-bold">{po.status}</td>
                     <td className="px-5 py-4 text-right space-x-1.5">
                       {po.status !== "RECEIVED" && po.status !== "CANCELLED" && (
-                        <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">
-                          <CheckCircle2 className="w-3 h-3" /> Receive &amp; Stock-In
-                        </button>
+                        <>
+                          <button type="button" onClick={() => handlePoStatus(po.id, "RECEIVED")} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">
+                            <CheckCircle2 className="w-3 h-3" /> Receive &amp; Stock-In
+                          </button>
+                          <button type="button" onClick={() => handlePoStatus(po.id, "CANCELLED")} className="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10px] cursor-pointer">
+                            Cancel
+                          </button>
+                        </>
                       )}
                       {po.paymentStatus !== "PAID" && (
                         <button type="button" onClick={() => handlePoBillPayment(po)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-[10px] cursor-pointer">
@@ -505,6 +521,8 @@ export default function ErpVendorsPoBoard() {
           ventureName={printPo.ventureKey}
           partyTitle="Supplier / Vendor"
           partyName={printPo.vendorName}
+          partyPhone={printPo.vendor?.phone}
+          subject={printPo.billNumber ? `Bill #${printPo.billNumber}` : undefined}
           items={(() => { try { return JSON.parse(printPo.itemsJson || "[]"); } catch { return []; } })()}
           subtotal={printPo.subtotal}
           gstTotal={printPo.gstTotal}

@@ -352,13 +352,13 @@ export default function StaffAttendancePage() {
                   <ListTodo className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">Tasks ({emp.tasksOpen})</span>
                 </Link>
-                <a
-                  href="mailto:admin@hindustanprojects.in?subject=Attendance%20%2F%20Shift%20Support"
+                <Link
+                  href="/staff/requests"
                   className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold"
                 >
                   <Mail className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Contact HR</span>
-                </a>
+                  <span className="truncate">Request Support</span>
+                </Link>
               </div>
             </div>
           )}

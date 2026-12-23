@@ -265,7 +265,13 @@ export default function StaffSopPage() {
       </div>
 
       {toast && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
+        <div
+          className={`rounded-2xl border px-4 py-3 text-xs font-bold flex items-center justify-between ${
+            /fail|error|unable|blocked|locked/i.test(toast)
+              ? "bg-red-50 border-red-200 text-red-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
         </div>
@@ -711,6 +717,7 @@ export default function StaffSopPage() {
         onSuccess={() => void loadSops()}
         mode="ATTENDANCE"
         initialType={punchInitialType}
+        todayStatus={windowInfo ? { isCheckedInNow: Boolean(windowInfo.hasCheckedInToday && !windowInfo.hasCheckedOutToday) } : null}
         portal="staff"
       />
     </div>

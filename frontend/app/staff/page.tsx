@@ -92,15 +92,20 @@ export default function StaffDashboardPage() {
     }
     setOpeningHref(mod.href);
     try {
-      await fetch("/api/auth/staff-console-session", {
+      const res = await fetch("/api/auth/staff-console-session", {
         method: "POST",
         credentials: "include",
       });
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        window.alert(json?.message || "Could not open this module. Please sign in again.");
+        return;
+      }
+      router.push(mod.href);
     } catch {
-      // Fallback: continue to destination route
+      window.alert("Network error opening module. Please try again.");
     } finally {
       setOpeningHref(null);
-      router.push(mod.href);
     }
   };
 

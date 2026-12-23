@@ -12,9 +12,11 @@ interface LineItem {
 }
 
 interface PrintableDocumentProps {
-  docType: "QUOTATION" | "TAX INVOICE" | "PURCHASE ORDER" | "PAYSLIP";
+  docType: "QUOTATION" | "TAX INVOICE" | "PROFORMA INVOICE" | "DELIVERY CHALLAN" | "PURCHASE ORDER" | "PAYSLIP";
   docNumber: string;
   date: string;
+  validUntil?: string | null;
+  revisionNo?: number;
   ventureName: string;
   partyTitle: string;
   partyName: string;
@@ -22,9 +24,14 @@ interface PrintableDocumentProps {
   partyPhone?: string;
   partyEmail?: string;
   partyGstin?: string;
+  placeOfSupplyState?: string;
   subject?: string;
   items?: LineItem[];
   subtotal?: number;
+  discountAmount?: number;
+  cgstTotal?: number;
+  sgstTotal?: number;
+  igstTotal?: number;
   gstTotal?: number;
   grandTotal: number;
   paidAmount?: number;
@@ -99,8 +106,14 @@ export default function PrintableDocumentModal(props: PrintableDocumentProps) {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="font-mono font-black text-slate-900">{props.docNumber}</p>
+            <p className="font-mono font-black text-slate-900">
+              {props.docNumber}
+              {props.revisionNo && props.revisionNo > 1 ? ` · Rev ${props.revisionNo}` : ""}
+            </p>
             <p className="font-mono text-slate-500">Date: {new Date(props.date).toLocaleDateString("en-IN")}</p>
+            {props.validUntil && (
+              <p className="font-mono text-slate-500">Valid Until: {new Date(props.validUntil).toLocaleDateString("en-IN")}</p>
+            )}
           </div>
         </div>
 
@@ -112,6 +125,7 @@ export default function PrintableDocumentModal(props: PrintableDocumentProps) {
             {props.partyCompany && <p className="font-semibold text-slate-700 break-words">{props.partyCompany}</p>}
             <p className="text-slate-600 break-all">{[props.partyPhone, props.partyEmail].filter(Boolean).join(" · ")}</p>
             {props.partyGstin && <p className="font-mono text-[11px] text-slate-700 mt-0.5 break-all">GSTIN: {props.partyGstin}</p>}
+            {props.placeOfSupplyState && <p className="text-[11px] text-slate-600 mt-0.5">Place of Supply: {props.placeOfSupplyState}</p>}
           </div>
           {props.subject && (
             <div className="sm:text-right min-w-0">
@@ -193,7 +207,19 @@ export default function PrintableDocumentModal(props: PrintableDocumentProps) {
           </div>
           <div className="w-full sm:w-64 space-y-1 text-left sm:text-right font-mono">
             {props.subtotal !== undefined && <p>Subtotal: <strong>₹{Number(props.subtotal).toLocaleString("en-IN")}</strong></p>}
-            {props.gstTotal !== undefined && <p>GST Total: <strong>₹{Number(props.gstTotal).toLocaleString("en-IN")}</strong></p>}
+            {props.discountAmount !== undefined && Number(props.discountAmount) > 0 && (
+              <p className="text-amber-700">Discount: <strong>-₹{Number(props.discountAmount).toLocaleString("en-IN")}</strong></p>
+            )}
+            {(props.igstTotal ?? 0) > 0 ? (
+              <p>IGST: <strong>₹{Number(props.igstTotal).toLocaleString("en-IN")}</strong></p>
+            ) : (props.cgstTotal ?? 0) > 0 || (props.sgstTotal ?? 0) > 0 ? (
+              <>
+                <p>CGST: <strong>₹{Number(props.cgstTotal || 0).toLocaleString("en-IN")}</strong></p>
+                <p>SGST: <strong>₹{Number(props.sgstTotal || 0).toLocaleString("en-IN")}</strong></p>
+              </>
+            ) : (
+              props.gstTotal !== undefined && <p>GST Total: <strong>₹{Number(props.gstTotal).toLocaleString("en-IN")}</strong></p>
+            )}
             <p className="text-base font-black text-indigo-700 border-t border-slate-200 pt-1">
               Grand Total: ₹{Number(props.grandTotal).toLocaleString("en-IN")}
             </p>

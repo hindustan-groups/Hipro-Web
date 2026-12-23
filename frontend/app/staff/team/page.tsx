@@ -186,7 +186,11 @@ export default function StaffTeamPage() {
       if (res.ok && json.success && json.message) {
         setDraftMsg("");
         setMessages((prev) => [...prev, json.message]);
+      } else {
+        setToast(json?.error || json?.message || "Failed to send message");
       }
+    } catch {
+      setToast("Network error sending message");
     } finally {
       setSendingMsg(false);
     }
@@ -280,7 +284,13 @@ export default function StaffTeamPage() {
       </div>
 
       {toast && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
+        <div
+          className={`rounded-2xl border px-4 py-3 text-xs font-bold flex items-center justify-between ${
+            /fail|error/i.test(toast)
+              ? "bg-red-50 border-red-200 text-red-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
         </div>
