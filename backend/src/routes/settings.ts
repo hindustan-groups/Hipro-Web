@@ -1,6 +1,6 @@
 import { Router, Request, Response } from "express";
 import { findAll, updateOne, insertOne, prisma } from "../lib/db";
-import { adminGuard } from "../middleware/authGuard";
+import { adminGuard, requirePermission } from "../middleware/authGuard";
 import { getSessionUser } from "../lib/auth";
 import type { Settings } from "../lib/types";
 import {
@@ -18,7 +18,7 @@ const router = Router();
 // -------------------------------------------------------------------
 
 // GET /api/settings/hq — Master HQ Corporate Legal & Domain Settings
-router.get("/hq", adminGuard, async (req: Request, res: Response) => {
+router.get("/hq", requirePermission("hq-settings"), async (req: Request, res: Response) => {
   try {
     const hq = await getHqSettingsAsync();
     return res.json({ success: true, data: hq });
@@ -28,7 +28,7 @@ router.get("/hq", adminGuard, async (req: Request, res: Response) => {
 });
 
 // PUT /api/settings/hq — Save Master HQ Corporate Settings permanently
-router.put("/hq", adminGuard, async (req: Request, res: Response) => {
+router.put("/hq", requirePermission("hq-settings"), async (req: Request, res: Response) => {
   try {
     const updated = await saveHqSettings(req.body);
     return res.json({
@@ -42,7 +42,7 @@ router.put("/hq", adminGuard, async (req: Request, res: Response) => {
 });
 
 // POST /api/settings/hq/ping — Live Domain Route Health Ping
-router.post("/hq/ping", adminGuard, async (req: Request, res: Response) => {
+router.post("/hq/ping", requirePermission("hq-settings"), async (req: Request, res: Response) => {
   try {
     const { url } = req.body;
     if (!url) {
@@ -106,7 +106,7 @@ router.get("/gateway-verify", async (req: Request, res: Response) => {
 });
 
 // PATCH /api/settings/hq/portal-toggle — Instant 1-click Web or Admin ON/OFF toggle
-router.patch("/hq/portal-toggle", adminGuard, async (req: Request, res: Response) => {
+router.patch("/hq/portal-toggle", requirePermission("hq-settings"), async (req: Request, res: Response) => {
   try {
     const { portal, target, enabled, notice } = req.body;
     const validPortals: PortalKey[] = ["hipro", "hbs", "vendor"];
@@ -197,30 +197,53 @@ router.get("/", async (req: Request, res: Response) => {
   }
 });
 
-// PATCH /api/settings — Protected (Super Admin ONLY)
-router.patch("/", adminGuard, async (req: Request, res: Response) => {
-  try {
-    const body = req.body;
-    const data = await findAll<Settings>("settings");
-    
-    let updated;
-    if (data.length === 0) {
-      updated = await insertOne<Settings>("settings", {
-        id: "global",
-        ...body,
-      });
-    } else {
-      updated = await updateOne<Settings>("settings", data[0].id!, body);
+// PATCH /api/settings — Protected (Super Admin or granular CMS/HQ permission)
+router.patch(
+  "/",
+  requirePermission([
+    "settings",
+    "hq-settings",
+    "contact-page",
+    "cta-management",
+    "cost-estimator",
+    "navigation",
+    "image-showcase",
+    "projects",
+    "projects-hero",
+    "blogs",
+    "blogs-hero",
+    "hero",
+  ]),
+  async (req: Request, res: Response) => {
+    try {
+      const caller = (req as any).user;
+      const body = { ...(req.body || {}) };
+      if (caller?.role !== "admin") {
+        // Non-admins cannot mutate Cloudinary credentials or global secrets
+        delete body.cloudinaryCloudName;
+        delete body.cloudinaryUploadPreset;
+      }
+      const data = await findAll<Settings>("settings");
+      
+      let updated;
+      if (data.length === 0) {
+        updated = await insertOne<Settings>("settings", {
+          id: "global",
+          ...body,
+        });
+      } else {
+        updated = await updateOne<Settings>("settings", data[0].id!, body);
+      }
+      
+      return res.json({ success: true, data: updated });
+    } catch (error) {
+      return res.status(500).json({ success: false, error: "Failed to update settings" });
     }
-    
-    return res.json({ success: true, data: updated });
-  } catch (error) {
-    return res.status(500).json({ success: false, error: "Failed to update settings" });
   }
-});
+);
 
-// GET /api/settings/backup-export — Real full-database JSON backup (Super Admin ONLY)
-router.get("/backup-export", adminGuard, async (req: Request, res: Response) => {
+// GET /api/settings/backup-export — Real full-database JSON backup
+router.get("/backup-export", requirePermission("backup"), async (req: Request, res: Response) => {
   try {
     const scope = typeof req.query.scope === "string" ? req.query.scope.toLowerCase() : "all";
     const include = (group: string) => scope === "all" || scope === group;

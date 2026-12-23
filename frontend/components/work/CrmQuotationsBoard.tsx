@@ -15,8 +15,10 @@ import {
   Download,
   X,
   Receipt,
+  Pencil,
 } from "lucide-react";
 import PrintableDocumentModal from "./PrintableDocumentModal";
+import { INDIAN_STATES, CRM_LEAD_TYPES } from "@/lib/formatUtils";
 
 interface QuoteLineItem {
   title: string;
@@ -45,13 +47,17 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
 
   // Quotation form
   const [showQuoteForm, setShowQuoteForm] = useState(Boolean(prefillLeadId));
+  const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
   const [quoteForm, setQuoteForm] = useState({
     clientId: "",
-    ventureKey: "HIPRO",
+    ventureKey: "GENERAL",
     clientName: "",
     companyName: "",
     phone: "",
     email: "",
+    gstin: "",
+    placeOfSupplyState: "Rajasthan",
+    discountAmount: "",
     subject: "",
     validUntil: "",
     terms: "50% advance with work order, 50% upon completion. GST extra as applicable.",
@@ -63,15 +69,22 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
 
   // Client form
   const [showClientForm, setShowClientForm] = useState(false);
+  const [editingClientId, setEditingClientId] = useState<string | null>(null);
   const [clientForm, setClientForm] = useState({
-    ventureKey: "HIPRO",
+    ventureKey: "GENERAL",
+    clientType: "B2C_HOMEOWNER",
     name: "",
     companyName: "",
+    designation: "",
     phone: "",
+    alternatePhone: "",
     email: "",
     gstin: "",
+    pan: "",
+    state: "Rajasthan",
     city: "Bhilwara",
     address: "",
+    creditTerms: "",
   });
 
   const loadData = useCallback(async () => {
@@ -139,77 +152,203 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
 
   const calcTotals = () => {
     const subtotal = items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
-    const gstTotal = items.reduce((s, it) => s + ((Number(it.qty) || 0) * (Number(it.rate) || 0) * (Number(it.gstPercent) || 0)) / 100, 0);
-    return { subtotal, gstTotal, grandTotal: subtotal + gstTotal };
+    const discount = Math.max(0, Math.min(Number(quoteForm.discountAmount) || 0, subtotal));
+    const ratio = subtotal > 0 ? (subtotal - discount) / subtotal : 0;
+    const gstTotal = items.reduce(
+      (s, it) => s + ((Number(it.qty) || 0) * (Number(it.rate) || 0) * ratio * (Number(it.gstPercent) || 0)) / 100,
+      0
+    );
+    const isInterState =
+      Boolean(quoteForm.placeOfSupplyState) && quoteForm.placeOfSupplyState.toLowerCase() !== "rajasthan";
+    return {
+      subtotal,
+      discount,
+      gstTotal,
+      cgst: isInterState ? 0 : gstTotal / 2,
+      sgst: isInterState ? 0 : gstTotal / 2,
+      igst: isInterState ? gstTotal : 0,
+      isInterState,
+      grandTotal: subtotal - discount + gstTotal,
+    };
   };
 
-  const handleCreateQuotation = async (e: React.FormEvent) => {
+  const resetQuoteForm = () => {
+    setEditingQuoteId(null);
+    setQuoteForm({
+      clientId: "",
+      ventureKey: "GENERAL",
+      clientName: "",
+      companyName: "",
+      phone: "",
+      email: "",
+      gstin: "",
+      placeOfSupplyState: "Rajasthan",
+      discountAmount: "",
+      subject: "",
+      validUntil: "",
+      terms: "50% advance with work order, 50% upon completion. GST extra as applicable.",
+    });
+    setItems([{ title: "Waterproofing / Execution Service", qty: 1, unit: "Job", rate: 25000, gstPercent: 18 }]);
+  };
+
+  const openEditQuotation = (q: any) => {
+    let parsedItems: QuoteLineItem[] = [];
+    try {
+      parsedItems = Array.isArray(q.itemsJson) ? q.itemsJson : JSON.parse(q.itemsJson || "[]");
+    } catch {
+      parsedItems = [];
+    }
+    setEditingQuoteId(q.id);
+    setQuoteForm({
+      clientId: q.clientId || "",
+      ventureKey: q.ventureKey || "GENERAL",
+      clientName: q.clientName || "",
+      companyName: q.companyName || "",
+      phone: q.phone || "",
+      email: q.email || "",
+      gstin: q.gstin || "",
+      placeOfSupplyState: q.placeOfSupplyState || "Rajasthan",
+      discountAmount: q.discountAmount ? String(q.discountAmount) : "",
+      subject: q.subject || "",
+      validUntil: q.validUntil ? String(q.validUntil).slice(0, 10) : "",
+      terms: q.terms || "",
+    });
+    setItems(
+      parsedItems.length > 0
+        ? parsedItems.map((it) => ({
+            title: String(it.title || ""),
+            qty: Number(it.qty) || 1,
+            unit: String(it.unit || "Job"),
+            rate: Number(it.rate) || 0,
+            gstPercent: Number(it.gstPercent) || 0,
+          }))
+        : [{ title: "", qty: 1, unit: "Job", rate: 0, gstPercent: 18 }]
+    );
+    setShowQuoteForm(true);
+  };
+
+  const handleSaveQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/crm/quotations", {
-      method: "POST",
+    const url = editingQuoteId ? `/api/crm/quotations/${editingQuoteId}` : "/api/crm/quotations";
+    const method = editingQuoteId ? "PATCH" : "POST";
+    const res = await fetch(url, {
+      method,
       headers: { "Content-Type": "application/json", ...headers },
       credentials: "include",
       body: JSON.stringify({
         ...quoteForm,
-        leadId: prefillLeadId || undefined,
+        discountAmount: Number(quoteForm.discountAmount) || 0,
+        leadId: !editingQuoteId && prefillLeadId ? prefillLeadId : undefined,
         items,
       }),
     });
     const json = await res.json();
     if (json?.success) {
-      setToast({ message: json.message, type: "success" });
+      setToast({ message: json.message || (editingQuoteId ? "Quotation updated!" : "Quotation created!"), type: "success" });
       setShowQuoteForm(false);
-      setQuoteForm({
-        clientId: "",
-        ventureKey: "HIPRO",
-        clientName: "",
-        companyName: "",
-        phone: "",
-        email: "",
-        subject: "",
-        validUntil: "",
-        terms: "50% advance with work order, 50% upon completion. GST extra as applicable.",
-      });
-      setItems([{ title: "Waterproofing / Execution Service", qty: 1, unit: "Job", rate: 25000, gstPercent: 18 }]);
+      resetQuoteForm();
       loadData();
     } else {
-      setToast({ message: json?.message || "Failed to create quotation", type: "error" });
+      setToast({ message: json?.message || "Failed to save quotation", type: "error" });
     }
   };
 
-  const handleCreateClient = async (e: React.FormEvent) => {
+  const resetClientForm = () => {
+    setEditingClientId(null);
+    setClientForm({
+      ventureKey: "GENERAL",
+      clientType: "B2C_HOMEOWNER",
+      name: "",
+      companyName: "",
+      designation: "",
+      phone: "",
+      alternatePhone: "",
+      email: "",
+      gstin: "",
+      pan: "",
+      state: "Rajasthan",
+      city: "Bhilwara",
+      address: "",
+      creditTerms: "",
+    });
+  };
+
+  const openEditClient = (c: any) => {
+    setEditingClientId(c.id);
+    setClientForm({
+      ventureKey: c.ventureKey || "GENERAL",
+      clientType: c.clientType || "B2C_HOMEOWNER",
+      name: c.name || "",
+      companyName: c.companyName || "",
+      designation: c.designation || "",
+      phone: c.phone || "",
+      alternatePhone: c.alternatePhone || "",
+      email: c.email || "",
+      gstin: c.gstin || "",
+      pan: c.pan || "",
+      state: c.state || "Rajasthan",
+      city: c.city || "",
+      address: c.address || "",
+      creditTerms: c.creditTerms || "",
+    });
+    setShowClientForm(true);
+  };
+
+  const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/crm/clients", {
-      method: "POST",
+    const url = editingClientId ? `/api/crm/clients/${editingClientId}` : "/api/crm/clients";
+    const method = editingClientId ? "PATCH" : "POST";
+    const res = await fetch(url, {
+      method,
       headers: { "Content-Type": "application/json", ...headers },
       credentials: "include",
       body: JSON.stringify(clientForm),
     });
     const json = await res.json();
     if (json?.success) {
-      setToast({ message: json.message, type: "success" });
+      setToast({ message: json.message || (editingClientId ? "Client updated!" : "Client added!"), type: "success" });
       setShowClientForm(false);
-      setClientForm({ ventureKey: "HIPRO", name: "", companyName: "", phone: "", email: "", gstin: "", city: "Bhilwara", address: "" });
+      resetClientForm();
       loadData();
     } else {
-      setToast({ message: json?.message || "Failed to add client", type: "error" });
+      setToast({ message: json?.message || "Failed to save client", type: "error" });
     }
   };
 
   const handleQuoteStatus = async (id: string, status: string) => {
-    await fetch(`/api/crm/quotations/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", ...headers },
-      credentials: "include",
-      body: JSON.stringify({ status }),
-    });
-    loadData();
+    try {
+      const res = await fetch(`/api/crm/quotations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setToast({ message: `Status updated to ${status}`, type: "success" });
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to update quotation status", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error updating status", type: "error" });
+    }
   };
 
   const handleDelete = async (kind: "quotations" | "clients", id: string) => {
     if (!confirm("Delete this record permanently?")) return;
-    const res = await fetch(`/api/crm/${kind}/${id}`, { method: "DELETE", credentials: "include", headers });
-    if (res.ok) loadData();
+    try {
+      const res = await fetch(`/api/crm/${kind}/${id}`, { method: "DELETE", credentials: "include", headers });
+      const json = await res.json().catch(() => null);
+      if (res.ok) {
+        setToast({ message: "Record deleted", type: "success" });
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to delete record", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error while deleting record", type: "error" });
+    }
   };
 
   const handleConvertToInvoice = async (quoteId: string) => {
@@ -286,7 +425,15 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
           )}
           <button
             type="button"
-            onClick={() => (tab === "quotations" ? setShowQuoteForm(!showQuoteForm) : setShowClientForm(!showClientForm))}
+            onClick={() => {
+              if (tab === "quotations") {
+                resetQuoteForm();
+                setShowQuoteForm(!showQuoteForm);
+              } else {
+                resetClientForm();
+                setShowClientForm(!showClientForm);
+              }
+            }}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4 shrink-0" />
@@ -304,10 +451,12 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
       {/* Quotation Builder Form Modal */}
       {tab === "quotations" && showQuoteForm && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 print:hidden">
-          <form onSubmit={handleCreateQuotation} className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 text-xs">
+          <form onSubmit={handleSaveQuotation} className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-black text-slate-900 min-w-0">Create Quotation / Proposal</h3>
-              <button type="button" onClick={() => setShowQuoteForm(false)} className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
+              <h3 className="text-sm font-black text-slate-900 min-w-0">
+                {editingQuoteId ? "Edit Quotation (New Revision)" : "Create Quotation / Proposal"}
+              </h3>
+              <button type="button" onClick={() => { setShowQuoteForm(false); resetQuoteForm(); }} className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <select
@@ -322,6 +471,8 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                   companyName: c?.companyName || prev.companyName,
                   phone: c?.phone || prev.phone,
                   email: c?.email || prev.email,
+                  gstin: c?.gstin || prev.gstin,
+                  placeOfSupplyState: c?.state || prev.placeOfSupplyState,
                 }));
               }}
               className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold"
@@ -330,14 +481,20 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
               {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.companyName ? ` (${c.companyName})` : ""}</option>)}
             </select>
             <select value={quoteForm.ventureKey} onChange={(e) => setQuoteForm({ ...quoteForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-              {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+              {ventures.length === 0 ? <option value="GENERAL">General / HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
             <input required value={quoteForm.clientName} onChange={(e) => setQuoteForm({ ...quoteForm, clientName: e.target.value })} placeholder="Client Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={quoteForm.companyName} onChange={(e) => setQuoteForm({ ...quoteForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={quoteForm.phone} onChange={(e) => setQuoteForm({ ...quoteForm, phone: e.target.value })} placeholder="Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input type="email" value={quoteForm.email} onChange={(e) => setQuoteForm({ ...quoteForm, email: e.target.value })} placeholder="Client Email" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={quoteForm.gstin} onChange={(e) => setQuoteForm({ ...quoteForm, gstin: e.target.value.toUpperCase() })} placeholder="Client GSTIN (Optional)" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold uppercase" />
+            <select value={quoteForm.placeOfSupplyState} onChange={(e) => setQuoteForm({ ...quoteForm, placeOfSupplyState: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" title="Place of Supply State">
+              {INDIAN_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
             <input required value={quoteForm.subject} onChange={(e) => setQuoteForm({ ...quoteForm, subject: e.target.value })} placeholder="Subject / Work Scope *" className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input type="number" min="0" step="any" value={quoteForm.discountAmount} onChange={(e) => setQuoteForm({ ...quoteForm, discountAmount: e.target.value })} placeholder="Discount (₹)" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input type="date" value={quoteForm.validUntil} onChange={(e) => setQuoteForm({ ...quoteForm, validUntil: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" title="Valid Until" />
+            <textarea rows={2} value={quoteForm.terms} onChange={(e) => setQuoteForm({ ...quoteForm, terms: e.target.value })} placeholder="Payment Terms & Notes..." className="sm:col-span-2 lg:col-span-4 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium" />
           </div>
 
           {/* Line Items */}
@@ -351,10 +508,10 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
             {items.map((it, idx) => (
               <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center p-3 sm:p-0 rounded-2xl sm:rounded-none bg-slate-50/70 sm:bg-transparent border sm:border-0 border-slate-200">
                 <input required value={it.title} onChange={(e) => { const n = [...items]; n[idx].title = e.target.value; setItems(n); }} placeholder="Item / Service description" className="col-span-2 sm:col-span-5 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs" />
-                <input type="number" min="1" value={it.qty} onChange={(e) => { const n = [...items]; n[idx].qty = Number(e.target.value); setItems(n); }} placeholder="Qty" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+                <input type="number" min="0" step="any" value={it.qty} onChange={(e) => { const n = [...items]; n[idx].qty = Number(e.target.value); setItems(n); }} placeholder="Qty" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
                 <input value={it.unit} onChange={(e) => { const n = [...items]; n[idx].unit = e.target.value; setItems(n); }} placeholder="Unit" className="col-span-1 sm:col-span-1 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
-                <input type="number" min="0" value={it.rate} onChange={(e) => { const n = [...items]; n[idx].rate = Number(e.target.value); setItems(n); }} placeholder="Rate" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
-                <input type="number" min="0" value={it.gstPercent} onChange={(e) => { const n = [...items]; n[idx].gstPercent = Number(e.target.value); setItems(n); }} placeholder="GST%" className="col-span-1 sm:col-span-1 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+                <input type="number" min="0" step="any" value={it.rate} onChange={(e) => { const n = [...items]; n[idx].rate = Number(e.target.value); setItems(n); }} placeholder="Rate" className="col-span-1 sm:col-span-2 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
+                <input type="number" min="0" step="any" value={it.gstPercent} onChange={(e) => { const n = [...items]; n[idx].gstPercent = Number(e.target.value); setItems(n); }} placeholder="GST%" className="col-span-1 sm:col-span-1 bg-white sm:bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-base sm:text-xs" />
                 <button type="button" onClick={() => items.length > 1 && setItems(items.filter((_, i) => i !== idx))} aria-label="Remove item" className="col-span-2 sm:col-span-1 p-2 rounded-lg bg-red-50 text-red-600 cursor-pointer flex items-center justify-center gap-1">
                   <Trash2 className="w-3.5 h-3.5 shrink-0" />
                   <span className="sm:hidden text-[11px] font-bold">Remove</span>
@@ -366,12 +523,19 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
             <div className="font-mono text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
               <span>Subtotal: <strong>₹{totals.subtotal.toLocaleString("en-IN")}</strong></span>
-              <span>GST: <strong>₹{totals.gstTotal.toLocaleString("en-IN")}</strong></span>
-              <span className="text-indigo-700">Grand Total: <strong>₹{totals.grandTotal.toLocaleString("en-IN")}</strong></span>
+              {totals.discount > 0 && <span>Disc: <strong>-₹{totals.discount.toLocaleString("en-IN")}</strong></span>}
+              {totals.isInterState ? (
+                <span>IGST: <strong>₹{totals.igst.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong></span>
+              ) : (
+                <span>CGST+SGST: <strong>₹{totals.cgst.toLocaleString("en-IN", { maximumFractionDigits: 2 })} + ₹{totals.sgst.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong></span>
+              )}
+              <span className="text-indigo-700">Grand Total: <strong>₹{totals.grandTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong></span>
             </div>
             <div className="flex flex-col-reverse sm:flex-row w-full sm:w-auto gap-2">
-              <button type="button" onClick={() => setShowQuoteForm(false)} className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Quotation</button>
+              <button type="button" onClick={() => { setShowQuoteForm(false); resetQuoteForm(); }} className="px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">
+                {editingQuoteId ? "Update Quotation" : "Save Quotation"}
+              </button>
             </div>
           </div>
           </form>
@@ -381,26 +545,36 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
       {/* Client Form Modal */}
       {tab === "clients" && showClientForm && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 print:hidden">
-          <form onSubmit={handleCreateClient} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 text-xs">
+          <form onSubmit={handleSaveClient} className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-black text-slate-900 min-w-0">Add New Client</h3>
-              <button type="button" onClick={() => setShowClientForm(false)} className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
+              <h3 className="text-sm font-black text-slate-900 min-w-0">{editingClientId ? "Edit Client Profile" : "Add New Client (B2B / B2C)"}</h3>
+              <button type="button" onClick={() => { setShowClientForm(false); resetClientForm(); }} className="h-9 w-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold cursor-pointer shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <select value={clientForm.ventureKey} onChange={(e) => setClientForm({ ...clientForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
-              {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+              {ventures.length === 0 ? <option value="GENERAL">General / HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            </select>
+            <select value={clientForm.clientType} onChange={(e) => setClientForm({ ...clientForm, clientType: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {CRM_LEAD_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
             </select>
             <input required value={clientForm.name} onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })} placeholder="Contact Name *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={clientForm.companyName} onChange={(e) => setClientForm({ ...clientForm, companyName: e.target.value })} placeholder="Company / Firm" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.designation} onChange={(e) => setClientForm({ ...clientForm, designation: e.target.value })} placeholder="Designation (e.g. Director)" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={clientForm.phone} onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })} placeholder="Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.alternatePhone} onChange={(e) => setClientForm({ ...clientForm, alternatePhone: e.target.value })} placeholder="Alt Phone" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <input value={clientForm.email} onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })} placeholder="Email" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input value={clientForm.gstin} onChange={(e) => setClientForm({ ...clientForm, gstin: e.target.value })} placeholder="GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.gstin} onChange={(e) => setClientForm({ ...clientForm, gstin: e.target.value.toUpperCase() })} placeholder="GSTIN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold uppercase" />
+            <input value={clientForm.pan} onChange={(e) => setClientForm({ ...clientForm, pan: e.target.value.toUpperCase() })} placeholder="PAN" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold uppercase" />
+            <select value={clientForm.state} onChange={(e) => setClientForm({ ...clientForm, state: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              {INDIAN_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
             <input value={clientForm.city} onChange={(e) => setClientForm({ ...clientForm, city: e.target.value })} placeholder="City (e.g. Bhilwara)" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input value={clientForm.address} onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })} placeholder="Address" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.creditTerms} onChange={(e) => setClientForm({ ...clientForm, creditTerms: e.target.value })} placeholder="Credit Terms (e.g. Net 15)" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input value={clientForm.address} onChange={(e) => setClientForm({ ...clientForm, address: e.target.value })} placeholder="Billing Address" className="sm:col-span-2 lg:col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setShowClientForm(false)} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">Save Client</button>
+            <button type="button" onClick={() => { setShowClientForm(false); resetClientForm(); }} className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Cancel</button>
+            <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer">{editingClientId ? "Update Client" : "Save Client"}</button>
           </div>
           </form>
         </div>
@@ -455,6 +629,9 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                       <option value="APPROVED">APPROVED</option>
                       <option value="REJECTED">REJECTED</option>
                     </select>
+                    <button type="button" onClick={() => openEditQuotation(q)} className="h-10 px-3 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                      <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
+                    </button>
                     <button type="button" onClick={() => setPrintQuote(q)} className="h-10 px-3 rounded-xl bg-slate-900 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                       <Printer className="w-3.5 h-3.5 shrink-0" /> PDF
                     </button>
@@ -508,6 +685,9 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                             <Receipt className="w-3 h-3" /> → Invoice
                           </button>
                         )}
+                        <button type="button" onClick={() => openEditQuotation(q)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10px] cursor-pointer" title="Edit quotation">
+                          <Pencil className="w-3 h-3" /> Edit
+                        </button>
                         <button type="button" onClick={() => setPrintQuote(q)} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px] cursor-pointer">
                           <Printer className="w-3 h-3" /> Print / PDF
                         </button>
@@ -544,9 +724,14 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                     </a>
                   )}
                   {isManager && (
-                    <button type="button" onClick={() => handleDelete("clients", c.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <>
+                      <button type="button" onClick={() => openEditClient(c)} className="h-8 px-2.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      <button type="button" onClick={() => handleDelete("clients", c.id)} className="h-8 w-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 inline-flex items-center justify-center cursor-pointer">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -575,11 +760,16 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
                     <td className="px-5 py-4"><span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-[10px]">{c.ventureKey}</span></td>
                     <td className="px-5 py-4 text-slate-600">{[c.phone, c.email].filter(Boolean).join(" · ") || "-"}</td>
                     <td className="px-5 py-4 text-slate-600">{[c.gstin, c.city].filter(Boolean).join(" · ") || "-"}</td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-5 py-4 text-right space-x-1.5">
                       {isManager && (
-                        <button type="button" onClick={() => handleDelete("clients", c.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer">
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <>
+                          <button type="button" onClick={() => openEditClient(c)} className="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 cursor-pointer" title="Edit client">
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => handleDelete("clients", c.id)} className="p-1.5 rounded-lg bg-red-50 text-red-600 cursor-pointer">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>

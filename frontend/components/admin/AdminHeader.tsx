@@ -40,6 +40,7 @@ const titles: Record<string, string> = {
   "/admin/data-tools":  "Universal Data Import & Export",
   "/admin/api-keys":    "API Keys & Secrets Vault",
   "/admin/hq-settings": "Master HQ Settings",
+  "/admin/qr-hub":      "QR & Link Hub",
   "/admin/stats":       "HiPRO · Homepage Counters CMS",
   "/admin/leads":       "Leads Hub",
   "/admin/automail":    "AutoMail Studio",
@@ -78,8 +79,8 @@ const titles: Record<string, string> = {
   "/admin/work/documents":    "KYC Documents Vault",
   "/admin/work/finance":      "Expenses & Invoices",
   "/admin/work/vendors":      "Vendors & Purchase Orders",
-  "/admin/work/inventory":    "Inventory & Assets",
   "/admin/work/erp":          "Inventory & Assets",
+  "/admin/work/automations":  "Business Automations",
   "/admin/work/crm":          "CRM Pipeline",
   "/admin/work/quotations":   "Quotations & Clients",
   "/admin/work/office-entry": "In-Office Visitor Entry",
@@ -105,7 +106,6 @@ const titles: Record<string, string> = {
   "/admin/empanelment/work-orders": "Work Orders & Billing",
   "/admin/empanelment/content":     "Portal CMS & Content",
   "/admin/empanelment/tickets":     "Vendor Helpdesk & Tickets",
-  "/admin/empanelment/settings":    "Empanelment Settings",
 };
 
 function formatRelativeTime(dateString: string): string {
@@ -396,7 +396,7 @@ export default function AdminHeader({ user }: { user: any }) {
         </div>
 
         {/* Portal Switcher Dropdown (Fast Ecosystem Access) */}
-        <div className="hidden sm:block ml-2">
+        <div className="ml-1 sm:ml-2 shrink-0">
           <PortalSwitcherDropdown variant="header" user={user} />
         </div>
       </div>

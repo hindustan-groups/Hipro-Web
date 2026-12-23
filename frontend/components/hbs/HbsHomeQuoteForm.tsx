@@ -147,10 +147,10 @@ export default function HbsHomeQuoteForm({
           form_id: "hbs_home_quote_box",
         });
       } else {
-        setSuccess(true);
+        setError(json?.message || "Could not submit your request. Please try again or call us directly.");
       }
     } catch {
-      setSuccess(true);
+      setError("Network error while submitting your request. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }

@@ -23,6 +23,11 @@ import {
   Sparkles,
   X,
   CornerDownLeft,
+  QrCode,
+  Bot,
+  TrendingUp,
+  Package,
+  IndianRupee,
 } from "lucide-react";
 
 interface SpotlightItem {
@@ -41,6 +46,11 @@ const SPOTLIGHT_ITEMS: SpotlightItem[] = [
   { id: "p-hipro", title: "HiPRO Corporate Web Studio", subtitle: "Civil turnkey engineering, PEB & projects CMS", href: "/admin/hipro", category: "Portals", icon: Building2, badge: "Web 1" },
   { id: "p-hbs", title: "Hind Building Solutions (HBS)", subtitle: "Waterproofing catalog & repair BOQ leads", href: "/admin/hbs", category: "Portals", icon: Flame, badge: "Web 2" },
   { id: "p-vendor", title: "Vendor Procurement Hub", subtitle: "Contractor KYC, Smart PVC cards & tenders", href: "/admin/empanelment", category: "Portals", icon: ShieldCheck, badge: "Web 3" },
+  { id: "p-qr", title: "QR & Link Hub", subtitle: "Dynamic short links & downloadable QR codes", href: "/admin/qr-hub", category: "Portals", icon: QrCode, badge: "QR" },
+  { id: "p-auto", title: "Business Automations", subtitle: "One-click switches for leads, overdue bills & alerts", href: "/admin/work/automations", category: "Portals", icon: Bot, badge: "Auto" },
+  { id: "p-crm", title: "CRM Pipeline & B2B Leads", subtitle: "B2B/B2C leads, GST quotations & follow-ups", href: "/admin/work/crm", category: "Portals", icon: TrendingUp, badge: "CRM" },
+  { id: "p-erp", title: "ERP Inventory, Assets & Stock", subtitle: "Multi-branch stock, transfers & GRN", href: "/admin/work/erp", category: "Portals", icon: Package, badge: "ERP" },
+  { id: "p-erm", title: "ERM Payroll & Payslips", subtitle: "Attendance-linked salaries & locked approvals", href: "/admin/work/payroll", category: "Portals", icon: IndianRupee, badge: "ERM" },
 
   // Holding Tools
   { id: "t-backup", title: "Database Backup Vault", subtitle: "Automated snapshots & per-portal backups", href: "/admin/backup", category: "Holding Tools", icon: Database, badge: "Vault" },

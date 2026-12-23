@@ -173,11 +173,14 @@ export default function ErmPayrollBoard({ portalMode }: { portalMode: "admin" | 
     if (existingSlip) {
       const gross = Number(existingSlip.grossSalary ?? 0);
       const ulDays = Number(existingSlip.unpaidLeaveDays ?? 0);
-      const estUnpaidCut = ulDays * (gross / 30);
+      const slipMonth = existingSlip.month || month;
+      const [sy, sm] = slipMonth.split("-").map(Number);
+      const daysInSlipMonth = sy && sm ? new Date(sy, sm, 0).getDate() : 30;
+      const estUnpaidCut = ulDays * (gross / daysInSlipMonth);
       const baseDeductions = Math.max(0, Math.round(Number(existingSlip.deductions ?? 0) - estUnpaidCut));
       setManualForm({
         employeeId: existingSlip.employeeId,
-        month: existingSlip.month || month,
+        month: slipMonth,
         presentDays: String(existingSlip.presentDays ?? 26),
         paidLeaveDays: String(existingSlip.paidLeaveDays ?? 0),
         unpaidLeaveDays: String(ulDays),

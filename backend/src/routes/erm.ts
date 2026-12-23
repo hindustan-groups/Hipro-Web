@@ -208,7 +208,17 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
     );
 
     let generatedCount = 0;
+    let skippedLockedCount = 0;
     for (const emp of staff) {
+      const existingSlip = await prisma.ermPayrollSlip.findUnique({
+        where: { month_employeeId: { month, employeeId: emp.id } },
+        select: { status: true },
+      });
+      if (existingSlip && ["APPROVED", "PAID"].includes(existingSlip.status)) {
+        skippedLockedCount += 1;
+        continue;
+      }
+
       const prof = emp.salaryProfile;
       const grossSalary = prof ? prof.baseSalary + prof.hra + prof.allowances : 0;
       const deductions = prof ? prof.pfDeduction + prof.tdsDeduction : 0;
@@ -236,9 +246,19 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
       for (const lv of leaves.filter((l) => l.employeeId === emp.id)) {
         const s = lv.fromDate > monthStartStr ? lv.fromDate : monthStartStr;
         const e = lv.toDate < monthEndStr ? lv.toDate : monthEndStr;
-        const days = Math.max(1, Math.round((new Date(`${e}T00:00:00Z`).getTime() - new Date(`${s}T00:00:00Z`).getTime()) / 86400000) + 1);
-        if (lv.leaveType === "UNPAID") unpaidLeaveDays += days;
-        else paidLeaveDays += days;
+        let cur = new Date(`${s}T12:00:00Z`);
+        const end = new Date(`${e}T12:00:00Z`);
+        let workingDays = 0;
+        while (cur <= end) {
+          const dKey = cur.toISOString().slice(0, 10);
+          const dow = cur.getUTCDay();
+          if (!holidaySet.has(dKey) && !empWeeklyOffs.includes(dow)) {
+            workingDays += 1;
+          }
+          cur = new Date(cur.getTime() + 86400000);
+        }
+        if (lv.leaveType === "UNPAID") unpaidLeaveDays += workingDays;
+        else paidLeaveDays += workingDays;
       }
 
       const empLeaves = leaves.filter((l) => l.employeeId === emp.id);
@@ -325,7 +345,12 @@ router.post("/payroll/generate", async (req: Request, res: Response) => {
       generatedCount += 1;
     }
 
-    return res.json({ success: true, generatedCount, message: `Generated/Updated payroll for ${generatedCount} staff (${month})` });
+    return res.json({
+      success: true,
+      generatedCount,
+      skippedLockedCount,
+      message: `Generated/Updated payroll for ${generatedCount} staff (${month})${skippedLockedCount > 0 ? ` · ${skippedLockedCount} locked APPROVED/PAID slip(s) preserved` : ""}`,
+    });
   } catch (err) {
     console.error("ERM generate payroll error:", err);
     return res.status(500).json({ success: false, message: "Failed to generate payroll" });
@@ -380,7 +405,9 @@ router.post("/payroll/manual", async (req: Request, res: Response) => {
     const plDays = Math.max(0, Number(paidLeaveDays) || 0);
     const ulDays = Math.max(0, Number(unpaidLeaveDays) || 0);
     const reimb = Math.max(0, Number(reimbursements) || 0);
-    const perDay = resolvedGross / 30;
+    const [mYear, mMon] = cleanMonth.split("-").map(Number);
+    const daysInMon = new Date(mYear, mMon, 0).getDate();
+    const perDay = resolvedGross / daysInMon;
     const unpaidCut = ulDays * perDay;
     const computedNet = Math.max(0, Math.round(resolvedGross + reimb - baseDed - unpaidCut));
     const finalNet = netPay !== undefined && netPay !== "" ? Math.max(0, Math.round(Number(netPay))) : computedNet;
@@ -445,6 +472,24 @@ router.patch("/payslips/:id", async (req: Request, res: Response) => {
       data: { status, paidAt: status === "PAID" ? new Date() : null },
       include: { employee: { select: { id: true, name: true } } },
     });
+
+    if (status === "PAID") {
+      const [py, pm] = updated.month.split("-").map(Number);
+      if (py && pm) {
+        const daysInM = new Date(py, pm, 0).getDate();
+        const mStart = new Date(`${updated.month}-01T00:00:00.000+05:30`);
+        const mEnd = new Date(`${updated.month}-${String(daysInM).padStart(2, "0")}T23:59:59.999+05:30`);
+        await prisma.erpExpense.updateMany({
+          where: {
+            employeeId: updated.employeeId,
+            status: "APPROVED",
+            expenseDate: { gte: mStart, lte: mEnd },
+            entryType: "CLAIM",
+          },
+          data: { status: "PAID", reviewNote: `Settled via payslip ${updated.slipNumber}` },
+        }).catch(() => {});
+      }
+    }
 
     if (status === "PAID" || status === "APPROVED") {
       await prisma.workNotification.create({

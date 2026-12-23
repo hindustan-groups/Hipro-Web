@@ -46,6 +46,43 @@ function buildCode(prefix: string) {
   return `${prefix}-${rand}`;
 }
 
+function normalizeVentureKey(v?: unknown): string {
+  const raw = String(v || "").trim().toUpperCase();
+  if (!raw || raw === "HOLDING") return "GENERAL";
+  return raw;
+}
+
+function normalizeOfficeKey(o?: unknown): string {
+  const raw = String(o || "").trim().toLowerCase();
+  if (!raw || raw === "bhilwara-hq" || raw === "jaipur_hq") return "hq-bhilwara";
+  return raw;
+}
+
+function computeGstBreakdown(
+  items: Array<{ qty: number; rate: number; gstPercent: number }>,
+  discountAmount = 0,
+  placeOfSupplyState = "Rajasthan"
+) {
+  const subtotal = items.reduce((s, it) => s + it.qty * it.rate, 0);
+  const safeDiscount = Math.max(0, Math.min(Number(discountAmount) || 0, subtotal));
+  const taxableRatio = subtotal > 0 ? (subtotal - safeDiscount) / subtotal : 0;
+  const gstTotal = items.reduce(
+    (s, it) => s + it.qty * it.rate * taxableRatio * ((it.gstPercent || 0) / 100),
+    0
+  );
+  const isInterState =
+    Boolean(placeOfSupplyState) && placeOfSupplyState.trim().toLowerCase() !== "rajasthan";
+  return {
+    subtotal: Number(subtotal.toFixed(2)),
+    discountAmount: Number(safeDiscount.toFixed(2)),
+    gstTotal: Number(gstTotal.toFixed(2)),
+    cgstTotal: isInterState ? 0 : Number((gstTotal / 2).toFixed(2)),
+    sgstTotal: isInterState ? 0 : Number((gstTotal / 2).toFixed(2)),
+    igstTotal: isInterState ? Number(gstTotal.toFixed(2)) : 0,
+    grandTotal: Number((subtotal - safeDiscount + gstTotal).toFixed(2)),
+  };
+}
+
 router.use(erpAuthGuard);
 
 // =========================================================================
@@ -55,23 +92,25 @@ router.use(erpAuthGuard);
 router.get("/inventory", async (req: Request, res: Response) => {
   try {
     if (!canAccessErp(req)) return res.status(403).json({ success: false, message: "ERP access restricted" });
-    const { ventureKey, officeKey, lowStockOnly, search } = req.query as Record<string, string>;
+    const { ventureKey, officeKey, category, lowStockOnly, search } = req.query as Record<string, string>;
     const where: any = {};
-    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
-    if (officeKey && officeKey !== "ALL") where.officeKey = officeKey;
+    if (ventureKey && ventureKey !== "ALL") where.ventureKey = normalizeVentureKey(ventureKey);
+    if (officeKey && officeKey !== "ALL") where.officeKey = normalizeOfficeKey(officeKey);
+    if (category && category !== "ALL") where.category = category;
     if (search && search.trim()) {
       const q = search.trim();
       where.OR = [
         { name: { contains: q, mode: "insensitive" } },
         { sku: { contains: q, mode: "insensitive" } },
         { supplierName: { contains: q, mode: "insensitive" } },
+        { batchNo: { contains: q, mode: "insensitive" } },
       ];
     }
 
     const rawItems = await prisma.erpInventoryItem.findMany({
       where,
       orderBy: { updatedAt: "desc" },
-      take: 250,
+      take: 500,
     });
 
     const items =
@@ -99,8 +138,8 @@ router.post("/inventory", async (req: Request, res: Response) => {
     if (!canAccessErp(req)) return res.status(403).json({ success: false, message: "Forbidden" });
     const user = (req as any).user;
     const {
-      ventureKey = "HOLDING",
-      officeKey = "bhilwara-hq",
+      ventureKey = "GENERAL",
+      officeKey = "hq-bhilwara",
       name,
       category = "MATERIAL",
       unit = "Nos",
@@ -108,6 +147,11 @@ router.post("/inventory", async (req: Request, res: Response) => {
       lowStockThreshold = 5,
       unitCost = 0,
       sellingPrice = 0,
+      gstPercent = 18,
+      taxInclusive = false,
+      batchNo = "",
+      expiryDate,
+      preferredVendorId = "",
       hsnCode = "",
       barcode = "",
       imageUrl = "",
@@ -119,19 +163,24 @@ router.post("/inventory", async (req: Request, res: Response) => {
       return res.status(400).json({ success: false, message: "Item name is required" });
     }
 
-    const qty = Number(currentStock) || 0;
+    const qty = Math.max(0, Number(currentStock) || 0);
     const item = await prisma.erpInventoryItem.create({
       data: {
         sku: buildCode("INV"),
-        ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        ventureKey: normalizeVentureKey(ventureKey),
+        officeKey: normalizeOfficeKey(officeKey),
         name: String(name).trim(),
         category: String(category || "MATERIAL").trim(),
         unit: String(unit || "Nos").trim(),
         currentStock: qty,
-        lowStockThreshold: Number(lowStockThreshold) || 0,
-        unitCost: Number(unitCost) || 0,
-        sellingPrice: Number(sellingPrice) || 0,
+        lowStockThreshold: Math.max(0, Number(lowStockThreshold) || 0),
+        unitCost: Math.max(0, Number(unitCost) || 0),
+        sellingPrice: Math.max(0, Number(sellingPrice) || 0),
+        gstPercent: Math.max(0, Number(gstPercent) || 0),
+        taxInclusive: Boolean(taxInclusive),
+        batchNo: String(batchNo || "").trim(),
+        expiryDate: expiryDate ? new Date(expiryDate) : null,
+        preferredVendorId: preferredVendorId ? String(preferredVendorId).trim() : null,
         hsnCode: String(hsnCode || "").trim(),
         barcode: String(barcode || "").trim(),
         imageUrl: String(imageUrl || "").trim(),
@@ -169,11 +218,16 @@ router.patch("/inventory/:id", async (req: Request, res: Response) => {
     if (typeof b.name === "string" && b.name.trim()) data.name = b.name.trim();
     if (typeof b.category === "string") data.category = b.category.trim();
     if (typeof b.unit === "string") data.unit = b.unit.trim();
-    if (typeof b.ventureKey === "string") data.ventureKey = b.ventureKey.trim();
-    if (typeof b.officeKey === "string") data.officeKey = b.officeKey.trim();
-    if (b.lowStockThreshold !== undefined) data.lowStockThreshold = Number(b.lowStockThreshold) || 0;
-    if (b.unitCost !== undefined) data.unitCost = Number(b.unitCost) || 0;
-    if (b.sellingPrice !== undefined) data.sellingPrice = Number(b.sellingPrice) || 0;
+    if (typeof b.ventureKey === "string") data.ventureKey = normalizeVentureKey(b.ventureKey);
+    if (typeof b.officeKey === "string") data.officeKey = normalizeOfficeKey(b.officeKey);
+    if (b.lowStockThreshold !== undefined) data.lowStockThreshold = Math.max(0, Number(b.lowStockThreshold) || 0);
+    if (b.unitCost !== undefined) data.unitCost = Math.max(0, Number(b.unitCost) || 0);
+    if (b.sellingPrice !== undefined) data.sellingPrice = Math.max(0, Number(b.sellingPrice) || 0);
+    if (b.gstPercent !== undefined) data.gstPercent = Math.max(0, Number(b.gstPercent) || 0);
+    if (b.taxInclusive !== undefined) data.taxInclusive = Boolean(b.taxInclusive);
+    if (typeof b.batchNo === "string") data.batchNo = b.batchNo.trim();
+    if (b.expiryDate !== undefined) data.expiryDate = b.expiryDate ? new Date(b.expiryDate) : null;
+    if (b.preferredVendorId !== undefined) data.preferredVendorId = b.preferredVendorId ? String(b.preferredVendorId).trim() : null;
     if (typeof b.hsnCode === "string") data.hsnCode = b.hsnCode.trim();
     if (typeof b.barcode === "string") data.barcode = b.barcode.trim();
     if (typeof b.imageUrl === "string") data.imageUrl = b.imageUrl.trim();
@@ -193,17 +247,25 @@ router.post("/inventory/:id/move", async (req: Request, res: Response) => {
     if (!canAccessErp(req)) return res.status(403).json({ success: false, message: "Forbidden" });
     const user = (req as any).user;
     const id = String(req.params.id);
-    const { type = "IN", quantity, reference = "", notes = "" } = req.body || {};
+    const {
+      type = "IN",
+      quantity,
+      reference = "",
+      notes = "",
+      fromOfficeKey = "",
+      toOfficeKey = "",
+      projectId = "",
+    } = req.body || {};
 
     const qty = Number(quantity);
-    if (!["IN", "OUT", "ADJUST"].includes(type) || !Number.isFinite(qty) || qty <= 0) {
-      return res.status(400).json({ success: false, message: "Valid movement type and positive quantity required" });
+    if (!["IN", "OUT", "ADJUST", "TRANSFER"].includes(type) || !Number.isFinite(qty) || (type === "ADJUST" ? qty < 0 : qty <= 0)) {
+      return res.status(400).json({ success: false, message: "Valid movement type and non-negative quantity required" });
     }
 
     const existing = await prisma.erpInventoryItem.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, message: "Inventory item not found" });
 
-    if (type === "OUT" && qty > existing.currentStock) {
+    if ((type === "OUT" || type === "TRANSFER") && qty > existing.currentStock) {
       return res.status(400).json({
         success: false,
         message: `Insufficient stock: only ${existing.currentStock} ${existing.unit} available`,
@@ -215,26 +277,75 @@ router.post("/inventory/:id/move", async (req: Request, res: Response) => {
         ? existing.currentStock + qty
         : type === "OUT"
         ? existing.currentStock - qty
+        : type === "TRANSFER"
+        ? existing.currentStock - qty
         : qty;
 
-    const [updated] = await prisma.$transaction([
-      prisma.erpInventoryItem.update({
+    const cleanFrom = normalizeOfficeKey(fromOfficeKey || existing.officeKey);
+    const cleanTo = toOfficeKey ? normalizeOfficeKey(toOfficeKey) : null;
+
+    const [updated] = await prisma.$transaction(async (tx) => {
+      const srcUpdated = await tx.erpInventoryItem.update({
         where: { id },
         data: { currentStock: nextStock },
-      }),
-      prisma.erpStockMovement.create({
+      });
+      await tx.erpStockMovement.create({
         data: {
           itemId: id,
           type,
           quantity: qty,
+          fromOfficeKey: type === "TRANSFER" ? cleanFrom : "",
+          toOfficeKey: type === "TRANSFER" ? (cleanTo || "") : "",
+          projectId: projectId ? String(projectId).trim() : null,
           reference: String(reference || "").trim(),
           notes: String(notes || "").trim(),
           loggedById: user.id,
         },
-      }),
-    ]);
+      });
+      if (type === "TRANSFER" && cleanTo && cleanTo !== cleanFrom) {
+        const destItem = await tx.erpInventoryItem.findFirst({
+          where: { name: existing.name, officeKey: cleanTo, ventureKey: existing.ventureKey },
+        });
+        if (destItem) {
+          await tx.erpInventoryItem.update({
+            where: { id: destItem.id },
+            data: { currentStock: { increment: qty } },
+          });
+        } else {
+          await tx.erpInventoryItem.create({
+            data: {
+              sku: buildCode("INV"),
+              ventureKey: existing.ventureKey,
+              officeKey: cleanTo,
+              name: existing.name,
+              category: existing.category,
+              unit: existing.unit,
+              currentStock: qty,
+              lowStockThreshold: existing.lowStockThreshold,
+              unitCost: existing.unitCost,
+              sellingPrice: existing.sellingPrice,
+              gstPercent: existing.gstPercent,
+              taxInclusive: existing.taxInclusive,
+              batchNo: existing.batchNo,
+              hsnCode: existing.hsnCode,
+              barcode: existing.barcode,
+              supplierName: existing.supplierName,
+              notes: `Transferred from ${cleanFrom}`,
+            },
+          });
+        }
+      }
+      return [srcUpdated];
+    });
 
-    return res.json({ success: true, item: updated, message: `Stock updated to ${updated.currentStock} ${updated.unit}` });
+    return res.json({
+      success: true,
+      item: updated,
+      message:
+        type === "TRANSFER" && cleanTo
+          ? `Transferred ${qty} ${updated.unit} to ${cleanTo}`
+          : `Stock updated to ${updated.currentStock} ${updated.unit}`,
+    });
   } catch (err) {
     console.error("ERP stock move error:", err);
     return res.status(500).json({ success: false, message: "Failed to update stock" });
@@ -440,20 +551,89 @@ router.get("/expenses", async (req: Request, res: Response) => {
   }
 });
 
+router.get("/expenses/imprest-summary", async (req: Request, res: Response) => {
+  try {
+    const user = (req as any).user;
+    const manager = isErpManager(req);
+    const where: any = manager ? {} : { employeeId: user.id };
+    const all = await prisma.erpExpense.findMany({
+      where,
+      select: { employeeId: true, entryType: true, amount: true, status: true, employee: { select: { id: true, name: true } } },
+    });
+    let totalAdvances = 0;
+    let totalClaims = 0;
+    let totalOverheads = 0;
+    const byStaff = new Map<string, { employeeId: string; name: string; advances: number; claims: number; netBalance: number }>();
+    for (const ex of all) {
+      if (ex.status === "REJECTED") continue;
+      const amt = Number(ex.amount) || 0;
+      const type = String(ex.entryType || "CLAIM").toUpperCase();
+      if (type === "OVERHEAD") {
+        totalOverheads += amt;
+        continue;
+      }
+      const cur = byStaff.get(ex.employeeId) || {
+        employeeId: ex.employeeId,
+        name: ex.employee?.name || "Staff",
+        advances: 0,
+        claims: 0,
+        netBalance: 0,
+      };
+      if (type === "ADVANCE") {
+        totalAdvances += amt;
+        cur.advances += amt;
+      } else {
+        totalClaims += amt;
+        cur.claims += amt;
+      }
+      cur.netBalance = Number((cur.advances - cur.claims).toFixed(2));
+      byStaff.set(ex.employeeId, cur);
+    }
+    return res.json({
+      success: true,
+      summary: {
+        totalAdvances: Number(totalAdvances.toFixed(2)),
+        totalClaims: Number(totalClaims.toFixed(2)),
+        totalOverheads: Number(totalOverheads.toFixed(2)),
+        staffBalances: Array.from(byStaff.values()),
+      },
+    });
+  } catch (err) {
+    console.error("Imprest summary error:", err);
+    return res.status(500).json({ success: false, message: "Failed to load imprest summary" });
+  }
+});
+
 router.post("/expenses", async (req: Request, res: Response) => {
   try {
     const user = (req as any).user;
-    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", category = "TRAVEL", title, amount, expenseDate, receiptNote = "", receiptUrl = "" } = req.body || {};
+    const {
+      ventureKey = "GENERAL",
+      officeKey = "hq-bhilwara",
+      entryType = "CLAIM",
+      paymentMode = "CASH",
+      category = "TRAVEL",
+      title,
+      amount,
+      expenseDate,
+      receiptNote = "",
+      receiptUrl = "",
+    } = req.body || {};
     const numAmount = Number(amount);
     if (!title || !String(title).trim() || !Number.isFinite(numAmount) || numAmount <= 0) {
       return res.status(400).json({ success: false, message: "Expense title and positive amount required" });
     }
+    const cleanType = ["CLAIM", "ADVANCE", "OVERHEAD"].includes(String(entryType).toUpperCase())
+      ? String(entryType).toUpperCase()
+      : "CLAIM";
 
     const expense = await prisma.erpExpense.create({
       data: {
         expenseCode: buildCode("EXP"),
-        ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        ventureKey: normalizeVentureKey(ventureKey),
+        officeKey: normalizeOfficeKey(officeKey),
+        entryType: cleanType,
+        paymentMode: String(paymentMode || "CASH").trim().toUpperCase(),
         employeeId: user.id,
         category: String(category || "TRAVEL").trim(),
         title: String(title).trim(),
@@ -559,19 +739,37 @@ router.post("/invoices", async (req: Request, res: Response) => {
   try {
     if (!isErpManager(req)) return res.status(403).json({ success: false, message: "Admin/ERP Manager only" });
     const user = (req as any).user;
-    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", clientName, companyName = "", phone = "", email = "", gstin = "", subject, items = [], dueDate } = req.body || {};
+    const {
+      ventureKey = "GENERAL",
+      officeKey = "hq-bhilwara",
+      docType = "TAX_INVOICE",
+      clientId = "",
+      quotationId = "",
+      clientName,
+      companyName = "",
+      phone = "",
+      email = "",
+      gstin = "",
+      placeOfSupplyState = "Rajasthan",
+      discountAmount = 0,
+      notes = "",
+      subject,
+      items = [],
+      dueDate,
+    } = req.body || {};
 
     if (!clientName || !String(clientName).trim() || !subject || !String(subject).trim()) {
       return res.status(400).json({ success: false, message: "Client name and subject required" });
     }
 
     const cleanItems = (Array.isArray(items) ? items : []).map((it: any) => {
-      const qty = Number(it.qty) || 0;
-      const rate = Number(it.rate) || 0;
-      const gstPercent = Number(it.gstPercent) || 0;
+      const qty = Math.max(0, Number(it.qty) || 0);
+      const rate = Math.max(0, Number(it.rate) || 0);
+      const gstPercent = Math.max(0, Number(it.gstPercent) || 0);
       const base = qty * rate;
       const gstAmt = (base * gstPercent) / 100;
       return {
+        inventoryItemId: it.inventoryItemId ? String(it.inventoryItemId) : undefined,
         title: String(it.title || "Item").trim(),
         qty,
         unit: String(it.unit || "Nos").trim(),
@@ -581,29 +779,40 @@ router.post("/invoices", async (req: Request, res: Response) => {
       };
     });
 
-    const subtotal = cleanItems.reduce((s, it) => s + it.qty * it.rate, 0);
-    const gstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
-    const grandTotal = subtotal + gstTotal;
+    const tax = computeGstBreakdown(cleanItems, Number(discountAmount) || 0, String(placeOfSupplyState || "Rajasthan"));
 
     const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
-    const invoiceNumber = `INV-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const cleanDocType = ["TAX_INVOICE", "PROFORMA", "CHALLAN"].includes(String(docType).toUpperCase())
+      ? String(docType).toUpperCase()
+      : "TAX_INVOICE";
+    const prefix = cleanDocType === "PROFORMA" ? "PI" : cleanDocType === "CHALLAN" ? "DC" : "INV";
+    const invoiceNumber = `${prefix}-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
     const invoice = await prisma.erpInvoice.create({
       data: {
         invoiceNumber,
-        ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        docType: cleanDocType,
+        ventureKey: normalizeVentureKey(ventureKey),
+        officeKey: normalizeOfficeKey(officeKey),
+        clientId: clientId ? String(clientId) : null,
+        quotationId: quotationId ? String(quotationId) : null,
         clientName: String(clientName).trim(),
         companyName: String(companyName || "").trim(),
         phone: String(phone || "").trim(),
         email: String(email || "").trim(),
-        gstin: String(gstin || "").trim(),
+        gstin: String(gstin || "").trim().toUpperCase(),
+        placeOfSupplyState: String(placeOfSupplyState || "Rajasthan").trim(),
         subject: String(subject).trim(),
+        notes: String(notes || "").trim(),
         itemsJson: JSON.stringify(cleanItems),
-        subtotal: Number(subtotal.toFixed(2)),
-        gstTotal: Number(gstTotal.toFixed(2)),
-        grandTotal: Number(grandTotal.toFixed(2)),
+        subtotal: tax.subtotal,
+        discountAmount: tax.discountAmount,
+        gstTotal: tax.gstTotal,
+        cgstTotal: tax.cgstTotal,
+        sgstTotal: tax.sgstTotal,
+        igstTotal: tax.igstTotal,
+        grandTotal: tax.grandTotal,
         paidAmount: 0,
         status: "UNPAID",
         dueDate: dueDate ? new Date(dueDate) : null,
@@ -625,24 +834,88 @@ router.patch("/invoices/:id", async (req: Request, res: Response) => {
     const existing = await prisma.erpInvoice.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, message: "Invoice not found" });
 
+    const b = req.body || {};
+    const data: any = {};
+
+    let effectiveGrandTotal = existing.grandTotal;
+    if (Array.isArray(b.items)) {
+      const cleanItems = b.items.map((it: any) => {
+        const qty = Math.max(0, Number(it.qty) || 0);
+        const rate = Math.max(0, Number(it.rate) || 0);
+        const gstPercent = Math.max(0, Number(it.gstPercent) || 0);
+        const base = qty * rate;
+        return {
+          inventoryItemId: it.inventoryItemId ? String(it.inventoryItemId) : undefined,
+          title: String(it.title || "Item").trim(),
+          qty,
+          unit: String(it.unit || "Nos").trim(),
+          rate,
+          gstPercent,
+          amount: Number((base + (base * gstPercent) / 100).toFixed(2)),
+        };
+      });
+      const tax = computeGstBreakdown(
+        cleanItems,
+        b.discountAmount !== undefined ? Number(b.discountAmount) || 0 : existing.discountAmount || 0,
+        String(b.placeOfSupplyState || existing.placeOfSupplyState || "Rajasthan")
+      );
+      data.itemsJson = JSON.stringify(cleanItems);
+      data.subtotal = tax.subtotal;
+      data.discountAmount = tax.discountAmount;
+      data.gstTotal = tax.gstTotal;
+      data.cgstTotal = tax.cgstTotal;
+      data.sgstTotal = tax.sgstTotal;
+      data.igstTotal = tax.igstTotal;
+      data.grandTotal = tax.grandTotal;
+      effectiveGrandTotal = tax.grandTotal;
+    }
+
+    if (typeof b.clientName === "string" && b.clientName.trim()) data.clientName = b.clientName.trim();
+    if (typeof b.companyName === "string") data.companyName = b.companyName.trim();
+    if (typeof b.phone === "string") data.phone = b.phone.trim();
+    if (typeof b.email === "string") data.email = b.email.trim();
+    if (typeof b.gstin === "string") data.gstin = b.gstin.trim().toUpperCase();
+    if (typeof b.subject === "string" && b.subject.trim()) data.subject = b.subject.trim();
+    if (typeof b.notes === "string") data.notes = b.notes.trim();
+    if (b.dueDate !== undefined) data.dueDate = b.dueDate ? new Date(b.dueDate) : null;
+    if (typeof b.placeOfSupplyState === "string") data.placeOfSupplyState = b.placeOfSupplyState.trim();
+
     let paidAmount = existing.paidAmount;
-    if (req.body?.addPayment !== undefined && req.body?.addPayment !== "") {
-      const addPayment = Number(req.body.addPayment);
+    if (b.addPayment !== undefined && b.addPayment !== "") {
+      const addPayment = Number(b.addPayment);
       if (!Number.isFinite(addPayment) || addPayment <= 0) {
         return res.status(400).json({ success: false, message: "Payment amount must be a positive number" });
       }
-      paidAmount = Math.min(existing.grandTotal, existing.paidAmount + addPayment);
+      paidAmount = Math.min(effectiveGrandTotal, existing.paidAmount + addPayment);
+      let history: any[] = [];
+      try {
+        history = JSON.parse(existing.paymentsJson || "[]");
+        if (!Array.isArray(history)) history = [];
+      } catch {
+        history = [];
+      }
+      history.push({
+        amount: Number(addPayment.toFixed(2)),
+        mode: String(b.paymentMode || "BANK").trim().toUpperCase(),
+        reference: String(b.paymentReference || "").trim(),
+        date: new Date().toISOString(),
+        recordedBy: (req as any).user?.name || "Admin",
+      });
+      data.paymentsJson = JSON.stringify(history);
     }
     const status =
-      paidAmount >= existing.grandTotal
+      paidAmount >= effectiveGrandTotal
         ? "PAID"
         : paidAmount > 0
         ? "PARTIAL"
-        : req.body?.status || existing.status;
+        : b.status || existing.status;
+
+    data.paidAmount = Number(paidAmount.toFixed(2));
+    data.status = status;
 
     const updated = await prisma.erpInvoice.update({
       where: { id },
-      data: { paidAmount: Number(paidAmount.toFixed(2)), status },
+      data,
     });
     return res.json({ success: true, invoice: updated, message: `Invoice updated (${updated.status})` });
   } catch (err) {
@@ -672,7 +945,9 @@ router.post("/invoices/from-quotation/:quotationId", async (req: Request, res: R
     if (!quote) return res.status(404).json({ success: false, message: "Quotation not found" });
 
     const existingInv = await prisma.erpInvoice.findFirst({
-      where: { subject: { contains: `[${quote.quoteNumber}]` } },
+      where: {
+        OR: [{ quotationId: quote.id }, { subject: { contains: `[${quote.quoteNumber}]` } }],
+      },
     });
     if (existingInv) {
       return res.status(409).json({
@@ -688,12 +963,21 @@ router.post("/invoices/from-quotation/:quotationId", async (req: Request, res: R
     const invoice = await prisma.erpInvoice.create({
       data: {
         invoiceNumber,
-        ventureKey: quote.ventureKey,
-        officeKey: quote.officeKey,
+        docType: "TAX_INVOICE",
+        ventureKey: normalizeVentureKey(quote.ventureKey),
+        officeKey: normalizeOfficeKey(quote.officeKey),
+        clientId: quote.clientId || null,
+        quotationId: quote.id,
         clientName: quote.clientName,
         companyName: quote.companyName,
         phone: quote.phone,
         email: quote.email,
+        gstin: (quote as any).gstin || "",
+        placeOfSupplyState: (quote as any).placeOfSupplyState || "Rajasthan",
+        discountAmount: Number((quote as any).discountAmount || 0),
+        cgstTotal: Number((quote as any).cgstTotal || 0),
+        sgstTotal: Number((quote as any).sgstTotal || 0),
+        igstTotal: Number((quote as any).igstTotal || 0),
         subject: `${quote.subject} [${quote.quoteNumber}]`,
         itemsJson: quote.itemsJson,
         subtotal: quote.subtotal,
@@ -743,18 +1027,18 @@ router.get("/vendors", async (req: Request, res: Response) => {
 router.post("/vendors", async (req: Request, res: Response) => {
   try {
     if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
-    const { ventureKey = "HOLDING", name, contactPerson = "", phone = "", email = "", gstin = "", city = "Bhilwara", address = "", category = "MATERIAL", notes = "" } = req.body || {};
+    const { ventureKey = "GENERAL", name, contactPerson = "", phone = "", email = "", gstin = "", city = "Bhilwara", address = "", category = "MATERIAL", notes = "" } = req.body || {};
     if (!name || !String(name).trim()) return res.status(400).json({ success: false, message: "Vendor name required" });
 
     const vendor = await prisma.erpVendor.create({
       data: {
         vendorCode: buildCode("VND"),
-        ventureKey: String(ventureKey || "HOLDING").trim(),
+        ventureKey: normalizeVentureKey(ventureKey),
         name: String(name).trim(),
         contactPerson: String(contactPerson || "").trim(),
         phone: String(phone || "").trim(),
         email: String(email || "").trim(),
-        gstin: String(gstin || "").trim(),
+        gstin: String(gstin || "").trim().toUpperCase(),
         city: String(city || "Bhilwara").trim(),
         address: String(address || "").trim(),
         category: String(category || "MATERIAL").trim(),
@@ -765,6 +1049,76 @@ router.post("/vendors", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("ERP create vendor error:", err);
     return res.status(500).json({ success: false, message: "Failed to add vendor" });
+  }
+});
+
+router.patch("/vendors/:id", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
+    const id = String(req.params.id);
+    const b = req.body || {};
+    const data: any = {};
+    if (typeof b.name === "string" && b.name.trim()) data.name = b.name.trim();
+    if (typeof b.ventureKey === "string") data.ventureKey = normalizeVentureKey(b.ventureKey);
+    if (typeof b.contactPerson === "string") data.contactPerson = b.contactPerson.trim();
+    if (typeof b.phone === "string") data.phone = b.phone.trim();
+    if (typeof b.email === "string") data.email = b.email.trim();
+    if (typeof b.gstin === "string") data.gstin = b.gstin.trim().toUpperCase();
+    if (typeof b.city === "string") data.city = b.city.trim();
+    if (typeof b.address === "string") data.address = b.address.trim();
+    if (typeof b.category === "string") data.category = b.category.trim();
+    if (typeof b.notes === "string") data.notes = b.notes.trim();
+    const vendor = await prisma.erpVendor.update({ where: { id }, data });
+    return res.json({ success: true, vendor, message: `Updated ${vendor.name}` });
+  } catch (err) {
+    console.error("ERP update vendor error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update vendor" });
+  }
+});
+
+router.post("/vendors/sync-empanelment", async (req: Request, res: Response) => {
+  try {
+    if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
+    const approved = await (prisma as any).vendorApplication.findMany({
+      where: { status: { in: ["APPROVED", "EMPANELLED"] } },
+      take: 250,
+    });
+    const existing = await prisma.erpVendor.findMany({ select: { name: true, phone: true, gstin: true } });
+    let added = 0;
+    for (const app of approved) {
+      const name = String(app.companyName || app.contactPerson || "").trim();
+      const phone = String(app.phone || "").trim();
+      const gstin = String(app.gstNumber || app.gstin || "").trim().toUpperCase();
+      if (!name) continue;
+      const dup = existing.some(
+        (v) =>
+          (gstin && v.gstin && v.gstin.toUpperCase() === gstin) ||
+          (phone && v.phone && v.phone === phone) ||
+          v.name.toLowerCase() === name.toLowerCase()
+      );
+      if (dup) continue;
+      await prisma.erpVendor.create({
+        data: {
+          vendorCode: buildCode("VND"),
+          ventureKey: "GENERAL",
+          name,
+          contactPerson: String(app.contactPerson || "").trim(),
+          phone,
+          email: String(app.email || "").trim(),
+          gstin,
+          city: String(app.city || "Bhilwara").trim(),
+          address: String(app.address || "").trim(),
+          category: String(app.category || "MATERIAL").trim().toUpperCase(),
+          notes: "Synced from Vendor Empanelment",
+        },
+      });
+      existing.push({ name, phone, gstin });
+      added += 1;
+    }
+    return res.json({ success: true, added, message: `Synced ${added} approved vendor(s) from Empanelment!` });
+  } catch (err) {
+    console.error("Vendor empanelment sync error:", err);
+    return res.status(500).json({ success: false, message: "Failed to sync approved vendors" });
   }
 });
 
@@ -812,15 +1166,15 @@ router.post("/purchase-orders", async (req: Request, res: Response) => {
   try {
     if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
     const user = (req as any).user;
-    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", vendorId, vendorName, items = [], expectedDate, notes = "" } = req.body || {};
+    const { ventureKey = "GENERAL", officeKey = "hq-bhilwara", vendorId, vendorName, items = [], expectedDate, billNumber = "", dueDate, notes = "" } = req.body || {};
     if (!vendorName || !String(vendorName).trim()) {
       return res.status(400).json({ success: false, message: "Vendor name is required" });
     }
 
     const cleanItems = (Array.isArray(items) ? items : []).map((it: any) => {
-      const qty = Number(it.qty) || 0;
-      const rate = Number(it.rate) || 0;
-      const gstPercent = Number(it.gstPercent) || 0;
+      const qty = Math.max(0, Number(it.qty) || 0);
+      const rate = Math.max(0, Number(it.rate) || 0);
+      const gstPercent = Math.max(0, Number(it.gstPercent) || 0);
       const base = qty * rate;
       const gstAmt = (base * gstPercent) / 100;
       return {
@@ -837,6 +1191,7 @@ router.post("/purchase-orders", async (req: Request, res: Response) => {
     const subtotal = cleanItems.reduce((s, it) => s + it.qty * it.rate, 0);
     const gstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
     const grandTotal = subtotal + gstTotal;
+    const avgGstPercent = subtotal > 0 ? Number(((gstTotal / subtotal) * 100).toFixed(2)) : 0;
 
     const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
@@ -845,14 +1200,19 @@ router.post("/purchase-orders", async (req: Request, res: Response) => {
     const po = await prisma.erpPurchaseOrder.create({
       data: {
         poNumber,
-        ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        billNumber: String(billNumber || "").trim(),
+        ventureKey: normalizeVentureKey(ventureKey),
+        officeKey: normalizeOfficeKey(officeKey),
         vendorId: vendorId ? String(vendorId) : null,
         vendorName: String(vendorName).trim(),
         itemsJson: JSON.stringify(cleanItems),
         subtotal: Number(subtotal.toFixed(2)),
+        gstPercent: avgGstPercent,
         gstTotal: Number(gstTotal.toFixed(2)),
         grandTotal: Number(grandTotal.toFixed(2)),
+        paidAmount: 0,
+        paymentStatus: "UNPAID",
+        dueDate: dueDate ? new Date(dueDate) : null,
         status: "ORDERED",
         expectedDate: expectedDate ? new Date(expectedDate) : null,
         notes: String(notes || "").trim(),
@@ -871,28 +1231,45 @@ router.patch("/purchase-orders/:id", async (req: Request, res: Response) => {
     if (!isErpManager(req)) return res.status(403).json({ success: false, message: "ERP Manager only" });
     const user = (req as any).user;
     const id = String(req.params.id);
-    const { status } = req.body || {};
+    const { status, billNumber, dueDate, paidAmount, addPayment } = req.body || {};
     const existing = await prisma.erpPurchaseOrder.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ success: false, message: "PO not found" });
-    if (!["DRAFT", "ORDERED", "RECEIVED", "CANCELLED"].includes(status)) {
+    const nextStatus = status || existing.status;
+    if (!["DRAFT", "ORDERED", "RECEIVED", "CANCELLED"].includes(nextStatus)) {
       return res.status(400).json({ success: false, message: "Invalid PO status" });
     }
-    if (existing.status === "RECEIVED" && status !== "RECEIVED") {
+    if (existing.status === "RECEIVED" && nextStatus !== "RECEIVED") {
       return res.status(400).json({ success: false, message: "Received PO cannot be reverted because stock was already credited" });
     }
-    if (existing.status === "CANCELLED" && status === "RECEIVED") {
+    if (existing.status === "CANCELLED" && nextStatus === "RECEIVED") {
       return res.status(400).json({ success: false, message: "Cancelled PO cannot be marked Received" });
+    }
+
+    const updateData: any = {
+      status: nextStatus,
+      receivedAt: nextStatus === "RECEIVED" ? (existing.receivedAt || new Date()) : existing.receivedAt,
+    };
+    if (billNumber !== undefined) updateData.billNumber = String(billNumber || "").trim();
+    if (dueDate !== undefined) updateData.dueDate = dueDate ? new Date(dueDate) : null;
+    if (addPayment !== undefined && Number(addPayment) > 0) {
+      const nextPaid = Math.min(existing.grandTotal, Number(existing.paidAmount || 0) + Number(addPayment));
+      updateData.paidAmount = Number(nextPaid.toFixed(2));
+      updateData.paymentStatus = nextPaid >= existing.grandTotal ? "PAID" : "PARTIAL";
+    } else if (paidAmount !== undefined) {
+      const nextPaid = Math.max(0, Math.min(existing.grandTotal, Number(paidAmount) || 0));
+      updateData.paidAmount = Number(nextPaid.toFixed(2));
+      updateData.paymentStatus = nextPaid >= existing.grandTotal ? "PAID" : nextPaid > 0 ? "PARTIAL" : "UNPAID";
     }
 
     let stockAddedCount = 0;
     const updated = await prisma.$transaction(async (tx) => {
       const po = await tx.erpPurchaseOrder.update({
         where: { id },
-        data: { status, receivedAt: status === "RECEIVED" ? (existing.receivedAt || new Date()) : existing.receivedAt },
+        data: updateData,
       });
 
-      // Automation: When PO transitions to RECEIVED once, auto-increment linked inventory items!
-      if (status === "RECEIVED" && existing.status !== "RECEIVED") {
+      // Automation: When PO transitions to RECEIVED once, auto-increment linked inventory items & update latest unitCost!
+      if (nextStatus === "RECEIVED" && existing.status !== "RECEIVED") {
         let items: any[] = [];
         try {
           items = JSON.parse(existing.itemsJson || "[]");
@@ -901,11 +1278,14 @@ router.patch("/purchase-orders/:id", async (req: Request, res: Response) => {
         }
         for (const it of items) {
           if (it.inventoryItemId && Number(it.qty) > 0) {
-            const invItem = await tx.erpInventoryItem.findUnique({ where: { id: String(it.inventoryItemId) }, select: { id: true } });
+            const invItem = await tx.erpInventoryItem.findUnique({ where: { id: String(it.inventoryItemId) }, select: { id: true, unitCost: true } });
             if (!invItem) continue;
             await tx.erpInventoryItem.update({
               where: { id: invItem.id },
-              data: { currentStock: { increment: Number(it.qty) } },
+              data: {
+                currentStock: { increment: Number(it.qty) },
+                unitCost: Number(it.rate) > 0 ? Number(it.rate) : invItem.unitCost,
+              },
             });
             await tx.erpStockMovement.create({
               data: {
@@ -927,7 +1307,7 @@ router.patch("/purchase-orders/:id", async (req: Request, res: Response) => {
     return res.json({
       success: true,
       purchaseOrder: updated,
-      message: stockAddedCount > 0 ? `PO Received & ${stockAddedCount} inventory item(s) auto-stocked!` : `PO marked ${status}`,
+      message: stockAddedCount > 0 ? `PO Received & ${stockAddedCount} inventory item(s) auto-stocked!` : `PO marked ${nextStatus}`,
     });
   } catch (err) {
     console.error("ERP update PO error:", err);

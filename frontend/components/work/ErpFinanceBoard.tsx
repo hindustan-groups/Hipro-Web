@@ -41,7 +41,9 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
 
   const [showForm, setShowForm] = useState(false);
   const [expForm, setExpForm] = useState({
-    ventureKey: "HOLDING",
+    ventureKey: "GENERAL",
+    entryType: "CLAIM",
+    paymentMode: "CASH",
     category: "TRAVEL",
     title: "",
     amount: "",
@@ -51,11 +53,14 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
   });
 
   const [invForm, setInvForm] = useState({
-    ventureKey: "HIPRO",
+    ventureKey: "GENERAL",
+    docType: "TAX_INVOICE",
     clientName: "",
     companyName: "",
     phone: "",
+    email: "",
     gstin: "",
+    placeOfSupplyState: "Rajasthan",
     subject: "",
     dueDate: "",
   });
@@ -158,7 +163,7 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
     if (json?.success) {
       setToast({ message: json.message, type: "success" });
       setShowForm(false);
-      setInvForm({ ventureKey: "HIPRO", clientName: "", companyName: "", phone: "", gstin: "", subject: "", dueDate: "" });
+      setInvForm({ ventureKey: "GENERAL", docType: "TAX_INVOICE", clientName: "", companyName: "", phone: "", email: "", gstin: "", placeOfSupplyState: "Rajasthan", subject: "", dueDate: "" });
       setInvItems([{ title: "Execution / Service Billing", qty: 1, unit: "Job", rate: 10000, gstPercent: 18 }]);
       loadData();
     } else {
@@ -301,18 +306,30 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               <button type="button" onClick={() => setShowForm(false)} className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <select value={expForm.entryType} onChange={(e) => setExpForm({ ...expForm, entryType: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <option value="CLAIM">Staff Expense Claim</option>
+              <option value="ADVANCE">Cash Advance / Imprest</option>
+              <option value="OVERHEAD">Company Overhead Bill</option>
+            </select>
             <input required value={expForm.title} onChange={(e) => setExpForm({ ...expForm, title: e.target.value })} placeholder="Expense Description (e.g. Bhilwara-Udaipur Fuel) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
-            <input required type="number" min="1" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} placeholder="Amount (₹) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
+            <input required type="number" min="1" step="any" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} placeholder="Amount (₹) *" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold" />
             <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
               <option value="TRAVEL">Travel / Fuel</option>
               <option value="SITE_MATERIAL">Site Material</option>
               <option value="OFFICE_SUPPLY">Office Supply</option>
               <option value="FOOD">Food / Client Meeting</option>
               <option value="MARKETING">Marketing / Ads</option>
+              <option value="RENT_UTILITY">Rent / Electricity / Bills</option>
               <option value="OTHER">Other</option>
             </select>
+            <select value={expForm.paymentMode} onChange={(e) => setExpForm({ ...expForm, paymentMode: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold">
+              <option value="CASH">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="BANK">Bank Transfer</option>
+              <option value="CARD">Card</option>
+            </select>
             <select value={expForm.ventureKey} onChange={(e) => setExpForm({ ...expForm, ventureKey: e.target.value })} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs min-h-[44px] sm:min-h-0">
-              {ventures.length === 0 ? <option value="HOLDING">Holding HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+              {ventures.length === 0 ? <option value="GENERAL">General / HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
             <input type="date" value={expForm.expenseDate} onChange={(e) => setExpForm({ ...expForm, expenseDate: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs min-h-[44px] sm:min-h-0" />
             <input value={expForm.receiptNote} onChange={(e) => setExpForm({ ...expForm, receiptNote: e.target.value })} placeholder="Bill No. / Note" className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs min-h-[44px] sm:min-h-0" />
@@ -349,12 +366,20 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
               <button type="button" onClick={() => setShowForm(false)} aria-label="Close modal" className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-600 font-bold cursor-pointer flex items-center justify-center shrink-0">✕</button>
             </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select value={invForm.docType} onChange={(e) => setInvForm({ ...invForm, docType: e.target.value })} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
+              <option value="TAX_INVOICE">Tax Invoice (GST)</option>
+              <option value="PROFORMA">Proforma Invoice</option>
+              <option value="CHALLAN">Delivery Challan</option>
+            </select>
             <select value={invForm.ventureKey} onChange={(e) => setInvForm({ ...invForm, ventureKey: e.target.value })} className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs">
-              {ventures.length === 0 ? <option value="HIPRO">HiPRO</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+              {ventures.length === 0 ? <option value="GENERAL">General / HQ</option> : ventures.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
             </select>
             <input required value={invForm.clientName} onChange={(e) => setInvForm({ ...invForm, clientName: e.target.value })} placeholder="Client Name *" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             <input value={invForm.companyName} onChange={(e) => setInvForm({ ...invForm, companyName: e.target.value })} placeholder="Company / Firm" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
-            <input value={invForm.gstin} onChange={(e) => setInvForm({ ...invForm, gstin: e.target.value })} placeholder="Client GSTIN" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input value={invForm.phone} onChange={(e) => setInvForm({ ...invForm, phone: e.target.value })} placeholder="Client Phone" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input type="email" value={invForm.email} onChange={(e) => setInvForm({ ...invForm, email: e.target.value })} placeholder="Client Email" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
+            <input value={invForm.gstin} onChange={(e) => setInvForm({ ...invForm, gstin: e.target.value.toUpperCase() })} placeholder="Client GSTIN" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs uppercase" />
+            <input value={invForm.placeOfSupplyState} onChange={(e) => setInvForm({ ...invForm, placeOfSupplyState: e.target.value })} placeholder="State (e.g. Rajasthan)" className="min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             <input required value={invForm.subject} onChange={(e) => setInvForm({ ...invForm, subject: e.target.value })} placeholder="Billing Subject *" className="sm:col-span-2 lg:col-span-3 min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
             <input type="date" value={invForm.dueDate} onChange={(e) => setInvForm({ ...invForm, dueDate: e.target.value })} className="w-full min-h-[44px] sm:min-h-0 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-base sm:text-xs" />
           </div>

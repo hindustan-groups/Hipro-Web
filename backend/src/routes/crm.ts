@@ -60,10 +60,53 @@ function canAccessCrm(req: Request): boolean {
   );
 }
 
+const VALID_LEAD_TYPES = new Set([
+  "B2C_HOMEOWNER",
+  "B2B_CORPORATE",
+  "BUILDER_DEVELOPER",
+  "ARCHITECT_PMC",
+  "CONTRACTOR",
+  "DEALER_DISTRIBUTOR",
+  "GOVT_PSU",
+]);
+
+function normalizeVentureKey(raw?: unknown): string {
+  const v = String(raw || "").trim().toUpperCase();
+  if (!v || v === "HOLDING") return "GENERAL";
+  return v;
+}
+
+function normalizeOfficeKey(raw?: unknown): string {
+  const o = String(raw || "").trim();
+  if (!o || o === "bhilwara-hq" || o === "JAIPUR_HQ") return "hq-bhilwara";
+  return o;
+}
+
+function parseOptionalDate(val: unknown): Date | null {
+  if (!val) return null;
+  const d = new Date(String(val));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function computeGstSplit(gstTotal: number, placeOfSupplyState?: string) {
+  const cleanGst = Number(gstTotal.toFixed(2));
+  const st = String(placeOfSupplyState || "Rajasthan").trim().toLowerCase();
+  const isIntraState = !st || st === "rajasthan" || st === "rj";
+  if (isIntraState) {
+    const half = Number((cleanGst / 2).toFixed(2));
+    return {
+      cgstTotal: half,
+      sgstTotal: Number((cleanGst - half).toFixed(2)),
+      igstTotal: 0,
+    };
+  }
+  return { cgstTotal: 0, sgstTotal: 0, igstTotal: cleanGst };
+}
+
 function buildLeadCode() {
   const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
   const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
   return `CRM-${ymd}-${rand}`;
 }
 
@@ -76,7 +119,7 @@ router.get("/leads", async (req: Request, res: Response) => {
     }
     const user = (req as any).user;
     const manager = isCrmManager(req);
-    const { ventureKey, officeKey, stage, source, assignedToId, followUpWindow, search } =
+    const { ventureKey, officeKey, stage, source, leadType, assignedToId, followUpWindow, search } =
       req.query as Record<string, string>;
 
     const where: any = {};
@@ -84,19 +127,30 @@ router.get("/leads", async (req: Request, res: Response) => {
     if (!manager) {
       andClauses.push({ OR: [{ assignedToId: user.id }, { createdById: user.id }] });
     }
-    if (ventureKey && ventureKey !== "ALL") where.ventureKey = ventureKey;
-    if (officeKey && officeKey !== "ALL") where.officeKey = officeKey;
+    if (ventureKey && ventureKey !== "ALL") {
+      if (ventureKey === "GENERAL") {
+        andClauses.push({ ventureKey: { in: ["GENERAL", "HOLDING", "general"] } });
+      } else {
+        where.ventureKey = { equals: ventureKey, mode: "insensitive" };
+      }
+    }
+    if (officeKey && officeKey !== "ALL") {
+      if (officeKey === "hq-bhilwara") {
+        andClauses.push({ officeKey: { in: ["hq-bhilwara", "bhilwara-hq", "JAIPUR_HQ"] } });
+      } else {
+        where.officeKey = officeKey;
+      }
+    }
     if (stage && stage !== "ALL") andClauses.push({ stage });
     if (source && source !== "ALL") where.source = source;
+    if (leadType && leadType !== "ALL") where.leadType = leadType;
     if (manager && assignedToId && assignedToId !== "ALL") where.assignedToId = assignedToId;
 
     if (followUpWindow === "TODAY") {
       const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
       const ymd = istNow.toISOString().slice(0, 10);
-      where.nextFollowUpAt = {
-        gte: new Date(`${ymd}T00:00:00+05:30`),
-        lte: new Date(`${ymd}T23:59:59.999+05:30`),
-      };
+      where.nextFollowUpAt = { lte: new Date(`${ymd}T23:59:59.999+05:30`) };
+      andClauses.push({ stage: { notIn: ["WON", "LOST"] } });
     } else if (followUpWindow === "OVERDUE") {
       where.nextFollowUpAt = { lt: new Date() };
       andClauses.push({ stage: { notIn: ["WON", "LOST"] } });
@@ -110,6 +164,8 @@ router.get("/leads", async (req: Request, res: Response) => {
           { phone: { contains: q, mode: "insensitive" } },
           { email: { contains: q, mode: "insensitive" } },
           { companyName: { contains: q, mode: "insensitive" } },
+          { gstin: { contains: q, mode: "insensitive" } },
+          { city: { contains: q, mode: "insensitive" } },
           { leadCode: { contains: q, mode: "insensitive" } },
         ],
       });
@@ -121,7 +177,7 @@ router.get("/leads", async (req: Request, res: Response) => {
     const leads = await prisma.crmLead.findMany({
       where,
       orderBy: [{ updatedAt: "desc" }],
-      take: 250,
+      take: 350,
       include: {
         assignedTo: { select: { id: true, name: true, department: true } },
         createdBy: { select: { id: true, name: true } },
@@ -134,6 +190,7 @@ router.get("/leads", async (req: Request, res: Response) => {
       total: leads.length,
       newCount: leads.filter((l) => l.stage === "NEW").length,
       wonCount: leads.filter((l) => l.stage === "WON").length,
+      b2bCount: leads.filter((l) => l.leadType && l.leadType !== "B2C_HOMEOWNER").length,
       activePipelineValue: leads
         .filter((l) => l.stage !== "LOST")
         .reduce((sum, l) => sum + (Number(l.estimatedValue) || 0), 0),
@@ -161,17 +218,27 @@ router.post("/leads", async (req: Request, res: Response) => {
     const user = (req as any).user;
     const manager = isCrmManager(req);
     const {
-      ventureKey = "HOLDING",
-      officeKey = "bhilwara-hq",
+      ventureKey = "GENERAL",
+      officeKey = "hq-bhilwara",
+      leadType = "B2C_HOMEOWNER",
       name,
       phone = "",
+      alternatePhone = "",
       email = "",
       companyName = "",
+      designation = "",
+      gstin = "",
+      pan = "",
+      billingAddress = "",
+      siteAddress = "",
       city = "",
+      state = "Rajasthan",
       source = "MANUAL",
       stage = "NEW",
       priority = "MEDIUM",
+      probability = 25,
       estimatedValue = 0,
+      expectedCloseDate,
       nextFollowUpAt,
       assignedToId,
       requirements = "",
@@ -184,22 +251,33 @@ router.post("/leads", async (req: Request, res: Response) => {
     const finalAssignee = manager ? (assignedToId ? String(assignedToId) : user.id) : user.id;
     const safeStage = VALID_STAGES.has(stage) ? stage : "NEW";
     const safePriority = VALID_PRIORITIES.has(priority) ? priority : "MEDIUM";
+    const safeLeadType = VALID_LEAD_TYPES.has(leadType) ? leadType : companyName ? "B2B_CORPORATE" : "B2C_HOMEOWNER";
 
     const lead = await prisma.crmLead.create({
       data: {
         leadCode: buildLeadCode(),
-        ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        ventureKey: normalizeVentureKey(ventureKey),
+        officeKey: normalizeOfficeKey(officeKey),
+        leadType: safeLeadType,
         name: String(name).trim(),
         phone: String(phone || "").trim(),
+        alternatePhone: String(alternatePhone || "").trim(),
         email: String(email || "").trim(),
         companyName: String(companyName || "").trim(),
+        designation: String(designation || "").trim(),
+        gstin: String(gstin || "").trim().toUpperCase(),
+        pan: String(pan || "").trim().toUpperCase(),
+        billingAddress: String(billingAddress || "").trim(),
+        siteAddress: String(siteAddress || "").trim(),
         city: String(city || "").trim(),
+        state: String(state || "Rajasthan").trim(),
         source: String(source || "MANUAL").trim(),
         stage: safeStage,
         priority: safePriority,
-        estimatedValue: Number(estimatedValue) || 0,
-        nextFollowUpAt: nextFollowUpAt ? new Date(nextFollowUpAt) : null,
+        probability: Math.max(0, Math.min(100, Number(probability) || 25)),
+        estimatedValue: Math.max(0, Number(estimatedValue) || 0),
+        expectedCloseDate: parseOptionalDate(expectedCloseDate),
+        nextFollowUpAt: parseOptionalDate(nextFollowUpAt),
         assignedToId: finalAssignee,
         createdById: user.id,
         requirements: String(requirements || "").trim(),
@@ -227,6 +305,43 @@ router.post("/leads", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("CRM create lead error:", err);
     return res.status(500).json({ success: false, message: "Failed to create CRM lead" });
+  }
+});
+
+// Register /leads/bulk BEFORE /leads/:id so Express never shadows bulk endpoints!
+router.delete("/leads/bulk", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can bulk delete leads" });
+    }
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(Boolean) : [];
+    if (ids.length === 0) {
+      return res.status(400).json({ success: false, message: "No lead IDs provided" });
+    }
+    const result = await prisma.crmLead.deleteMany({ where: { id: { in: ids } } });
+    return res.json({ success: true, deletedCount: result.count, message: `Deleted ${result.count} lead(s)` });
+  } catch (err) {
+    console.error("CRM bulk delete error:", err);
+    return res.status(500).json({ success: false, message: "Failed to bulk delete leads" });
+  }
+});
+
+router.patch("/leads/bulk", async (req: Request, res: Response) => {
+  try {
+    if (!isCrmManager(req)) {
+      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can bulk update leads" });
+    }
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(Boolean) : [];
+    if (ids.length === 0) return res.status(400).json({ success: false, message: "No lead IDs provided" });
+    const data: any = {};
+    if (req.body?.stage && VALID_STAGES.has(req.body.stage)) data.stage = req.body.stage;
+    if (req.body?.assignedToId !== undefined) data.assignedToId = req.body.assignedToId ? String(req.body.assignedToId) : null;
+    if (Object.keys(data).length === 0) return res.status(400).json({ success: false, message: "Nothing to update" });
+    const result = await prisma.crmLead.updateMany({ where: { id: { in: ids } }, data });
+    return res.json({ success: true, updatedCount: result.count, message: `Updated ${result.count} lead(s)` });
+  } catch (err) {
+    console.error("CRM bulk update error:", err);
+    return res.status(500).json({ success: false, message: "Failed to bulk update leads" });
   }
 });
 
@@ -276,24 +391,59 @@ router.patch("/leads/:id", async (req: Request, res: Response) => {
       return res.status(403).json({ success: false, message: "You can only update your own assigned leads" });
     }
 
-    const { name, phone, email, companyName, city, source, stage, priority, estimatedValue, nextFollowUpAt, assignedToId, lostReason, requirements, ventureKey, officeKey } =
-      req.body || {};
+    const {
+      name,
+      phone,
+      alternatePhone,
+      email,
+      companyName,
+      designation,
+      gstin,
+      pan,
+      billingAddress,
+      siteAddress,
+      city,
+      state,
+      source,
+      leadType,
+      stage,
+      priority,
+      probability,
+      estimatedValue,
+      expectedCloseDate,
+      nextFollowUpAt,
+      assignedToId,
+      lostReason,
+      requirements,
+      ventureKey,
+      officeKey,
+    } = req.body || {};
 
     const data: any = {};
     if (typeof name === "string" && name.trim()) data.name = name.trim();
     if (typeof phone === "string") data.phone = phone.trim();
+    if (typeof alternatePhone === "string") data.alternatePhone = alternatePhone.trim();
     if (typeof email === "string") data.email = email.trim();
     if (typeof companyName === "string") data.companyName = companyName.trim();
+    if (typeof designation === "string") data.designation = designation.trim();
+    if (typeof gstin === "string") data.gstin = gstin.trim().toUpperCase();
+    if (typeof pan === "string") data.pan = pan.trim().toUpperCase();
+    if (typeof billingAddress === "string") data.billingAddress = billingAddress.trim();
+    if (typeof siteAddress === "string") data.siteAddress = siteAddress.trim();
     if (typeof city === "string") data.city = city.trim();
+    if (typeof state === "string") data.state = state.trim();
     if (typeof source === "string" && source.trim()) data.source = source.trim();
+    if (leadType && VALID_LEAD_TYPES.has(leadType)) data.leadType = leadType;
     if (stage && VALID_STAGES.has(stage)) data.stage = stage;
     if (priority && VALID_PRIORITIES.has(priority)) data.priority = priority;
-    if (estimatedValue !== undefined) data.estimatedValue = Number(estimatedValue) || 0;
-    if (nextFollowUpAt !== undefined) data.nextFollowUpAt = nextFollowUpAt ? new Date(nextFollowUpAt) : null;
+    if (probability !== undefined) data.probability = Math.max(0, Math.min(100, Number(probability) || 0));
+    if (estimatedValue !== undefined) data.estimatedValue = Math.max(0, Number(estimatedValue) || 0);
+    if (expectedCloseDate !== undefined) data.expectedCloseDate = parseOptionalDate(expectedCloseDate);
+    if (nextFollowUpAt !== undefined) data.nextFollowUpAt = parseOptionalDate(nextFollowUpAt);
     if (typeof lostReason === "string") data.lostReason = lostReason.trim();
     if (typeof requirements === "string") data.requirements = requirements.trim();
-    if (typeof ventureKey === "string" && ventureKey.trim()) data.ventureKey = ventureKey.trim();
-    if (typeof officeKey === "string" && officeKey.trim()) data.officeKey = officeKey.trim();
+    if (typeof ventureKey === "string" && ventureKey.trim()) data.ventureKey = normalizeVentureKey(ventureKey);
+    if (typeof officeKey === "string" && officeKey.trim()) data.officeKey = normalizeOfficeKey(officeKey);
     if (manager && assignedToId !== undefined) data.assignedToId = assignedToId ? String(assignedToId) : null;
 
     const updated = await prisma.crmLead.update({
@@ -406,71 +556,99 @@ router.post("/import-sources", async (req: Request, res: Response) => {
     const user = (req as any).user;
 
     const [quotes, contacts, hbsLeads, walkIns] = await Promise.all([
-      prisma.quoteRequest.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-      prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-      prisma.hbsLead.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-      prisma.officeEntry.findMany({ where: { entryType: "WALK_IN_LEAD" }, orderBy: { checkInAt: "desc" }, take: 50 }),
+      prisma.quoteRequest.findMany({ orderBy: { createdAt: "desc" }, take: 250 }),
+      prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 250 }),
+      prisma.hbsLead.findMany({ orderBy: { createdAt: "desc" }, take: 250 }),
+      prisma.officeEntry.findMany({
+        where: { entryType: { in: ["WALK_IN_LEAD", "CLIENT_MEETING"] } },
+        orderBy: { checkInAt: "desc" },
+        take: 250,
+      }),
     ]);
 
     const candidates: Array<{
       sourceRefId: string;
       ventureKey: string;
       officeKey: string;
+      leadType: string;
       name: string;
       phone: string;
       email: string;
       companyName: string;
       city: string;
       source: string;
+      stage: string;
+      assignedToId: string;
       requirements: string;
     }> = [
       ...quotes.map((q) => ({
         sourceRefId: `QUOTE:${q.id}`,
         ventureKey: "HIPRO",
-        officeKey: "bhilwara-hq",
+        officeKey: "hq-bhilwara",
+        leadType: "B2B_CORPORATE",
         name: q.name,
         phone: q.phone,
         email: q.email,
         companyName: "",
-        city: q.location || "",
+        city: q.location && q.location !== "Not provided" ? q.location : "",
         source: "QUOTE_REQUEST",
+        stage: "NEW",
+        assignedToId: user.id,
         requirements: `[${q.projectType}${q.budget ? ` · ${q.budget}` : ""}] ${q.description}`.trim(),
       })),
       ...contacts.map((c) => ({
         sourceRefId: `CONTACT:${c.id}`,
         ventureKey: "HIPRO",
-        officeKey: "bhilwara-hq",
+        officeKey: "hq-bhilwara",
+        leadType: "B2C_HOMEOWNER",
         name: c.name,
         phone: c.phone || "",
         email: c.email,
         companyName: "",
         city: "",
         source: "CONTACT_FORM",
+        stage: "NEW",
+        assignedToId: user.id,
         requirements: `[${c.service || "General Inquiry"}] ${c.message}`.trim(),
       })),
       ...hbsLeads.map((h) => ({
         sourceRefId: `HBS:${h.id}`,
         ventureKey: "HBS",
-        officeKey: "bhilwara-hq",
+        officeKey: "hq-bhilwara",
+        leadType: "B2C_HOMEOWNER",
         name: h.name,
         phone: h.phone,
         email: h.email || "",
         companyName: "",
         city: "",
         source: "HBS_LEAD",
+        stage:
+          h.status === "CONVERTED"
+            ? "WON"
+            : h.status === "LOST" || h.status === "SPAM"
+            ? "LOST"
+            : h.status === "QUOTED"
+            ? "QUOTED"
+            : h.status === "CONTACTED"
+            ? "CONTACTED"
+            : "NEW",
+        assignedToId: user.id,
         requirements: `[${h.selectedService || "HBS Service"}] ${h.message || ""}`.trim(),
       })),
       ...walkIns.map((w) => ({
         sourceRefId: `OFFICE:${w.id}`,
-        ventureKey: w.ventureKey || "HOLDING",
-        officeKey: w.officeKey || "bhilwara-hq",
+        ventureKey: normalizeVentureKey(w.ventureKey),
+        officeKey: normalizeOfficeKey(w.officeKey),
+        leadType: w.companyName ? "B2B_CORPORATE" : "B2C_HOMEOWNER",
         name: w.visitorName,
         phone: w.phone || "",
         email: w.email || "",
         companyName: w.companyName || "",
         city: "",
         source: "IN_OFFICE",
-        requirements: w.purpose || "Walk-In Office Inquiry",
+        stage: "NEW",
+        assignedToId: w.whomToMeetId || user.id,
+        requirements: [w.purpose, w.notes].filter(Boolean).join(" — ") || "Walk-In Office Inquiry",
       })),
     ];
 
@@ -492,6 +670,7 @@ router.post("/import-sources", async (req: Request, res: Response) => {
           leadCode: buildLeadCode(),
           ventureKey: item.ventureKey,
           officeKey: item.officeKey,
+          leadType: item.leadType,
           name: item.name,
           phone: item.phone,
           email: item.email,
@@ -499,10 +678,10 @@ router.post("/import-sources", async (req: Request, res: Response) => {
           city: item.city,
           source: item.source,
           sourceRefId: item.sourceRefId,
-          stage: "NEW",
+          stage: item.stage,
           priority: "MEDIUM",
           createdById: user.id,
-          assignedToId: user.id,
+          assignedToId: item.assignedToId,
           requirements: item.requirements,
         },
       });
@@ -527,41 +706,7 @@ router.post("/import-sources", async (req: Request, res: Response) => {
 // BULK DELETE JUNK LEADS & CSV LEAD IMPORT
 // =========================================================================
 
-router.delete("/leads/bulk", async (req: Request, res: Response) => {
-  try {
-    if (!isCrmManager(req)) {
-      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can bulk delete leads" });
-    }
-    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(Boolean) : [];
-    if (ids.length === 0) {
-      return res.status(400).json({ success: false, message: "No lead IDs provided" });
-    }
-    const result = await prisma.crmLead.deleteMany({ where: { id: { in: ids } } });
-    return res.json({ success: true, deletedCount: result.count, message: `Deleted ${result.count} lead(s)` });
-  } catch (err) {
-    console.error("CRM bulk delete error:", err);
-    return res.status(500).json({ success: false, message: "Failed to bulk delete leads" });
-  }
-});
-
-router.patch("/leads/bulk", async (req: Request, res: Response) => {
-  try {
-    if (!isCrmManager(req)) {
-      return res.status(403).json({ success: false, message: "Only Admin/CRM Manager can bulk update leads" });
-    }
-    const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).filter(Boolean) : [];
-    if (ids.length === 0) return res.status(400).json({ success: false, message: "No lead IDs provided" });
-    const data: any = {};
-    if (req.body?.stage && VALID_STAGES.has(req.body.stage)) data.stage = req.body.stage;
-    if (req.body?.assignedToId !== undefined) data.assignedToId = req.body.assignedToId ? String(req.body.assignedToId) : null;
-    if (Object.keys(data).length === 0) return res.status(400).json({ success: false, message: "Nothing to update" });
-    const result = await prisma.crmLead.updateMany({ where: { id: { in: ids } }, data });
-    return res.json({ success: true, updatedCount: result.count, message: `Updated ${result.count} lead(s)` });
-  } catch (err) {
-    console.error("CRM bulk update error:", err);
-    return res.status(500).json({ success: false, message: "Failed to bulk update leads" });
-  }
-});
+// Duplicate /leads/bulk routes removed here (moved above /leads/:id)
 
 router.post("/leads/import-csv", async (req: Request, res: Response) => {
   try {
@@ -764,25 +909,48 @@ router.get("/clients", async (req: Request, res: Response) => {
 router.post("/clients", async (req: Request, res: Response) => {
   try {
     if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
-    const { ventureKey = "HOLDING", officeKey = "bhilwara-hq", name, companyName = "", phone = "", email = "", gstin = "", address = "", city = "", notes = "" } = req.body || {};
+    const {
+      ventureKey = "GENERAL",
+      officeKey = "hq-bhilwara",
+      clientType = "B2B",
+      name,
+      companyName = "",
+      designation = "",
+      phone = "",
+      alternatePhone = "",
+      email = "",
+      gstin = "",
+      pan = "",
+      address = "",
+      city = "",
+      state = "Rajasthan",
+      creditTerms = "",
+      notes = "",
+    } = req.body || {};
     if (!name || !String(name).trim()) return res.status(400).json({ success: false, message: "Client name is required" });
 
     const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
-    const clientCode = `CLT-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const clientCode = `CLT-${ymd}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
     const client = await prisma.crmClient.create({
       data: {
         clientCode,
-        ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        ventureKey: normalizeVentureKey(ventureKey),
+        officeKey: normalizeOfficeKey(officeKey),
+        clientType: String(clientType || "B2B").trim(),
         name: String(name).trim(),
         companyName: String(companyName || "").trim(),
+        designation: String(designation || "").trim(),
         phone: String(phone || "").trim(),
+        alternatePhone: String(alternatePhone || "").trim(),
         email: String(email || "").trim(),
-        gstin: String(gstin || "").trim(),
+        gstin: String(gstin || "").trim().toUpperCase(),
+        pan: String(pan || "").trim().toUpperCase(),
         address: String(address || "").trim(),
         city: String(city || "").trim(),
+        state: String(state || "Rajasthan").trim(),
+        creditTerms: String(creditTerms || "").trim(),
         notes: String(notes || "").trim(),
       },
     });
@@ -790,6 +958,38 @@ router.post("/clients", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("CRM create client error:", err);
     return res.status(500).json({ success: false, message: "Failed to create client" });
+  }
+});
+
+router.patch("/clients/:id", async (req: Request, res: Response) => {
+  try {
+    if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
+    const id = String(req.params.id);
+    const existing = await prisma.crmClient.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ success: false, message: "Client not found" });
+    const b = req.body || {};
+    const data: any = {};
+    if (typeof b.name === "string" && b.name.trim()) data.name = b.name.trim();
+    if (typeof b.companyName === "string") data.companyName = b.companyName.trim();
+    if (typeof b.designation === "string") data.designation = b.designation.trim();
+    if (typeof b.clientType === "string") data.clientType = b.clientType.trim();
+    if (typeof b.phone === "string") data.phone = b.phone.trim();
+    if (typeof b.alternatePhone === "string") data.alternatePhone = b.alternatePhone.trim();
+    if (typeof b.email === "string") data.email = b.email.trim();
+    if (typeof b.gstin === "string") data.gstin = b.gstin.trim().toUpperCase();
+    if (typeof b.pan === "string") data.pan = b.pan.trim().toUpperCase();
+    if (typeof b.address === "string") data.address = b.address.trim();
+    if (typeof b.city === "string") data.city = b.city.trim();
+    if (typeof b.state === "string") data.state = b.state.trim();
+    if (typeof b.creditTerms === "string") data.creditTerms = b.creditTerms.trim();
+    if (typeof b.notes === "string") data.notes = b.notes.trim();
+    if (typeof b.ventureKey === "string") data.ventureKey = normalizeVentureKey(b.ventureKey);
+    if (typeof b.officeKey === "string") data.officeKey = normalizeOfficeKey(b.officeKey);
+    const updated = await prisma.crmClient.update({ where: { id }, data });
+    return res.json({ success: true, client: updated, message: "Client updated!" });
+  } catch (err) {
+    console.error("CRM update client error:", err);
+    return res.status(500).json({ success: false, message: "Failed to update client" });
   }
 });
 
@@ -880,31 +1080,42 @@ router.post("/quotations", async (req: Request, res: Response) => {
     });
 
     const subtotal = cleanItems.reduce((s, it) => s + it.qty * it.rate, 0);
-    const gstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
-    const grandTotal = subtotal + gstTotal;
+    const discountAmount = Math.max(0, Number(req.body?.discountAmount) || 0);
+    const rawGstTotal = cleanItems.reduce((s, it) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
+    const placeOfSupplyState = String(req.body?.placeOfSupplyState || "Rajasthan").trim();
+    const { cgstTotal, sgstTotal, igstTotal } = computeGstSplit(rawGstTotal, placeOfSupplyState);
+    const grandTotal = Math.max(0, subtotal - discountAmount + rawGstTotal);
 
     const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
     const ymd = ist.toISOString().slice(0, 10).replace(/-/g, "");
-    const quoteNumber = `QT-${ymd}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const quoteNumber = `QT-${ymd}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
     const quotation = await prisma.crmQuotation.create({
       data: {
         quoteNumber,
-        ventureKey: String(ventureKey || "HOLDING").trim(),
-        officeKey: String(officeKey || "bhilwara-hq").trim(),
+        ventureKey: normalizeVentureKey(ventureKey),
+        officeKey: normalizeOfficeKey(officeKey),
         leadId: leadId ? String(leadId) : null,
         clientId: clientId ? String(clientId) : null,
         clientName: String(clientName).trim(),
         companyName: String(companyName || "").trim(),
         phone: String(phone || "").trim(),
         email: String(email || "").trim(),
+        gstin: String(req.body?.gstin || "").trim().toUpperCase(),
+        billingAddress: String(req.body?.billingAddress || "").trim(),
+        siteAddress: String(req.body?.siteAddress || "").trim(),
+        placeOfSupplyState,
         subject: String(subject).trim(),
         itemsJson: JSON.stringify(cleanItems),
+        discountAmount: Number(discountAmount.toFixed(2)),
         subtotal: Number(subtotal.toFixed(2)),
-        gstTotal: Number(gstTotal.toFixed(2)),
+        cgstTotal,
+        sgstTotal,
+        igstTotal,
+        gstTotal: Number(rawGstTotal.toFixed(2)),
         grandTotal: Number(grandTotal.toFixed(2)),
         status: "DRAFT",
-        validUntil: validUntil ? new Date(validUntil) : null,
+        validUntil: parseOptionalDate(validUntil),
         terms: String(terms || "").trim(),
         createdById: user.id,
       },
@@ -929,10 +1140,6 @@ router.patch("/quotations/:id", async (req: Request, res: Response) => {
     if (!canAccessCrm(req)) return res.status(403).json({ success: false, message: "Forbidden" });
     const user = (req as any).user;
     const id = String(req.params.id);
-    const { status } = req.body || {};
-    if (!["DRAFT", "SENT", "APPROVED", "REJECTED"].includes(status)) {
-      return res.status(400).json({ success: false, message: "Invalid status" });
-    }
     const existing = await prisma.crmQuotation.findUnique({ where: { id } });
     if (!existing) {
       return res.status(404).json({ success: false, message: "Quotation not found" });
@@ -940,7 +1147,67 @@ router.patch("/quotations/:id", async (req: Request, res: Response) => {
     if (!isCrmManager(req) && existing.createdById !== user.id) {
       return res.status(403).json({ success: false, message: "Forbidden: You can only update your own quotations" });
     }
-    const updated = await prisma.crmQuotation.update({ where: { id }, data: { status } });
+
+    const b = req.body || {};
+    const data: any = {};
+    if (b.status !== undefined) {
+      if (!["DRAFT", "SENT", "APPROVED", "REJECTED"].includes(b.status)) {
+        return res.status(400).json({ success: false, message: "Invalid status" });
+      }
+      data.status = b.status;
+    }
+    if (typeof b.clientName === "string" && b.clientName.trim()) data.clientName = b.clientName.trim();
+    if (typeof b.companyName === "string") data.companyName = b.companyName.trim();
+    if (typeof b.phone === "string") data.phone = b.phone.trim();
+    if (typeof b.email === "string") data.email = b.email.trim();
+    if (typeof b.gstin === "string") data.gstin = b.gstin.trim().toUpperCase();
+    if (typeof b.billingAddress === "string") data.billingAddress = b.billingAddress.trim();
+    if (typeof b.siteAddress === "string") data.siteAddress = b.siteAddress.trim();
+    if (typeof b.placeOfSupplyState === "string") data.placeOfSupplyState = b.placeOfSupplyState.trim();
+    if (typeof b.subject === "string" && b.subject.trim()) data.subject = b.subject.trim();
+    if (typeof b.terms === "string") data.terms = b.terms.trim();
+    if (b.validUntil !== undefined) data.validUntil = parseOptionalDate(b.validUntil);
+    if (Array.isArray(b.items) && b.items.length > 0) {
+      const cleanItems = b.items.map((it: any) => {
+        const qty = Math.max(0.01, Number(it.qty) || 1);
+        const rate = Math.max(0, Number(it.rate) || 0);
+        const gstPercent = Math.max(0, Math.min(28, Number(it.gstPercent) || 0));
+        const base = qty * rate;
+        return {
+          title: String(it.title || "Item").trim(),
+          hsnCode: String(it.hsnCode || "").trim(),
+          qty,
+          unit: String(it.unit || "Nos").trim(),
+          rate,
+          gstPercent,
+          amount: Number((base + (base * gstPercent) / 100).toFixed(2)),
+        };
+      });
+      const subtotal = cleanItems.reduce((s: number, it: { qty: number; rate: number }) => s + it.qty * it.rate, 0);
+      const gstTotal = cleanItems.reduce((s: number, it: { qty: number; rate: number; gstPercent: number }) => s + (it.qty * it.rate * it.gstPercent) / 100, 0);
+      const discountAmount = b.discountAmount !== undefined ? Math.max(0, Number(b.discountAmount) || 0) : existing.discountAmount;
+      const { cgstTotal, sgstTotal, igstTotal } = computeGstSplit(gstTotal, data.placeOfSupplyState || existing.placeOfSupplyState);
+      data.itemsJson = JSON.stringify(cleanItems);
+      data.subtotal = Number(subtotal.toFixed(2));
+      data.discountAmount = Number(discountAmount.toFixed(2));
+      data.cgstTotal = cgstTotal;
+      data.sgstTotal = sgstTotal;
+      data.igstTotal = igstTotal;
+      data.gstTotal = Number(gstTotal.toFixed(2));
+      data.grandTotal = Number(Math.max(0, subtotal - discountAmount + gstTotal).toFixed(2));
+      data.revisionNo = (existing.revisionNo || 1) + 1;
+    }
+
+    const updated = await prisma.crmQuotation.update({ where: { id }, data });
+
+    // Two-way sync: Approved quotation marks linked lead as WON
+    if (updated.status === "APPROVED" && updated.leadId) {
+      await prisma.crmLead.update({
+        where: { id: updated.leadId },
+        data: { stage: "WON", estimatedValue: updated.grandTotal, probability: 100 },
+      }).catch(() => {});
+    }
+
     return res.json({ success: true, quotation: updated });
   } catch (err) {
     console.error("CRM update quotation error:", err);

@@ -21,6 +21,7 @@ import {
   Eye,
 } from "lucide-react";
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
+import { buildWhatsAppUrl } from "@/lib/formatUtils";
 
 interface OfficeEntryItem {
   id: string;
@@ -90,8 +91,8 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
     phone: "",
     email: "",
     companyName: "",
-    officeKey: "bhilwara-hq",
-    ventureKey: "HOLDING",
+    officeKey: "hq-bhilwara",
+    ventureKey: "GENERAL",
     entryType: "CLIENT_MEETING",
     whomToMeetId: "",
     purpose: "",
@@ -150,10 +151,10 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
           ...prev,
           officeKey: activeOffices.some((o: { key: string }) => o.key === prev.officeKey)
             ? prev.officeKey
-            : activeOffices[0]?.key || "bhilwara-hq",
+            : activeOffices[0]?.key || "hq-bhilwara",
           ventureKey: activeVentures.some((v: { key: string }) => v.key === prev.ventureKey)
             ? prev.ventureKey
-            : activeVentures[0]?.key || "HOLDING",
+            : activeVentures[0]?.key || "GENERAL",
         }));
       }
       if (sJson?.success) setStaff(sJson.staff || []);
@@ -224,22 +225,60 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
       if (json?.success) {
         setToast({ message: json.message || "Updated entry", type: "success" });
         loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to update entry", type: "error" });
       }
     } catch {
       setToast({ message: "Failed to update entry", type: "error" });
     }
   };
 
+  const handlePushToCrm = async (entry: OfficeEntryItem) => {
+    try {
+      const res = await fetch("/api/crm/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        credentials: "include",
+        body: JSON.stringify({
+          name: entry.visitorName,
+          phone: entry.phone || "",
+          email: entry.email || "",
+          companyName: entry.companyName || "",
+          officeKey: entry.officeKey || "hq-bhilwara",
+          ventureKey: entry.ventureKey || "GENERAL",
+          source: "IN_OFFICE",
+          assignedToId: entry.whomToMeetId || undefined,
+          requirements: entry.purpose || `Office visitor (${entry.entryType})`,
+        }),
+      });
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setToast({ message: `Pushed ${entry.visitorName} to CRM Leads!`, type: "success" });
+      } else {
+        setToast({ message: json?.message || "Failed to push to CRM", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error pushing visitor to CRM", type: "error" });
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this office entry record?")) return;
-    const res = await fetch(`/api/work/office-entries/${id}`, {
-      method: "DELETE",
-      credentials: "include",
-      headers,
-    });
-    if (res.ok) {
-      setToast({ message: "Entry deleted", type: "success" });
-      loadData();
+    try {
+      const res = await fetch(`/api/work/office-entries/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+        headers,
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok) {
+        setToast({ message: "Entry deleted", type: "success" });
+        loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to delete entry", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error while deleting entry", type: "error" });
     }
   };
 
@@ -413,7 +452,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
               >
                 {offices.length === 0 ? (
-                  <option value="bhilwara-hq">Head Office (Bhilwara)</option>
+                  <option value="hq-bhilwara">Head Office (Bhilwara)</option>
                 ) : (
                   offices.map((o) => (
                     <option key={o.key} value={o.key}>{o.name}</option>
@@ -429,7 +468,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-semibold"
               >
                 {ventures.length === 0 ? (
-                  <option value="HOLDING">Holding HQ</option>
+                  <option value="GENERAL">General / HQ</option>
                 ) : (
                   ventures.map((v) => (
                     <option key={v.key} value={v.key}>{v.name}</option>
@@ -590,7 +629,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                         <a href={`tel:${e.phone}`} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-blue-600 text-white font-bold text-[11px]">
                           <Phone className="w-3 h-3 shrink-0" /> Call
                         </a>
-                        <a href={`https://wa.me/${e.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">
+                        <a href={buildWhatsAppUrl(e.phone, `Hello ${e.visitorName}, thank you for visiting our office.`)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold text-[11px]">
                           <MessageCircle className="w-3 h-3 shrink-0" /> WA
                         </a>
                       </>
@@ -686,7 +725,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                               <a href={`tel:${e.phone}`} title={`Call ${e.phone}`} className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700">
                                 <Phone className="w-3.5 h-3.5" />
                               </a>
-                              <a href={`https://wa.me/${e.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" title="WhatsApp" className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700">
+                              <a href={buildWhatsAppUrl(e.phone, `Hello ${e.visitorName}, thank you for visiting our office.`)} target="_blank" rel="noreferrer" title="WhatsApp" className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700">
                                 <MessageCircle className="w-3.5 h-3.5" />
                               </a>
                             </>
@@ -753,7 +792,7 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
                 <a href={`tel:${selectedEntry.phone}`} className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-blue-600 text-white font-bold whitespace-nowrap">
                   <Phone className="w-3.5 h-3.5 shrink-0" /> Call Visitor
                 </a>
-                <a href={`https://wa.me/${selectedEntry.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-emerald-600 text-white font-bold whitespace-nowrap">
+                <a href={buildWhatsAppUrl(selectedEntry.phone, `Hello ${selectedEntry.visitorName}, thank you for visiting our office.`)} target="_blank" rel="noreferrer" className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-emerald-600 text-white font-bold whitespace-nowrap">
                   <MessageCircle className="w-3.5 h-3.5 shrink-0" /> WhatsApp
                 </a>
               </div>
@@ -773,6 +812,13 @@ export default function OfficeEntryBoard({ portalMode }: { portalMode: "admin" |
               </div>
             )}
             <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => { void handlePushToCrm(selectedEntry); setSelectedEntry(null); }}
+                className="h-10 inline-flex items-center gap-1.5 px-4 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer whitespace-nowrap"
+              >
+                Push to CRM Lead
+              </button>
               {selectedEntry.status !== "CHECKED_OUT" && (
                 <button
                   type="button"
