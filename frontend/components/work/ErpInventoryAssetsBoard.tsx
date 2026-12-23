@@ -23,6 +23,7 @@ import {
 import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
 import PrintableReportSheet from "@/components/work/PrintableReportSheet";
+import ExcelToolbar from "@/components/work/ExcelToolbar";
 import { downloadExcelCsv } from "@/lib/exportUtils";
 
 const INVENTORY_CATEGORIES = [
@@ -318,6 +319,14 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
             <button type="button" onClick={() => void loadData({ silent: true })} aria-label="Refresh inventory" className="w-10 h-10 inline-flex items-center justify-center rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer shrink-0">
               <RefreshCw className={`w-4 h-4 shrink-0 ${loading ? "animate-spin" : ""}`} />
             </button>
+            <ExcelToolbar
+              module={tab === "assets" ? "assets" : "inventory"}
+              canImport={tab === "inventory" || (tab === "assets" && isManager)}
+              portalMode={portalMode}
+              onImported={() => void loadData()}
+              onNotify={(message, type) => setToast({ message, type })}
+              compact
+            />
             <button type="button" onClick={handleExportCsv} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer whitespace-nowrap">
               <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
             </button>
@@ -331,8 +340,8 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                   setEditingItemId(null);
                   setEditingAssetId(null);
                   setItemForm({
-                    ventureKey: ventures[0]?.key || "HOLDING",
-                    officeKey: offices[0]?.key || "bhilwara-hq",
+                    ventureKey: ventures[0]?.key || "GENERAL",
+                    officeKey: offices[0]?.key || "hq-bhilwara",
                     name: "",
                     category: "MATERIAL",
                     unit: "Nos",
@@ -347,8 +356,8 @@ export default function ErpInventoryAssetsBoard({ portalMode }: { portalMode: "a
                     notes: "",
                   });
                   setAssetForm({
-                    ventureKey: ventures[0]?.key || "HOLDING",
-                    officeKey: offices[0]?.key || "bhilwara-hq",
+                    ventureKey: ventures[0]?.key || "GENERAL",
+                    officeKey: offices[0]?.key || "hq-bhilwara",
                     name: "",
                     category: "IT_EQUIPMENT",
                     serialNo: "",

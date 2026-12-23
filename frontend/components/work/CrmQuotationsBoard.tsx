@@ -18,6 +18,7 @@ import {
   Pencil,
 } from "lucide-react";
 import PrintableDocumentModal from "./PrintableDocumentModal";
+import ExcelToolbar from "./ExcelToolbar";
 import { INDIAN_STATES, CRM_LEAD_TYPES } from "@/lib/formatUtils";
 
 interface QuoteLineItem {
@@ -418,6 +419,13 @@ export default function CrmQuotationsBoard({ portalMode }: { portalMode: "admin"
           >
             Clients ({clients.length})
           </button>
+          <ExcelToolbar
+            module={tab === "clients" ? "clients" : "quotations"}
+            canImport={tab === "clients" && isManager}
+            portalMode={portalMode}
+            onImported={() => void loadData()}
+            onNotify={(message, type) => setToast({ message, type })}
+          />
           {tab === "clients" && (
             <button type="button" onClick={handleExportClientsCsv} disabled={clients.length === 0} className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer disabled:opacity-50">
               <Download className="w-3.5 h-3.5 shrink-0" /> <span>Export CSV</span>

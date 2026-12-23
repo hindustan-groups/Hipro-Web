@@ -22,6 +22,7 @@ import { useAutoRefresh } from "@/lib/useAutoRefresh";
 import { compressImageToDataUrl } from "@/lib/imageUploadHelper";
 import PrintableDocumentModal from "./PrintableDocumentModal";
 import PrintableReportSheet from "./PrintableReportSheet";
+import ExcelToolbar from "./ExcelToolbar";
 import { downloadExcelCsv } from "@/lib/exportUtils";
 
 export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | "staff" }) {
@@ -244,6 +245,11 @@ export default function ErpFinanceBoard({ portalMode }: { portalMode: "admin" | 
           <button type="button" onClick={() => void loadData({ silent: true })} aria-label="Refresh finance records" className="w-10 h-10 sm:w-auto sm:px-3 inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer shrink-0 whitespace-nowrap">
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} /> <span className="hidden sm:inline">Refresh</span>
           </button>
+          <ExcelToolbar
+            module={tab === "invoices" ? "invoices" : "expenses"}
+            portalMode={portalMode}
+            onNotify={(message, type) => setToast({ message, type })}
+          />
           <button type="button" onClick={handleExportCsv} className="h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 cursor-pointer whitespace-nowrap">
             <Download className="w-3.5 h-3.5 shrink-0" /> <span>CSV</span>
           </button>
