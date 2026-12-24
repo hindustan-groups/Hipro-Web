@@ -24,6 +24,7 @@ const SUPPORTED_MODULES = [
   "expenses",
   "invoices",
   "payslips",
+  "cashbook",
 ] as const;
 
 type ExcelModule = (typeof SUPPORTED_MODULES)[number];
@@ -60,6 +61,9 @@ function canAccessModule(user: any, mod: ExcelModule, forImport: boolean): boole
   }
   if (mod === "payslips") {
     return !forImport && hasPermission(user, ["erm"]);
+  }
+  if (mod === "cashbook") {
+    return !forImport && hasPermission(user, ["cashbook", "erp"]);
   }
   return false;
 }
@@ -870,6 +874,41 @@ router.get("/:module/export", async (req: Request, res: Response) => {
         status: s.status,
       }));
       totalRow = { num: "TOTAL", net: rows.reduce((s, r) => s + r.net, 0) };
+    } else if (mod === "cashbook") {
+      wsName = "Daily Cashbook";
+      const data = await (prisma as any).cashbookEntry.findMany({
+        orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+        take: 3000,
+      });
+      columns = [
+        { header: "Code", key: "code", width: 15 },
+        { header: "Date", key: "date", width: 13 },
+        { header: "Type", key: "type", width: 12 },
+        { header: "Category", key: "cat", width: 20 },
+        { header: "Party Name", key: "party", width: 22 },
+        { header: "Description", key: "desc", width: 32 },
+        { header: "Mode", key: "mode", width: 12 },
+        { header: "Venture", key: "venture", width: 12 },
+        { header: "Bill / Ref #", key: "ref", width: 15 },
+        { header: "Money IN (₹)", key: "inAmt", width: 16, numFmt: "₹#,##0.00" },
+        { header: "Money OUT (₹)", key: "outAmt", width: 16, numFmt: "₹#,##0.00" },
+      ];
+      rows = data.map((e: any) => ({
+        code: e.entryCode,
+        date: e.date,
+        type: e.entryType === "IN" ? "AAYA (IN)" : "GAYA (OUT)",
+        cat: e.category,
+        party: e.partyName,
+        desc: e.description,
+        mode: e.paymentMode,
+        venture: e.ventureKey,
+        ref: e.billRef,
+        inAmt: e.entryType === "IN" ? Number(e.amount) || 0 : 0,
+        outAmt: e.entryType === "OUT" ? Number(e.amount) || 0 : 0,
+      }));
+      const totalIn = rows.reduce((s, r) => s + r.inAmt, 0);
+      const totalOut = rows.reduce((s, r) => s + r.outAmt, 0);
+      totalRow = { code: "NET BALANCE", desc: `Closing Balance: ₹${(totalIn - totalOut).toLocaleString("en-IN")}`, inAmt: totalIn, outAmt: totalOut };
     }
 
     const ws = wb.addWorksheet(wsName);

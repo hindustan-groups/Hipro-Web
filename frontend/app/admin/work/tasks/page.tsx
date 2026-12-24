@@ -811,16 +811,33 @@ export default function WorkTasksPage() {
                           <button
                             type="button"
                             onClick={() => openTaskDetail(t.id)}
-                            className="text-left font-bold text-slate-900 hover:text-indigo-700 block w-full cursor-pointer"
+                            className="text-left font-bold text-slate-900 hover:text-indigo-700 block w-full cursor-pointer break-words"
                           >
                             {t.title}
                           </button>
-                          <p className="text-[11px] text-slate-500 truncate">{t.project?.title}</p>
-                          {t.project?.portal && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
-                              <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
-                            </span>
+                          {t.description && (
+                            <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed whitespace-pre-wrap break-words">
+                              {t.description}
+                            </p>
                           )}
+                          <p className="text-[11px] text-slate-500 truncate">{t.project?.title}</p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {t.project?.portal && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold uppercase">
+                                <Building2 className="w-2.5 h-2.5" /> {t.project.portal}
+                              </span>
+                            )}
+                            {(t.subtasks || []).length > 0 && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-bold font-mono">
+                                <CheckSquare className="w-2.5 h-2.5" /> {(t.subtasks || []).filter((s) => s.isCompleted).length}/{(t.subtasks || []).length}
+                              </span>
+                            )}
+                            {(t._count?.comments ?? 0) > 0 && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-bold font-mono">
+                                <MessageSquare className="w-2.5 h-2.5" /> {t._count?.comments}
+                              </span>
+                            )}
+                          </div>
                           <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
                             <span className="font-semibold text-slate-700 truncate">{t.assignedTo?.name || "Unassigned"}</span>
                             <span className="font-mono shrink-0">{new Date(t.deadline).toLocaleDateString("en-IN")}</span>
@@ -1029,24 +1046,75 @@ export default function WorkTasksPage() {
 
       {/* Task Detail Modal (Subtasks + Comments) */}
       {selectedTask && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[88dvh] overflow-y-auto shadow-2xl border border-slate-200 p-4 sm:p-6 md:p-8 space-y-5">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setSelectedTask(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6 md:p-8 space-y-5"
+          >
             <div className="flex items-start justify-between gap-3 sm:gap-4 border-b border-slate-100 pb-4">
-              <div className="min-w-0">
-                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono ${PRIORITY_STYLE[selectedTask.priority]}`}>
-                  {selectedTask.priority}
-                </span>
-                <h2 className="text-lg font-black text-slate-900 mt-1">{selectedTask.title}</h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono ${PRIORITY_STYLE[selectedTask.priority]}`}>
+                    {selectedTask.priority}
+                  </span>
+                  {selectedTask.isOverdue && (
+                    <span className="px-2 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200 text-[10px] font-bold font-mono">
+                      OVERDUE
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-lg font-black text-slate-900 leading-snug break-words">{selectedTask.title}</h2>
+                <p className="text-xs text-slate-500">
                   {selectedTask.project?.title} · Assigned to <strong>{selectedTask.assignedTo?.name}</strong>
+                  {selectedTask.deadline ? ` · Due ${new Date(selectedTask.deadline).toLocaleDateString("en-IN")}` : ""}
                 </p>
               </div>
-              <button type="button" onClick={() => setSelectedTask(null)} className="w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer shrink-0">
+              <button type="button" onClick={() => setSelectedTask(null)} aria-label="Close task detail" className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer shrink-0">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-4 text-xs text-slate-700 leading-relaxed">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase text-slate-500">Status:</span>
+                <select
+                  value={selectedTask.status}
+                  onChange={(e) => void handleStatusChange(selectedTask.id, e.target.value)}
+                  className="h-9 bg-white border border-slate-200 rounded-xl px-2.5 text-xs font-bold font-mono cursor-pointer"
+                >
+                  <option value="PENDING">PENDING</option>
+                  <option value="IN_PROGRESS">IN_PROGRESS</option>
+                  <option value="COMPLETED">COMPLETED</option>
+                </select>
+              </div>
+              {isManager && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const t = selectedTask;
+                      setSelectedTask(null);
+                      openEditTask(t);
+                    }}
+                    className="h-9 px-3 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteTask(selectedTask.id)}
+                    className="h-9 px-3 rounded-xl bg-red-50 text-red-700 border border-red-200 font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/70 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-wrap break-words">
               {selectedTask.description}
             </div>
 
@@ -1084,8 +1152,9 @@ export default function WorkTasksPage() {
                 <input
                   value={newSubtaskTitle}
                   onChange={(e) => setNewSubtaskTitle(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void handleAddSubtask(); } }}
                   placeholder="Add subtask..."
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none"
+                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs outline-none"
                 />
                 <button type="button" onClick={handleAddSubtask} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                   Add
@@ -1113,8 +1182,9 @@ export default function WorkTasksPage() {
                 <input
                   value={newCommentText}
                   onChange={(e) => setNewCommentText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void handleAddComment(); } }}
                   placeholder="Write a progress comment..."
-                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none"
+                  className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-base sm:text-xs outline-none"
                 />
                 <button type="button" onClick={handleAddComment} className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer">
                   <Send className="w-3.5 h-3.5" />

@@ -2021,4 +2021,27 @@ model QrHubLocation {
   @@index([firmId, sortOrder])
 }
 
+model CashbookEntry {
+  id          String   @id @default(cuid())
+  entryCode   String   @unique
+  date        String
+  entryType   String   @default("OUT") // IN | OUT
+  amount      Float    @default(0)
+  category    String   @default("Other")
+  paymentMode String   @default("CASH") // CASH | UPI | BANK | CHEQUE
+  partyName   String   @default("")
+  description String   @default("") @db.Text
+  ventureKey  String   @default("GENERAL")
+  officeKey   String   @default("hq-bhilwara")
+  billRef     String   @default("")
+  receiptUrl  String   @default("") @db.Text
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([date, entryType])
+  @@index([ventureKey, date])
+}
+
+
 

@@ -5363,7 +5363,7 @@ import {
 
 router.get("/automations/config", async (req: Request, res: Response) => {
   try {
-    if (!isWorkManager(req)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, message: "Work Manager access required" });
     }
     const config = await getAutomationConfig();
@@ -5376,7 +5376,7 @@ router.get("/automations/config", async (req: Request, res: Response) => {
 
 router.put("/automations/config", async (req: Request, res: Response) => {
   try {
-    if (!isWorkManager(req)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, message: "Work Manager access required" });
     }
     const allowedKeys = [
@@ -5402,7 +5402,7 @@ router.put("/automations/config", async (req: Request, res: Response) => {
 
 router.post("/automations/run", async (req: Request, res: Response) => {
   try {
-    if (!isWorkManager(req)) {
+    if (!isPortalManager(req)) {
       return res.status(403).json({ success: false, message: "Work Manager access required" });
     }
     const out = await runBusinessAutomations({ manual: true });

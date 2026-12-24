@@ -15,7 +15,8 @@ interface ExcelToolbarProps {
     | "purchase-orders"
     | "expenses"
     | "invoices"
-    | "payslips";
+    | "payslips"
+    | "cashbook";
   canImport?: boolean;
   portalMode?: "admin" | "staff";
   onImported?: () => void;

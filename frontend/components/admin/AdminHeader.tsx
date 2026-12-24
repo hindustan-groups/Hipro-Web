@@ -78,6 +78,7 @@ const titles: Record<string, string> = {
   "/admin/work/payroll":      "Payroll & Payslips",
   "/admin/work/documents":    "KYC Documents Vault",
   "/admin/work/finance":      "Expenses & Invoices",
+  "/admin/work/cashbook":     "Daily Cashbook (Hisab-Kitab)",
   "/admin/work/vendors":      "Vendors & Purchase Orders",
   "/admin/work/erp":          "Inventory & Assets",
   "/admin/work/automations":  "Business Automations",
