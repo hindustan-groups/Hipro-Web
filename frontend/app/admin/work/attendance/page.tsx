@@ -1011,7 +1011,7 @@ export default function AdminWorkAttendancePage() {
                       <p className="text-[10px] font-bold uppercase text-slate-400">First Check-In</p>
                       <p className="font-mono font-bold text-slate-900 mt-0.5">
                         {selectedDay.firstCheckIn
-                          ? new Date(selectedDay.firstCheckIn).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                          ? new Date(selectedDay.firstCheckIn).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })
                           : "—"}
                       </p>
                     </div>
@@ -1019,7 +1019,7 @@ export default function AdminWorkAttendancePage() {
                       <p className="text-[10px] font-bold uppercase text-slate-400">Last Check-Out</p>
                       <p className="font-mono font-bold text-slate-900 mt-0.5">
                         {selectedDay.lastCheckOut
-                          ? new Date(selectedDay.lastCheckOut).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                          ? new Date(selectedDay.lastCheckOut).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" })
                           : "—"}
                       </p>
                     </div>
