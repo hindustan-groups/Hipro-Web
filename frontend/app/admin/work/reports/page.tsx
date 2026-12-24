@@ -401,8 +401,10 @@ export default function WorkReportsPage() {
                       </td>
                       <td className="px-5 py-3.5 font-mono text-[11px]">{e.department}</td>
                       <td className="px-5 py-3.5 font-mono font-bold">{e.assignedTasks}</td>
-                      <td className="px-5 py-3.5 font-mono text-emerald-700 font-bold inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> {e.completedTasks}
+                      <td className="px-5 py-3.5 font-mono text-emerald-700 font-bold">
+                        <span className="inline-flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> {e.completedTasks}
+                        </span>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-red-600 font-bold">{e.overdueTasks}</td>
                       <td className="px-5 py-3.5 font-mono font-bold text-indigo-700">{e.completionRate}%</td>

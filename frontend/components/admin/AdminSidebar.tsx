@@ -252,7 +252,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/projects", label: "Work Projects", icon: FolderOpen, sectionKey: "work-manage" },
       { href: "/admin/work/tasks", label: "Task Board", icon: Briefcase, badge: "Live", sectionKey: "work" },
       { href: "/admin/work/requests", label: "Staff Requests", icon: HelpCircle, badge: "Req", sectionKey: "work" },
-      { href: "/admin/work/sop", label: "Daily SOP & Reports", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
+      { href: "/admin/work/sop", label: "Daily Work Reports", icon: ClipboardCheck, badge: "SOP", sectionKey: "work" },
       { href: "/admin/work/field", label: "Field GPS & Visits", icon: MapPin, badge: "GPS", sectionKey: "work" },
     ],
   },
@@ -283,7 +283,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/notices", label: "Notice Board", icon: Megaphone, sectionKey: "work-manage" },
       { href: "/admin/work/automations", label: "Business Automations", icon: Bot, badge: "Auto", sectionKey: "work-manage" },
       { href: "/admin/work/organization", label: "Companies & Offices", icon: Building2, badge: "Org", sectionKey: "work-manage" },
-      { href: "/admin/work/reports", label: "Reports & CSV", icon: BarChart2, badge: "Stats", sectionKey: "work-manage" },
+      { href: "/admin/work/reports", label: "Analytics & Exports", icon: BarChart2, badge: "Stats", sectionKey: "work-manage" },
     ],
   },
 ];
