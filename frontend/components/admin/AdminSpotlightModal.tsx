@@ -50,6 +50,7 @@ const SPOTLIGHT_ITEMS: SpotlightItem[] = [
   { id: "p-auto", title: "Business Automations", subtitle: "One-click switches for leads, overdue bills & alerts", href: "/admin/work/automations", category: "Portals", icon: Bot, badge: "Auto" },
   { id: "p-crm", title: "CRM Pipeline & B2B Leads", subtitle: "B2B/B2C leads, GST quotations & follow-ups", href: "/admin/work/crm", category: "Portals", icon: TrendingUp, badge: "CRM" },
   { id: "p-erp", title: "ERP Inventory, Assets & Stock", subtitle: "Multi-branch stock, transfers & GRN", href: "/admin/work/erp", category: "Portals", icon: Package, badge: "ERP" },
+  { id: "p-cashbook", title: "Daily Cashbook (Hisab-Kitab)", subtitle: "Daily Money IN (Aaya) & Money OUT (Gaya) tracker", href: "/admin/work/cashbook", category: "Portals", icon: IndianRupee, badge: "Cash" },
   { id: "p-erm", title: "ERM Payroll & Payslips", subtitle: "Attendance-linked salaries & locked approvals", href: "/admin/work/payroll", category: "Portals", icon: IndianRupee, badge: "ERM" },
 
   // Holding Tools

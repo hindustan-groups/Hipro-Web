@@ -206,9 +206,21 @@ export default function AutomationsPage() {
         </div>
       )}
 
-      {loading || !cfg ? (
+      {loading ? (
         <div className="rounded-3xl bg-white border border-slate-200 p-12 text-center">
           <Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" />
+        </div>
+      ) : !cfg ? (
+        <div className="rounded-3xl bg-white border border-red-200 p-8 text-center space-y-3">
+          <p className="text-sm font-bold text-slate-900">Could not load automation settings.</p>
+          <p className="text-xs text-slate-500">Make sure you are signed in as Admin or Work Manager and click Retry.</p>
+          <button
+            type="button"
+            onClick={() => void loadConfig()}
+            className="h-9 px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       ) : (
         <div className="rounded-3xl bg-white border border-slate-200/90 shadow-sm divide-y divide-slate-100 overflow-hidden">

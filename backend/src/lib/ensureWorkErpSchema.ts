@@ -460,6 +460,27 @@ export async function ensureWorkErpSchema(): Promise<void> {
     `ALTER TABLE "ErpPurchaseOrder" ADD COLUMN IF NOT EXISTS "paidAmount" DOUBLE PRECISION NOT NULL DEFAULT 0;`,
     `ALTER TABLE "ErpPurchaseOrder" ADD COLUMN IF NOT EXISTS "paymentStatus" TEXT NOT NULL DEFAULT 'UNPAID';`,
     `ALTER TABLE "ErpPurchaseOrder" ADD COLUMN IF NOT EXISTS "dueDate" TIMESTAMP(3);`,
+    `CREATE TABLE IF NOT EXISTS "CashbookEntry" (
+      "id" TEXT NOT NULL,
+      "entryCode" TEXT NOT NULL,
+      "date" TEXT NOT NULL,
+      "entryType" TEXT NOT NULL DEFAULT 'OUT',
+      "amount" DOUBLE PRECISION NOT NULL DEFAULT 0,
+      "category" TEXT NOT NULL DEFAULT 'Other',
+      "paymentMode" TEXT NOT NULL DEFAULT 'CASH',
+      "partyName" TEXT NOT NULL DEFAULT '',
+      "description" TEXT NOT NULL DEFAULT '',
+      "ventureKey" TEXT NOT NULL DEFAULT 'GENERAL',
+      "officeKey" TEXT NOT NULL DEFAULT 'hq-bhilwara',
+      "billRef" TEXT NOT NULL DEFAULT '',
+      "receiptUrl" TEXT NOT NULL DEFAULT '',
+      "createdById" TEXT NOT NULL,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "CashbookEntry_pkey" PRIMARY KEY ("id")
+    );`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS "CashbookEntry_entryCode_key" ON "CashbookEntry"("entryCode");`,
+    `CREATE INDEX IF NOT EXISTS "CashbookEntry_date_entryType_idx" ON "CashbookEntry"("date", "entryType");`,
   ];
 
   for (const sql of statements) {

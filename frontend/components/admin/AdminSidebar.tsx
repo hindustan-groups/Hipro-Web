@@ -270,6 +270,7 @@ export const WORK_NAV_SECTIONS: NavSection[] = [
       { href: "/admin/work/erp", label: "Products, Stock & Assets", icon: Package, badge: "ERP", sectionKey: "erp-any" },
       { href: "/admin/work/vendors", label: "Suppliers & POs", icon: Truck, badge: "PO", sectionKey: "erp" },
       { href: "/admin/work/finance", label: "Expenses & Invoices", icon: Wallet, badge: "GST", sectionKey: "erp" },
+      { href: "/admin/work/cashbook", label: "Daily Cashbook", icon: IndianRupee, badge: "Cash", sectionKey: "cashbook" },
     ],
   },
   {

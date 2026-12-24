@@ -169,6 +169,7 @@ const AVAILABLE_SECTIONS = [
   { key: "hq-settings", label: "Master HQ Settings", group: "Global Operations" },
 
   // Holding Tools
+  { key: "cashbook", label: "WorkSphere · Daily Cashbook (Hisab-Kitab)", group: "WorkSphere & ERP" },
   { key: "qr-hub", label: "QR & Link Hub (Digital Cards & Links)", group: "Holding Tools" },
   { key: "contact-page", label: "HiPRO · Contact Page Editor", group: "HiPRO Civil" },
   { key: "cta-management", label: "HiPRO · CTA Buttons Manager", group: "HiPRO Civil" },
@@ -209,7 +210,7 @@ const ROLE_PRESETS: Array<{ label: string; department: string; designation: stri
     department: "Operations",
     designation: "General Manager",
     permissions: [
-      "work-manage", "office-entry", "crm", "erp", "erm", "automail",
+      "work-manage", "office-entry", "crm", "erp", "cashbook", "erm", "automail",
       "leads", "quotes", "contacts", "hbs", "empanelment", "hipro",
       ...STAFF_WORKSPACE_TAB_KEYS,
     ],

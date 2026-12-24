@@ -244,6 +244,8 @@ export default function AdminAccessWrapper({ user, children }: { user: any, chil
     ((workSubKey === "erp" || workSubKey === "inventory") &&
       ["erp", "freshinbasket", "snaptech"].some((p) => userPermissions.includes(p))) ||
     (["finance", "vendors"].includes(workSubKey || "") && userPermissions.includes("erp")) ||
+    (workSubKey === "cashbook" &&
+      (userPermissions.includes("cashbook") || userPermissions.includes("erp"))) ||
     (workSubKey === "payroll" && userPermissions.includes("erm")) ||
     (workSubKey === "documents" &&
       (userPermissions.includes("erm") || userPermissions.includes("erm-docs"))) ||
