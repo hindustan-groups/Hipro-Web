@@ -521,7 +521,7 @@ export default function AdminWorkOrganizationPage() {
               <Building2 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Organization &amp; Boss Controls</h1>
+              <h1 className="text-base sm:text-xl font-black text-slate-900 leading-snug">Companies, Branches &amp; Controls</h1>
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">
                 Manage businesses, offices, marketing leads &amp; module switches.
               </p>
@@ -537,7 +537,13 @@ export default function AdminWorkOrganizationPage() {
       </div>
 
       {toast && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between">
+        <div
+          className={`rounded-2xl border px-4 py-3 text-xs font-bold flex items-center justify-between ${
+            /fail|error|unable|unavailable|please enter|required|invalid/i.test(toast)
+              ? "bg-red-50 border-red-200 text-red-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)} className="cursor-pointer">✕</button>
         </div>

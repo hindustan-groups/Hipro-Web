@@ -261,14 +261,14 @@ export default function HbsAdminDashboard() {
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-slate-800 hover:text-slate-950 font-semibold text-xs rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all"
           >
             <Plus className="w-3.5 h-3.5 text-red-600" />
-            <span>+ Add Project</span>
+            <span>Add Project</span>
           </Link>
           <Link
             href="/admin/hbs/services"
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-slate-800 hover:text-slate-950 font-semibold text-xs rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all"
           >
             <Plus className="w-3.5 h-3.5 text-blue-600" />
-            <span>+ Add Service</span>
+            <span>Add Service</span>
           </Link>
           <Link
             href="/admin/hbs/testimonials"
@@ -728,10 +728,10 @@ export default function HbsAdminDashboard() {
         <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <strong className="text-slate-900 font-bold block">
-            HiBUILD Isolated Architecture &amp; Live Verification:
+            Hind Building Solutions (HBS) — Live Website Sync
           </strong>
           <p className="text-slate-600 leading-relaxed font-sans">
-            Dedicated database collections (<code className="text-red-600 font-mono font-bold">HbsContent</code>, <code className="text-red-600 font-mono font-bold">HbsService</code>, <code className="text-red-600 font-mono font-bold">HbsProject</code>, <code className="text-red-600 font-mono font-bold">HbsLead</code>) ensure all content updates take effect immediately on the live website without hardcoded text or fake claims.
+            All services, repair case studies, reviews, and customer inquiries managed here update directly on the live HBS website in real time.
           </p>
         </div>
       </div>

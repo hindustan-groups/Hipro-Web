@@ -895,11 +895,6 @@ export default function AdminWorkSopPage() {
           </div>
         ))}
 
-      <div className="hidden">
-        <CheckCircle2 />
-        <AlertTriangle />
-      </div>
-
       {threeSixtyTarget && (
         <Employee360Modal
           employeeId={threeSixtyTarget.id}

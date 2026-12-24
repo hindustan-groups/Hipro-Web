@@ -161,6 +161,7 @@ const AVAILABLE_SECTIONS = [
   { key: "office-entry", label: "In-Office Entry (Counter / Telecaller)", group: "Global Operations" },
   { key: "crm", label: "Unified CRM Pipeline & Follow-Ups", group: "Global Operations" },
   { key: "erp", label: "ERP Inventory, Stock & Assets", group: "Global Operations" },
+  { key: "cashbook", label: "Daily Cashbook (Money IN / OUT)", group: "Global Operations" },
   { key: "erm", label: "ERM Payroll & Salary Structures", group: "Global Operations" },
   { key: "erm-docs", label: "WorkSphere · Employee KYC & Docs", group: "Global Operations" },
   { key: "automail", label: "AutoMail Studio", group: "Global Operations" },
@@ -169,7 +170,6 @@ const AVAILABLE_SECTIONS = [
   { key: "hq-settings", label: "Master HQ Settings", group: "Global Operations" },
 
   // Holding Tools
-  { key: "cashbook", label: "WorkSphere · Daily Cashbook (Hisab-Kitab)", group: "WorkSphere & ERP" },
   { key: "qr-hub", label: "QR & Link Hub (Digital Cards & Links)", group: "Holding Tools" },
   { key: "contact-page", label: "HiPRO · Contact Page Editor", group: "HiPRO Civil" },
   { key: "cta-management", label: "HiPRO · CTA Buttons Manager", group: "HiPRO Civil" },
@@ -286,7 +286,7 @@ const DEPT_PERMISSION_MAP: Record<string, string[]> = {
   Procurement: ["erp", "empanelment", "empanelment-overview", "empanelment-applications", "empanelment-directory", "empanelment-categories", "empanelment-tenders", "empanelment-work-orders"],
   "Marketing & CMS": ["hipro", "hero", "about", "projects", "services", "blogs", "testimonials", "team", "stats", "image-showcase", "navigation", "hbs", "hbs-home", "hbs-about", "hbs-why-choose-us", "hbs-branding", "hbs-seo", "empanelment-content", "marketing-ops", "automail"],
   "Sales & Leads": ["crm", "quotes", "contacts", "leads", "cost-estimator", "hbs-leads", "newsletter", "automail", "office-entry"],
-  "Finance & Billing": ["erp", "erm", "quotes", "empanelment-work-orders"],
+  "Finance & Billing": ["erp", "cashbook", "erm", "quotes", "empanelment-work-orders"],
   "IT & Digital": ["snaptech", "marketing-ops", "security", "api-keys", "backup", "data-tools", "hq-settings"],
   "HR & Admin": ["erm", "erm-docs", "users", "applications", "work-manage", "office-entry", "data-tools"],
 };

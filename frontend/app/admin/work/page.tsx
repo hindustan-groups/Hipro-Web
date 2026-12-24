@@ -417,6 +417,27 @@ export default function WorkSphereOverviewPage() {
         </div>
       </div>
 
+      {/* Quick Access Hub — Every Core Tool 1 Click Away */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {[
+          { href: "/admin/work/cashbook", label: "Daily Cashbook", sub: "Money IN / OUT", tone: "bg-emerald-50/80 border-emerald-200 text-emerald-900 hover:bg-emerald-100/70" },
+          { href: "/admin/work/automations", label: "Automations", sub: "Auto rules & alerts", tone: "bg-indigo-50/80 border-indigo-200 text-indigo-900 hover:bg-indigo-100/70" },
+          { href: "/admin/work/requests", label: "Staff Requests", sub: "Help & approvals", tone: "bg-violet-50/80 border-violet-200 text-violet-900 hover:bg-violet-100/70" },
+          { href: "/admin/work/field", label: "Field GPS Map", sub: "Live check-ins", tone: "bg-sky-50/80 border-sky-200 text-sky-900 hover:bg-sky-100/70" },
+          { href: "/admin/work/reports", label: "Analytics & CSV", sub: "Reports & exports", tone: "bg-amber-50/80 border-amber-200 text-amber-900 hover:bg-amber-100/70" },
+          { href: "/admin/work/organization", label: "Companies & Offices", sub: "Branches & shifts", tone: "bg-slate-50 border-slate-200 text-slate-900 hover:bg-slate-100" },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`rounded-2xl border p-3.5 transition shadow-2xs ${item.tone}`}
+          >
+            <p className="text-xs font-black leading-tight">{item.label}</p>
+            <p className="text-[10px] opacity-75 mt-0.5">{item.sub}</p>
+          </Link>
+        ))}
+      </div>
+
       {/* Main Split: My Tasks + Recent Activity */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3.5">

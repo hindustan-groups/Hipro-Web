@@ -175,13 +175,26 @@ export function getGrantedModulesForStaff(rawPermissions: unknown): GrantedModul
   if (has("users")) {
     add({
       id: "admin-users",
-      title: "Staff & Roles (RBAC)",
+      title: "Staff & Permissions",
       subtitle: "Manage staff directory, departments & access permissions",
       category: "WorkSphere",
       href: "/admin/users",
       portalTarget: "admin",
-      badge: "RBAC",
+      badge: "Staff",
       tone: "indigo",
+    });
+  }
+
+  if (has("cashbook") || has("erp")) {
+    add({
+      id: "admin-work-cashbook",
+      title: "Daily Cashbook (Hisab-Kitab)",
+      subtitle: "Daily Money IN (Aaya) & Money OUT (Gaya) tracker",
+      category: "WorkSphere",
+      href: "/admin/work/cashbook",
+      portalTarget: "admin",
+      badge: "Cash",
+      tone: "emerald",
     });
   }
 

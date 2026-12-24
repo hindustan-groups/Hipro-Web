@@ -5,6 +5,7 @@ import {
   getSearchParamsFromHrefOrWindow,
   WORK_NOTIF_NAV_EVENT,
 } from "@/lib/workNotifications";
+import Link from "next/link";
 import {
   HelpCircle,
   Loader2,
@@ -14,6 +15,7 @@ import {
   Clock,
   Filter,
   Trash2,
+  ArrowLeft,
 } from "lucide-react";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -27,6 +29,7 @@ const STATUS_BADGE: Record<string, string> = {
 
 export default function AdminWorkRequestsPage() {
   const [items, setItems] = useState<any[]>([]);
+  const [kpiCounts, setKpiCounts] = useState<Record<string, number>>({});
   const [colleagues, setColleagues] = useState<any[]>([]);
   const [ventures, setVentures] = useState<{ key: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,12 +60,29 @@ export default function AdminWorkRequestsPage() {
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (ventureFilter !== "all") params.set("ventureKey", ventureFilter);
 
-      const res = await fetch(`/api/work/requirements?${params.toString()}`, {
-        credentials: "include",
-        cache: "no-store",
-      });
+      const [res, allRes] = await Promise.all([
+        fetch(`/api/work/requirements?${params.toString()}`, {
+          credentials: "include",
+          cache: "no-store",
+        }),
+        statusFilter !== "ALL"
+          ? fetch(
+              `/api/work/requirements${ventureFilter !== "all" ? `?ventureKey=${encodeURIComponent(ventureFilter)}` : ""}`,
+              { credentials: "include", cache: "no-store" }
+            )
+          : Promise.resolve(null),
+      ]);
       const json = await res.json();
-      if (json?.success) setItems(json.requirements || []);
+      if (json?.success) {
+        const list = json.requirements || [];
+        setItems(list);
+        const sourceList = allRes ? (await allRes.json())?.requirements || list : list;
+        const counts: Record<string, number> = { ALL: sourceList.length };
+        for (const row of sourceList) {
+          counts[row.status] = (counts[row.status] || 0) + 1;
+        }
+        setKpiCounts(counts);
+      }
     } finally {
       setLoading(false);
     }
@@ -113,7 +133,12 @@ export default function AdminWorkRequestsPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+        <div className="min-w-0">
+          <Link href="/admin/work" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 mb-2">
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <span>Back to WorkSphere</span>
+          </Link>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
           <div className="w-11 h-11 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
             <HelpCircle className="w-5 h-5" />
           </div>
@@ -124,9 +149,8 @@ export default function AdminWorkRequestsPage() {
             </p>
           </div>
         </div>
+        </div>
       </div>
-
-      {/* KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
           { label: "New Requested", status: "REQUESTED", tone: "bg-amber-50 border-amber-200 text-amber-900" },
@@ -145,7 +169,7 @@ export default function AdminWorkRequestsPage() {
           >
             <p className="text-[10px] font-bold uppercase font-mono opacity-80">{k.label}</p>
             <p className="text-xl font-black mt-0.5">
-              {k.status === "ALL" ? items.length : items.filter((i) => i.status === k.status).length}
+              {kpiCounts[k.status] ?? (k.status === "ALL" ? items.length : 0)}
             </p>
           </button>
         ))}
