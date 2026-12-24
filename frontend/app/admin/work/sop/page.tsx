@@ -19,7 +19,51 @@ import {
   Printer,
   Search,
   Filter,
+  LayoutGrid,
+  List,
+  Eye,
+  X,
+  FileText,
+  Calendar,
+  MessageSquare,
 } from "lucide-react";
+
+const STATUS_LABELS: Record<string, string> = {
+  SUBMITTED: "Pending Review",
+  REVIEWED: "Reviewed",
+  NEEDS_REVISION: "Needs Revision",
+  ON_TIME: "On Time",
+  LATE: "Late",
+  PENDING: "Pending",
+  MISSED: "Missed",
+  ON_LEAVE: "On Leave",
+  WEEKLY_OFF: "Weekly Off",
+};
+
+const formatStatusLabel = (status?: string) =>
+  (status && STATUS_LABELS[status]) || status || "Pending";
+
+const getInitials = (name?: string) =>
+  (name || "ST")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("") || "ST";
+
+const reportBadgeClasses = (status?: string) =>
+  status === "REVIEWED"
+    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+    : status === "NEEDS_REVISION"
+    ? "bg-amber-50 text-amber-800 border-amber-200"
+    : "bg-indigo-50 text-indigo-700 border-indigo-200";
+
+const reportAccentBar = (status?: string) =>
+  status === "REVIEWED"
+    ? "bg-emerald-500"
+    : status === "NEEDS_REVISION"
+    ? "bg-amber-500"
+    : "bg-indigo-500";
 
 const EVENING_CUTOFF_PRESETS = [
   { val: "18:00", label: "6:00 PM" },
@@ -44,6 +88,8 @@ export default function AdminWorkSopPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const [sopTab, setSopTab] = useState<"reports" | "checklists">("reports");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+  const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<any[]>([]);
   const [compliance, setCompliance] = useState<{ summary?: any; rows: any[] }>({ rows: [] });
@@ -67,7 +113,8 @@ export default function AdminWorkSopPage() {
   const [showForm, setShowForm] = useState(false);
   const [showPrintReport, setShowPrintReport] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const [threeSixtyTarget, setThreeSixtyTarget] = useState<{ id: string; date?: string } | null>(null);
   const [newItemText, setNewItemText] = useState("");
   const [form, setForm] = useState({
@@ -128,6 +175,11 @@ export default function AdminWorkSopPage() {
       }
       if (sJson?.success) setStaff(sJson.staff || []);
       if (depJson?.success && Array.isArray(depJson.departments)) setDepartments(depJson.departments);
+      if (tJson && !tJson.success && dJson && !dJson.success && rJson && !rJson.success) {
+        setToast({ message: rJson.message || "Could not load Daily SOP reports. Please try again.", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error loading Daily SOP & Work Reports. Please retry.", type: "error" });
     } finally {
       setLoading(false);
     }
@@ -184,7 +236,7 @@ export default function AdminWorkSopPage() {
       });
       const json = await res.json();
       if (res.ok && json.success) {
-        setToast(json.message || "Daily SOP template created!");
+        setToast({ message: json.message || "Daily SOP template created!", type: "success" });
         setShowForm(false);
         setForm({
           title: "",
@@ -197,50 +249,92 @@ export default function AdminWorkSopPage() {
           items: ["Review assigned tasks & update status"],
         });
         void loadData();
+      } else {
+        setToast({ message: json?.message || "Failed to save SOP template.", type: "error" });
       }
+    } catch {
+      setToast({ message: "Network error saving SOP template.", type: "error" });
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleFixMorningCutoff = async (id: string) => {
-    await fetch(`/api/work/sop/templates/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ cutoffTime: "19:00" }),
-    });
-    setToast("Cutoff updated to 7:00 PM (19:00 IST)");
-    void loadData();
+    try {
+      const res = await fetch(`/api/work/sop/templates/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ cutoffTime: "19:00" }),
+      });
+      if (res.ok) {
+        setToast({ message: "Cutoff updated to 7:00 PM (19:00 IST)", type: "success" });
+        void loadData();
+      } else {
+        setToast({ message: "Failed to update cutoff time.", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error updating cutoff time.", type: "error" });
+    }
   };
 
   const handleToggleTemplate = async (id: string, currentActive: boolean) => {
-    await fetch(`/api/work/sop/templates/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ isActive: !currentActive }),
-    });
-    void loadData();
+    try {
+      const res = await fetch(`/api/work/sop/templates/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ isActive: !currentActive }),
+      });
+      if (!res.ok) {
+        setToast({ message: "Could not update SOP template status.", type: "error" });
+        return;
+      }
+      void loadData();
+    } catch {
+      setToast({ message: "Network error updating SOP template.", type: "error" });
+    }
   };
 
   const handleDeleteTemplate = async (id: string) => {
     if (!window.confirm("Delete this Daily SOP template?")) return;
-    await fetch(`/api/work/sop/templates/${id}`, { method: "DELETE", credentials: "include" });
-    void loadData();
+    try {
+      const res = await fetch(`/api/work/sop/templates/${id}`, { method: "DELETE", credentials: "include" });
+      if (!res.ok) {
+        setToast({ message: "Could not delete SOP template.", type: "error" });
+        return;
+      }
+      setToast({ message: "SOP template deleted.", type: "success" });
+      void loadData();
+    } catch {
+      setToast({ message: "Network error deleting SOP template.", type: "error" });
+    }
   };
 
   const handleReviewReport = async (id: string, status: "REVIEWED" | "NEEDS_REVISION") => {
-    const res = await fetch(`/api/work/sop/work-reports/${id}/review`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ status, adminRemark: remarkDrafts[id] || "" }),
-    });
-    const json = await res.json();
-    if (json?.success) {
-      setToast(json.message);
-      void loadData();
+    setReviewingId(id);
+    try {
+      const adminRemark = remarkDrafts[id] ?? "";
+      const res = await fetch(`/api/work/sop/work-reports/${id}/review`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status, adminRemark }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setToast({ message: json.message || `Report marked as ${formatStatusLabel(status)}.`, type: "success" });
+        setSelectedReport((prev: any) =>
+          prev && prev.id === id ? { ...prev, status, adminRemark: adminRemark || prev.adminRemark } : prev
+        );
+        void loadData();
+      } else {
+        setToast({ message: json?.message || "Could not update report status.", type: "error" });
+      }
+    } catch {
+      setToast({ message: "Network error saving review remark.", type: "error" });
+    } finally {
+      setReviewingId(null);
     }
   };
 
@@ -349,9 +443,30 @@ export default function AdminWorkSopPage() {
       </div>
 
       {toast && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 text-xs font-bold flex items-center justify-between gap-2">
-          <span>{toast}</span>
-          <button type="button" onClick={() => setToast(null)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-emerald-100 cursor-pointer shrink-0">✕</button>
+        <div
+          className={`rounded-2xl px-4 py-3 text-xs font-bold flex items-center justify-between gap-2 border ${
+            toast.type === "error"
+              ? "bg-red-50 border-red-200 text-red-700"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {toast.type === "error" ? (
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            )}
+            <span>{toast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className={`w-8 h-8 flex items-center justify-center rounded-lg cursor-pointer shrink-0 ${
+              toast.type === "error" ? "hover:bg-red-100" : "hover:bg-emerald-100"
+            }`}
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -377,21 +492,25 @@ export default function AdminWorkSopPage() {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        <div className={`grid grid-cols-2 sm:grid-cols-3 gap-2 ${sopTab === "reports" ? "lg:grid-cols-7" : "lg:grid-cols-6"}`}>
+          {sopTab === "reports" && (
+            <div>
+              <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">From Date</label>
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  if (e.target.value > toDate) setToDate(e.target.value);
+                }}
+                className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-mono font-bold text-base sm:text-[11px]"
+              />
+            </div>
+          )}
           <div>
-            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">From Date</label>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                if (e.target.value > toDate) setToDate(e.target.value);
-              }}
-              className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-mono font-bold text-[11px]"
-            />
-          </div>
-          <div>
-            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">To Date</label>
+            <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">
+              {sopTab === "reports" ? "To Date" : "Date"}
+            </label>
             <input
               type="date"
               value={toDate}
@@ -399,12 +518,12 @@ export default function AdminWorkSopPage() {
                 setToDate(e.target.value);
                 if (e.target.value < fromDate) setFromDate(e.target.value);
               }}
-              className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-mono font-bold text-[11px]"
+              className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-mono font-bold text-base sm:text-[11px]"
             />
           </div>
           <div>
             <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Employee</label>
-            <select value={filterEmployeeId} onChange={(e) => setFilterEmployeeId(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+            <select value={filterEmployeeId} onChange={(e) => setFilterEmployeeId(e.target.value)} className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-base sm:text-[11px]">
               <option value="ALL">All Staff</option>
               {staff.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
@@ -413,7 +532,7 @@ export default function AdminWorkSopPage() {
           </div>
           <div>
             <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Department</label>
-            <select value={filterDepartment} onChange={(e) => setFilterDepartment(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+            <select value={filterDepartment} onChange={(e) => setFilterDepartment(e.target.value)} className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-base sm:text-[11px]">
               <option value="ALL">All Depts</option>
               {departments.map((d) => (
                 <option key={d} value={d}>{d}</option>
@@ -422,7 +541,7 @@ export default function AdminWorkSopPage() {
           </div>
           <div>
             <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Company</label>
-            <select value={filterVenture} onChange={(e) => setFilterVenture(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+            <select value={filterVenture} onChange={(e) => setFilterVenture(e.target.value)} className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-base sm:text-[11px]">
               <option value="ALL">All Companies</option>
               {ventures.map((v) => (
                 <option key={v.id} value={v.id.toUpperCase()}>{v.name}</option>
@@ -431,7 +550,7 @@ export default function AdminWorkSopPage() {
           </div>
           <div>
             <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Work Mode</label>
-            <select value={filterWorkMode} onChange={(e) => setFilterWorkMode(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+            <select value={filterWorkMode} onChange={(e) => setFilterWorkMode(e.target.value)} className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-base sm:text-[11px]">
               <option value="ALL">All Modes</option>
               <option value="OFFICE">Office</option>
               <option value="FIELD">Field</option>
@@ -441,11 +560,11 @@ export default function AdminWorkSopPage() {
           </div>
           <div>
             <label className="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Status</label>
-            <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-[11px]">
+            <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl px-2 font-bold text-base sm:text-[11px]">
               <option value="ALL">All Statuses</option>
               {sopTab === "reports" ? (
                 <>
-                  <option value="SUBMITTED">Submitted</option>
+                  <option value="SUBMITTED">Pending Review</option>
                   <option value="REVIEWED">Reviewed</option>
                   <option value="NEEDS_REVISION">Needs Revision</option>
                 </>
@@ -464,12 +583,12 @@ export default function AdminWorkSopPage() {
         </div>
 
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search summary, deliverables, tomorrow plan, blockers or employee name..."
-            className="w-full h-9 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 text-xs outline-none focus:bg-white focus:border-indigo-400"
+            className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 text-base sm:text-xs outline-none focus:bg-white focus:border-indigo-400"
           />
         </div>
       </div>
@@ -497,7 +616,13 @@ export default function AdminWorkSopPage() {
       </div>
 
       {/* Tab 1: Daily Work Reports Review */}
-      {sopTab === "reports" && !loading && (
+      {sopTab === "reports" &&
+        (loading ? (
+          <div className="rounded-3xl bg-white border border-slate-200 py-14 text-center">
+            <Loader2 className="w-6 h-6 animate-spin text-indigo-600 mx-auto" />
+            <p className="text-xs text-slate-500 font-semibold mt-2">Loading daily work reports...</p>
+          </div>
+        ) : (
         <div className="space-y-4">
           {reportSummary && (
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
@@ -535,7 +660,7 @@ export default function AdminWorkSopPage() {
                     key={ms.id}
                     type="button"
                     onClick={() => setThreeSixtyTarget({ id: ms.id, date: toDate })}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-amber-200 text-amber-950 font-bold hover:border-indigo-400 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-amber-200 text-amber-950 font-bold hover:border-indigo-400 cursor-pointer"
                   >
                     <span>{ms.name}</span>
                     <span
@@ -559,93 +684,241 @@ export default function AdminWorkSopPage() {
             </div>
           )}
 
-          <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4">
-            <h2 className="text-sm font-black uppercase tracking-wider text-slate-900 font-mono border-b border-slate-100 pb-3">
-              Employee Daily Work Reports ({fromDate === toDate ? toDate : `${fromDate} → ${toDate}`}) — {workReports.length} Matched
-            </h2>
-            {workReports.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-8">No employee work reports match the current filters.</p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {workReports.map((rep) => {
-                  const metricChips = parseMetricsSummary(rep.metricsJson);
-                  return (
-                    <div key={rep.id} className="py-4 space-y-2.5 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Reports Header + Cards / Table View Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 px-1">
+            <div>
+              <h2 className="text-sm font-black text-slate-900">
+                Employee Daily Work Reports
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                {fromDate === toDate ? toDate : `${fromDate} → ${toDate}`} · {workReports.length} report{workReports.length === 1 ? "" : "s"} found
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-1 rounded-xl bg-slate-200/80 p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode("cards")}
+                className={`h-8 px-3 rounded-lg inline-flex items-center gap-1.5 font-bold cursor-pointer transition ${
+                  viewMode === "cards" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Cards</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={`h-8 px-3 rounded-lg inline-flex items-center gap-1.5 font-bold cursor-pointer transition ${
+                  viewMode === "table" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>Table</span>
+              </button>
+            </div>
+          </div>
+
+          {workReports.length === 0 ? (
+            <div className="rounded-3xl bg-white border border-slate-200 px-6 py-14 text-center space-y-2">
+              <FileText className="w-9 h-9 text-slate-300 mx-auto" />
+              <p className="text-sm font-bold text-slate-700">No work reports found</p>
+              <p className="text-xs text-slate-400">Try widening the date range or clicking Reset Filters above.</p>
+            </div>
+          ) : viewMode === "cards" ? (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+              {workReports.map((rep) => {
+                const metricChips = parseMetricsSummary(rep.metricsJson);
+                const isBusy = reviewingId === rep.id;
+                return (
+                  <article
+                    key={rep.id}
+                    className="rounded-3xl bg-white border border-slate-200 shadow-2xs hover:shadow-sm transition overflow-hidden flex flex-col"
+                  >
+                    <div className={`h-1 w-full ${reportAccentBar(rep.status)}`} />
+                    <div className="p-4 sm:p-5 flex flex-col gap-3.5 flex-1">
+                      {/* Card Top: Employee + Status */}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-2xl bg-slate-900 text-white text-xs font-black flex items-center justify-center shrink-0">
+                            {getInitials(rep.employee?.name)}
+                          </div>
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => rep.employee?.id && setThreeSixtyTarget({ id: rep.employee.id, date: rep.date })}
+                              className="text-sm font-black text-slate-900 hover:text-indigo-700 hover:underline truncate block text-left cursor-pointer max-w-full"
+                            >
+                              {rep.employee?.name || "Unknown Staff"}
+                            </button>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                              <span className="inline-flex items-center gap-1 font-mono font-semibold text-slate-600">
+                                <Calendar className="w-3 h-3" /> {rep.date}
+                              </span>
+                              <span>·</span>
+                              <span className="font-semibold text-slate-600">{rep.employee?.department || "General"}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black border whitespace-nowrap shrink-0 ${reportBadgeClasses(rep.status)}`}>
+                          {formatStatusLabel(rep.status)}
+                        </span>
+                      </div>
+
+                      {/* Metadata Chips */}
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                          {rep.primaryVenture || rep.ventureKey || "HOLDING"}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">
+                          {rep.workMode || "OFFICE"}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> {rep.hoursWorked || 0}h
+                        </span>
+                        {metricChips.map((chip) => (
+                          <span key={chip} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+
+                      {/* Work Done Summary */}
+                      <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 space-y-1">
+                        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Work Done</p>
+                        <p className="text-xs sm:text-[13px] text-slate-800 leading-relaxed whitespace-pre-line line-clamp-4">
+                          {rep.workSummary || "No summary provided."}
+                        </p>
+                      </div>
+
+                      {/* Tomorrow's Plan / Deliverables / Blockers */}
+                      {(rep.tomorrowPlan || rep.tasksCompleted || rep.blockers) && (
+                        <div className="space-y-2 text-xs">
+                          {rep.tomorrowPlan && (
+                            <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2">
+                              <span className="text-[10px] font-black uppercase text-indigo-600 block mb-0.5">Tomorrow&apos;s Plan</span>
+                              <p className="text-indigo-950 line-clamp-2 leading-snug">{rep.tomorrowPlan}</p>
+                            </div>
+                          )}
+                          {rep.tasksCompleted && (
+                            <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 px-3 py-2">
+                              <span className="text-[10px] font-black uppercase text-emerald-700 block mb-0.5">Deliverables</span>
+                              <p className="text-emerald-950 line-clamp-2 leading-snug">{rep.tasksCompleted}</p>
+                            </div>
+                          )}
+                          {rep.blockers && (
+                            <div className="rounded-xl bg-rose-50/80 border border-rose-200 px-3 py-2">
+                              <span className="text-[10px] font-black uppercase text-rose-700 block mb-0.5">Blockers / Help Needed</span>
+                              <p className="text-rose-900 line-clamp-2 leading-snug">{rep.blockers}</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Footer Review Bar */}
+                      <div className="mt-auto pt-3 border-t border-slate-100 space-y-2">
+                        <div className="relative">
+                          <MessageSquare className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 sm:top-2.5" />
+                          <input
+                            value={remarkDrafts[rep.id] ?? rep.adminRemark ?? ""}
+                            onChange={(e) => setRemarkDrafts((p) => ({ ...p, [rep.id]: e.target.value }))}
+                            placeholder="Write review remark for employee (optional)..."
+                            className="w-full h-10 sm:h-9 bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 text-base sm:text-xs outline-none focus:bg-white focus:border-indigo-400"
+                          />
+                        </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => rep.employee?.id && setThreeSixtyTarget({ id: rep.employee.id, date: rep.date })}
-                            className="font-black text-slate-900 hover:text-indigo-700 hover:underline cursor-pointer"
+                            onClick={() => setSelectedReport(rep)}
+                            className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            {rep.employee?.name}
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View Full</span>
                           </button>
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
-                            {rep.date}
-                          </span>
-                          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono text-[10px] font-bold">
-                            {rep.primaryVenture || rep.ventureKey} · {rep.workMode || "OFFICE"} · {rep.hoursWorked}h
-                          </span>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleReviewReport(rep.id, "REVIEWED")}
+                            className="flex-1 h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            {isBusy ? "Saving..." : "Mark Reviewed"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void handleReviewReport(rep.id, "NEEDS_REVISION")}
+                            className="h-9 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            Needs Revision
+                          </button>
                         </div>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${
-                            rep.status === "REVIEWED"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                              : rep.status === "NEEDS_REVISION"
-                              ? "bg-amber-50 text-amber-800 border-amber-200"
-                              : "bg-indigo-50 text-indigo-700 border-indigo-200"
-                          }`}
-                        >
-                          {rep.status}
-                        </span>
-                      </div>
-                      {metricChips.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {metricChips.map((chip) => (
-                            <span key={chip} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono text-[10px] font-bold">
-                              {chip}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <p className="text-slate-800 whitespace-pre-line">{rep.workSummary}</p>
-                      {rep.tomorrowPlan && (
-                        <p className="text-[11px] text-indigo-800">
-                          <strong>Tomorrow&apos;s Plan:</strong> {rep.tomorrowPlan}
-                        </p>
-                      )}
-                      {rep.tasksCompleted && (
-                        <p className="text-[11px] text-slate-600">
-                          <strong>Deliverables:</strong> {rep.tasksCompleted}
-                        </p>
-                      )}
-                      {rep.blockers && (
-                        <p className="text-[11px] text-red-600">
-                          <strong>Blockers:</strong> {rep.blockers}
-                        </p>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <input
-                          value={remarkDrafts[rep.id] ?? rep.adminRemark ?? ""}
-                          onChange={(e) => setRemarkDrafts((p) => ({ ...p, [rep.id]: e.target.value }))}
-                          placeholder="Review remark for employee (optional)..."
-                          className="flex-1 min-w-[200px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5"
-                        />
-                        <button type="button" onClick={() => void handleReviewReport(rep.id, "REVIEWED")} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
-                          Mark Reviewed
-                        </button>
-                        <button type="button" onClick={() => void handleReviewReport(rep.id, "NEEDS_REVISION")} className="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold cursor-pointer">
-                          Needs Revision
-                        </button>
                       </div>
                     </div>
-                  );
-                })}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-2xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs min-w-[780px]">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="py-3 px-4">Employee</th>
+                      <th className="py-3 px-3">Date</th>
+                      <th className="py-3 px-3">Company / Mode</th>
+                      <th className="py-3 px-3 text-right">Hours</th>
+                      <th className="py-3 px-3">Work Summary</th>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {workReports.map((rep) => (
+                      <tr key={rep.id} className="hover:bg-slate-50/80 transition">
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => rep.employee?.id && setThreeSixtyTarget({ id: rep.employee.id, date: rep.date })}
+                            className="font-bold text-slate-900 hover:text-indigo-700 hover:underline cursor-pointer text-left"
+                          >
+                            {rep.employee?.name || "Unknown"}
+                          </button>
+                          <p className="text-[10px] text-slate-500">{rep.employee?.department || "General"}</p>
+                        </td>
+                        <td className="py-3 px-3 font-mono font-semibold text-slate-700 whitespace-nowrap">{rep.date}</td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">
+                            {rep.primaryVenture || rep.ventureKey || "HOLDING"} · {rep.workMode || "OFFICE"}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">{rep.hoursWorked || 0}h</td>
+                        <td className="py-3 px-3 max-w-xs">
+                          <p className="text-slate-700 line-clamp-2">{rep.workSummary || "—"}</p>
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${reportBadgeClasses(rep.status)}`}>
+                            {formatStatusLabel(rep.status)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReport(rep)}
+                            className="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>View</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
-      )}
+        ))}
 
       {/* New Daily SOP Template Modal */}
       {showForm && (
@@ -824,7 +1097,7 @@ export default function AdminWorkSopPage() {
                             : "bg-blue-50 text-blue-700 border-blue-200"
                         }`}
                       >
-                        {r.status}
+                        {formatStatusLabel(r.status)}
                       </span>
                     </div>
                   ))}
@@ -894,6 +1167,138 @@ export default function AdminWorkSopPage() {
             </div>
           </div>
         ))}
+
+      {/* Full Work Report Detail Modal */}
+      {selectedReport && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setSelectedReport(null)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-x-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={`h-1.5 w-full ${reportAccentBar(selectedReport.status)}`} />
+            <div className="p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-6 space-y-5">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-slate-900 text-white text-sm font-black flex items-center justify-center shrink-0">
+                    {getInitials(selectedReport.employee?.name)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-black text-slate-900">
+                        {selectedReport.employee?.name || "Unknown Staff"}
+                      </h3>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black border ${reportBadgeClasses(selectedReport.status)}`}>
+                        {formatStatusLabel(selectedReport.status)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {selectedReport.employee?.department || "General"} · {selectedReport.date} · {selectedReport.hoursWorked || 0}h logged
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedReport(null)}
+                  aria-label="Close report detail"
+                  className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                  Company: {selectedReport.primaryVenture || selectedReport.ventureKey || "HOLDING"}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">
+                  Mode: {selectedReport.workMode || "OFFICE"}
+                </span>
+                {parseMetricsSummary(selectedReport.metricsJson).map((chip) => (
+                  <span key={chip} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono">
+                    {chip}
+                  </span>
+                ))}
+                {selectedReport.employee?.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetId = selectedReport.employee.id;
+                      const targetDate = selectedReport.date;
+                      setSelectedReport(null);
+                      setThreeSixtyTarget({ id: targetId, date: targetDate });
+                    }}
+                    className="ml-auto px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white cursor-pointer"
+                  >
+                    Open Employee 360° →
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-3 text-sm">
+                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-1">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Work Done Today</p>
+                  <p className="text-slate-800 leading-relaxed whitespace-pre-line">{selectedReport.workSummary || "No summary provided."}</p>
+                </div>
+
+                {selectedReport.tomorrowPlan && (
+                  <div className="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-4 space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-indigo-600">Tomorrow&apos;s Plan</p>
+                    <p className="text-indigo-950 leading-relaxed whitespace-pre-line">{selectedReport.tomorrowPlan}</p>
+                  </div>
+                )}
+
+                {selectedReport.tasksCompleted && (
+                  <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Key Deliverables</p>
+                    <p className="text-emerald-950 leading-relaxed whitespace-pre-line">{selectedReport.tasksCompleted}</p>
+                  </div>
+                )}
+
+                {selectedReport.blockers && (
+                  <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-1">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-rose-700">Blockers / Support Needed</p>
+                    <p className="text-rose-900 leading-relaxed whitespace-pre-line">{selectedReport.blockers}</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2.5 pt-3 border-t border-slate-100">
+                <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  Admin Review Remark
+                </label>
+                <textarea
+                  rows={2}
+                  value={remarkDrafts[selectedReport.id] ?? selectedReport.adminRemark ?? ""}
+                  onChange={(e) => setRemarkDrafts((p) => ({ ...p, [selectedReport.id]: e.target.value }))}
+                  placeholder="Write feedback or approval note for the employee..."
+                  className="w-full rounded-2xl bg-slate-50 border border-slate-200 p-3 text-base sm:text-xs outline-none focus:bg-white focus:border-indigo-400"
+                />
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={reviewingId === selectedReport.id}
+                    onClick={() => void handleReviewReport(selectedReport.id, "NEEDS_REVISION")}
+                    className="h-10 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                  >
+                    Needs Revision
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reviewingId === selectedReport.id}
+                    onClick={() => void handleReviewReport(selectedReport.id, "REVIEWED")}
+                    className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                  >
+                    {reviewingId === selectedReport.id ? "Saving..." : "Mark Reviewed"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {threeSixtyTarget && (
         <Employee360Modal

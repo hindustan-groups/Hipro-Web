@@ -2280,7 +2280,7 @@ export default function UsersPage() {
                   <p className="text-[10px] font-bold uppercase text-rose-500">Emergency Contact</p>
                   <p className="font-mono font-semibold text-slate-800">{idCardUser.emergencyContact || "—"}</p>
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <p className="text-[10px] font-bold uppercase text-slate-400">Home Address</p>
                   <p className="font-semibold text-slate-800 leading-snug">{idCardUser.homeAddress || "—"}</p>
                 </div>

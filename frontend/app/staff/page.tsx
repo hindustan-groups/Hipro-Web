@@ -41,6 +41,7 @@ const STAFF_HEADERS = { "x-work-portal": "staff" };
 export default function StaffDashboardPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
   const [stats, setStats] = useState<any>(null);
   const [myTasks, setMyTasks] = useState<any[]>([]);
@@ -70,6 +71,11 @@ export default function StaffDashboardPage() {
       const oJson = await oRes.json();
       const meJson = await meRes.json().catch(() => null);
       const stJson = await stRes.json().catch(() => null);
+      if (!dRes.ok && !hasLoadedRef.current) {
+        setLoadError("Could not load your dashboard right now. Please tap Retry.");
+      } else {
+        setLoadError(null);
+      }
       if (dJson?.success) setStats(dJson.stats);
       if (tJson?.success) setMyTasks((tJson.tasks || []).slice(0, 6));
       if (nJson?.success) setNotices(nJson.notices || []);
@@ -80,6 +86,8 @@ export default function StaffDashboardPage() {
         setGrantedModules(getGrantedModulesForStaff(perms));
       }
       hasLoadedRef.current = true;
+    } catch {
+      setLoadError("Network error while loading your workspace. Please check your connection and retry.");
     } finally {
       setLoading(false);
     }
@@ -145,45 +153,34 @@ export default function StaffDashboardPage() {
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 line-clamp-1">Assigned tasks, deadlines &amp; field GPS check-ins.</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void loadData()}
             aria-label="Refresh dashboard"
-            className="w-10 h-10 sm:w-auto sm:px-3.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer shrink-0 whitespace-nowrap"
+            className="h-10 px-3.5 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loading ? "animate-spin" : ""}`} />
-            <span className="hidden sm:inline">Refresh</span>
+            <span>Refresh</span>
           </button>
-          {orgInfo?.workFeatureControls?.fieldGpsEnabled !== false && (
-            <button
-              type="button"
-              onClick={() => {
-                setPunchModalMode("ATTENDANCE");
-                setPunchInitialType(todayStatus?.isCheckedInNow ? "CHECK_OUT" : "CHECK_IN");
-                setPunchModalOpen(true);
-              }}
-              className={`flex-1 sm:flex-none h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl text-white text-xs font-bold whitespace-nowrap shadow-2xs cursor-pointer ${
-                todayStatus?.isCheckedInNow
-                  ? "bg-amber-600 hover:bg-amber-700"
-                  : "bg-emerald-600 hover:bg-emerald-700"
-              }`}
-            >
-              {todayStatus?.isCheckedInNow ? (
-                <>
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span>1-Tap Check-Out</span>
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-3.5 h-3.5 shrink-0" />
-                  <span>1-Tap Check-In</span>
-                </>
-              )}
-            </button>
-          )}
         </div>
       </div>
+
+      {loadError && (
+        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-semibold text-red-700 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Today's Live 1-Tap Attendance & Shift Status Hero */}
       {orgInfo?.workFeatureControls?.fieldGpsEnabled !== false && (
