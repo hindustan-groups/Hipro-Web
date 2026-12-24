@@ -28,7 +28,7 @@ interface CashEntry {
   entryType: "IN" | "OUT";
   amount: number;
   category: string;
-  paymentMode: "CASH" | "UPI" | "BANK" | "CHEQUE";
+  paymentMode: string;
   partyName: string;
   description: string;
   ventureKey: string;
@@ -546,22 +546,58 @@ export default function DailyCashbookPage() {
                 <input required type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 font-semibold text-base sm:text-xs" />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payment Mode</label>
-                <select value={form.paymentMode} onChange={(e) => setForm({ ...form, paymentMode: e.target.value })} className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 font-semibold text-base sm:text-xs">
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Payment Mode (Ya Custom Likhein)</label>
+                <input
+                  list="cashbook-modes"
+                  value={form.paymentMode}
+                  onChange={(e) => setForm({ ...form, paymentMode: e.target.value })}
+                  placeholder="CASH / UPI / BANK / Custom..."
+                  className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 font-semibold text-base sm:text-xs"
+                />
+                <datalist id="cashbook-modes">
                   {PAYMENT_MODES.map((m) => (
-                    <option key={m} value={m}>{m}</option>
+                    <option key={m} value={m} />
                   ))}
-                </select>
+                  <option value="CARD" />
+                  <option value="NEFT / RTGS" />
+                  <option value="PETTY CASH" />
+                </datalist>
               </div>
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category</label>
-                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 font-semibold text-base sm:text-xs">
+              <div className="sm:col-span-2">
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category / Type (Choose ya Apna Likhein) *</label>
+                <input
+                  required
+                  list="cashbook-categories"
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder={form.entryType === "IN" ? "e.g. Client Payment, Advance, ya custom..." : "e.g. Site Material, Diesel, Chai, ya custom..."}
+                  className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 font-semibold text-base sm:text-xs"
+                />
+                <datalist id="cashbook-categories">
                   {categories.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                    <option key={c} value={c} />
                   ))}
-                </select>
+                </datalist>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {categories.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setForm({ ...form, category: c })}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold border cursor-pointer transition ${
+                        form.category === c
+                          ? form.entryType === "IN"
+                            ? "bg-emerald-600 text-white border-emerald-600"
+                            : "bg-rose-600 text-white border-rose-600"
+                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Bill / UPI Ref #</label>
                 <input value={form.billRef} onChange={(e) => setForm({ ...form, billRef: e.target.value })} placeholder="Optional" className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl px-3 text-base sm:text-xs" />
               </div>

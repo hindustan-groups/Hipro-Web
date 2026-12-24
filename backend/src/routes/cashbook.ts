@@ -205,9 +205,7 @@ router.post("/", async (req: Request, res: Response) => {
         entryType: cleanType,
         amount: Number(numAmt.toFixed(2)),
         category: String(category || "Other").trim(),
-        paymentMode: ["CASH", "UPI", "BANK", "CHEQUE"].includes(String(paymentMode).toUpperCase())
-          ? String(paymentMode).toUpperCase()
-          : "CASH",
+        paymentMode: String(paymentMode || "CASH").trim().toUpperCase() || "CASH",
         partyName: String(partyName || "").trim(),
         description: String(description || "").trim(),
         ventureKey: normalizeVentureKey(ventureKey),
@@ -249,9 +247,8 @@ router.patch("/:id", async (req: Request, res: Response) => {
       data.amount = Number(n.toFixed(2));
     }
     if (typeof b.category === "string") data.category = b.category.trim();
-    if (typeof b.paymentMode === "string") {
-      const m = b.paymentMode.toUpperCase();
-      if (["CASH", "UPI", "BANK", "CHEQUE"].includes(m)) data.paymentMode = m;
+    if (typeof b.paymentMode === "string" && b.paymentMode.trim()) {
+      data.paymentMode = b.paymentMode.trim().toUpperCase();
     }
     if (typeof b.partyName === "string") data.partyName = b.partyName.trim();
     if (typeof b.description === "string") data.description = b.description.trim();
